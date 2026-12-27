@@ -80,8 +80,8 @@ pub(super) fn configure_link_from_visible_ui(device: &mut DeviceDriver) {
 
     menu.open_group("L1:");
     menu.open_group("Events");
-    menu.expect_visible_value("On Trig", "note on");
-    menu.expect_visible_value("On Inst", "I1");
+    menu.expect_visible_value("Tile On Note On", "note on");
+    menu.expect_visible_value("Tile On Inst", "I1");
     menu.back();
     menu.open_group("Note Mapping");
     menu.open_group("Scale:");
@@ -103,7 +103,7 @@ pub(super) fn configure_link_from_visible_ui(device: &mut DeviceDriver) {
     menu.open_group("Events");
     menu.edit_bool_to("Note Preview", "On");
     menu.expect_visible_value("Note Preview", "On");
-    menu.expect_visible_value("On Inst", "I2");
+    menu.expect_visible_value("Tile On Inst", "I2");
     menu.back();
     menu.back();
 
@@ -111,9 +111,9 @@ pub(super) fn configure_link_from_visible_ui(device: &mut DeviceDriver) {
     menu.open_group("Events");
     menu.edit_bool_to("Note Preview", "On");
     menu.expect_visible_value("Note Preview", "On");
-    menu.expect_visible_value("On Inst", "I3");
-    menu.expect_visible_value("On Trig", "note on");
-    menu.expect_visible_value("Off Inst", "I3");
+    menu.expect_visible_value("Tile On Inst", "I3");
+    menu.expect_visible_value("Tile On Note On", "note on");
+    menu.expect_visible_value("Tile Off Inst", "I3");
     menu.move_selection(1);
     menu.edit_selected_enum_to("note off");
     menu.back();

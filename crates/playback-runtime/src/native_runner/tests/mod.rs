@@ -271,6 +271,7 @@ mod recording;
 mod remote_change_cursor;
 mod restart_dialog_snapshots;
 mod restart_layer;
+mod rows_without_effect;
 mod runtime_control;
 mod runtime_transport;
 mod sample_browser_store;

@@ -251,12 +251,26 @@ impl<'a> VisibleMenuDriver<'a> {
             .map(|index| self.lines()[index].clone())
     }
 
+    /// The lines shown; a value's line comes from its label and value, as its text is cut short.
     fn lines(&self) -> Vec<String> {
-        self.device.snapshot()["display"]["lines"]
+        let display = &self.device.snapshot()["display"];
+        display["lines"]
             .as_array()
             .into_iter()
             .flatten()
-            .filter_map(|line| line.as_str().map(str::to_string))
+            .filter_map(serde_json::Value::as_str)
+            .enumerate()
+            .map(|(index, line)| {
+                let row = &display["rows"][index];
+                match (
+                    row["kind"].as_str(),
+                    row["label"].as_str(),
+                    row["value"].as_str(),
+                ) {
+                    (Some("value"), Some(label), Some(value)) => format!("{label} {value}"),
+                    _ => line.to_string(),
+                }
+            })
             .collect()
     }
 }

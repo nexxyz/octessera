@@ -2108,8 +2108,8 @@ Input events:
 
 ### Trigger types
 
-Link plays three trigger kinds: `activate` (On), `stable` (Hold) and `deactivate` (Off). They come
-from one of two sources, and everything after the source (probability, mapping, Delay Stamps,
+Link plays three trigger kinds: `activate` (`Tile On`), `stable` (`Stays On`) and `deactivate`
+(`Tile Off`), below also On, Hold and Off. They come from one of two sources, and everything after the source (probability, mapping, Delay Stamps,
 Note Mode) is the same for both. No switch gates either source; only the menu rows decide.
 
 | Kind | Direct source (scan mode `none`) | Scan source (scan mode `scanning`) |
@@ -2249,10 +2249,10 @@ Keys (instruments in either Note Mode):
   that channel and pitch, so whatever ends the key always comes after the note it ends.
 - Nothing releases a key implicitly: a key no note-off reaches keeps sounding. The default On =
   `note on` and Off = `note off` covers the usual case. An Off mapped to `none` or to another
-  instrument, a note-off the layer's Trigger Prob. drops with `Always Note Off` off, or Hold Trig
-  playing a `hold` instrument with no note-off on that pitch, leaves the
+  instrument, a note-off the layer's Trigger Prob. drops with `Always Note Off` off, or Tile
+  Stays On playing a `hold` instrument with no note-off on that pitch, leaves the
   note sounding, and a key in a running Arp striking on any instrument, until a release, a mapping
-  change or a drain ends it; Hold Trig on a `hold`
+  change or a drain ends it; Stays On on a `hold`
   instrument strikes its note again at every step.
 - A change to how a layer maps tiles to pitches (Root, Scale, 1st Note, Low/High Note, X/Y Steps,
   Range, or a modulation of one) that moves its pitches releases every key held on the instruments
@@ -2413,8 +2413,8 @@ Keys (instruments in either Note Mode):
   of its last note per instrument: a note-on from the lane ends that note first and replaces it,
   and the lane's note-off ends that note on its own sample pad. See [Link > Scanning](menu-tree/link.md#events-and-scanning) for what
   each scan setting change releases; a CC, Aux or Fader change acts exactly as the menu edit.
-- An Off acts only on its own Off Inst, so a Hold Inst note ends when Off Inst names the same
-  instrument.
+- An Off acts only on its own Tile Off Inst, so a Stays Inst note ends when Tile Off Inst
+  names the same instrument.
 - A layer's Arp keeps one pool per instrument of the keys down right now (its tiles from On to
   Off, its live keys and its Notes In keys) and plays them one turn at a time in Mode order every
   Arp Speed, Synced on the layer's warped clock or Free from the first key, at the clock's tempo

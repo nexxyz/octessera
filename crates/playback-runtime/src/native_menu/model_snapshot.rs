@@ -16,7 +16,7 @@ impl NativeMenuModel {
             return empty_snapshot(self.path_label(), self.path_section_color());
         }
         let cursor = self.state.cursor.min(siblings.len() - 1);
-        let (mut snapshot, start, total_rows) = match self.shown_build_rows() {
+        let (mut snapshot, start, total_rows) = match self.shown_rows() {
             Some(shown) => {
                 let (cursor, total_rows) = self.cursor_among(shown.clone());
                 let window = snapshot_window(cursor, total_rows);

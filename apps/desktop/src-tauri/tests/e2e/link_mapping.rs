@@ -23,11 +23,7 @@ fn played_notes(out_of_range: &str) -> Vec<u8> {
     take.set_value("Scan Unit", "layers.4.link.scanUnit", "1/8");
     take.open(&["Link", "L5:", "Events"]);
     take.set_value("Note Preview", "layers.4.link.notePreview", "true");
-    take.set_value(
-        "Hold Trig",
-        "layers.4.link.mapping.stable.action",
-        "note_on",
-    );
+    take.set_value("Stays On", "layers.4.link.mapping.stable.action", "note_on");
     take.open(&["Link", "L5:", "Note Mapping"]);
     take.set_value(
         "Out of Range",

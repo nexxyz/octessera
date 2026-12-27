@@ -231,7 +231,7 @@ fn life(title: &str, hold: bool, setup: impl FnOnce(&mut Script)) -> String {
     script.finish(title)
 }
 
-/// On plays the One-Shot instrument 1 and Hold Trig the Hold instrument 2, both into a Direct
+/// On plays the One-Shot instrument 1 and Stays On the Hold instrument 2, both into a Direct
 /// Arp, so its runs come from both rows.
 fn mixed_arp() -> String {
     let mut script = Script::new("life", |runner| {

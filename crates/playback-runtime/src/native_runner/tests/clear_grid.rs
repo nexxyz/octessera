@@ -47,7 +47,7 @@ fn clear_all_shown(runner: &mut NativeRunner) -> bool {
         .menu
         .focus_item_key("layers.0.build.sequencer.clearGrid"));
     let rows = runner.menu.current_siblings();
-    let shown = runner.menu.shown_build_rows().unwrap();
+    let shown = runner.menu.shown_rows().unwrap();
     shown
         .map(|row| rows[row].key.as_deref())
         .any(|key| key == Some(CLEAR_ALL))

@@ -38,12 +38,12 @@ pub(crate) fn link_spec_rows_include_probability_mapping_and_axis_controls() {
         [
             "Note Preview",
             "Live Inst",
-            "On Inst",
-            "On Trig",
-            "Hold Inst",
-            "Hold Trig",
-            "Off Inst",
-            "Off Trig"
+            "Tile On Inst",
+            "Tile On",
+            "Stays Inst",
+            "Stays On",
+            "Tile Off Inst",
+            "Tile Off"
         ]
     );
     let stamps = layer
@@ -276,14 +276,14 @@ pub(crate) fn link_instrument_targets_show_the_full_name_only_on_the_selected_ro
     let row = selected.selected_row.expect("selected row");
     assert_eq!(selected.line_keys[row].as_deref(), Some(key));
     let parts = selected.rows[row].as_ref().expect("row parts");
-    assert_eq!(parts.label, "On Inst");
+    assert_eq!(parts.label, "Tile On Inst");
     assert_eq!(
         parts.value,
         "I1: An Instrument Name Longer Than One OLED Line"
     );
     assert_eq!(
         selected.full_lines[row].as_deref(),
-        Some("  On Inst I1: An Instrument Name Longer Than One OLED Line")
+        Some("  Tile On Inst I1: An Instrument Name Longer Than One OLED Line")
     );
     assert!(selected.lines.len() <= 8);
 
@@ -296,7 +296,7 @@ pub(crate) fn link_instrument_targets_show_the_full_name_only_on_the_selected_ro
 
     let item = menu.current_item();
     let (line, parts) = super::format::format_item_row(item, false, false);
-    assert_eq!(line, "  On Inst I1");
+    assert_eq!(line, "  Tile On Inst I1");
     assert_eq!(parts.expect("row parts").value, "I1");
 }
 
@@ -316,9 +316,9 @@ pub(crate) fn link_named_selectors_outside_instrument_targets_keep_their_display
 pub(crate) fn link_event_instrument_targets_keep_item_specific_headings() {
     let mut menu = NativeMenuModel::new(config());
     for (key, heading) in [
-        ("layers.0.link.mapping.activate.slot", "On Inst"),
-        ("layers.0.link.mapping.stable.slot", "Hold Inst"),
-        ("layers.0.link.mapping.deactivate.slot", "Off Inst"),
+        ("layers.0.link.mapping.activate.slot", "Tile On Inst"),
+        ("layers.0.link.mapping.stable.slot", "Stays Inst"),
+        ("layers.0.link.mapping.deactivate.slot", "Tile Off Inst"),
     ] {
         assert!(menu.focus_item_key(key));
         let snapshot = menu.snapshot();
@@ -345,7 +345,7 @@ pub(crate) fn event_section_rows_fit_one_page() {
     assert_eq!(row, 6);
     assert_eq!(
         selected.full_lines[row].as_deref(),
-        Some("  Off Inst I1: Synth")
+        Some("  Tile Off Inst I1: Synth")
     );
 }
 

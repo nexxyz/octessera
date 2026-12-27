@@ -12,7 +12,7 @@ struct Row {
 /// The open page's rows, without those a Build page hides.
 fn rows(runner: &NativeRunner) -> Vec<Row> {
     let siblings = runner.menu.current_siblings();
-    let shown = runner.menu.shown_build_rows().map(Iterator::collect);
+    let shown = runner.menu.shown_rows().map(Iterator::collect);
     shown
         .unwrap_or_else(|| (0..siblings.len()).collect::<Vec<_>>())
         .into_iter()

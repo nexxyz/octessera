@@ -29,9 +29,9 @@ pub(crate) fn factory_timeline() -> String {
 }
 
 /// The factory patch with swing, its Sequencer bass moved to hold slot 4 (a held scan), its first
-/// Sequencer on a one-shot MIDI slot at MIDI Velocity 77 and its Life layer's Hold Trig striking
+/// Sequencer on a one-shot MIDI slot at MIDI Velocity 77 and its Life layer's Stays On striking
 /// notes on hold slot 3 every step while its On and Off stay on the Synth, so Life's Offs never
-/// reach slot 3 and its Hold Trig notes stay held.
+/// reach slot 3 and its Stays On notes stay held.
 pub(crate) fn factory_variant_timeline() -> String {
     let mut payload = crate::pi_default_config();
     let config = &mut payload["runtimeConfig"];

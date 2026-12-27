@@ -1,4 +1,4 @@
-//! The notes a layer's mapping plays stay paired with Off Trig, Hold Trig and Trigger Prob set
+//! The notes a layer's mapping plays stay paired with Tile Off, Stays On and Trigger Prob set
 //! as a player sets them.
 
 use super::*;
@@ -126,7 +126,7 @@ fn trigger_prob_below_100_rolls_each_death_note_apart_from_its_birth() {
     assert_paired(&mapping(TriggerAction::NoteOff, TriggerAction::None), 2);
 }
 
-/// Hold Trig strikes a held tile every step, which is still one note for its Off to end.
+/// Stays On strikes a held tile every step, which is still one note for its Off to end.
 #[test]
 fn hold_trig_notes_end_with_one_note_off() {
     assert_paired(&mapping(TriggerAction::NoteOff, TriggerAction::NoteOn), 0);

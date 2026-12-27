@@ -115,14 +115,14 @@ tile with the one it passed a step before:
 
 | The tile before | This tile | Event |
 |---|---|---|
-| dark | lit | On |
-| lit | lit | Hold |
-| lit | dark | Off |
+| dark | lit | Tile On |
+| lit | lit | Stays On |
+| lit | dark | Tile Off |
 | dark | dark | nothing |
 
-So with only **On Trig** at `note on`, several lit tiles next to each other
+So with only **Tile On** at `note on`, several lit tiles next to each other
 sound once, at the start. For a drum pattern you usually want every tile to
-sound: set **Hold Trig** to `note on` as well.
+sound: set **Stays On** to `note on` as well.
 
 ## Note Mapping: which pitches
 

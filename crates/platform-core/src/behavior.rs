@@ -204,6 +204,11 @@ pub enum ShownWhile {
         field: &'static str,
         option: &'static str,
     },
+    /// The enum setting `field` picks anything but `option`.
+    PickedOther {
+        field: &'static str,
+        option: &'static str,
+    },
     /// Any of these number settings is above 1.
     AnyAboveOne(&'static [&'static str]),
 }

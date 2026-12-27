@@ -1,13 +1,14 @@
 use super::{
     action_item, bool_item, enum_item, enum_item_from_strings, group, number_item,
     parameter_picker_group_numeric, selected_index, slot_option_selected, wire_enum_item,
-    NativeLinkLfoConfig, NativeMenuAction, NativeMenuConfig, NativeMenuItem, PlatformAction,
+    NativeLinkLfoConfig, NativeMenuAction, NativeMenuConfig, NativeMenuItem, NativeMenuPick,
+    PlatformAction,
 };
 use crate::native_runner::{
-    NativeLinkEvent, NativeLinkLayer, ScanAxis, ScanDirection, ScanLanes, ScanMapping, ScanMode,
+    NativeLinkLayer, ScanAxis, ScanDirection, ScanLanes, ScanMapping, ScanMode,
     TriggerProbabilityMode,
 };
-use platform_core::TriggerAction;
+use platform_core::{ShownWhile, TriggerAction};
 
 pub(super) fn link_lfo_group(
     label: String,
@@ -137,27 +138,46 @@ pub(super) fn events_group(
             slot_option_selected(sense.live_slot, instrument_options.len()),
         ),
     ];
-    children.extend(event_mapping_item(
-        prefix,
-        "Activate",
-        "activate",
-        sense.activate,
-        instrument_options,
-    ));
-    children.extend(event_mapping_item(
-        prefix,
-        "Stable",
-        "stable",
-        sense.stable,
-        instrument_options,
-    ));
-    children.extend(event_mapping_item(
-        prefix,
-        "Deactivate",
-        "deactivate",
-        sense.deactivate,
-        instrument_options,
-    ));
+    for (inst_label, label, key, event, shown_while) in [
+        (
+            "Tile On Inst",
+            "Tile On",
+            "activate",
+            sense.activate,
+            sounds_on("activate.slot"),
+        ),
+        (
+            "Stays Inst",
+            "Stays On",
+            "stable",
+            sense.stable,
+            NativeMenuPick::None,
+        ),
+        (
+            "Tile Off Inst",
+            "Tile Off",
+            "deactivate",
+            sense.deactivate,
+            sounds_on("deactivate.slot"),
+        ),
+    ] {
+        children.push(enum_item_from_strings(
+            inst_label,
+            format!("{prefix}.mapping.{key}.slot"),
+            instrument_options.to_vec(),
+            slot_option_selected(event.slot, instrument_options.len()),
+        ));
+        children.push(NativeMenuItem {
+            pick: shown_while,
+            ..wire_enum_item(
+                label,
+                format!("{prefix}.mapping.{key}.action"),
+                TriggerAction::ALL,
+                TriggerAction::wire_name,
+                event.action,
+            )
+        });
+    }
     group("Events", children)
 }
 
@@ -206,32 +226,10 @@ pub(super) fn trigger_probability_group(
     )
 }
 
-fn event_mapping_item(
-    prefix: &str,
-    label: &str,
-    key: &str,
-    event: NativeLinkEvent,
-    instrument_options: &[String],
-) -> Vec<NativeMenuItem> {
-    let short_label = match label {
-        "Activate" => "On",
-        "Stable" => "Hold",
-        "Deactivate" => "Off",
-        _ => label,
-    };
-    vec![
-        enum_item_from_strings(
-            format!("{short_label} Inst"),
-            format!("{prefix}.mapping.{key}.slot"),
-            instrument_options.to_vec(),
-            slot_option_selected(event.slot, instrument_options.len()),
-        ),
-        wire_enum_item(
-            format!("{short_label} Trig"),
-            format!("{prefix}.mapping.{key}.action"),
-            TriggerAction::ALL,
-            TriggerAction::wire_name,
-            event.action,
-        ),
-    ]
+/// A row that does nothing while the Inst row `field` beside it is None.
+fn sounds_on(field: &'static str) -> NativeMenuPick {
+    NativeMenuPick::ShownWhile(ShownWhile::PickedOther {
+        field,
+        option: "none",
+    })
 }

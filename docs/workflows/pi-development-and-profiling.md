@@ -631,10 +631,10 @@ whole take.
   `panic_releases_held_keyboard_notes`,
   `a_sampler_slot_plays_only_notes_36_to_43`).
 - `usb_hold_trig`: only the store's Life layer, with Note Preview on, On none,
-  Hold Trig = note on and Off = note off for a Synth with Hold, seeded so one
+  Stays On = note on and Off = note off for a Synth with Hold, seeded so one
   cell stays lit for one step. Exactly one mirrored Hold note must sound,
   lasting that step (150 ± 3 ms at 100 BPM), and end at least 1 s before Stop.
-  (With Off at `none` a Hold Trig note keeps sounding by design.) It uses the
+  (With Off at `none` a Stays On note keeps sounding by design.) It uses the
   same void rule as `usb_midi`.
 - `usb_echo_repeat`: Notes In on and L1 stepping C4 every 1/16 (Gate 150 ms),
   first on a MIDI Inst. with Notes Thru on, then on a Synth mirrored by Send

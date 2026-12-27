@@ -149,7 +149,7 @@ pub enum NativeMenuPick {
     Value,
     /// The list entry picked now, or the folder that holds it.
     Active,
-    /// A Build page's row, shown while the rows beside it hold what it names.
+    /// A row shown while the rows beside it hold what it names.
     ShownWhile(platform_core::ShownWhile),
 }
 

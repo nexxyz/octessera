@@ -110,7 +110,7 @@ fn link_instrument_edit_detail_scrolls_on_timed_snapshots_only() {
     );
     assert_eq!(
         menu.full_lines[detail_row].as_deref(),
-        Some("  On Inst I1: This Long Instrument Name Scrolls Across the OLED Display")
+        Some("  Tile On Inst I1: This Long Instrument Name Scrolls Across the OLED Display")
     );
     assert_eq!(
         runner.next_continuous_display_snapshot_deadline(start, SNAPSHOT_TICK),
@@ -120,7 +120,7 @@ fn link_instrument_edit_detail_scrolls_on_timed_snapshots_only() {
     let first = runner.display_snapshot(menu);
     assert_eq!(
         first.full_lines[detail_row].as_deref(),
-        Some("  On Inst I1: This Long Instrument Name Scrolls Across the OLED Display")
+        Some("  Tile On Inst I1: This Long Instrument Name Scrolls Across the OLED Display")
     );
     assert!(first.lines.len() <= 8);
     runner.display.menu_scroll_offset = 8;

@@ -41,14 +41,14 @@ The pre-push hook runs it too. The recipe lives in
 ### 3. Link
 
 1. `Link`: check `BPM 120bpm`.
-2. `L1 > Events`: check `On Trig note on` and `On Inst I1`.
+2. `L1 > Events`: check `Tile On note on` and `Tile On Inst I1`.
 3. `L1 > Note Mapping > Scale > Pentatonic > Major Pentatonic`; check
    `Scale Maj Pent` and `Root D`; turn `1st Note` up by 2.
 4. `L2 > Scanning`: `Scan Mode scanning`, `Scan Axis rows`, `Sections 1`,
    `Scan Unit 1/8`.
-5. `L2 > Events`: `Note Preview On`; check `On Inst I2`.
-6. `L3 > Events`: `Note Preview On`; check `On Inst I3`, `On Trig note on`,
-   and `Off Inst I3`; set the deactivation trigger to `note off`.
+5. `L2 > Events`: `Note Preview On`; check `Tile On Inst I2`.
+6. `L3 > Events`: `Note Preview On`; check `Tile On Inst I3`, `Tile On note on`,
+   and `Tile Off Inst I3`; set the deactivation trigger to `note off`.
 7. `L3 > Note Mapping`: same scale, root, and `1st Note` steps as L1.
 
 ### 4. Shape and samples

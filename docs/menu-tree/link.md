@@ -20,10 +20,10 @@ Link
 │   ├── Events (group)
 │   │   ├── Note Preview: [on | off]              default on; a behavior pick sets it from the behavior's play style
 │   │   ├── Live Inst: [none | I1: <name> .. I8: <name>]  default the layer's own slot (L1 I1 .. L8 I8)
-│   │   ├── On Inst / On Trig                     ← activate
-│   │   ├── Hold Inst / Hold Trig                 ← stable
-│   │   └── Off Inst / Off Trig                   ← deactivate
-│   │       (Inst: [none | I1: <name> .. I8: <name>]; Trig: [none | note on | note off])
+│   │   ├── Tile On Inst / Tile On                ← activate
+│   │   ├── Stays Inst / Stays On                 ← stable
+│   │   └── Tile Off Inst / Tile Off              ← deactivate
+│   │       (Inst: [none | I1: <name> .. I8: <name>]; the other: [none | note on | note off]; Tile On and Tile Off hide while their own Inst is none)
 │   ├── Trigger Prob. (group)
 │   │   ├── Mode: [0% | custom | 100%]           default 100%; stored as zero, custom, full
 │   │   ├── Low Prob: [0..100] step 1             default 25
@@ -147,15 +147,15 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
 
 ## Events and scanning
 
-- The layer's own steps, direct or scanned, always play through the On, Hold and Off menu rows; no
-  switch gates them, only the menu rows decide. A Hold event fires at each behavior step for a tile
-  that stays lit; play and game behaviors send none while the grid plays, but a scanning layer
+- The layer's own steps, direct or scanned, always play through the Tile On, Stays On and
+  Tile Off menu rows (On, Hold and Off below); no switch gates them, only the menu rows decide. A
+  Hold event fires at each behavior step for a tile that stays lit; play and game behaviors send none while the grid plays, but a scanning layer
   fires Hold for every behavior. How note-ons press and note-offs release an instrument's keys
   is defined under [Trigger types](../menu-and-controls-spec.md#trigger-types). On, Hold and Off
   and every live press carry the tile's intensity, which the behavior gives each tile (96 where
   it gives none), and the layer's [Intensity](#intensity) turns it into velocity.
 - A layer plays its instruments on two avenues. The event avenue is the layer's own steps
-  through the On, Hold and Off menu rows above. The live avenue is a press played at once: Keys at
+  through the Tile On, Stays On and Tile Off menu rows above. The live avenue is a press played at once: Keys at
   `immediate` quantize and the Looper play every press live, and with `Note Preview` on so does
   every grid sequencer and generative world (never a game). A live press puts its tile's key
   down on `Live Inst` and its finger-up lets it up, playing or not, paused or stopped. It keeps
@@ -191,7 +191,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   without Note Preview loads with what its behavior's pick would set. Scan Mode, Scan Axis, Scan
   Dir and Note Preview stay as edited until the next pick; a patch load, the Factory Patch
   included, keeps the saved values. The pick drains the layer like any change below.
-- A scanning layer plays the same On, Hold and Off menu rows, from its scan line instead of its grid's
+- A scanning layer plays the same Tile On, Stays On and Tile Off menu rows, from its scan line instead of its grid's
   changes. Each tile under the scan bar is compared with the tile under the bar one step before
   at the same position along it, its lane (a grid row of a column scan's section, a column of a row
   scan's): dark to lit fires On, lit to lit Hold, lit to dark Off, dark to dark nothing. The
@@ -313,8 +313,8 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   last pulse, never on the step's own; one that snaps onto its event's own pulse sounds with it
   as one hit, its release before any press there; with no clock pulse between an event and the
   next step it plays at once with no Delay or copies.
-- An Off acts only on its own Off Inst: set Off Inst to the instrument Hold Inst or On Inst plays
-  to end those notes.
+- An Off acts only on its own Tile Off Inst: set it to the instrument Stays Inst or Tile On
+  Inst plays to end those notes.
 - Scanning lanes are defined in
   [Sectioned scanning](../menu-and-controls-spec.md#sectioned-scanning).
 
