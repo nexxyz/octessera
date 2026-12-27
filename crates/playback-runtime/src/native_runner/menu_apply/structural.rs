@@ -9,7 +9,7 @@ impl NativeRunner {
             .layers
             .get(self.active_layer_index)
             .map(|layer| format!("L{}: {}", self.active_layer_index + 1, layer.name));
-        let changed = self.apply_behavior_selection(behavior_id)?;
+        let changed = self.apply_layer_behavior_selection(self.active_layer_index, behavior_id)?;
         self.update_active_layer_menu_label(previous_layer_label.as_deref());
         self.update_active_behavior_selector();
         self.update_active_build_menu_items();

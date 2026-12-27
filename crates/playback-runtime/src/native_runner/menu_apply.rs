@@ -1,50 +1,6 @@
 use super::NativeRunner;
 
 impl NativeRunner {
-    pub(super) fn apply_behavior_selection(&mut self, behavior_id: &str) -> Result<bool, String> {
-        let current_layer_behavior_id = self
-            .layers
-            .get(self.active_layer_index)
-            .map(|layer| layer.behavior_id.clone())
-            .unwrap_or_else(|| self.active_behavior().id().into());
-        let behavior_changed = behavior_id != self.active_behavior().id();
-        let layer_behavior_changed = behavior_id != current_layer_behavior_id;
-        if !behavior_changed && !layer_behavior_changed {
-            return Ok(self.sync_active_layer_auto_name(behavior_id));
-        }
-        let previous_behavior_id = current_layer_behavior_id;
-        let behavior = platform_core::get_native_behavior(behavior_id)
-            .ok_or_else(|| format!("unsupported native behavior `{behavior_id}`"))?;
-        let next_config = self.switch_layer_behavior_config(self.active_layer_index, behavior_id);
-        if let Err(error) = self.replace_layer_engine_with_config(
-            self.active_layer_index,
-            behavior,
-            next_config.clone(),
-            None,
-        ) {
-            self.undo_behavior_config_switch(
-                self.active_layer_index,
-                behavior_id,
-                next_config,
-                &previous_behavior_id,
-            );
-            return Err(error);
-        }
-        if let Some(layer) = self.layers.get_mut(self.active_layer_index) {
-            layer.behavior_id = behavior_id.to_string();
-        }
-        self.apply_behavior_link_defaults(self.active_layer_index, behavior);
-        self.start_layer_line(self.active_layer_index);
-        self.sync_active_layer_auto_name(behavior_id);
-        self.set_layer_behavior_config(self.active_layer_index, next_config);
-        self.finish_type_switch(
-            &format!("layers.{}.build.", self.active_layer_index),
-            Some(&previous_behavior_id),
-            Some(behavior_id.to_string()),
-        );
-        Ok(true)
-    }
-
     pub(super) fn apply_layer_behavior_selection(
         &mut self,
         layer_index: usize,
@@ -85,10 +41,6 @@ impl NativeRunner {
             Some(behavior_id.to_string()),
         );
         Ok(true)
-    }
-
-    pub(super) fn sync_active_layer_auto_name(&mut self, behavior_id: &str) -> bool {
-        self.sync_layer_auto_name(self.active_layer_index, behavior_id)
     }
 
     pub(super) fn sync_layer_auto_name(&mut self, layer_index: usize, behavior_id: &str) -> bool {
