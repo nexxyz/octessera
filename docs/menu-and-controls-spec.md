@@ -1861,7 +1861,7 @@ is one of the keys under test.
   device settings without stopping music or silently rebooting. Perf. Mode, the one
   restart-sensitive setting, saves through the confirmed Apply flow
   ([system.md](menu-tree/system.md#restart-sensitive-settings)), which writes only System settings,
-  keeps unsaved music, and offers `Restart now` to restart only the app. USB Audio, HDMI Audio, 
+  keeps unsaved music, and offers `Restart now` to restart only the app. USB Audio, HDMI Audio,
   MIDI To and USB To save like other System preferences and apply live, also after Load System or a
   backup restore ([system.md](menu-tree/system.md#live-device-settings)).
 - Reboot and Shutdown refuse alike: `Still saving. Try again in a few seconds.` while a System write or

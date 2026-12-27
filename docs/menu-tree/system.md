@@ -352,8 +352,8 @@ Live Show Mode > End, MIDI port and Bluetooth menu rows run without confirmation
   `Notes Thru` is on; with Notes Thru off they ignore the keyboard. An incoming
   note-on taken as the device echoing back what Octessera put on MIDI out is dropped: no sound, no
   forward, no recording. The echo guard is armed only while MIDI In and MIDI Out are the same device
-  (same port ID, or the same port name, as most USB gear names its In and Out alike) or `
-  MIDI To` is Computer; with In and Out on different devices every key plays.
+  (same port ID, or the same port name, as most USB gear names its In and Out alike) or
+  `MIDI To` is Computer; with In and Out on different devices every key plays.
   Armed, it also drops an incoming CC on a channel and controller Octessera sent within 250 ms (an
   X/Y lane's CC 74/71 coming back cannot move a CC In target). An echoed Start/Continue/Stop is
   dropped whichever devices In and Out are.

@@ -84,9 +84,12 @@ fn connection_help_names_the_port_of_the_board_it_shows_on() {
     };
     let gadget = crate::native_runner::UsbDataRole::Gadget;
     let host = crate::native_runner::UsbDataRole::Host;
+    let midi_slot = [instrument(crate::native_runner::InstrumentType::Midi)];
     let desktop = config_for(false, false, gadget, false);
-    let orange = config_for(true, false, gadget, false);
-    let raspberry = config_for(true, true, gadget, false);
+    let mut orange = config_for(true, false, gadget, false);
+    orange.instruments = &midi_slot;
+    let mut raspberry = config_for(true, true, gadget, false);
+    raspberry.instruments = &midi_slot;
     let raspberry_gear = config_for(true, true, host, false);
     for (config, label, phrases) in [
         (
@@ -116,6 +119,24 @@ fn connection_help_names_the_port_of_the_board_it_shows_on() {
             "Start Transfer",
             vec!["right USB port", "MIDI To: MIDI Gear"],
         ),
+        (
+            &orange,
+            "MIDI",
+            vec!["MIDI To picks your computer or your MIDI gear"],
+        ),
+        (
+            &orange,
+            "MIDI Active",
+            vec!["MIDI To, further down this page"],
+        ),
+        (
+            &orange,
+            "MIDI Inst. > Enabled",
+            vec!["MIDI To at Computer", "at MIDI Gear"],
+        ),
+        (&raspberry, "MIDI", vec!["USB To picks"]),
+        (&raspberry, "MIDI Active", vec!["USB To picks"]),
+        (&raspberry, "MIDI Inst. > Enabled", vec!["USB To: USB Gear"]),
         (
             &raspberry,
             "MIDI To",

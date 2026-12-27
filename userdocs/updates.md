@@ -39,8 +39,9 @@ patch the instrument starts with are kept separately for each version:
 
 **Save your patch as a preset before you switch.** Presets always stay.
 
-A preset you saved on the newer version can't be opened by the older one. It's
-still on the card, and works again once you go forward.
+A preset or a saved copy (Recovery Copy or Bak) from the newer version may not
+load in the older one. Your presets stay on the card, and work again once you go
+forward.
 
 ## Coming from a version before 0.10.0
 

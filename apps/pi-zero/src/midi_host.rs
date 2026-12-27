@@ -153,7 +153,7 @@ impl MidiHost {
 
     /// Switches between the USB MIDI gadget port and the remembered MIDI Gear ports.
     pub(crate) fn set_midi_to_computer(&self, enabled: bool) {
-        self.command(MidiConnectCommand::SetUsbMidiOutEnabled(enabled));
+        self.command(MidiConnectCommand::SetMidiToComputer(enabled));
     }
 
     /// Installs the output the worker connected and returns its results for the runner. A status

@@ -39,7 +39,7 @@ enum GadgetReport {
 
 pub(super) enum MidiConnectCommand {
     Request(RuntimePlatformRequest),
-    SetUsbMidiOutEnabled(bool),
+    SetMidiToComputer(bool),
     #[cfg(test)]
     SetTestBackend(TestMidiBackend),
     #[cfg(test)]
@@ -122,7 +122,7 @@ impl MidiConnections {
                     self.emit(MidiConnectEvent::Result(result));
                 }
             }
-            MidiConnectCommand::SetUsbMidiOutEnabled(enabled) => {
+            MidiConnectCommand::SetMidiToComputer(enabled) => {
                 self.set_midi_to_computer(enabled);
             }
             #[cfg(test)]
