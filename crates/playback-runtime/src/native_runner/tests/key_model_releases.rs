@@ -181,31 +181,3 @@ fn a_live_inst_change_leaves_the_layers_event_notes_and_arp_pool_playing() {
     assert!(!arp_pool_keys(&runner, 0).is_empty());
     assert_eq!(runner.held_keys.held(0).len(), 1);
 }
-
-/// With Mapping at Repeat, a Sections change moves which tile's mapping each tile plays with, so
-/// its drain ends the held notes at the layer's next step.
-#[test]
-fn a_sections_change_under_mapping_repeat_releases_the_moved_notes() {
-    let mut runner = super::scan_events::scan_runner("hold", &[]);
-    grid_tap(&mut runner, 0, 5);
-    super::scan_events::set_actions(
-        &mut runner,
-        0,
-        [
-            TriggerAction::NoteOn,
-            TriggerAction::None,
-            TriggerAction::NoteOff,
-        ],
-    );
-    runner.layers[0].link.scan_mapping = ScanMapping::Repeat;
-    runner.refresh_active_interpretation_profile();
-    let on = super::scan_events::step(&mut runner);
-    let [on] = &on[..] else { panic!("{on:?}") };
-    runner.rebuild_menu();
-    runner
-        .edit_menu_key("layers.0.link.scanSections", 1)
-        .unwrap();
-    let next = super::scan_events::step(&mut runner);
-    assert_eq!(next.first(), Some(&on.replace('+', "-")), "{next:?}");
-    assert_eq!(runner.held_keys.held_count(), 0);
-}

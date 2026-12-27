@@ -197,6 +197,37 @@ fn a_0815_patch_loads_its_moved_rows_and_targets_on_every_patch_path() {
     }
 }
 
+/// The store hands a preset, the Recovery Copy or a dated backup, and the saved default over as
+/// they were saved; each loads its old keys on their new rows.
+#[test]
+fn a_preset_a_saved_copy_and_the_default_load_their_old_keys() {
+    for (name, patch, expected) in stored_0815_patches() {
+        let payload = Some(patch);
+        for result in [
+            RuntimeStoreResult::LoadPresetResult {
+                name: name.into(),
+                payload: payload.clone(),
+            },
+            RuntimeStoreResult::LoadSavedCopyResult {
+                name: "recovery".into(),
+                payload: payload.clone(),
+            },
+            RuntimeStoreResult::LoadDefaultResult {
+                payload: payload.clone(),
+            },
+        ] {
+            let context = format!(
+                "{name} {}",
+                format!("{result:?}").split(' ').next().unwrap()
+            );
+            let config = loaded(|runner| {
+                runner.send(HostMessage::RuntimeResult { result }).unwrap();
+            });
+            assert_loads_with(&config, &expected, &context);
+        }
+    }
+}
+
 /// Pitch Steps play as before: an axis that was off steps 0, the others step as saved, and Restart
 /// Section still restarts the scan's sections.
 #[test]

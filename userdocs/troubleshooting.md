@@ -78,7 +78,8 @@ you'd think. See the [mixer](sound.md#mixer).
 its notes. To stop it from happening again, find out why the note never got its
 note-off (`Lx` is the layer, `L1` to `L8`):
 
-- Under `Link > Lx > Events`, the layer's **Off** event should be `note off`.
+- Under `Link > Lx > Events`, **Tile Off** should be `note off`, and
+  **Tile Off Inst** the instrument that keeps ringing.
 - Under `Link > Lx > Trigger Prob.`, **Always Note Off** should be on.
   Otherwise the dice can drop a note-off too.
 

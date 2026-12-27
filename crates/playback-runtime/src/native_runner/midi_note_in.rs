@@ -12,7 +12,7 @@ use super::modulation::tile_routing::{holds_keys, lane_controls, note_off_cuts};
 use super::modulation::RoutedMusicalEvents;
 use super::pad::Pad;
 use super::LAYER_COUNT;
-use super::{ArpMode, InstrumentType, NativeLinkIntensity, NativeRunner};
+use super::{ArpMode, InstrumentType, NativeLinkIntensity, NativeLinkLayer, NativeRunner};
 use crate::protocol::RunnerMessage;
 use crate::runtime::MidiNote;
 use platform_core::{grid_index, WaitingOffs};
@@ -148,6 +148,7 @@ impl NativeRunner {
                 MidiNote { velocity, ..note },
                 offset,
                 self.midi.notes_thru,
+                link,
             )?;
             // A MIDI Drum forwards the key as played; every other slot plays it as a Link note.
             let holds = instrument.kind == InstrumentType::MidiDrum || holds_keys(instrument);
@@ -223,22 +224,22 @@ impl NativeRunner {
     }
 
     /// A Notes In key's `press`, played at `velocity`, struck again at an Arp turn: under
-    /// `transpose_offset`, the layer's Play Transpose, with In Transp. on, and its `intensity`,
-    /// its slot's Vel Curve and Vel Scale as they are now; None when its slot plays nothing for it
+    /// `transpose_offset`, the layer's Play Transpose, with In Transp. on, and its `link`, its
+    /// slot's Vel Curve and Vel Scale as they are now; None when its slot plays nothing for it
     /// now.
     pub(super) fn keyboard_press_now(
         &self,
         press: &KeyPress,
         velocity: u8,
         transpose_offset: i8,
-        intensity: &NativeLinkIntensity,
+        link: &NativeLinkLayer,
     ) -> Option<KeyPress> {
         let offset = if self.midi.notes_in_transpose {
             transpose_offset
         } else {
             0
         };
-        let velocity = key_velocity(intensity, velocity);
+        let velocity = key_velocity(&link.intensity, velocity);
         let note = MidiNote {
             channel: 0,
             note: press.pitch,
@@ -250,6 +251,7 @@ impl NativeRunner {
             note,
             offset,
             self.midi.notes_thru,
+            link,
         )?;
         Some(KeyPress {
             sound,

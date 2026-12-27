@@ -23,7 +23,7 @@ Link
 │   │   ├── Tile On Inst / Tile On                ← activate
 │   │   ├── Stays Inst / Stays On                 ← stable
 │   │   └── Tile Off Inst / Tile Off              ← deactivate
-│   │       (Inst: [none | I1: <name> .. I8: <name>]; the other: [none | note on | note off]; Tile On and Tile Off hide while their own Inst is none)
+│   │       (Inst: [none | I1: <name> .. I8: <name>]; the other: [none | note on | note off], hidden while its own Inst is none)
 │   ├── Trigger Prob. (group)
 │   │   ├── Mode: [0% | custom | 100%]           default 100%; stored as zero, custom, full
 │   │   ├── Low Prob: [0..100] step 1             ← while Mode is custom; default 25
@@ -165,7 +165,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   down on `Live Inst` and its finger-up lets it up, playing or not, paused or stopped. It keeps
   the layer's Note Mapping, Play Transpose, velocity and X/Y modulation and a Sampler's or Drum's
   tile pads, and plays the Arp and its tile's Delay Stamp Retrig while the key is down; it skips
-  the menu rows' Inst and Trig, the stamp's Delay and Trigger Prob, a closed trigger gate included:
+  those three menu rows and their Insts, the stamp's Delay and Trigger Prob, a closed trigger gate included:
   only `Live Inst` at `none` keeps a press silent. While the transport plays, the press sounds at
   once and its Retrig splits the rest of the layer's step from the press into even hits, the
   press and its copies, a copy that falls in the pulse already sent dropped; its key-up drops the
@@ -228,7 +228,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   nothing either way. Direct layers are unchanged.
 - A change to where the layer's presses and releases go, from the menu or a CC, Aux or Fader
   binding alike, drains the instruments the layer's note-on menu rows and Live Inst played before the
-  change: a menu row's Inst or Trig (menu only; no binding takes them), Scan Mode on or off, Scan Axis, Sections, Mapping (while Sections is above 1), Lanes, the
+  change: Tile On, Stays On, Tile Off or one of their Insts (menu only; no binding takes them), Scan Mode on or off, Scan Axis, Sections, Mapping (while Sections is above 1), Lanes, the
   Arp turned on or off (Mode leaving or entering `none`) and the trigger gate closing. A drain
   releases every key on those instruments, drops the layer's queued presses (their releases still
   land), empties its Arp pools, forgets its live keys, so a finger let up later ends

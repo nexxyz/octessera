@@ -38,20 +38,22 @@ Under `Link > Lx > Events` you choose what each of those moments plays:
 
 | Event | When it happens | Usually set to |
 |---|---|---|
-| **On** | A tile lights up | `note on` |
-| **Hold** | A tile stays lit for another step | `none`, or `note on` for droning, insistent layers |
-| **Off** | A tile goes dark | `note off`, so held notes stop |
+| **Tile On** | A tile lights up | `note on` |
+| **Stays On** | A tile stays lit for another step | `none`, or `note on` for droning, insistent layers |
+| **Tile Off** | A tile goes dark | `note off`, so held notes stop |
 
-Each event has an **Inst**, the instrument it plays, and a **Trig**, what it
-sends there: `note on`, `note off` or `none`.
+Each event has two settings. The first is the instrument it plays: **Tile On
+Inst**, **Stays Inst** or **Tile Off Inst**. The one below it, named after the
+event, is what it sends there: `note on`, `note off` or `none`. It hides while
+the instrument is `none`.
 
 Think of every instrument as a keyboard. A note on presses a key, a note off
 lets it go. If nothing ever sends the note off, a held note keeps going.
-Sometimes that's exactly the point; when it isn't, check that **Off** sends a
+Sometimes that's exactly the point; when it isn't, check that **Tile Off** sends a
 `note off` to the same instrument.
 
-In `keys`, `looper`, `sequencer` and the games, Hold only does something while
-the layer [scans](#scanning-a-playhead-over-the-grid).
+In `keys`, `looper`, `sequencer` and the games, Stays On only does something
+while the layer [scans](#scanning-a-playhead-over-the-grid).
 
 ## Playing by hand
 

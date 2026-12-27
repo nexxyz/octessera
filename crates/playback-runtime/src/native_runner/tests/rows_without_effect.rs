@@ -96,7 +96,7 @@ fn awake_runner() -> NativeRunner {
 #[test]
 fn an_event_without_an_instrument_hides_what_it_plays_there() {
     let mut runner = awake_runner();
-    for event in ["activate", "deactivate"] {
+    for event in ["activate", "stable", "deactivate"] {
         let row = |field: &str| format!("layers.0.link.mapping.{event}.{field}");
         let picked = value(&runner, &row("slot")).unwrap();
         assert_hides(
@@ -106,8 +106,7 @@ fn an_event_without_an_instrument_hides_what_it_plays_there() {
             &[&row("action")],
         );
     }
-    let shown = turned_to(&mut runner, "layers.0.link.mapping.stable.slot", "none");
-    assert!(shown.contains(&"layers.0.link.mapping.stable.action".to_string()));
+    let shown = shown_keys(&runner);
     assert!(shown.contains(&"layers.0.link.notePreview".to_string()));
 }
 
@@ -243,12 +242,9 @@ fn shape_rows_without_effect_hide() {
         ["1", "2"],
         &[&row("unison.detuneCents")],
     );
-    assert_hides(
-        &mut runner,
-        &row("glide.timeMs"),
-        ["0", "50"],
-        &[&row("glide.mode")],
-    );
+    // An LFO on Time glides also while the setting is Off.
+    let shown = turned_to(&mut runner, &row("glide.timeMs"), "0");
+    assert!(shown.contains(&row("glide.mode")), "{shown:?}");
     let shown = turned_to(&mut runner, &row("vibrato.enabled"), "true");
     let rows = shown[1..].iter().map(String::as_str).collect::<Vec<_>>();
     assert!(rows.len() >= 3, "{rows:?}");
@@ -369,26 +365,41 @@ fn a_custom_arp_brings_scale_and_root_to_stamp_mode() {
     assert_eq!(runner.layers[0].link.root, "D");
 }
 
-/// A knob bound to the decider takes the open row away: the edit ends on the next shown one.
+/// A knob bound to the decider hides the row open for editing only once that edit ends: turns still
+/// reach it, and Main or Back then leaves the cursor on the next row shown.
 #[test]
-fn a_bound_knob_that_hides_the_open_row_moves_the_cursor_on() {
-    let mut runner = awake_runner();
-    select_behavior(&mut runner, "raindrops");
-    let row = |field: &str| format!("layers.0.build.raindrops.{field}");
-    turned_to(&mut runner, &row("autoDropInterval"), "1");
-    held(&mut runner, "button_fn", |runner| {
-        device_input(runner, json!({ "type": "encoder_press", "id": "aux1" }));
-    });
-    assert!(runner.menu.focus_item_key(&row("spawnStep")));
-    press(&mut runner);
-    device_input(
-        &mut runner,
-        json!({ "type": "encoder_turn", "id": "aux1", "delta": -1 }),
-    );
-    assert_eq!(value(&runner, &row("autoDropInterval")).unwrap(), "0");
-    assert!(!runner.menu.state.editing);
-    assert_eq!(
-        runner.menu.current_key(),
-        Some(row("splashRadius").as_str())
-    );
+fn a_row_a_bound_knob_hides_stays_until_its_edit_ends() {
+    for end in [
+        json!({ "type": "encoder_press", "id": "main" }),
+        json!({ "type": "button_a", "pressed": true }),
+    ] {
+        let mut runner = awake_runner();
+        select_behavior(&mut runner, "raindrops");
+        let row = |field: &str| format!("layers.0.build.raindrops.{field}");
+        turned_to(&mut runner, &row("autoDropInterval"), "1");
+        held(&mut runner, "button_fn", |runner| {
+            device_input(runner, json!({ "type": "encoder_press", "id": "aux1" }));
+        });
+        let step = row("spawnStep");
+        assert!(runner.menu.focus_item_key(&step));
+        press(&mut runner);
+        device_input(
+            &mut runner,
+            json!({ "type": "encoder_turn", "id": "aux1", "delta": -1 }),
+        );
+        assert_eq!(value(&runner, &row("autoDropInterval")).unwrap(), "0");
+        let before = value(&runner, &step);
+        turn_main(&mut runner, 1);
+        assert!(runner.menu.state.editing);
+        assert_eq!(runner.menu.current_key(), Some(step.as_str()));
+        assert!(shown_keys(&runner).contains(&step));
+        assert_ne!(value(&runner, &step), before);
+
+        device_input(&mut runner, end);
+        runner.snapshot().unwrap();
+        assert!(!runner.menu.state.editing);
+        assert!(!shown_keys(&runner).contains(&step));
+        let next = row("splashRadius");
+        assert_eq!(runner.menu.current_key(), Some(next.as_str()));
+    }
 }

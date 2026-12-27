@@ -241,7 +241,7 @@
 276: +0.71.96.100
 324: +0.71.96.100
 372: +0.71.96.100
-# life arp direct on a one-shot On and a hold Hold Trig
+# life arp direct on a one-shot On and a hold Stays On
 12: +0.69.96.100 +0.74.96.100 +1.71.96.100
 18: +0.69.96.100 +0.74.96.100 +1.71.96.100
 24: +0.71.96.100 +1.71.96.100

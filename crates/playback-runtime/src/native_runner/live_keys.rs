@@ -1,7 +1,7 @@
 //! The live avenue: a tile a behavior plays at once, or a key on a MIDI keyboard, puts a key down
 //! on its layer's Live Inst, and the tile played up, the finger let go or the keyboard's key-up
 //! lets it up. A live key plays the layer's Arp, and the Retrig of the Delay Stamp on its tile, as
-//! key expression while it is down; it skips the events' Inst, Trig, Trigger Prob and the stamp's
+//! key expression while it is down; it skips the events' targets, Trigger Prob and the stamp's
 //! Delay, a closed trigger gate included, so it never waits. Its Retrig splits the rest of the
 //! layer's step after the press into even hits, while the transport plays; with the Arp on each
 //! hit keeps the key in its pool for the Arp Gate of the time to the next one. Its key-up drops

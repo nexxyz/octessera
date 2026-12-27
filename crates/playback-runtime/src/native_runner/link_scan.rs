@@ -44,6 +44,22 @@ platform_core::wire_name_enum! {
     }
 }
 
+impl super::NativeLinkLayer {
+    /// The tile whose mapping `tile` plays with under this Link's scan.
+    pub(super) fn mapping_tile(&self, (x, y): (usize, usize)) -> (usize, usize) {
+        if self.scan_mode != ScanMode::Scanning {
+            return (x, y);
+        }
+        let strategy = scan_line_strategy(
+            self.scan_axis,
+            self.scan_direction,
+            self.scan_sections,
+            self.scan_mapping,
+        );
+        platform_core::mapping_tile(super::GRID_WIDTH, super::GRID_HEIGHT, x, y, &strategy)
+    }
+}
+
 /// The engine's scan line for a scanning Link: its axis, direction, sections (one is the whole
 /// grid) and whether each section repeats the first one's mapping.
 pub(crate) fn scan_line_strategy(

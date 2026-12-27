@@ -195,7 +195,7 @@ fn link_axis_enabled_detents_update_their_rows_in_place() {
 }
 
 #[test]
-fn x_steps_detents_across_off_show_and_hide_x_restart_in_place() {
+fn x_steps_detents_across_off_update_their_row_in_place() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
 
     assert_detents_match_fresh_build(&mut runner, "layers.0.link.pitch.xSteps", &[1, -1]);

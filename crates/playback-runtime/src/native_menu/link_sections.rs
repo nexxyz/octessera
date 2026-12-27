@@ -2,7 +2,7 @@ use super::{
     action_item, bool_item, enum_item, enum_item_from_strings, group, number_item,
     parameter_picker_group_numeric, selected_index, shown_while, slot_option_selected,
     wire_enum_item, NativeLinkLfoConfig, NativeMenuAction, NativeMenuConfig, NativeMenuItem,
-    NativeMenuPick, PlatformAction,
+    PlatformAction,
 };
 use crate::native_runner::{
     NativeLinkLayer, ScanAxis, ScanDirection, ScanLanes, ScanMapping, ScanMode,
@@ -146,27 +146,27 @@ pub(super) fn events_group(
             slot_option_selected(sense.live_slot, instrument_options.len()),
         ),
     ];
-    for (inst_label, label, key, event, shown_while) in [
+    for (inst_label, label, key, event, slot) in [
         (
             "Tile On Inst",
             "Tile On",
             "activate",
             sense.activate,
-            sounds_on("activate.slot"),
+            "activate.slot",
         ),
         (
             "Stays Inst",
             "Stays On",
             "stable",
             sense.stable,
-            NativeMenuPick::None,
+            "stable.slot",
         ),
         (
             "Tile Off Inst",
             "Tile Off",
             "deactivate",
             sense.deactivate,
-            sounds_on("deactivate.slot"),
+            "deactivate.slot",
         ),
     ] {
         children.push(enum_item_from_strings(
@@ -175,16 +175,19 @@ pub(super) fn events_group(
             instrument_options.to_vec(),
             slot_option_selected(event.slot, instrument_options.len()),
         ));
-        children.push(NativeMenuItem {
-            pick: shown_while,
-            ..wire_enum_item(
+        children.push(shown_while(
+            ShownWhile::PickedOther {
+                field: slot,
+                option: "none",
+            },
+            wire_enum_item(
                 label,
                 format!("{prefix}.mapping.{key}.action"),
                 TriggerAction::ALL,
                 TriggerAction::wire_name,
                 event.action,
-            )
-        });
+            ),
+        ));
     }
     group("Events", children)
 }
@@ -244,12 +247,4 @@ pub(super) fn trigger_probability_group(
             ),
         ],
     )
-}
-
-/// A row that does nothing while the Inst row `field` beside it is None.
-fn sounds_on(field: &'static str) -> NativeMenuPick {
-    NativeMenuPick::ShownWhile(ShownWhile::PickedOther {
-        field,
-        option: "none",
-    })
 }

@@ -7,14 +7,14 @@ use super::drum_config::drum_voice_midi_note;
 use super::held_keys::Sound;
 use super::pad::Pad;
 use super::pad_hits::{drum_pad_hit, sampler_pad_hit};
-use super::{InstrumentType, NativeInstrumentSlot};
+use super::{InstrumentType, NativeInstrumentSlot, NativeLinkLayer};
 use crate::protocol::PadHit;
 use crate::runtime::MidiNote;
 use realtime_engine::synth::{SAMPLER_FIRST_NOTE, SAMPLE_SLOTS_PER_INSTRUMENT};
 use serde_json::Value;
 
 /// What slot `slot` of `instruments` sounds for a keyboard `note` moved by `offset`, with, on a
-/// Drum, Sampler or MIDI Drum, the lowest pad assigned it, if any; None when it plays nothing
+/// Drum, Sampler or MIDI Drum, the pad it plays under `link`, if any; None when it plays nothing
 /// for the note. The slot's Vel Curve and Vel Scale shape its velocity. A pitched note moves by
 /// `offset`, a pad by it under Follow Transp.; a MIDI slot sounds only with Notes Thru on.
 pub(super) fn keyboard_sound(
@@ -23,6 +23,7 @@ pub(super) fn keyboard_sound(
     note: MidiNote,
     offset: i8,
     notes_thru: bool,
+    link: &NativeLinkLayer,
 ) -> Option<(Sound, Option<Option<Pad>>)> {
     let instrument = instruments.get(usize::from(slot))?;
     let moved = (i16::from(note.note) + i16::from(offset)).clamp(0, 127) as u8;
@@ -38,7 +39,7 @@ pub(super) fn keyboard_sound(
         InstrumentType::Sampler => {
             let sample_slot = usize::from(note.note.wrapping_sub(SAMPLER_FIRST_NOTE));
             (sample_slot < SAMPLE_SLOTS_PER_INSTRUMENT).then(|| {
-                let pad = lowest_pad(instrument, sample_slot);
+                let pad = assigned_pad(instrument, sample_slot, link);
                 let hit = pad.and_then(|pad| {
                     sampler_pad_hit(instrument, slot, pad, note.velocity, offset, None)
                 });
@@ -55,7 +56,7 @@ pub(super) fn keyboard_sound(
         }
         InstrumentType::Drum => {
             let hit = drum_hit_for_note(&instrument.drum_config, slot, note)?;
-            let pad = lowest_pad(instrument, usize::from(hit.voice));
+            let pad = assigned_pad(instrument, usize::from(hit.voice), link);
             let pad_hit = pad
                 .and_then(|pad| drum_pad_hit(instrument, slot, pad, note.velocity, offset, None));
             Some((Sound::Drum(pad_hit.unwrap_or(hit)), Some(pad)))
@@ -65,9 +66,8 @@ pub(super) fn keyboard_sound(
             let drum = instrument.kind == InstrumentType::MidiDrum;
             let pad = drum.then(|| {
                 let pads = instrument.midi_drum.assignments.iter();
-                pads.filter(|assigned| assigned.note == note.note)
-                    .map(|assigned| assigned.pad)
-                    .min()
+                let pads = pads.filter(|assigned| assigned.note == note.note);
+                played_pad(pads.map(|assigned| assigned.pad), link)
             });
             let sound = Sound::Midi {
                 channel,
@@ -98,11 +98,17 @@ fn drum_hit_for_note(drum_config: &Value, slot: u8, note: MidiNote) -> Option<Pa
     })
 }
 
-fn lowest_pad(instrument: &NativeInstrumentSlot, voice: usize) -> Option<Pad> {
-    instrument
-        .pad_assignments()
-        .iter()
-        .filter(|assignment| assignment.voice == voice)
-        .map(|assignment| assignment.pad)
-        .min()
+fn assigned_pad(
+    instrument: &NativeInstrumentSlot,
+    voice: usize,
+    link: &NativeLinkLayer,
+) -> Option<Pad> {
+    let pads = instrument.pad_assignments().iter();
+    let pads = pads.filter(|assignment| assignment.voice == voice);
+    played_pad(pads.map(|assignment| assignment.pad), link)
+}
+
+/// The lowest of `pads` whose own tile plays it, else the lowest.
+fn played_pad(pads: impl Iterator<Item = Pad>, link: &NativeLinkLayer) -> Option<Pad> {
+    pads.min_by_key(|pad| (link.mapping_tile(pad.tile()) != pad.tile(), *pad))
 }

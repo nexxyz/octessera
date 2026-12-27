@@ -243,7 +243,7 @@ fn mixed_arp() -> String {
     script.runner.refresh_active_mapping_config();
     script.set("layers.0.link.arp.mode", "direct");
     script.pulses(16 * STEP);
-    script.finish("life arp direct on a one-shot On and a hold Hold Trig")
+    script.finish("life arp direct on a one-shot On and a hold Stays On")
 }
 
 fn hold_trig(script: &mut Script) {

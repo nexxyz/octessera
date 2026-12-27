@@ -212,17 +212,11 @@ fn glide_group(
                 &GLIDE_UNISON_ROWS[GLIDE_TIME],
                 settings.values[GLIDE_TIME],
             ),
-            shown_while(
-                ShownWhile::AnyAbove {
-                    limit: 0,
-                    groups: &[&["glide.timeMs"]],
-                },
-                enum_item(
-                    "Mode",
-                    format!("{prefix}.glide.mode"),
-                    GLIDE_MODES.to_vec(),
-                    usize::from(settings.legato),
-                ),
+            enum_item(
+                "Mode",
+                format!("{prefix}.glide.mode"),
+                GLIDE_MODES.to_vec(),
+                usize::from(settings.legato),
             ),
         ],
     )

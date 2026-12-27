@@ -59,7 +59,7 @@
     <text class="txt title" x="720" y="489" text-anchor="middle">Arp, Delay Stamps</text>
     <rect class="box" x="300" y="355" width="200" height="76"/>
     <text class="txt title" x="400" y="381" text-anchor="middle">Live Inst</text>
-    <text class="txt small" x="400" y="401" text-anchor="middle">skips Inst, Trig, Delay</text>
+    <text class="txt small" x="400" y="401" text-anchor="middle">skips Tile On/Off, Delay</text>
     <text class="txt small" x="400" y="419" text-anchor="middle">and Trigger Prob.</text>
 
     <rect class="box" x="1105" y="280" width="250" height="52"/>
@@ -76,7 +76,7 @@
 
     <rect class="box" x="300" y="590" width="170" height="90"/>
     <text class="txt title" x="385" y="614" text-anchor="middle">Bend</text>
-    <text class="txt small" x="385" y="634" text-anchor="middle">row, strip, X/Y lane,</text>
+    <text class="txt small" x="385" y="634" text-anchor="middle">menu, strip, X/Y lane,</text>
     <text class="txt small" x="385" y="652" text-anchor="middle">keyboard, CC In PB</text>
     <text class="txt small" x="385" y="670" text-anchor="middle">&#215; Bend Range</text>
     <rect class="box" x="520" y="590" width="320" height="120"/>
@@ -109,7 +109,7 @@
     <text class="txt note-symbol" x="1565" y="555" text-anchor="middle">♬</text>
 
     <text class="label" x="250" y="850">Solid: notes, bend and audio. Dashed: Play pages steering a stage. The FX Page inserts its effect on one instrument (after Volume,</text>
-    <text class="label" x="250" y="868">before Route and Pan), one bus (after its slot FX) or the master (after Global FX, before Master Vol). A CC In slot can drive any mapped row.</text>
+    <text class="label" x="250" y="868">before Route and Pan), one bus (after its slot FX) or the master (after Global FX, before Master Vol). A CC In slot can drive any mapped menu row.</text>
   </g>
 
   <g id="arrows">

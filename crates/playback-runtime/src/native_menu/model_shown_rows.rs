@@ -7,13 +7,19 @@ use super::{NativeMenuItem, NativeMenuModel, NativeMenuPick, NativeMenuValue};
 use platform_core::ShownWhile;
 
 impl NativeMenuModel {
-    /// The places of the rows the open page shows, when it has rows that depend on another.
+    /// The places of the rows the open page shows, when it has rows that depend on another: one
+    /// open for editing stays until its edit ends.
     pub(crate) fn shown_rows(&self) -> Option<impl Iterator<Item = usize> + Clone + '_> {
         let siblings = self.current_siblings();
         siblings
             .iter()
             .any(|row| matches!(row.pick, NativeMenuPick::ShownWhile(_)))
-            .then(|| (0..siblings.len()).filter(|index| !is_hidden(&siblings[*index], siblings)))
+            .then(|| {
+                (0..siblings.len()).filter(|index| {
+                    self.state.editing && *index == self.state.cursor
+                        || !is_hidden(&siblings[*index], siblings)
+                })
+            })
     }
 
     /// Where the cursor stands among the `shown` rows, on its own or else on the next one below,
@@ -25,15 +31,15 @@ impl NativeMenuModel {
         (above.min(total.saturating_sub(1)), total)
     }
 
-    /// A cursor whose row another row's change hid ends its edit and moves to the next row shown.
+    /// A cursor whose row another row's change hid moves to the next row shown, once its edit ends.
     pub(crate) fn leave_hidden_row(&mut self) {
-        if self.current_siblings().is_empty()
+        if self.state.editing
+            || self.current_siblings().is_empty()
             || !is_hidden(self.current_item(), self.current_siblings())
         {
             return;
         }
         if let Some(cursor) = self.shown_row_from_cursor(0) {
-            self.state.editing = false;
             self.state.cursor = cursor;
         }
     }

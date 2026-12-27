@@ -20,7 +20,7 @@ fn bent_runner() -> NativeRunner {
     runner
 }
 
-fn same_patch(runner: &NativeRunner) -> Value {
+pub(super) fn same_patch(runner: &NativeRunner) -> Value {
     runner
         .capture_config_snapshot()
         .into_local_patch_payload()

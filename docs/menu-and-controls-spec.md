@@ -411,12 +411,13 @@ Aux mappings modal:
 - A menu row that does nothing with what a menu row of the same section holds is hidden until it
   does something again: Arp settings without a Mode, `Invert` without a target, Vibrato settings
   while it is off, faders that `Action Cols` covers. It keeps its value, saves it, stays in the
-  binding pickers, and a binding to it still moves it. What Build picks never hides a Link menu
+  binding pickers, and a binding to it still moves it. One open for editing stays until the edit
+  ends, then the cursor moves to the next menu row. What Build picks never hides a Link menu
   row, and so on between sections. The [menu trees](menu-tree-spec.md) say when each one shows.
 - A change from outside the menu (an Aux turn, a Faders press, MIDI CC In, modulation) never moves
   the cursor or takes edit mode, also when it adds or removes menu rows, such as an instrument Type
-  change: the cursor stays on its own menu row and page. When its menu row goes away, the cursor stays at
-  its place, on the neighboring menu row, and leaves edit mode; when an open group goes away, such as a
+  change: the cursor stays on its own menu row and page. When its menu row is removed (not only hidden,
+  as above), the cursor stays at its place, on the neighboring menu row, and leaves edit mode; when an open group goes away, such as a
   voice group the new type lacks, the group closes onto its place on the page above. One exception:
   a Sample Slot change moves a cursor on the old slot's `Edit` menu rows to the same menu row of the new
   slot. MIDI CC In and modulation (LFO, XY, layer slot) that change an instrument's Type, Note
@@ -691,7 +692,9 @@ change; only the distance per detent does.
   slot 1..8 for notes 36..43, other notes nothing). A Drum or Sampler key plays as the pad on the
   lowest tile stamped with that voice or sample, as a finger on it does: the pad's Tune, Fine and
   Level, and with In Transp. on the Play Transpose under the slot's Follow Transp., applied once;
-  Follow Pitch does not apply, as the key picks the pad, not a pitch. A key whose voice or sample
+  Follow Pitch does not apply, as the key picks the pad, not a pitch. With `Scanning > Mapping` at
+  `repeat` a tile in the first section wins, since later ones play its pad, not their own; a voice
+  or sample stamped only on later ones still plays as that pad, but the Looper records nothing. A key whose voice or sample
   no tile stamps plays it plain, untuned and untransposed. A `hold` slot sounds while the key is held; a
   `oneshot` slot plays the note as a One-Shot Link note does (its Gate, or the whole sample), and
   the key-up ends it early only with `Note Off` at `cut`, on a Drum only the voice the key
@@ -1796,8 +1799,8 @@ is one of the keys under test.
     one key merge, the loudest sounds where it is with its own tile's values; and when a Delay drops
     a copy, a muted MIDI slot or a long catch-up skips a strike, the values of the press that does
     not sound go with it. An Arp turn sends each Octaves copy its tile's values, so every copy
-    carries its own. Switching a lane off (every lane of a kind: X, Y and Intensity), or moving the layer's On/Hold/Off
-    or Live Inst away from a slot while the lane stays on, forgets its value on the internal slots
+    carries its own. Switching a lane off (every lane of a kind: X, Y and Intensity), or moving the layer's Tile On Inst,
+    Stays Inst, Tile Off Inst or Live Inst away from a slot while the lane stays on, forgets its value on the internal slots
     it no longer reaches: Cutoff and Res return to the instrument's own, Bend to the slot's own
     bend; a MIDI Inst. gets CC74 (Cutoff) or CC71 (Res) at 64, the middle, and its own bend, a
     MIDI Drum gets the same CC at 64 on its own channel, and so does an internal slot's copy on
@@ -2146,8 +2149,8 @@ lifted, and the finger-up after it does nothing; a lit Sequencer tile held then 
 mod leaves held tiles to their finger-ups, as do a Play FX, XY or fader tile held on a Play
 page across a page switch. A live key keeps the
 layer's pitch mapping, Play Transpose, velocity and modulation and plays the Arp and its tile's
-Delay Stamp Retrig over the rest of the step after the press while it is down, skipping the menu rows'
-Inst and Trig, the stamp's Delay and Trigger Prob (a closed trigger gate too; only Live Inst
+Delay Stamp Retrig over the rest of the step after the press while it is down, skipping the Tile On,
+Stays On and Tile Off menu rows and their Insts, the stamp's Delay and Trigger Prob (a closed trigger gate too; only Live Inst
 `none` keeps it silent). The key-up drops its Retrig copies still to come,
 lets its key go from the Arp pool and repeats nothing. Whatever else a press changes, a tile it darkened among them, and with Note
 Preview off the press itself, a direct layer's next step plays as each changed tile's change
@@ -2274,8 +2277,8 @@ Keys (instruments in either Note Mode):
   keyboard keys, on the old Live Inst at once, takes them out of the Arp pool and cuts their
   Retrig copies still to come; the layer's events, their keys in the pool and its mono lanes play
   on.
-- Drains: a behavior change and any change to where a layer's presses and releases go (a menu row's
-  Inst or Trig, which only the menu sets and no binding takes; Scan Mode on or off, Scan Axis,
+- Drains: a behavior change and any change to where a layer's presses and releases go (Tile On,
+  Stays On, Tile Off or one of their Insts, which only the menu sets and no binding takes; Scan Mode on or off, Scan Axis,
   Sections, Mapping while Sections is above 1, Lanes, the Arp turning on or off and the trigger gate closing, from the menu or a
   binding) release every key on the
   instruments the layer's note-on menu rows and Live Inst played before the change, empty its Arp
