@@ -167,6 +167,8 @@ press *Play*. Swing isn't sent.
 
 **Octessera follows:** set **Sync** to `external`. The other machine sets the
 tempo, and Octessera's own BPM, with any knob or LFO on it, no longer matters.
+`Link > BPM` shows both, as in `120bpm (98)`: yours first, then in brackets the
+tempo that is coming in. No brackets means no clock is arriving.
 *Play* waits for the first clock.
 
 **Follow S/S** decides whether the other machine's Start and Stop buttons work

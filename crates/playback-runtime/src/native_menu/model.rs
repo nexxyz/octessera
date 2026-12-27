@@ -28,6 +28,7 @@ impl NativeMenuModel {
             root: super::group("Menu", vec![]).into(),
             state: NativeMenuState::default(),
             numeric_display_mode: String::new(),
+            incoming_bpm: None,
             help_board: HelpBoard::default(),
             navigation_memory: Default::default(),
             parameter_tree: Vec::new(),

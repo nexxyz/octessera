@@ -239,6 +239,8 @@ pub struct NativeMenuModel {
     pub state: NativeMenuState,
     pub numeric_display_mode: String,
     pub help_board: HelpBoard,
+    /// The whole BPM an external clock brings, shown in brackets on the BPM row.
+    pub incoming_bpm: Option<u16>,
     pub navigation_memory: HashMap<String, usize>,
     /// The bindable parameters every parameter picker lists, kept once without a target.
     pub(super) parameter_tree: Vec<NativeMenuItem>,

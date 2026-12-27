@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use crate::delay_timing::clamp_visible_bpm;
+use crate::delay_timing::{clamp_visible_bpm, visible_bpm_u16};
 use crate::protocol::{ClockArrival, RuntimeTransportState, TempoAnchor};
 use crate::timing_units::{BAR_PULSES, BEAT_PULSES};
 
@@ -95,6 +95,17 @@ impl ExternalClockTempo {
         self.bpm
     }
 
+    /// The whole BPM the clock runs at, from its first timed beat until it stops.
+    fn running_bpm(&self, now: Instant) -> Option<u16> {
+        let runs = !self.restarted && self.stops_at().is_some_and(|stop| now < stop);
+        self.bpm.filter(|_| runs).map(visible_bpm_u16)
+    }
+
+    /// When the clock counts as stopped, unless another arrives before.
+    pub(in crate::native_runner) fn stops_at(&self) -> Option<Instant> {
+        self.last_clock.map(|last| last + CLOCK_GAP)
+    }
+
     /// When the last clock counted arrived.
     pub(in crate::native_runner) fn last_clock(&self) -> Option<Instant> {
         self.last_clock
@@ -135,6 +146,14 @@ impl NativeRunner {
             Some(bpm) if self.transport.sync_source == SyncSource::External => bpm,
             _ => self.transport.bpm,
         }
+    }
+
+    /// The whole BPM the external clock brings at `now`, which the BPM menu row shows beside the
+    /// set one.
+    pub(in crate::native_runner) fn incoming_bpm(&self, now: Instant) -> Option<u16> {
+        (self.transport.sync_source == SyncSource::External)
+            .then(|| self.play_live.external_clock.running_bpm(now))
+            .flatten()
     }
 
     /// The tempo what sounds timed in notes plays at: the one it was last retimed to, within the
@@ -212,6 +231,9 @@ impl NativeRunner {
     pub(in crate::native_runner) fn observe_external_clock_tempo_at(&mut self, now: Instant) {
         if self.play_live.external_clock.observe(now).is_some() {
             self.retime_note_timed();
+            if self.incoming_bpm(now) != self.menu.incoming_bpm {
+                self.display.transients.mark_presentation_due();
+            }
         }
     }
 }

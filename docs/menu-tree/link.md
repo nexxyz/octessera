@@ -89,7 +89,7 @@ Link
 │   └── Seeded: [on | off]                        default off
 ├── L2: <label> (group)
 ├── ...                                           ← layerCount groups in total
-├── BPM: [40..240] step 1  default 120
+├── BPM: [40..240] step 1  default 120; under external sync `120bpm (98)`, with the incoming tempo
 ├── Swing A: [1..7] step 1  default 4
 ├── Swing B: [1..7] step 1  default 4
 └── Mappings (group)                              ← patch-wide, not one layer's
@@ -134,6 +134,10 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   and MIDI sender place it on time rather than on the pulse grid. Under external sync the next
   pulse time is unknown, so a swung step lands on the nearest incoming MIDI clock pulse at or after
   its exact time. External MIDI clock out stays straight; the beat and bar boundaries never move.
+- While `Sync` is `external` and a clock comes in, the BPM menu row shows the tempo it brings in
+  brackets after the set one, `120bpm (98)`: the measured tempo as a whole BPM, from the first
+  timed beat on. It changes only when the whole BPM does and goes 250 ms after the last clock. The
+  number replaces the menu row's bar while it shows.
 - BPM and Swing are modulation targets (layer X/Y, Play XY, MIDI CC In, LFOs, Faders); see
   [Modulation](../menu-and-controls-spec.md#modulation).
 - A swing change, from the menu, the Tempo page or a modulation source, takes effect at the next

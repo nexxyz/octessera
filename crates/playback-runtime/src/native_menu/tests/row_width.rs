@@ -46,8 +46,11 @@ pub(super) fn shown_values(item: &NativeMenuItem) -> Vec<NativeMenuValue> {
 }
 
 fn oled_row(item: &NativeMenuItem) -> Option<OledMenuRowInput> {
-    let row = format_item_row(item, false, false).1?;
-    Some(OledMenuRowInput {
+    Some(oled_input(format_item_row(item, false, false).1?))
+}
+
+fn oled_input(row: NativeMenuRow) -> OledMenuRowInput {
+    OledMenuRowInput {
         kind: match row.kind {
             NativeMenuRowKind::Value => OledMenuRowKind::Value,
             NativeMenuRowKind::Group => OledMenuRowKind::Group,
@@ -61,7 +64,23 @@ fn oled_row(item: &NativeMenuItem) -> Option<OledMenuRowInput> {
         aux_cap: None,
         preview: false,
         active: false,
-    })
+    }
+}
+
+#[test]
+fn the_bpm_row_fits_the_widest_incoming_tempo() {
+    let mut cfg = config();
+    cfg.bpm = 240;
+    let mut menu = NativeMenuModel::new(cfg);
+    menu.incoming_bpm = Some(240);
+    assert!(menu.focus_item_key("transport.bpm"));
+    let shown = menu.snapshot();
+    let row = shown.rows[shown.selected_row.unwrap()].clone().unwrap();
+    assert_eq!(row.value, "240bpm (240)");
+    let row = oled_input(row);
+    for font in FONTS {
+        assert!(!menu_row_clips(&row, false, font), "{font:?}");
+    }
 }
 
 fn shows_a_name(item: &NativeMenuItem) -> bool {

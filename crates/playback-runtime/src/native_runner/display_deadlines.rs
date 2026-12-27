@@ -27,7 +27,7 @@ impl NativeRunner {
     }
 
     /// The timed deadlines that change runner state (dim, sleep, splash, toasts, the save
-    /// flash, hints, a long toast's next scroll step). Indicator, recording-pulse and animation
+    /// flash, hints, a stopped external clock, a long toast's next scroll step). Indicator, recording-pulse and animation
     /// steps only change the picture, so a scene capture serves them without a snapshot.
     pub fn next_display_state_deadline_after(
         &self,
@@ -68,6 +68,11 @@ impl NativeRunner {
         }
         if let Some(auto_save_flash_until) = self.display.auto_save_flash_until {
             deadline = earliest_deadline(deadline, auto_save_flash_until, last_snapshot_at);
+        }
+        if self.menu.incoming_bpm.is_some() {
+            if let Some(stop) = self.play_live.external_clock.stops_at() {
+                deadline = earliest_deadline(deadline, stop, last_snapshot_at);
+            }
         }
         if let Some(modifier_hint_deadline) = self.modifier_hint_deadline() {
             if modifier_hint_deadline <= self.display.transients.now() {

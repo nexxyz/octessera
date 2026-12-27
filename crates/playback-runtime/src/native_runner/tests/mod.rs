@@ -151,6 +151,7 @@ mod idle_layer_ticks;
 mod in_place_menu_actions;
 mod in_place_menu_identity;
 mod in_place_menu_rows;
+mod incoming_bpm;
 mod input_events;
 mod input_events_midi;
 mod instrument_binding_targets;

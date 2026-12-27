@@ -301,8 +301,8 @@ Aux mappings modal:
 - External clock tempo: under external sync, tempo-following lengths (Gate as a note, Link Arp
   turns, a bus Delay's note Time, bus FX and instrument Vibrato note rates, slices and releases,
   tempo-synced Play FX)
-  use the measured clock tempo; the set BPM
-  is used only before the clock's first beat is timed. The last measured tempo holds across a
+  use the measured clock tempo, which the BPM menu row shows in brackets while the clock runs; the
+  set BPM is used only before the clock's first beat is timed. The last measured tempo holds across a
   config or patch load and across a clock restart (the clock gone for a moment), where the first
   full beat after the restart is read like a bar: it sets the tempo when it is more than 1% off,
   and a nearer one waits for the next reading to agree, as below. Leaving external sync forgets it, so switching back

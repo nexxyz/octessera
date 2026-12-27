@@ -137,7 +137,17 @@ fn push_item_row(
     if selected {
         snapshot.selected_row = Some(snapshot.lines.len());
     }
-    let (line, row) = format_item_row(item, selected, editing);
+    let (mut line, mut row) = format_item_row(item, selected, editing);
+    let incoming = model
+        .incoming_bpm
+        .filter(|_| item.key.as_deref() == Some("transport.bpm"))
+        .map(|bpm| format!(" ({bpm})"));
+    if let Some(incoming) = &incoming {
+        line.push_str(incoming);
+        if let Some(row) = &mut row {
+            row.value.push_str(incoming);
+        }
+    }
     snapshot.lines.push(line);
     snapshot.rows.push(row);
     let color = item_section_color(root_level, section_color, &item.label);
@@ -151,11 +161,13 @@ fn push_item_row(
     snapshot.full_lines.push(
         (selected && (!editing || super::format::is_link_instrument_target(item)))
             .then(|| format_item_full_selected_line(item))
-            .flatten(),
+            .flatten()
+            .map(|full| full + incoming.as_deref().unwrap_or("")),
     );
-    snapshot
-        .bar_values
-        .push(format_item_bar_value(item, &model.numeric_display_mode));
+    snapshot.bar_values.push(match incoming {
+        Some(_) => None,
+        None => format_item_bar_value(item, &model.numeric_display_mode),
+    });
 }
 
 /// Pressing an entry of a value picker's list picks it, so its action row has no `!`; the
