@@ -145,12 +145,14 @@ cheat sheet](controls-cheat-sheet.md) shows the combos.
 
 ### The grid flickers or stops answering
 
-Turn `System > Display > Grid Bright` down to 20. In my tests the grid flickered
-above 20 and stopped flickering at 20. The brightness is likely behind the grid
-hangs too, but I haven't proven that.
+**It flickers:** turn `System > Display > Grid Bright` down to 20. In my tests the
+grid flickered above 20 and stopped flickering at 20.
 
-If the grid hangs, switch the device off completely and on again. A reboot isn't
-enough.
+**It stops answering:** switch the device off completely and on again. A reboot
+isn't enough. If it happens again, suspect the grid cable. Shut down, unplug,
+[open the case](hardware/assembly-manual.md#opening-it-again) and check that the
+plug sits tight at both ends and no wire is loose in it. On my Raspberry, moving
+a badly crimped cable was enough to hang the grid.
 
 ### One tile stays dark or ignores presses
 

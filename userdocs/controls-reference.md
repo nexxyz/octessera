@@ -53,8 +53,8 @@ fonts (`Original`).
 
 Short messages cover the Aux labels for a moment. One you may meet is
 `May flicker/hang`: you've turned `System > Display > Grid Bright` above 20,
-which can make the grid flicker and possibly hang. I tested 20 or lower as
-steady. See [troubleshooting](troubleshooting.md#the-grid-flickers-or-stops-answering).
+which can make the grid flicker. At 20 it stopped in my tests. If the grid stops
+answering, it's more likely the grid cable. See [troubleshooting](troubleshooting.md#the-grid-flickers-or-stops-answering).
 
 ### Watching the sound
 

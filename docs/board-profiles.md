@@ -212,9 +212,10 @@ write), then leaves the bus idle for 1 ms while they refresh. The sleep twinkle
 keeps at most three grid tiles lit, plus at most one that just went dark, so a
 frame usually writes one or two NeoTrellis boards and never more than four.
 
-The controller's clock-stretching defect can still, very rarely, hang a Seesaw
-so that SDA and SCL stay low until a power cycle; a soft reboot does not clear
-it. The hardware fault screen asks for a power cycle, and
+A loose contact in the grid cable can hang a Seesaw so that SDA and SCL stay low
+until a power cycle; a soft reboot does not clear it. This was reproduced by
+moving the cable. The controller's clock-stretching defect may do the same, very
+rarely. The hardware fault screen asks for a power cycle, and
 `i2c-fault-lines.log` beside the store records the SDA and SCL levels at the
 fault. 400 kHz stays because lower rates read more flipped bits. The
 bit-banged `i2c-gpio` overlay, which handles clock stretching, is rejected
