@@ -195,14 +195,14 @@ pub(crate) fn button_s_toggles_transport() {
 }
 
 #[test]
-pub(crate) fn restart_section_reaches_the_active_scan_profile_on_the_lane_split_axis() {
+pub(crate) fn mapping_repeat_reaches_the_active_scan_profile() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.layers[0].link.scan_mode = ScanMode::Scanning;
     runner.layers[0].link.scan_axis = ScanAxis::Columns;
     runner.layers[0].link.scan_sections = 2;
     runner.rebuild_menu();
-    let key = "layers.0.link.pitch.yRestartEachSection";
-    assert!(runner.menu.set_bool_value_for_key(key, true), "{key}");
+    let key = "layers.0.link.scanMapping";
+    assert!(runner.menu.set_enum_value_for_key(key, "repeat"), "{key}");
     runner.apply_or_schedule_menu_key(key).unwrap();
 
     assert_eq!(
@@ -210,7 +210,7 @@ pub(crate) fn restart_section_reaches_the_active_scan_profile_on_the_lane_split_
         platform_core::TickStrategy::ScanColumnActive {
             sections: Some(2),
             reverse: false,
-            restart_pitch: true,
+            repeat_mapping: true,
         }
     );
 }

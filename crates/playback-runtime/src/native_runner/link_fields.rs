@@ -8,8 +8,8 @@ use super::note_stamps::NoteMode;
 use super::{
     ArpDegrees, ArpDirection, ArpMode, ArpSpeed, ArpTiming, LaneCurve, LinkDto, NativeLinkArp,
     NativeLinkEvent, NativeLinkLayer, NativeValueLane, RangeMode, ScanAxis, ScanDirection,
-    ScanLanes, ScanMode, TriggerAction, TriggerProbabilityMode, Value, INSTRUMENT_COUNT,
-    MAX_INTENSITY_AMOUNT_PCT,
+    ScanLanes, ScanMapping, ScanMode, TriggerAction, TriggerProbabilityMode, Value,
+    INSTRUMENT_COUNT, MAX_INTENSITY_AMOUNT_PCT,
 };
 use crate::timing_units::{LinkDelay, NOTE_UNIT_OPTIONS};
 use LinkFieldKind::{Choice, Number, Slot, Switch};
@@ -75,6 +75,9 @@ const LAYER_FIELDS: &[LinkField<NativeLinkLayer>] = &[
     bindable("scanSections", Choice, |l, v| {
         apply_u8_enum_value(&mut l.scan_sections, v, 8)
     }),
+    bindable("scanMapping", Choice, |l, v| {
+        set_wire(&mut l.scan_mapping, v, ScanMapping::from_wire_name)
+    }),
     bindable("scanLanes", Choice, |l, v| {
         set_wire(&mut l.scan_lanes, v, ScanLanes::from_wire_name)
     }),
@@ -120,12 +123,6 @@ const LAYER_FIELDS: &[LinkField<NativeLinkLayer>] = &[
     }),
     bindable("pitch.ySteps", Number, |l, v| {
         apply_i32_value(&mut l.y.pitch_steps, v, -16, 16)
-    }),
-    bindable("pitch.xRestartEachSection", Switch, |l, v| {
-        apply_bool_value(&mut l.x.pitch_restart_each_section, v)
-    }),
-    bindable("pitch.yRestartEachSection", Switch, |l, v| {
-        apply_bool_value(&mut l.y.pitch_restart_each_section, v)
     }),
     saved_only("pitch.mode", Choice, |l, v| {
         set_wire(&mut l.note_stamps.mode, v, NoteMode::from_wire_name)

@@ -49,7 +49,7 @@ fn rows(sections: Option<usize>, reverse: bool) -> TickStrategy {
     TickStrategy::ScanRowActive {
         sections,
         reverse,
-        restart_pitch: false,
+        repeat_mapping: false,
     }
 }
 
@@ -166,7 +166,7 @@ fn a_sectioned_scan_plays_only_its_bar_and_follows_the_last_sections_bar() {
     let columns = TickStrategy::ScanColumnActive {
         sections: Some(2),
         reverse: true,
-        restart_pitch: false,
+        repeat_mapping: false,
     };
     assert_eq!(
         scan(&[0], &[0, 0, 0, 0, 0, 0, 0, 1], 0, &profile(columns)),
@@ -203,7 +203,7 @@ fn zero_sized_scan_snapshot_is_safe() {
         &profile(TickStrategy::ScanRowActive {
             sections: None,
             reverse: false,
-            restart_pitch: false,
+            repeat_mapping: false,
         }),
         false,
     )
@@ -251,7 +251,7 @@ fn fresh_tick_markers_preserve_nonzero_activation_intents() {
 }
 
 #[test]
-fn restart_pitch_counts_from_each_section_lane_on_the_split_axis() {
+fn repeat_mapping_plays_each_section_at_the_first_ones_degrees() {
     let next = snapshot(&[1, 1, 1, 1, 1, 1, 1, 1]);
     let degrees = |tick: TickStrategy, step: usize| {
         let mut intents = interpret_scan_step(&[false; 4], &next, step, &profile(tick), false)
@@ -262,18 +262,18 @@ fn restart_pitch_counts_from_each_section_lane_on_the_split_axis() {
         intents.sort();
         intents
     };
-    let columns = |restart_pitch| TickStrategy::ScanColumnActive {
+    let columns = |repeat_mapping| TickStrategy::ScanColumnActive {
         sections: Some(2),
         reverse: false,
-        restart_pitch,
+        repeat_mapping,
     };
     assert_eq!(degrees(columns(false), 5), vec![(1, 1, 3)]);
     assert_eq!(degrees(columns(true), 5), vec![(1, 1, 1)]);
 
-    let rows = |restart_pitch| TickStrategy::ScanRowActive {
+    let rows = |repeat_mapping| TickStrategy::ScanRowActive {
         sections: Some(2),
         reverse: false,
-        restart_pitch,
+        repeat_mapping,
     };
     assert_eq!(degrees(rows(false), 2), vec![(2, 0, 2), (3, 0, 3)]);
     assert_eq!(degrees(rows(true), 2), vec![(2, 0, 0), (3, 0, 1)]);

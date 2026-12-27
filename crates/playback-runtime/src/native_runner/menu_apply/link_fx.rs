@@ -76,6 +76,7 @@ fn link_menu_group(field: &str) -> Option<&'static str> {
             | "scanUnit"
             | "scanDirection"
             | "scanSections"
+            | "scanMapping"
             | "scanLanes"
             | "notePreview"
             | "liveInst"

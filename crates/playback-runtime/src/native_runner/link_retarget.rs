@@ -1,6 +1,6 @@
 //! A change to a layer's Link, from the menu or a binding, lands here with the Link's routing as
 //! it was before the edit. A change to where the layer's presses and releases go (a row's
-//! instrument or action, Scan Mode, Axis, Sections or Lanes, the Arp turned on or off, the gate
+//! instrument or action, Scan Mode, Axis, Sections, Mapping or Lanes, the Arp turned on or off, the gate
 //! closing) drains the instruments the old note-on rows and Live Inst played; a Live Inst change
 //! lets up only the layer's live keys; a Scan Dir flip turns the line round. Other Arp edits
 //! leave its pools going: each turn plays the Arp as it is then; a Mode or Octaves change only
@@ -8,7 +8,7 @@
 
 use super::{
     scan_line_strategy, ArpMode, NativeLinkLayer, NativeRunner, ScanAxis, ScanDirection, ScanLanes,
-    ScanMode, TriggerAction, TriggerProbabilityMode,
+    ScanMapping, ScanMode, TriggerAction, TriggerProbabilityMode,
 };
 use platform_core::{NativeBehavior, PlayStyle};
 use realtime_engine::synth::{FILTER_CUTOFF_CC, FILTER_RESONANCE_CC};
@@ -24,6 +24,7 @@ pub(super) struct LinkRouting {
     scan_axis: ScanAxis,
     scan_direction: ScanDirection,
     scan_sections: u8,
+    scan_mapping: ScanMapping,
     scan_lanes: ScanLanes,
     arp_mode: ArpMode,
     arp_octaves: u8,
@@ -46,6 +47,7 @@ impl LinkRouting {
             scan_axis: link.scan_axis,
             scan_direction: link.scan_direction,
             scan_sections: link.scan_sections,
+            scan_mapping: link.scan_mapping,
             scan_lanes: link.scan_lanes,
             arp_mode: link.arp.mode,
             arp_octaves: link.arp.octave_spread,
@@ -73,8 +75,15 @@ impl LinkRouting {
             self.scan_axis,
             self.scan_direction,
             self.scan_sections,
-            false,
+            self.scan_mapping,
         )
+    }
+
+    /// Whether later sections play with the first one's mapping.
+    fn repeats_mapping(&self) -> bool {
+        self.scan_mode == ScanMode::Scanning
+            && self.scan_sections > 1
+            && self.scan_mapping == ScanMapping::Repeat
     }
 
     /// Whether going to `after` moves where the layer's presses and releases go.
@@ -84,6 +93,7 @@ impl LinkRouting {
                 routing.scan_mode,
                 routing.scan_axis,
                 routing.scan_sections,
+                routing.repeats_mapping(),
                 routing.scan_lanes,
                 routing.arp_mode == ArpMode::None,
             )

@@ -74,15 +74,14 @@ fn stored_0815_patches() -> Vec<(&'static str, Value, Expected)> {
                 ("/layers/1/link/pitch/scale", json!("dorian")),
                 ("/layers/1/link/pitch/xSteps", json!(0)),
                 ("/layers/1/link/pitch/ySteps", json!(-2)),
-                ("/layers/1/link/pitch/yRestartEachSection", json!(true)),
+                ("/layers/1/link/scanMapping", json!("repeat")),
                 ("/layers/3/link/pitch/xSteps", json!(5)),
                 ("/layers/3/link/pitch/ySteps", json!(0)),
                 ("/xy/x/label", json!("Scale")),
-                (
-                    "/xy/y/key",
-                    json!("layers.1.link.pitch.yRestartEachSection"),
-                ),
-                ("/xy/y/label", json!("Y Restart")),
+                ("/xy/y/key", json!("layers.1.link.scanMapping")),
+                ("/xy/y/label", json!("Mapping")),
+                ("/xy/y/kind", json!("enum")),
+                ("/xy/y/options", json!(["continue", "repeat"])),
                 (
                     "/midiCcMappings/0/target/key",
                     json!("layers.3.link.pitch.xSteps"),
@@ -98,10 +97,6 @@ fn stored_0815_patches() -> Vec<(&'static str, Value, Expected)> {
                 ("/layers/2/paramMods/x/0/key", y_steps.clone()),
                 ("/layers/2/paramMods/x/0/label", json!("Y Steps")),
                 ("/auxBindings/aux1/turnKey", y_steps),
-                (
-                    "/shiftAuxBindings/aux1/turnKey",
-                    json!("layers.3.link.pitch.xRestartEachSection"),
-                ),
             ],
         ),
         (
@@ -249,7 +244,7 @@ fn a_0815_patch_plays_its_pitch_steps_as_before() {
     assert!(matches!(
         restart,
         platform_core::TickStrategy::ScanColumnActive {
-            restart_pitch: true,
+            repeat_mapping: true,
             ..
         }
     ));

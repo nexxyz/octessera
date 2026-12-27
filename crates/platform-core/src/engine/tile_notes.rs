@@ -5,7 +5,8 @@
 //! A step's note and a press's end apart, since a press may play another instrument.
 
 use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
-use crate::interpretation::TileTriggerIntent;
+use crate::interpretation::{InterpretationProfile, TileTriggerIntent};
+use crate::interpretation_scan::mapping_tile;
 use crate::mapping::{target_for_kind, MappingConfig, MappingResult, TriggerAction};
 use crate::{MusicalEvent, TileTriggerKind};
 
@@ -68,30 +69,34 @@ impl TileNotes {
     /// do, and keeps only the tiles the runtime has to play: a press at intensity 0 ends the tile's
     /// notes on the live channel, a finger's and a step's, and has none to end where none sounds
     /// there. On a layer that `scans` a press shares its key with the scan's note on that channel,
-    /// so its release ends both.
+    /// so its release ends both. A step's note sounds on the tile whose mapping it played with, a
+    /// press on its own tile.
     pub(super) fn note_live(
         &mut self,
         live_tiles: &mut Vec<TileTriggerIntent>,
         mapping: &MappingConfig,
-        scans: bool,
+        profile: &InterpretationProfile,
     ) {
+        let scans = profile.scans();
         live_tiles.retain(|tile| {
             let index = index(tile);
+            let (x, y) = mapping_tile(GRID_WIDTH, GRID_HEIGHT, tile.x, tile.y, &profile.state.tick);
+            let mapped = y * GRID_WIDTH + x;
             let stamps = mapping.note_stamps.as_ref();
             let shared =
-                self.sounding[index].is_some() && self.sounding[index] == mapping.live_channel;
+                self.sounding[mapped].is_some() && self.sounding[mapped] == mapping.live_channel;
             if tile.kind != TileTriggerKind::Activate {
                 // The release of a tile unstamped while it was down still ended its note.
                 if std::mem::take(&mut self.pressed[index]) && scans && shared {
-                    self.sounding[index] = None;
+                    self.sounding[mapped] = None;
                 }
-            } else if stamps.is_some_and(|stamps| stamps.get(index).copied().flatten().is_none()) {
+            } else if stamps.is_some_and(|stamps| stamps.get(mapped).copied().flatten().is_none()) {
                 return true;
             } else if mapping.intensity.level(tile.intensity) > 0 {
                 self.pressed[index] = true;
             } else {
                 if shared {
-                    self.sounding[index] = None;
+                    self.sounding[mapped] = None;
                 }
                 return std::mem::take(&mut self.pressed[index]) || shared;
             }

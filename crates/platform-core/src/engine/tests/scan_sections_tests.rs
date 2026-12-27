@@ -29,19 +29,19 @@ fn bar(tick: usize, rows: bool, sections: usize, reverse: bool) -> Vec<(usize, u
         .collect()
 }
 
-fn strategy(rows: bool, sections: usize, reverse: bool, restart_pitch: bool) -> TickStrategy {
+fn strategy(rows: bool, sections: usize, reverse: bool, repeat_mapping: bool) -> TickStrategy {
     let sections = (sections > 1).then_some(sections);
     if rows {
         TickStrategy::ScanRowActive {
             sections,
             reverse,
-            restart_pitch,
+            repeat_mapping,
         }
     } else {
         TickStrategy::ScanColumnActive {
             sections,
             reverse,
-            restart_pitch,
+            repeat_mapping,
         }
     }
 }
@@ -91,10 +91,10 @@ fn axes(rows: bool) -> (usize, usize) {
     }
 }
 
-/// What the position-by-position rule plays at `tick`, with each tile's degree from the
-/// mapping: X and Y one step each, the split axis counting from its section's edge when
-/// Restart Section is on.
-fn expected(tick: usize, rows: bool, sections: usize, reverse: bool, restart: bool) -> Vec<Intent> {
+/// What the position-by-position rule plays at `tick`, each tile with its mapping's place, its
+/// matching tile in the first section when `repeat` is on, and its degree there: X and Y one step
+/// each.
+fn expected(tick: usize, rows: bool, sections: usize, reverse: bool, repeat: bool) -> Vec<Intent> {
     let size = axes(rows).1 / sections;
     let now = bar(tick, rows, sections, reverse);
     let before: Vec<bool> = match tick.checked_sub(1) {
@@ -114,16 +114,21 @@ fn expected(tick: usize, rows: bool, sections: usize, reverse: bool, restart: bo
                 (true, false) => TileTriggerKind::Deactivate,
                 (false, false) => return None,
             };
-            let degree = match (restart, rows) {
-                (true, false) => x + y % size,
-                (true, true) => x % size + y,
-                (false, _) => x + y,
-            };
-            Some((x, y, kind, degree as i32))
+            Some((x, y, kind))
         })
         .collect::<Vec<_>>();
-    intents.sort_by_key(|&(x, y, ..)| y * GRID_WIDTH + x);
+    intents.sort_by_key(|&(x, y, _)| y * GRID_WIDTH + x);
     intents
+        .into_iter()
+        .map(|(x, y, kind)| {
+            let (x, y) = match (repeat, rows) {
+                (true, false) => (x, y % size),
+                (true, true) => (x % size, y),
+                (false, _) => (x, y),
+            };
+            (x, y, kind, (x + y) as i32)
+        })
+        .collect()
 }
 
 #[test]
@@ -132,8 +137,8 @@ fn every_scan_step_section_boundaries_and_lap_wrap_included_follows_the_position
     for rows in [false, true] {
         for reverse in [false, true] {
             for sections in [1, 2, 4, 8] {
-                for restart in [false, true] {
-                    let mut engine = scanning_engine(strategy(rows, sections, reverse, restart));
+                for repeat in [false, true] {
+                    let mut engine = scanning_engine(strategy(rows, sections, reverse, repeat));
                     let walk = axes(rows).0;
                     let span = walk * sections;
                     for tick in 0..=2 * span {
@@ -146,11 +151,11 @@ fn every_scan_step_section_boundaries_and_lap_wrap_included_follows_the_position
                             .collect::<Vec<_>>();
                         let case = format!(
                             "rows {rows}, reverse {reverse}, sections {sections}, \
-                             restart {restart}, tick {tick}"
+                             repeat {repeat}, tick {tick}"
                         );
                         assert_eq!(
                             played,
-                            expected(tick, rows, sections, reverse, restart),
+                            expected(tick, rows, sections, reverse, repeat),
                             "{case}"
                         );
                         if tick > 0 && tick % walk == 0 {

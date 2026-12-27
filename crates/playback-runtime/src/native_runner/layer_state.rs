@@ -63,15 +63,11 @@ impl NativeRunner {
         profile.event.enabled = sense.note_preview;
         profile.state.enabled = sense.scan_mode == ScanMode::Scanning;
         profile.state.tick = if sense.scan_mode == ScanMode::Scanning {
-            let restart_pitch = match sense.scan_axis {
-                ScanAxis::Columns => sense.y.pitch_restart_each_section,
-                ScanAxis::Rows => sense.x.pitch_restart_each_section,
-            };
             scan_line_strategy(
                 sense.scan_axis,
                 sense.scan_direction,
                 sense.scan_sections,
-                restart_pitch,
+                sense.scan_mapping,
             )
         } else {
             TickStrategy::WholeGridTransitions

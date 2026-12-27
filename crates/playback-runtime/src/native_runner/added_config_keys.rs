@@ -201,6 +201,11 @@ const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
         path: &["instruments", "*", "vibrato", "phaseLock"],
         default: || Value::Bool(true),
     },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["layers", "*", "link", "scanMapping"],
+        default: || Value::String("continue".into()),
+    },
 ];
 
 /// Unit tests also run the added-key path on one System key and one more patch key in every
@@ -394,7 +399,8 @@ mod tests {
             "runtimeConfig": { "midi": {}, "layers": [{ "link": stamped }, { "link": stamped }] }
         });
         let link = json!({
-            "delayStamps": [], "delayStampTiles": [], "scanLanes": "poly", "seeded": false,
+            "delayStamps": [], "delayStampTiles": [], "scanMapping": "continue",
+            "scanLanes": "poly", "seeded": false,
             "alwaysNoteOff": true,
             "intensity": super::super::link_payload::intensity_payload(&Default::default())
         });

@@ -100,18 +100,17 @@ fn an_aux_turn_that_removes_the_open_group_closes_it_onto_the_instrument_page() 
 }
 
 #[test]
-fn an_aux_turn_on_x_steps_keeps_the_cursor_on_its_note_mapping_row() {
+fn an_aux_turn_on_sections_keeps_the_cursor_on_the_row_below_mapping() {
     let mut runner = runner();
-    let restart = "layers.0.link.pitch.xRestartEachSection";
-    bind_aux1_turn(&mut runner, "layers.0.link.pitch.xSteps");
-    enter_edit(&mut runner, "layers.0.link.pitch.lowestNote");
+    runner.layers[0].link.scan_mode = ScanMode::Scanning;
+    runner.rebuild_menu();
+    let mapping = "layers.0.link.scanMapping";
+    bind_aux1_turn(&mut runner, "layers.0.link.scanSections");
+    enter_edit(&mut runner, "layers.0.link.scanLanes");
     for (delta, shown) in [(1, true), (-1, false)] {
         turn_aux1(&mut runner, delta);
-        assert_eq!(runner.menu.item_for_key(restart).is_some(), shown);
-        assert_eq!(
-            runner.menu.current_key(),
-            Some("layers.0.link.pitch.lowestNote")
-        );
+        assert_eq!(runner.menu.item_for_key(mapping).is_some(), shown);
+        assert_eq!(runner.menu.current_key(), Some("layers.0.link.scanLanes"));
         assert!(runner.menu.state.editing);
     }
 }

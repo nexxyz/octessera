@@ -2291,9 +2291,7 @@
               null
             ],
             "xSteps": 0,
-            "xRestartEachSection": false,
-            "ySteps": 1,
-            "yRestartEachSection": false
+            "ySteps": 1
           },
           "scanAxis": "columns",
           "scanDirection": "forward",
@@ -2516,6 +2514,7 @@
           },
           "seeded": false,
           "scanLanes": "poly",
+          "scanMapping": "continue",
           "intensity": {
             "amountPct": 100,
             "bend": {
@@ -2909,9 +2908,7 @@
               null
             ],
             "xSteps": 0,
-            "xRestartEachSection": false,
-            "ySteps": 1,
-            "yRestartEachSection": false
+            "ySteps": 1
           },
           "scanAxis": "columns",
           "scanDirection": "forward",
@@ -3134,6 +3131,7 @@
             }
           },
           "scanLanes": "poly",
+          "scanMapping": "continue",
           "intensity": {
             "amountPct": 100,
             "bend": {
@@ -3441,9 +3439,7 @@
               null
             ],
             "xSteps": 0,
-            "xRestartEachSection": false,
-            "ySteps": 1,
-            "yRestartEachSection": false
+            "ySteps": 1
           },
           "scanAxis": "columns",
           "scanDirection": "forward",
@@ -3666,6 +3662,7 @@
             }
           },
           "scanLanes": "poly",
+          "scanMapping": "continue",
           "intensity": {
             "amountPct": 100,
             "bend": {
@@ -3928,9 +3925,7 @@
               null
             ],
             "xSteps": 0,
-            "xRestartEachSection": false,
-            "ySteps": 1,
-            "yRestartEachSection": false
+            "ySteps": 1
           },
           "scanAxis": "columns",
           "scanDirection": "forward",
@@ -4153,6 +4148,7 @@
             }
           },
           "scanLanes": "poly",
+          "scanMapping": "continue",
           "intensity": {
             "amountPct": 100,
             "bend": {
@@ -4486,9 +4482,7 @@
               null
             ],
             "xSteps": 0,
-            "xRestartEachSection": false,
-            "ySteps": 1,
-            "yRestartEachSection": false
+            "ySteps": 1
           },
           "scanAxis": "columns",
           "scanDirection": "forward",
@@ -4711,6 +4705,7 @@
             }
           },
           "scanLanes": "poly",
+          "scanMapping": "continue",
           "intensity": {
             "amountPct": 100,
             "bend": {
@@ -5042,9 +5037,7 @@
               null
             ],
             "xSteps": 0,
-            "xRestartEachSection": false,
-            "ySteps": 1,
-            "yRestartEachSection": false
+            "ySteps": 1
           },
           "scanAxis": "columns",
           "scanDirection": "forward",
@@ -5267,6 +5260,7 @@
             }
           },
           "scanLanes": "poly",
+          "scanMapping": "continue",
           "intensity": {
             "amountPct": 100,
             "bend": {
@@ -5457,9 +5451,7 @@
               null
             ],
             "xSteps": 0,
-            "xRestartEachSection": false,
-            "ySteps": 1,
-            "yRestartEachSection": false
+            "ySteps": 1
           },
           "scanAxis": "columns",
           "scanDirection": "forward",
@@ -5682,6 +5674,7 @@
             }
           },
           "scanLanes": "poly",
+          "scanMapping": "continue",
           "intensity": {
             "amountPct": 100,
             "bend": {
@@ -5872,9 +5865,7 @@
               null
             ],
             "xSteps": 0,
-            "xRestartEachSection": false,
-            "ySteps": 1,
-            "yRestartEachSection": false
+            "ySteps": 1
           },
           "scanAxis": "columns",
           "scanDirection": "forward",
@@ -6097,6 +6088,7 @@
             }
           },
           "scanLanes": "poly",
+          "scanMapping": "continue",
           "intensity": {
             "amountPct": 100,
             "bend": {

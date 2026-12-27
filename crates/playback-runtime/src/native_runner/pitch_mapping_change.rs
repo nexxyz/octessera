@@ -1,16 +1,15 @@
 //! A Link change that moves which pitch a tile plays (Root, Set, 1st Note, Low/High Note, Pitch
-//! Steps, Range, a section restart, or a modulation of one; in Stamp mode a tile stamped or
+//! Steps, Range, or a modulation of one; in Stamp mode a tile stamped or
 //! cleared with another note; a Mode switch) releases every key the instruments of the layer's
 //! note-on rows hold, at the layer's next step or press, before the engine steps; on a layer
 //! whose Arp is on, in Scale mode before and after, its held keys stay down at their tiles' new
 //! pitches (see `link_arp_repitch`), and otherwise the layer drains. A change that
 //! leaves every pitch where it was, such as an LFO tick that lands on the same Root, releases
 //! nothing. The comparison reads exactly what the layer engine maps pitches
-//! from: in Scale mode its mapping's pitch fields and the degree layout of its interpretation
-//! profile, in Stamp mode each tile's stamped note.
+//! from: in Scale mode its mapping's pitch fields, in Stamp mode each tile's stamped note.
 
-use super::{NativeRunner, GRID_HEIGHT, GRID_WIDTH};
-use platform_core::{DegreeLayout, MappingConfig, RangeMode};
+use super::NativeRunner;
+use platform_core::{MappingConfig, RangeMode};
 use std::sync::Arc;
 
 /// What a layer's pitches followed when it last played.
@@ -23,12 +22,11 @@ pub(super) struct PitchMapping {
     row_step_degrees: i32,
     column_step_degrees: i32,
     scale: Vec<i32>,
-    layout: DegreeLayout,
     stamped_notes: Option<Arc<[Option<u8>]>>,
 }
 
 impl PitchMapping {
-    fn of(mapping: &MappingConfig, layout: DegreeLayout) -> Self {
+    fn of(mapping: &MappingConfig) -> Self {
         Self {
             base_midi_note: mapping.base_midi_note,
             starting_midi_note: mapping.starting_midi_note,
@@ -37,12 +35,11 @@ impl PitchMapping {
             row_step_degrees: mapping.row_step_degrees,
             column_step_degrees: mapping.column_step_degrees,
             scale: mapping.scale.clone(),
-            layout,
             stamped_notes: mapping.note_stamps.clone(),
         }
     }
 
-    fn matches(&self, mapping: &MappingConfig, layout: DegreeLayout) -> bool {
+    fn matches(&self, mapping: &MappingConfig) -> bool {
         match (&self.stamped_notes, &mapping.note_stamps) {
             (None, None) => {}
             (Some(notes), Some(stamps)) => return notes == stamps,
@@ -55,7 +52,6 @@ impl PitchMapping {
             self.range_mode,
             self.row_step_degrees,
             self.column_step_degrees,
-            self.layout,
         ) == (
             mapping.base_midi_note,
             mapping.starting_midi_note,
@@ -63,7 +59,6 @@ impl PitchMapping {
             mapping.range_mode,
             mapping.row_step_degrees,
             mapping.column_step_degrees,
-            layout,
         ) && self.scale == mapping.scale
     }
 }
@@ -78,13 +73,8 @@ impl NativeRunner {
     ) -> Option<(u16, bool)> {
         let layer = self.layers.get_mut(layer_index)?;
         let mapping = layer.engine.mapping_config();
-        let layout = DegreeLayout::of(
-            GRID_WIDTH,
-            GRID_HEIGHT,
-            layer.engine.interpretation_profile(),
-        );
         let moved = match &layer.pitch_mapping {
-            Some(stored) if stored.matches(mapping, layout) => return None,
+            Some(stored) if stored.matches(mapping) => return None,
             Some(_) => true,
             None => false,
         };
@@ -93,7 +83,7 @@ impl NativeRunner {
                 .pitch_mapping
                 .as_ref()
                 .is_some_and(|stored| stored.stamped_notes.is_none());
-        layer.pitch_mapping = Some(PitchMapping::of(mapping, layout));
+        layer.pitch_mapping = Some(PitchMapping::of(mapping));
         moved
             .then(|| self.layer_target_slots(layer_index))
             .filter(|slots| *slots != 0)

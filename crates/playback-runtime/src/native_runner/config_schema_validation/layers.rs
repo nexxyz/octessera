@@ -14,8 +14,8 @@ use crate::native_runner::{
     MAX_INTENSITY_AMOUNT_PCT,
 };
 use crate::native_runner::{
-    ArpMode, ArpSpeed, ArpTiming, LaneCurve, ScanAxis, ScanDirection, ScanLanes, ScanMode,
-    TriggerProbabilityMode,
+    ArpMode, ArpSpeed, ArpTiming, LaneCurve, ScanAxis, ScanDirection, ScanLanes, ScanMapping,
+    ScanMode, TriggerProbabilityMode,
 };
 use crate::timing_units::{LinkDelay, NOTE_UNIT_OPTIONS};
 use platform_core::{note_set_ids, RangeMode, LAYER_COUNT, NOTE_SET_ROOTS};
@@ -81,6 +81,12 @@ fn validate_link(link: &Map<String, Value>, path: &str) -> Result<(), String> {
     unsigned_field(link, "scanSections", path, 1, 8)?;
     enum_field(
         link,
+        "scanMapping",
+        path,
+        &ScanMapping::ALL.map(ScanMapping::wire_name),
+    )?;
+    enum_field(
+        link,
         "scanLanes",
         path,
         &ScanLanes::ALL.map(ScanLanes::wire_name),
@@ -132,9 +138,6 @@ fn validate_link(link: &Map<String, Value>, path: &str) -> Result<(), String> {
         validate_note_stamps(pitch, &format!("{path}.pitch"))?;
         for key in ["xSteps", "ySteps"] {
             signed_field(pitch, key, &format!("{path}.pitch"), -16, 16)?;
-        }
-        for key in ["xRestartEachSection", "yRestartEachSection"] {
-            bool_field(pitch, key, &format!("{path}.pitch"))?;
         }
     }
     for axis in ["x", "y"] {

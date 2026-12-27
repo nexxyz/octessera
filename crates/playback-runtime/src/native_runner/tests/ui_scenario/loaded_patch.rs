@@ -8,6 +8,14 @@ pub(super) fn upgraded(file: &Value) -> Value {
     let mut patch =
         portable_patch_projection(&with_added_keys(&without_retired_keys(file))).unwrap();
     crate::native_runner::typed_slot_documents::trim_inactive_type_blocks(&mut patch);
+    for bank in ["auxBindings", "shiftAuxBindings"] {
+        let bank = patch["runtimeConfig"][bank].as_object_mut();
+        for binding in bank.into_iter().flat_map(|bank| bank.values_mut()) {
+            if binding["turnKey"].is_null() && binding["pressAction"].is_null() {
+                *binding = Value::Null;
+            }
+        }
+    }
     with_pattern_play_grids(patch)
 }
 

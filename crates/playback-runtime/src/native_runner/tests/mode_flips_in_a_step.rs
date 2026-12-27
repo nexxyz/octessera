@@ -87,11 +87,6 @@ const CASES: &[(Settings, &str, &str)] = &[
         "layers.0.link.arp.octaveSpread",
     ),
     (
-        &[],
-        "layers.0.link.pitch.xSteps",
-        "layers.0.link.pitch.xRestartEachSection",
-    ),
-    (
         &[("layers.0.link.x.velocity.enabled", "true")],
         "layers.0.link.x.velocity.enabled",
         "layers.0.link.x.velocity.from",

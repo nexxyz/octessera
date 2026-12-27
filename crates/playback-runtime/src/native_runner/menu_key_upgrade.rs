@@ -4,12 +4,14 @@
 //! every saved target at the moved rows.
 //! LFO, MIDI CC In, Fader slider, XY and Link slot targets save their row's label too: each takes
 //! the new one, only where it still holds the old one.
-//! After 0.10.0 the layer's Reset became Restart Layer, and every click bound to it follows.
+//! After 0.10.0 the layer's Reset became Restart Layer, and every click bound to it follows; X and
+//! Y Restart became one Mapping in Scanning, at the value the saved Scan Axis used.
 //! 0.9.6 dropped the Build actions that only did what the layer's Reset does, and gave every bound
 //! Reset its layer: an Aux click or Faders tile bound to one of them, or to a Reset without a
 //! layer (which reset the active layer), resets its layer, the saved active layer for the latter.
 
 use super::json_path::{for_each_object, for_each_value};
+use super::ScanMapping;
 use serde_json::{json, Map, Value};
 
 const BEHAVIOR_ROW: &str = "layers.*.build.behaviorConfig.*";
@@ -45,15 +47,27 @@ const MOVED_TARGET_KEYS: &[(&str, &str, &str, &str)] = &[
     ),
     (
         "layers.*.link.x.pitch.restartEachSection",
-        "layers.*.link.pitch.xRestartEachSection",
+        "layers.*.link.scanMapping",
         "Restart Section",
-        "X Restart",
+        "Mapping",
     ),
     (
         "layers.*.link.y.pitch.restartEachSection",
-        "layers.*.link.pitch.yRestartEachSection",
+        "layers.*.link.scanMapping",
         "Restart Section",
+        "Mapping",
+    ),
+    (
+        "layers.*.link.pitch.xRestartEachSection",
+        "layers.*.link.scanMapping",
+        "X Restart",
+        "Mapping",
+    ),
+    (
+        "layers.*.link.pitch.yRestartEachSection",
+        "layers.*.link.scanMapping",
         "Y Restart",
+        "Mapping",
     ),
     (
         "layers.*.build.behaviorConfig.seed",
@@ -116,7 +130,11 @@ pub(super) fn upgrade_menu_keys(document: &mut Value) {
     let Some(runtime) = document.get_mut("runtimeConfig") else {
         return;
     };
-    for_each_object(runtime, &["layers", "*", "link"], &mut move_pitch_steps);
+    let idle_restarts = idle_section_restarts(runtime);
+    for_each_object(runtime, &["layers", "*", "link"], &mut |link| {
+        move_pitch_steps(link);
+        join_section_restarts(link);
+    });
     for part in ["behaviorConfig", "savedState"] {
         for_each_object(runtime, &["layers", "*", "build", part], &mut |config| {
             rename_field(config, "seed", "pattern");
@@ -137,7 +155,9 @@ pub(super) fn upgrade_menu_keys(document: &mut Value) {
         });
     }
     for path in LABELED_TARGETS {
-        for_each_value(runtime, path, &mut upgrade_target);
+        for_each_value(runtime, path, &mut |target| {
+            upgrade_target(target, &idle_restarts);
+        });
     }
     let active_layer = runtime.get("activeLayerIndex").cloned().unwrap_or(json!(0));
     let upgrade_click = |object: &mut Map<String, Value>, field: &str| {
@@ -151,13 +171,13 @@ pub(super) fn upgrade_menu_keys(document: &mut Value) {
     for bank in ["auxBindings", "shiftAuxBindings"] {
         for_each_object(runtime, &[bank], &mut |bank| {
             for binding in bank.values_mut().filter_map(Value::as_object_mut) {
-                upgrade_key_field(binding, "turnKey");
+                upgrade_key_field(binding, "turnKey", &idle_restarts);
                 upgrade_click(binding, "pressAction");
             }
         });
     }
     for_each_object(runtime, &["faders", "tiles", "*"], &mut |tile| {
-        upgrade_key_field(tile, "target");
+        upgrade_key_field(tile, "target", &idle_restarts);
         upgrade_click(tile, "action");
         upgrade_click(tile, "shiftAction");
     });
@@ -221,6 +241,53 @@ fn move_pitch_steps(link: &mut Map<String, Value>) {
     }
 }
 
+/// Both names of each layer's section restart on the axis its saved Scan Axis does not split. It
+/// did nothing, so a target on it goes, where one kept beside the other restart's would claim
+/// Mapping twice.
+fn idle_section_restarts(runtime: &Value) -> Vec<String> {
+    let layers = runtime.get("layers").and_then(Value::as_array);
+    let layers = layers.into_iter().flatten().enumerate();
+    layers
+        .filter_map(|(index, layer)| {
+            let axis = match layer.pointer("/link/scanAxis")?.as_str()? {
+                "rows" => "y",
+                _ => "x",
+            };
+            Some([
+                format!("layers.{index}.link.{axis}.pitch.restartEachSection"),
+                format!("layers.{index}.link.pitch.{axis}RestartEachSection"),
+            ])
+        })
+        .flatten()
+        .collect()
+}
+
+/// Joins an X and a Y section restart into the scan's Mapping: Repeat where the saved Scan Axis
+/// restarted its sections.
+fn join_section_restarts(link: &mut Map<String, Value>) {
+    let used = match link.get("scanAxis").and_then(Value::as_str) {
+        Some("rows") => "xRestartEachSection",
+        _ => "yRestartEachSection",
+    };
+    let Some(pitch) = link.get_mut("pitch").and_then(Value::as_object_mut) else {
+        return;
+    };
+    let restarts =
+        ["xRestartEachSection", "yRestartEachSection"].map(|key| (key == used, pitch.remove(key)));
+    if let Some(restart) = restarts
+        .into_iter()
+        .find_map(|(used, restart)| restart.filter(|_| used))
+    {
+        let mapping = if restart == json!(true) {
+            ScanMapping::Repeat
+        } else {
+            ScanMapping::Continue
+        };
+        link.entry("scanMapping")
+            .or_insert_with(|| json!(mapping.wire_name()));
+    }
+}
+
 fn rename_field(object: &mut Map<String, Value>, old: &str, new: &str) {
     if let Some(value) = object.remove(old) {
         object.entry(new).or_insert(value);
@@ -229,7 +296,7 @@ fn rename_field(object: &mut Map<String, Value>, old: &str, new: &str) {
 
 /// A saved target: on a moved row it takes the new key, on a retired row it goes, and on a
 /// renamed row it takes the new label.
-fn upgrade_target(target: &mut Value) {
+fn upgrade_target(target: &mut Value, idle_restarts: &[String]) {
     let Some(object) = target.as_object_mut() else {
         return;
     };
@@ -242,7 +309,7 @@ fn upgrade_target(target: &mut Value) {
         .and_then(Value::as_str)
         .map(str::to_owned);
     let label = label.as_deref();
-    if is_retired(key) {
+    if is_retired(key, idle_restarts) {
         *target = Value::Null;
         return;
     }
@@ -262,6 +329,14 @@ fn upgrade_target(target: &mut Value) {
         return;
     };
     if let Some(moved) = moved {
+        // A switch became a choice.
+        if moved.ends_with(".link.scanMapping") {
+            object.insert("kind".into(), "enum".into());
+            object.insert(
+                "options".into(),
+                json!(ScanMapping::ALL.map(ScanMapping::wire_name)),
+            );
+        }
         object.insert("key".into(), Value::from(moved));
     }
     if let Some(new_label) = new_label {
@@ -270,11 +345,11 @@ fn upgrade_target(target: &mut Value) {
 }
 
 /// A saved key alone, as an Aux turn or a Faders tile holds it.
-fn upgrade_key_field(object: &mut Map<String, Value>, field: &str) {
+fn upgrade_key_field(object: &mut Map<String, Value>, field: &str, idle_restarts: &[String]) {
     let Some(key) = object.get(field).and_then(Value::as_str) else {
         return;
     };
-    let upgraded = if is_retired(key) {
+    let upgraded = if is_retired(key, idle_restarts) {
         Value::Null
     } else if let Some(moved) = MOVED_TARGET_KEYS
         .iter()
@@ -287,10 +362,11 @@ fn upgrade_key_field(object: &mut Map<String, Value>, field: &str) {
     object.insert(field.into(), upgraded);
 }
 
-fn is_retired(key: &str) -> bool {
-    RETIRED_TARGET_KEYS
-        .iter()
-        .any(|pattern| key_matches(pattern, key))
+fn is_retired(key: &str, idle_restarts: &[String]) -> bool {
+    idle_restarts.iter().any(|idle| idle == key)
+        || RETIRED_TARGET_KEYS
+            .iter()
+            .any(|pattern| key_matches(pattern, key))
 }
 
 /// `key` on `old_key`'s row as `new_key` names it, with the same `*` segments.

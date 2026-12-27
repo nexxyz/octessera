@@ -202,28 +202,27 @@ fn x_steps_detents_across_off_show_and_hide_x_restart_in_place() {
 }
 
 #[test]
-fn an_xy_binding_moving_x_steps_across_off_shows_and_hides_x_restart_in_place() {
+fn an_xy_binding_moving_sections_across_1_shows_and_hides_mapping_in_place() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Xy);
     runner.xy.smoothing_ms = 0;
-    runner.xy.x_binding = Some(number_binding(
-        "layers.0.link.pitch.xSteps",
-        "X Steps",
-        0.0,
-        16.0,
-        1.0,
-    ));
+    runner.layers[0].link.scan_mode = ScanMode::Scanning;
+    runner.xy.x_binding = Some(NativeParamBinding {
+        kind: "enum".into(),
+        options: ["1", "2", "4", "8"].map(String::from).to_vec(),
+        ..number_binding("layers.0.link.scanSections", "Sections", 0.0, 1.0, 1.0)
+    });
     runner.rebuild_menu();
     let rebuilds = runner.menu.rebuild_count;
-    let restart = "layers.0.link.pitch.xRestartEachSection";
-    for (x, steps, shown) in [(7, 16, true), (0, 0, false), (7, 16, true)] {
+    let mapping = "layers.0.link.scanMapping";
+    for (x, sections, shown) in [(7, 8, true), (0, 1, false), (7, 8, true)] {
         device_input(&mut runner, json!({ "type": "grid_press", "x": x, "y": 0 }));
         device_input(
             &mut runner,
             json!({ "type": "grid_release", "x": x, "y": 0 }),
         );
-        assert_eq!(runner.layers[0].link.x.pitch_steps, steps);
-        assert_eq!(runner.menu.item_for_key(restart).is_some(), shown, "x {x}");
+        assert_eq!(runner.layers[0].link.scan_sections, sections);
+        assert_eq!(runner.menu.item_for_key(mapping).is_some(), shown, "x {x}");
         assert_matches_fresh_build(&runner, rebuilds);
     }
 }

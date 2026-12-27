@@ -5,6 +5,8 @@ use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+mod section_mapping;
+
 fn read_json(path: &Path) -> Value {
     serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap()
 }
@@ -361,7 +363,8 @@ fn assert_loads_without_levels(key: &str) {
 }
 
 /// The patch of the release before 0.10.0 loads with every value it saved but the settings 0.10.0
-/// retired: stamped levels, the global Vel Scale and Vel Curve and the layers' Prob Note Off.
+/// retired, stamped levels, the global Vel Scale and Vel Curve and the layers' Prob Note Off, and
+/// the section restarts that became Mapping.
 #[test]
 fn the_previous_releases_patch_keeps_its_saved_values() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/saved_stores/v0.9.8");
@@ -391,6 +394,8 @@ fn the_previous_releases_patch_keeps_its_saved_values() {
             "/faders/tiles/*/shiftAction/actionType",
             "/layers/*/link/pitch/tileStamp/level gone",
             "/layers/*/link/pitch/velocityLevels gone",
+            "/layers/*/link/pitch/xRestartEachSection gone",
+            "/layers/*/link/pitch/yRestartEachSection gone",
             "/layers/*/link/triggerProbabilityNoteOffs gone",
             "/shiftAuxBindings/aux3/pressAction/actionType",
             "/sound gone",

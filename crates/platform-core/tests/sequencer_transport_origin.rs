@@ -17,7 +17,7 @@ fn scanning_engine() -> NativeLayerEngine {
                 tick: TickStrategy::ScanRowActive {
                     sections: None,
                     reverse: false,
-                    restart_pitch: false,
+                    repeat_mapping: false,
                 },
             },
             x: AxisStrategy::TimingOnly,

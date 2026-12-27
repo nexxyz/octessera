@@ -20,7 +20,6 @@ pub(super) enum StaleRows {
     },
     MasterSlot(usize),
     PlayFx,
-    NoteMapping(usize),
     Arp(usize),
     Scanning(usize),
     Lanes(usize),
@@ -219,10 +218,6 @@ impl NativeRunner {
             StaleRows::MasterSlot(slot) => self.show_global_fx_slot_type(slot),
             StaleRows::PlayFx => {
                 self.with_menu_config(|menu, config| menu.show_play_fx_rows(config));
-            }
-            StaleRows::NoteMapping(layer) => {
-                let link = &self.layers[layer].link;
-                self.menu.show_note_mapping_rows(layer, link);
             }
             StaleRows::Arp(layer) => {
                 let link = &self.layers[layer].link;

@@ -6,7 +6,7 @@ use crate::interpretation::{
     interpret_grid_step, interpret_scan_step, GridSnapshot, InterpretationProfile,
     TileTriggerIntent,
 };
-use crate::interpretation_scan::compute_degree;
+use crate::interpretation_scan::{compute_degree, mapping_tile};
 use crate::mapping::{
     activate_tile_for_note, map_intents_to_musical_events, MappingConfig, TriggerAction,
 };
@@ -44,7 +44,8 @@ pub type WaitingOffs = Vec<(MusicalEvent, Option<TileTriggerIntent>)>;
 #[derive(Clone, Debug, PartialEq)]
 pub struct NativeInputResult {
     /// The tiles the input plays at once, at their tile's own intensity: `Activate` a key going
-    /// down, `Deactivate` its key-up.
+    /// down, `Deactivate` its key-up. Each is the tile pressed, whichever tile's mapping it plays
+    /// with; see `NativeLayerEngine::with_mapping_tile`.
     pub live_tiles: Vec<TileTriggerIntent>,
     /// The Offs a Looper key ends at once: still waiting on the tile it went down on.
     pub waiting_offs: WaitingOffs,
@@ -158,6 +159,27 @@ impl NativeLayerEngine {
         })
     }
 
+    /// `intent` on the tile whose mapping it plays with: under Mapping Repeat its matching tile in
+    /// the first scan section.
+    pub fn with_mapping_tile(&self, mut intent: TileTriggerIntent) -> TileTriggerIntent {
+        (intent.x, intent.y) = mapping_tile(
+            GRID_WIDTH,
+            GRID_HEIGHT,
+            intent.x,
+            intent.y,
+            &self.interpretation_profile.state.tick,
+        );
+        intent
+    }
+
+    /// The index of the tile whose mapping tile `index` plays with.
+    pub fn mapping_tile_index(&self, index: usize) -> usize {
+        let (x, y) = (index % GRID_WIDTH, index / GRID_WIDTH);
+        let strategy = &self.interpretation_profile.state.tick;
+        let (x, y) = mapping_tile(GRID_WIDTH, GRID_HEIGHT, x, y, strategy);
+        y * GRID_WIDTH + x
+    }
+
     /// The tiles a behavior played live through `BehaviorContext::play_tile`, as intents at their
     /// intensity in `model`: a key down `Activate`, up `Deactivate`.
     fn live_tile_intents(
@@ -197,8 +219,11 @@ impl NativeLayerEngine {
         // runtime, so no later step plays it again.
         let pressed = live_tiles.clone();
         let scans = self.interpretation_profile.scans();
-        self.tile_notes
-            .note_live(live_tiles, &self.mapping_config, scans);
+        self.tile_notes.note_live(
+            live_tiles,
+            &self.mapping_config,
+            &self.interpretation_profile,
+        );
         if scans {
             return Ok(Vec::new());
         }
@@ -283,19 +308,17 @@ impl NativeLayerEngine {
                 None => intents,
             }
         };
+        // From here on a tile plays as the one whose mapping it has, at its own intensity.
         let intents = intents
             .into_iter()
             .map(|mut intent| {
                 if page_turned && intent.kind == crate::TileTriggerKind::Stable {
                     intent.kind = crate::TileTriggerKind::Activate;
                 }
-                intent
+                intent.intensity = after.tile_intensity(intent.x, intent.y);
+                self.with_mapping_tile(intent)
             })
             .filter(|intent| filter_intent(intent))
-            .map(|intent| TileTriggerIntent {
-                intensity: after.tile_intensity(intent.x, intent.y),
-                ..intent
-            })
             .collect::<Vec<_>>();
         let mut live_tiles = self.live_tile_intents(&context.live_tiles, &after);
         let mut mapped = map_intents_to_musical_events(&intents, &self.mapping_config);
@@ -309,8 +332,11 @@ impl NativeLayerEngine {
                 .note_played(&mut mapped, &self.mapping_config, true);
         }
         self.tile_notes.note_unstamped_offs(&mapped.unstamped_offs);
-        self.tile_notes
-            .note_live(&mut live_tiles, &self.mapping_config, scanning);
+        self.tile_notes.note_live(
+            &mut live_tiles,
+            &self.mapping_config,
+            &self.interpretation_profile,
+        );
         self.tick = self.tick.saturating_add(1);
         Ok(NativeTickResult {
             events: mapped.events,

@@ -10,6 +10,7 @@ pub(super) fn link_layer_payload(
         "scanUnit": layer.scan_unit.clone(),
         "scanDirection": layer.scan_direction,
         "scanSections": layer.scan_sections,
+        "scanMapping": layer.scan_mapping,
         "scanLanes": layer.scan_lanes,
         "notePreview": layer.note_preview,
         "liveInst": slot_payload(layer.live_slot),
@@ -37,9 +38,7 @@ pub(super) fn link_layer_payload(
             "root": layer.root.clone(),
             "outOfRange": layer.out_of_range,
             "xSteps": layer.x.pitch_steps,
-            "ySteps": layer.y.pitch_steps,
-            "xRestartEachSection": layer.x.pitch_restart_each_section,
-            "yRestartEachSection": layer.y.pitch_restart_each_section
+            "ySteps": layer.y.pitch_steps
         })),
         "x": axis_payload(&layer.x),
         "y": axis_payload(&layer.y),

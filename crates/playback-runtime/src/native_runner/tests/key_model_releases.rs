@@ -182,10 +182,10 @@ fn a_live_inst_change_leaves_the_layers_event_notes_and_arp_pool_playing() {
     assert_eq!(runner.held_keys.held(0).len(), 1);
 }
 
-/// With Row Restart on, a Sections change moves where each row's pitch counts from, so the
-/// mapping-change release ends the held notes at the layer's next step.
+/// With Mapping at Repeat, a Sections change moves which tile's mapping each tile plays with, so
+/// its drain ends the held notes at the layer's next step.
 #[test]
-fn a_sections_change_under_row_restart_releases_the_moved_notes() {
+fn a_sections_change_under_mapping_repeat_releases_the_moved_notes() {
     let mut runner = super::scan_events::scan_runner("hold", &[]);
     grid_tap(&mut runner, 0, 5);
     super::scan_events::set_actions(
@@ -197,7 +197,7 @@ fn a_sections_change_under_row_restart_releases_the_moved_notes() {
             TriggerAction::NoteOff,
         ],
     );
-    runner.layers[0].link.y.pitch_restart_each_section = true;
+    runner.layers[0].link.scan_mapping = ScanMapping::Repeat;
     runner.refresh_active_interpretation_profile();
     let on = super::scan_events::step(&mut runner);
     let [on] = &on[..] else { panic!("{on:?}") };

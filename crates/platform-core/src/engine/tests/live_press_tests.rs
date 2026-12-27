@@ -56,7 +56,7 @@ fn a_press_without_note_preview_plays_at_the_next_step() {
             tick: TickStrategy::ScanColumnActive {
                 sections: None,
                 reverse: false,
-                restart_pitch: false,
+                repeat_mapping: false,
             },
         },
         ..direct.clone()

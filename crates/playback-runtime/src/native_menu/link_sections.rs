@@ -4,7 +4,7 @@ use super::{
     NativeLinkLfoConfig, NativeMenuAction, NativeMenuConfig, NativeMenuItem, PlatformAction,
 };
 use crate::native_runner::{
-    NativeLinkEvent, NativeLinkLayer, ScanAxis, ScanDirection, ScanLanes, ScanMode,
+    NativeLinkEvent, NativeLinkLayer, ScanAxis, ScanDirection, ScanLanes, ScanMapping, ScanMode,
     TriggerProbabilityMode,
 };
 use platform_core::TriggerAction;
@@ -98,14 +98,23 @@ pub(super) fn scanning_group(prefix: &str, sense: &NativeLinkLayer) -> NativeMen
                 vec!["1", "2", "4", "8"],
                 selected_index(&["1", "2", "4", "8"], &sense.scan_sections.to_string()),
             ),
-            wire_enum_item(
-                "Lanes",
-                format!("{prefix}.scanLanes"),
-                ScanLanes::ALL,
-                ScanLanes::wire_name,
-                sense.scan_lanes,
-            ),
         ]);
+        if sense.scan_sections > 1 {
+            children.push(wire_enum_item(
+                "Mapping",
+                format!("{prefix}.scanMapping"),
+                ScanMapping::ALL,
+                ScanMapping::wire_name,
+                sense.scan_mapping,
+            ));
+        }
+        children.push(wire_enum_item(
+            "Lanes",
+            format!("{prefix}.scanLanes"),
+            ScanLanes::ALL,
+            ScanLanes::wire_name,
+            sense.scan_lanes,
+        ));
     }
     group("Scanning", children)
 }

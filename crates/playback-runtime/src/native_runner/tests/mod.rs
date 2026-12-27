@@ -288,6 +288,7 @@ mod scan_events;
 mod scan_note_offs;
 mod scan_preview;
 mod scan_replacement;
+mod section_mapping;
 mod selected_menu_row;
 mod send_to_midi;
 mod sequencer_level_rows;

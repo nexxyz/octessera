@@ -71,7 +71,9 @@ impl NativeRunner {
             let finger = LiveFinger::Tile((intent.y * GRID_WIDTH + intent.x) as u8);
             out.extend(self.let_up_live_key(layer_index, finger));
             if intent.kind == TileTriggerKind::Activate {
-                let (down, starts) = self.put_live_tile_down(layer_index, finger, intent, span);
+                let engine = &self.layers[layer_index].engine;
+                let intent = engine.with_mapping_tile(intent.clone());
+                let (down, starts) = self.put_live_tile_down(layer_index, finger, &intent, span);
                 out.extend(down);
                 started.extend(starts);
             }
@@ -148,6 +150,7 @@ impl NativeRunner {
         layer_index: usize,
         renamed: impl Fn(u8, usize, u8, Option<u8>) -> Option<(u8, Option<u8>)>,
     ) {
+        let engine = &self.layers[layer_index].engine;
         for key in self.live_keys.iter_mut() {
             let LiveFinger::Tile(tile) = key.finger else {
                 continue;
@@ -155,7 +158,7 @@ impl NativeRunner {
             if key.layer != layer_index {
                 continue;
             }
-            let tile = usize::from(tile);
+            let tile = engine.mapping_tile_index(usize::from(tile));
             for release in &mut key.releases {
                 if let KeyEvent::Release {
                     slot,

@@ -12,6 +12,7 @@ impl Default for NativeLinkLayer {
             scan_unit: "1/16".into(),
             scan_direction: ScanDirection::Forward,
             scan_sections: 1,
+            scan_mapping: ScanMapping::Continue,
             scan_lanes: ScanLanes::Poly,
             note_preview: true,
             live_slot: 0,
@@ -47,6 +48,7 @@ pub(crate) struct NativeLinkLayer {
     pub(crate) scan_unit: String,
     pub(crate) scan_direction: ScanDirection,
     pub(crate) scan_sections: u8,
+    pub(crate) scan_mapping: ScanMapping,
     pub(crate) scan_lanes: ScanLanes,
     pub(crate) note_preview: bool,
     /// The instrument the layer's live presses play, `usize::MAX` for none.
@@ -85,7 +87,6 @@ pub(crate) struct NativeLinkEvent {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct NativeLinkAxis {
     pub(crate) pitch_steps: i32,
-    pub(crate) pitch_restart_each_section: bool,
     pub(crate) velocity: NativeValueLane,
     pub(crate) filter_cutoff: NativeValueLane,
     pub(crate) filter_resonance: NativeValueLane,
@@ -245,7 +246,6 @@ impl NativeLinkAxis {
     fn with_pitch_steps(pitch_steps: i32) -> Self {
         Self {
             pitch_steps,
-            pitch_restart_each_section: false,
             velocity: NativeValueLane::velocity_default(),
             filter_cutoff: NativeValueLane::filter_cutoff_default(),
             filter_resonance: NativeValueLane::filter_resonance_default(),

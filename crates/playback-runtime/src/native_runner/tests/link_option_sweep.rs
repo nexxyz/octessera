@@ -17,18 +17,16 @@ enum Context {
     Events,
     Probability,
     Scan,
-    RowScan,
     Lanes,
     Arp,
     CustomArp,
     Stamps,
 }
 
-const CONTEXTS: [Context; 8] = [
+const CONTEXTS: [Context; 7] = [
     Context::Events,
     Context::Probability,
     Context::Scan,
-    Context::RowScan,
     Context::Lanes,
     Context::Arp,
     Context::CustomArp,
@@ -41,15 +39,13 @@ fn context_for(key: &str) -> Context {
         Context::CustomArp
     } else if field.starts_with("arp.") && field != "arp.mode" {
         Context::Arp
-    } else if field == "pitch.xRestartEachSection" {
-        Context::RowScan
     } else if field.starts_with("delayStamps.") {
         Context::Stamps
     } else if field.starts_with("triggerProbability")
         || ["alwaysNoteOff", "seeded"].contains(&field)
     {
         Context::Probability
-    } else if field.starts_with("scan") || field.ends_with("RestartEachSection") {
+    } else if field.starts_with("scan") {
         Context::Scan
     } else if [
         ".velocity.",
@@ -136,7 +132,7 @@ fn runner_in(context: Context) -> NativeRunner {
                 *tile = [TileProbability::Low, TileProbability::High][index % 2];
             }
         }
-        Context::Scan | Context::RowScan => {
+        Context::Scan => {
             set(&mut runner, &link("scanMode"), &enumerated("scanning"));
             set(&mut runner, &link("scanSections"), &enumerated("2"));
             set(
@@ -144,9 +140,6 @@ fn runner_in(context: Context) -> NativeRunner {
                 &link("mapping.stable.action"),
                 &enumerated("note_on"),
             );
-            if context == Context::RowScan {
-                set(&mut runner, &link("scanAxis"), &enumerated("rows"));
-            }
         }
         Context::Lanes => {
             for lane in ["velocity", "filterCutoff", "filterResonance", "bend"] {
@@ -375,11 +368,6 @@ pub(crate) fn every_probability_row_changes_what_a_fixed_tile_sequence_plays() {
 #[test]
 pub(crate) fn every_scan_row_changes_what_a_fixed_tile_sequence_plays() {
     assert_every_row_changes_what_plays(Context::Scan);
-}
-
-#[test]
-pub(crate) fn every_row_scan_row_changes_what_a_fixed_tile_sequence_plays() {
-    assert_every_row_changes_what_plays(Context::RowScan);
 }
 
 #[test]

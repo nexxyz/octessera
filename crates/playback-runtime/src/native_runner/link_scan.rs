@@ -27,6 +27,16 @@ platform_core::wire_name_enum! {
 }
 
 platform_core::wire_name_enum! {
+    /// Whether the Link mapping runs on across a scan's sections (`continue`) or every section
+    /// plays with the first one's (`repeat`).
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    pub(crate) enum ScanMapping {
+        Continue => "continue",
+        Repeat => "repeat",
+    }
+}
+
+platform_core::wire_name_enum! {
     #[derive(Clone, Copy, Debug, Eq, PartialEq)]
     pub(crate) enum ScanDirection {
         Forward => "forward",
@@ -35,25 +45,26 @@ platform_core::wire_name_enum! {
 }
 
 /// The engine's scan line for a scanning Link: its axis, direction, sections (one is the whole
-/// grid) and whether the pitch restarts each section.
+/// grid) and whether each section repeats the first one's mapping.
 pub(crate) fn scan_line_strategy(
     axis: ScanAxis,
     direction: ScanDirection,
     sections: u8,
-    restart_pitch: bool,
+    mapping: ScanMapping,
 ) -> platform_core::TickStrategy {
     let sections = (sections > 1).then_some(usize::from(sections));
     let reverse = direction == ScanDirection::Reverse;
+    let repeat_mapping = mapping == ScanMapping::Repeat;
     match axis {
         ScanAxis::Columns => platform_core::TickStrategy::ScanColumnActive {
             sections,
             reverse,
-            restart_pitch,
+            repeat_mapping,
         },
         ScanAxis::Rows => platform_core::TickStrategy::ScanRowActive {
             sections,
             reverse,
-            restart_pitch,
+            repeat_mapping,
         },
     }
 }

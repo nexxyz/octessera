@@ -83,11 +83,6 @@ layers.0.link.arp.mode / layers.0.link.arp.octaveSpread
   2: plays None, Aux Some("L1 Arp Octaves not active"), mode custom, row no row
   3: plays None, Aux Some("L1 Arp Octaves: 3"), mode none, row 2
   4: plays None, Aux Some("L1 Arp Octaves: 2"), mode none, row 1
-layers.0.link.pitch.xSteps / layers.0.link.pitch.xRestartEachSection
-  1: plays None, Aux Some("L1 X Restrt: True"), mode 16, row true
-  2: plays None, Aux Some("L1 X Restrt: True"), mode 16, row false
-  3: plays None, Aux Some("L1 X Restrt: True"), mode -16, row true
-  4: plays None, Aux Some("L1 X Restrt: True"), mode -16, row false
 layers.0.link.x.velocity.enabled / layers.0.link.x.velocity.from
   1: plays None, Aux Some("L1 X Vel From: 96"), mode true, row 91
   2: plays None, Aux Some("L1 X Vel From: 41"), mode true, row 36

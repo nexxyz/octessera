@@ -142,7 +142,7 @@ fn a_source_moving_a_row_the_menu_does_not_show_searches_for_it_once() {
     for key in [
         "layers.0.link.scanUnit",
         "layers.0.link.x.velocity.from",
-        "layers.0.link.pitch.xRestartEachSection",
+        "layers.0.link.scanMapping",
         "layers.0.link.arp.octaveSpread",
         "layers.0.link.arp.length",
         "layers.0.build.life.spawnStep",

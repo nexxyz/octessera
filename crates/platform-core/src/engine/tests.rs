@@ -122,7 +122,7 @@ fn a_sequencer_page_turn_makes_the_new_pages_downbeat_an_on() {
                 tick: TickStrategy::ScanColumnActive {
                     sections: None,
                     reverse: false,
-                    restart_pitch: false,
+                    repeat_mapping: false,
                 },
             },
             x: AxisStrategy::ScaleStep { step: 1 },
@@ -171,7 +171,7 @@ fn a_sequencer_page_turn_keeps_the_old_pages_off() {
                 tick: TickStrategy::ScanColumnActive {
                     sections: None,
                     reverse: false,
-                    restart_pitch: false,
+                    repeat_mapping: false,
                 },
             },
             x: AxisStrategy::ScaleStep { step: 1 },
@@ -217,7 +217,7 @@ fn scan_interpretation_advances_with_engine_ticks() {
                 tick: TickStrategy::ScanRowActive {
                     sections: None,
                     reverse: false,
-                    restart_pitch: false,
+                    repeat_mapping: false,
                 },
             },
             x: AxisStrategy::ScaleStep { step: 1 },

@@ -64,7 +64,7 @@ pub(super) fn scan_lane(link: &NativeLinkLayer, intent: &TileTriggerIntent) -> u
         link.scan_axis,
         link.scan_direction,
         link.scan_sections,
-        false,
+        link.scan_mapping,
     );
     platform_core::scan_bar_position(GRID_WIDTH, GRID_HEIGHT, intent.x, intent.y, &strategy)
 }

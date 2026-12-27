@@ -107,52 +107,27 @@ fn section_size(value: Option<usize>, size: usize) -> usize {
     (size / section_count(value, size)).max(1)
 }
 
-/// Everything a tile's scale degree is computed from: each axis's steps, and the section lane
-/// size pitch restarts at when a scan restarts pitch in each section.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct DegreeLayout {
-    x: AxisStrategy,
-    y: AxisStrategy,
-    restart: Option<SectionRestart>,
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum SectionRestart {
-    /// Y counts from the bottom of each lane this many rows high.
-    Rows(usize),
-    /// X counts from the left of each lane this many columns wide.
-    Columns(usize),
-}
-
-impl DegreeLayout {
-    pub fn of(grid_width: usize, grid_height: usize, profile: &InterpretationProfile) -> Self {
-        let restart = match profile.state.tick {
-            TickStrategy::ScanColumnActive {
-                sections,
-                restart_pitch: true,
-                ..
-            } => Some(SectionRestart::Rows(section_size(sections, grid_height))),
-            TickStrategy::ScanRowActive {
-                sections,
-                restart_pitch: true,
-                ..
-            } => Some(SectionRestart::Columns(section_size(sections, grid_width))),
-            _ => None,
-        };
-        Self {
-            x: profile.x,
-            y: profile.y,
-            restart,
-        }
-    }
-
-    fn degree(&self, x: usize, row_from_bottom: usize) -> i32 {
-        let (x, row_from_bottom) = match self.restart {
-            Some(SectionRestart::Rows(height)) => (x, row_from_bottom % height),
-            Some(SectionRestart::Columns(width)) => (x % width, row_from_bottom),
-            None => (x, row_from_bottom),
-        };
-        axis_value(&self.x, x) + axis_value(&self.y, row_from_bottom)
+/// The tile whose place in the Link mapping tile `x`, `y` plays with: its matching tile in the
+/// first section when a scan in sections repeats the mapping, else itself.
+pub fn mapping_tile(
+    width: usize,
+    height: usize,
+    x: usize,
+    y: usize,
+    strategy: &TickStrategy,
+) -> (usize, usize) {
+    match strategy {
+        TickStrategy::ScanColumnActive {
+            sections,
+            repeat_mapping: true,
+            ..
+        } => (x, y % section_size(*sections, height)),
+        TickStrategy::ScanRowActive {
+            sections,
+            repeat_mapping: true,
+            ..
+        } => (x % section_size(*sections, width), y),
+        _ => (x, y),
     }
 }
 
@@ -163,8 +138,9 @@ pub fn compute_degree(
     y: usize,
     profile: &InterpretationProfile,
 ) -> i32 {
-    let row_from_bottom = y.min(grid_height.saturating_sub(1));
-    DegreeLayout::of(grid_width, grid_height, profile).degree(x, row_from_bottom)
+    let y = y.min(grid_height.saturating_sub(1));
+    let (x, y) = mapping_tile(grid_width, grid_height, x, y, &profile.state.tick);
+    axis_value(&profile.x, x) + axis_value(&profile.y, y)
 }
 
 fn axis_value(strategy: &AxisStrategy, value: usize) -> i32 {

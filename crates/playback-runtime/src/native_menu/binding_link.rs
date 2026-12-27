@@ -147,6 +147,7 @@ pub(super) fn link_binding_group(
 ) -> Option<NativeMenuItem> {
     let mut sense = NativeLinkLayer::clone(config.link_layers.get(index)?);
     sense.scan_mode = ScanMode::Scanning;
+    sense.scan_sections = sense.scan_sections.max(2);
     for axis in [&mut sense.x, &mut sense.y] {
         for lane in [
             &mut axis.velocity,

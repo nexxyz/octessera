@@ -351,7 +351,10 @@ impl NativeRunner {
     ) -> Option<usize> {
         if let Some(pad) = pad {
             let (x, y) = pad?.tile();
-            return Some(grid_index(x, y));
+            let tile = grid_index(x, y);
+            // A tile that repeats another's mapping does not play its own pad.
+            let plays_pad = self.layers[layer].engine.mapping_tile_index(tile) == tile;
+            return plays_pad.then_some(tile);
         }
         let offset = self.play_transpose_offset_for_layer(layer);
         let mapped = u8::try_from(i16::from(heard) - i16::from(offset)).ok()?;

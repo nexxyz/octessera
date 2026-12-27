@@ -71,6 +71,8 @@ pub struct LinkDto {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) scan_sections: Option<u8>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) scan_mapping: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) scan_lanes: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) note_preview: Option<bool>,
@@ -166,10 +168,6 @@ pub struct PitchDto {
     pub(in crate::native_runner) x_steps: Option<i32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) y_steps: Option<i32>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(in crate::native_runner) x_restart_each_section: Option<bool>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(in crate::native_runner) y_restart_each_section: Option<bool>,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]

@@ -15,6 +15,7 @@ Link
 │   │   ├── Scan Unit: [1/32T | 1/32 | 1/16T | 1/16 | 1/8T | 1/8 | 1/4T | 1/4 | 1/2T | 1/2 | 1/1T | 1/1]
 │   │   ├── Scan Dir: [forward | reverse]
 │   │   ├── Sections: [1 | 2 | 4 | 8]
+│   │   ├── Mapping: [continue | repeat]          ← while Sections is above 1; default continue
 │   │   └── Lanes: [poly | mono]                  default poly
 │   ├── Events (group)
 │   │   ├── Note Preview: [on | off]              default on; a behavior pick sets it from the behavior's play style
@@ -46,8 +47,6 @@ Link
 │   │   ├── 1st Note: [0..127] step 1             default 60
 │   │   ├── X Steps: [Off, -16..16] step 1        default Off (0); notes of the set per tile to the right
 │   │   ├── Y Steps: [Off, -16..16] step 1        default 1; notes of the set per tile up
-│   │   ├── X Restart: [on | off]                 ← while X Steps is not Off; default off
-│   │   ├── Y Restart: [on | off]                 ← while Y Steps is not Off; default off
 │   │   ├── Low Note: [0..127] step 1             default 36; shown as note name + MIDI number, e.g. C2 (36)
 │   │   ├── High Note: [0..127] step 1            default 74
 │   │   ├── Out of Range: [clamp | wrap]          default clamp
@@ -201,6 +200,19 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   of lit tiles sounds once; mapping Hold to `note on` as well sounds every lit step. On a
   Sequencer page turn the new page's lit tiles after lit ones fire On instead of Hold, so its
   first lit column is a downbeat, and the old page's Offs still fire.
+- `Mapping` (`layers.N.link.scanMapping`, saved with the patch, default `continue`, shown while
+  scanning with Sections above 1) decides which tile's mapping a tile of a later section plays
+  with. `continue`: its own. `repeat`: its matching tile's in the first section, the bottom one for
+  `columns`, the left one for `rows`, as if that tile had fired: X/Y Steps, note stamps, Trigger
+  Prob. tiles, Delay Stamps (Delay and Retrig), the X/Y Axis lanes and slots, and the pad a Drum,
+  Sampler or MIDI Drum plays. The tile itself decides whether it is lit and its intensity, and the
+  grid, the Assign pages included, shows and paints the real tiles. A press by hand on a scanning
+  layer plays the same mapping. With four sections and tiles 1 to 8 along them, `continue` plays
+  1 2, 3 4, 5 6, 7 8 and `repeat` 1 2 four times. A patch saved up to 0.10.0 had `X Restart` and `Y
+  Restart` in Note Mapping, which only started the pitch over; it loads with the switch of its saved
+  Scan Axis (Y for `columns`, X for `rows`) as the Mapping, On as `repeat`, so its stamps and pads
+  repeat now too. A binding to that switch turns the Mapping; one to the other switch, which did
+  nothing, goes.
 - `Lanes` (`layers.N.link.scanLanes`, saved with the patch, default `poly`). In `poly` every
   scanned tile plays its own mapped pitch: an Off releases the key of the tile it fires on, so
   with X or Y Steps along the lane notes stack and may keep sounding, as intended. In `mono` each
@@ -212,7 +224,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   nothing either way. Direct layers are unchanged.
 - A change to where the layer's presses and releases go, from the menu or a CC, Aux or Fader
   binding alike, drains the instruments the layer's note-on menu rows and Live Inst played before the
-  change: a menu row's Inst or Trig (menu only; no binding takes them), Scan Mode on or off, Scan Axis, Sections, Lanes, the
+  change: a menu row's Inst or Trig (menu only; no binding takes them), Scan Mode on or off, Scan Axis, Sections, Mapping (while Sections is above 1), Lanes, the
   Arp turned on or off (Mode leaving or entering `none`) and the trigger gate closing. A drain
   releases every key on those instruments, drops the layer's queued presses (their releases still
   land), empties its Arp pools, forgets its live keys, so a finger let up later ends
@@ -224,8 +236,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   Arp's pools going.
 - `X Steps` and `Y Steps` (`layers.N.link.pitch.xSteps`, `.ySteps`, saved with the patch, default
   0 and 1) count notes of the set (scale degrees) per tile, not semitones; negative steps go down,
-  and `Off` (0) leaves that axis out of the pitch. `X Restart` and `Y Restart`
-  (`.xRestartEachSection`, `.yRestartEachSection`) show while their Steps is not Off. A patch saved
+  and `Off` (0) leaves that axis out of the pitch. A patch saved
   before 0.9.0 kept these under each axis as Pitch Steps with an `Enabled` switch; it loads with
   them here, an axis whose switch was off at 0, and a binding on that switch with no target.
 - Note Mapping `Mode` (`layers.N.link.pitch.mode`, saved with the patch, default `scale`): `scale`

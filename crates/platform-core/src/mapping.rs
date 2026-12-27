@@ -1,7 +1,7 @@
 use crate::events::MusicalEvent;
 use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
 use crate::interpretation::{InterpretationProfile, TileTriggerIntent, TileTriggerKind};
-use crate::interpretation_scan::compute_degree;
+use crate::interpretation_scan::{compute_degree, mapping_tile};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
@@ -204,14 +204,18 @@ pub fn map_intents_to_musical_events(
 }
 
 /// The lowest-index tile whose press `config` plays as `note`: in Stamp mode the lowest tile
-/// stamped with it.
+/// whose mapping is stamped with it.
 pub(crate) fn activate_tile_for_note(
     profile: &InterpretationProfile,
     config: &MappingConfig,
     note: u8,
 ) -> Option<usize> {
     if let Some(stamps) = &config.note_stamps {
-        return stamps.iter().position(|stamp| *stamp == Some(note));
+        return (0..GRID_WIDTH * GRID_HEIGHT).find(|&index| {
+            let (x, y) = (index % GRID_WIDTH, index / GRID_WIDTH);
+            let (x, y) = mapping_tile(GRID_WIDTH, GRID_HEIGHT, x, y, &profile.state.tick);
+            stamps.get(y * GRID_WIDTH + x) == Some(&Some(note))
+        });
     }
     let safe = validate_config(config);
     let scale_notes = scale_notes_in_range(&safe);

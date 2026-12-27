@@ -82,7 +82,7 @@ fn a_scanning_layer_at_intensity_0_ends_no_note_it_never_started_but_keeps_its_o
                 tick: TickStrategy::ScanColumnActive {
                     sections: None,
                     reverse: false,
-                    restart_pitch: false,
+                    repeat_mapping: false,
                 },
             },
             x: AxisStrategy::ScaleStep { step: 1 },

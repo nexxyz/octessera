@@ -2,7 +2,8 @@ use super::*;
 use crate::native_runner::{
     ArpMode, ArpSpeed, ArpTiming, AudioOutputSet, LaneCurve, NativeFxBus, NativeInstrumentSlot,
     NativeLinkArp, NativeLinkAxis, NativeLinkEvent, NativeLinkIntensity, NativeLinkLayer,
-    NativeValueLane, ScanAxis, ScanDirection, ScanLanes, ScanMode, TriggerProbabilityMode,
+    NativeValueLane, ScanAxis, ScanDirection, ScanLanes, ScanMapping, ScanMode,
+    TriggerProbabilityMode,
 };
 use platform_core::{RangeMode, TriggerAction};
 use realtime_engine::synth::DspRuntimeConfig;
@@ -62,6 +63,7 @@ pub(crate) fn link_layer() -> NativeLinkLayer {
         scan_unit: "1/8".into(),
         scan_direction: ScanDirection::Forward,
         scan_sections: 1,
+        scan_mapping: ScanMapping::Continue,
         scan_lanes: ScanLanes::Poly,
         note_preview: true,
         live_slot: 0,
@@ -93,7 +95,6 @@ pub(crate) fn link_layer() -> NativeLinkLayer {
         out_of_range: RangeMode::Wrap,
         x: NativeLinkAxis {
             pitch_steps: 1,
-            pitch_restart_each_section: false,
             velocity: lane(1, 127),
             filter_cutoff: lane(20, 127),
             filter_resonance: lane(10, 90),
@@ -101,7 +102,6 @@ pub(crate) fn link_layer() -> NativeLinkLayer {
         },
         y: NativeLinkAxis {
             pitch_steps: 3,
-            pitch_restart_each_section: false,
             velocity: lane(1, 127),
             filter_cutoff: lane(20, 127),
             filter_resonance: lane(10, 90),

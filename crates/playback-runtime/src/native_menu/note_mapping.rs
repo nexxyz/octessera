@@ -1,6 +1,6 @@
 use super::{
-    action_item, bool_item, enum_item, group, mark_active, number_item, selected_index,
-    wire_enum_item, NativeMenuItem, PlatformAction,
+    action_item, enum_item, group, mark_active, number_item, selected_index, wire_enum_item,
+    NativeMenuItem, PlatformAction,
 };
 use crate::native_menu::{NativeMenuAction, NativeMenuPick, NativeMenuValue};
 use crate::native_runner::{NativeLinkLayer, NoteMode};
@@ -21,7 +21,7 @@ pub(super) fn note_mapping_group(
         sense.note_stamps.mode,
     );
     let rows = match sense.note_stamps.mode {
-        NoteMode::Scale => scale_rows(layer_index, prefix, sense, false),
+        NoteMode::Scale => scale_rows(layer_index, prefix, sense),
         NoteMode::Stamp => stamp_rows(layer_index, prefix, sense),
     };
     group("Note Mapping", std::iter::once(mode).chain(rows).collect())
@@ -33,7 +33,7 @@ pub(super) fn note_mapping_binding_rows(
     prefix: &str,
     sense: &NativeLinkLayer,
 ) -> NativeMenuItem {
-    group("Note Mapping", scale_rows(layer_index, prefix, sense, true))
+    group("Note Mapping", scale_rows(layer_index, prefix, sense))
 }
 
 fn stamp_rows(layer_index: usize, prefix: &str, sense: &NativeLinkLayer) -> Vec<NativeMenuItem> {
@@ -54,14 +54,8 @@ fn stamp_rows(layer_index: usize, prefix: &str, sense: &NativeLinkLayer) -> Vec<
     ]
 }
 
-/// The Scale mode rows, most used first; each Restart shows while its Steps is not Off, or with
-/// `every_row`.
-fn scale_rows(
-    layer_index: usize,
-    prefix: &str,
-    sense: &NativeLinkLayer,
-    every_row: bool,
-) -> Vec<NativeMenuItem> {
+/// The Scale mode rows, most used first.
+fn scale_rows(layer_index: usize, prefix: &str, sense: &NativeLinkLayer) -> Vec<NativeMenuItem> {
     let mut rows = vec![
         note_set_item(layer_index, prefix, &sense.scale),
         enum_item(
@@ -89,15 +83,6 @@ fn scale_rows(
             16,
             1,
         ));
-    }
-    for (label, key, axis) in axes {
-        if every_row || axis.pitch_steps != 0 {
-            rows.push(bool_item(
-                format!("{label} Restart"),
-                format!("{prefix}.pitch.{key}RestartEachSection"),
-                axis.pitch_restart_each_section,
-            ));
-        }
     }
     rows.extend([
         number_item(

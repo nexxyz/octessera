@@ -187,6 +187,9 @@ impl Run {
             3 => link_setting(runner, rng, layer, "scanAxis", &["rows", "columns"]),
             4 => link_setting(runner, rng, layer, "scanDirection", &["forward", "reverse"]),
             5 if pinned => {}
+            5 if rng.chance(50) => {
+                link_setting(runner, rng, layer, "scanMapping", &["continue", "repeat"]);
+            }
             5 => link_setting(runner, rng, layer, "scanSections", &["1", "2", "4"]),
             6 => link_setting(
                 runner,

@@ -261,15 +261,13 @@ impl NativeRunner {
             return false;
         };
         let before = super::link_retarget::LinkRouting::of(link);
-        let steps_off_before = [link.x.pitch_steps == 0, link.y.pitch_steps == 0];
         let changed = apply_link_binding_value(link, field, value);
+        let scanning = link.scan_mode == super::ScanMode::Scanning;
         if changed {
-            if [link.x.pitch_steps == 0, link.y.pitch_steps == 0] != steps_off_before {
-                self.show_rows(StaleRows::NoteMapping(index));
-            }
             match field {
                 "arp.mode" => self.show_rows(StaleRows::Arp(index)),
                 "scanMode" => self.show_rows(StaleRows::Scanning(index)),
+                "scanSections" if scanning => self.show_rows(StaleRows::Scanning(index)),
                 _ if field.ends_with(".enabled") => self.show_rows(StaleRows::Lanes(index)),
                 _ if field.starts_with("delayStamps.") => {
                     self.show_rows(StaleRows::DelayStampLabels(index));

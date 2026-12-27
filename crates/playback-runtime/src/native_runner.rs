@@ -262,7 +262,9 @@ pub(crate) use link_arp_mode::{ArpMode, ArpSpeed, ArpTiming};
 pub(crate) use link_arp_pattern::{
     ArpDegrees, ArpDirection, ArpPattern, StepVariant, PATTERN_STEPS,
 };
-pub(crate) use link_scan::{scan_line_strategy, ScanAxis, ScanDirection, ScanLanes, ScanMode};
+pub(crate) use link_scan::{
+    scan_line_strategy, ScanAxis, ScanDirection, ScanLanes, ScanMapping, ScanMode,
+};
 pub(crate) use midi_settings::MidiSendInstruments;
 pub(crate) use note_stamps::NoteMode;
 pub use persistence_intent::NativePersistenceIntent;

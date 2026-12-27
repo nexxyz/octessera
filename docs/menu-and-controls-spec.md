@@ -1461,12 +1461,11 @@ is one of the keys under test.
   mapping defines them. Each step compares the tiles under the bar with the tiles the bar held one
   step before, position by position along it; a lane, mono lanes included, is one such position.
 - Stop and emergency reset return the scan index to origin.
-- `X Restart` and `Y Restart` in Note Mapping make pitch stepping local to each section on the axis the
-  sections split: Y Restart applies to `columns` sections (Y counts from the bottom grid row of each
-  section), X Restart applies to `rows` sections (X counts from the left column of each section). It changes the
-  pitch of every trigger on that layer, scanned or not. With `Sections=1`, the other scan axis, or
-  scanning off, the switch has no effect. Off keeps one continuous pitch index across sections.
-  Each shows only while its X or Y Steps is not `Off`.
+- `Mapping`, shown while scanning with `Sections` above 1, decides whether the Link mapping runs on
+  across the sections (`continue`) or every section plays with the first one's (`repeat`): then a
+  tile plays with everything its matching tile in the first section has in Link, its pitch, stamps,
+  probability, lanes, slots and pad, while whether it is lit, its intensity and what the grid shows
+  stay its own. Scanned notes and presses by hand alike; see [link.md](menu-tree/link.md).
 
 ## Aux Encoder Binding
 
@@ -2256,8 +2255,7 @@ Keys (instruments in either Note Mode):
   change or a drain ends it; Hold Trig on a `hold`
   instrument strikes its note again at every step.
 - A change to how a layer maps tiles to pitches (Root, Scale, 1st Note, Low/High Note, X/Y Steps,
-  Range, a Restart flag, or Sections and Scan Mode while a Restart flag counts pitch per section,
-  or a modulation of one) that moves its pitches releases every key held on the instruments
+  Range, or a modulation of one) that moves its pitches releases every key held on the instruments
   its note-on menu rows and Live Inst play, whoever pressed it, at the layer's next step or event,
   before the layer steps, so a scan's lit run sounds again at the new pitch on that same step. A change that moves
   nothing, such as a modulation landing on the same Root or a Root change on the chromatic set,
@@ -2273,7 +2271,7 @@ Keys (instruments in either Note Mode):
   on.
 - Drains: a behavior change and any change to where a layer's presses and releases go (a menu row's
   Inst or Trig, which only the menu sets and no binding takes; Scan Mode on or off, Scan Axis,
-  Sections, Lanes, the Arp turning on or off and the trigger gate closing, from the menu or a
+  Sections, Mapping while Sections is above 1, Lanes, the Arp turning on or off and the trigger gate closing, from the menu or a
   binding) release every key on the
   instruments the layer's note-on menu rows and Live Inst played before the change, empty its Arp
   pools, drop its queued presses and forget its live keys, mono lanes and scan line. A drain from an edit lands at once; a drain

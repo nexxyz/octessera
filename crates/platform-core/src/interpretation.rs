@@ -29,18 +29,18 @@ pub enum TickStrategy {
         sections: Option<usize>,
         #[serde(default)]
         reverse: bool,
-        /// Y pitch counts from the bottom of each section lane.
+        /// Every section plays with the mapping of the bottom one.
         #[serde(default)]
-        restart_pitch: bool,
+        repeat_mapping: bool,
     },
     ScanRowActive {
         #[serde(default)]
         sections: Option<usize>,
         #[serde(default)]
         reverse: bool,
-        /// X pitch counts from the left edge of each section lane.
+        /// Every section plays with the mapping of the leftmost one.
         #[serde(default)]
-        restart_pitch: bool,
+        repeat_mapping: bool,
     },
 }
 

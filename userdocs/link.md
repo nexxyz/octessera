@@ -92,6 +92,11 @@ Set `Link > Lx > Scanning > Scan Mode` to `scanning`, then:
 - **Sections** cuts the grid into 2, 4 or 8 strips and plays one after the
   other. With `columns` and 2 sections, the line crosses the bottom half, then
   the top half: 16 steps, four tiles high.
+- **Mapping** shows up with more than one section. With `continue`, every tile
+  plays its own note or drum. With `repeat`, every section plays as if its tiles
+  were the ones in the first section: the bottom strip for `columns`, the left
+  strip for `rows`. Map four drums there once, and draw one long beat across all
+  the sections. Trigger chances, stamps and the X and Y Axis repeat with it.
 - **Lanes** decides whether notes overlap. Each spot on the line is a lane. With
   `poly`, every tile plays its own note, so they can pile up into a wash. With
   `mono`, each new note in a lane replaces the last, so a lit grid row becomes a
@@ -136,8 +141,6 @@ Under `Link > Lx > Note Mapping`:
   out.
 - **Low Note** and **High Note** fence in the range. **Out of Range** says what
   happens at the fence: `clamp` stops there, `wrap` folds back round.
-- **X Restart** and **Y Restart** are for scans with Sections: each section
-  counts from its own edge, so they all play in the same register.
 
 If notes are ringing when you change the pitches, the layer ends them at its
 next step. Nothing gets stranded.

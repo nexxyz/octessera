@@ -211,14 +211,15 @@ keys:
   Retrig Delay Stamp 1.
 - `native_runner/menu_key_upgrade.rs` moves the renamed and moved menu rows:
   each axis's Pitch Steps go into Note Mapping (`link.x.pitch.*` becomes
-  `link.pitch.xSteps` and `xRestartEachSection`; an axis whose `enabled` was
-  off becomes Steps 0), a behavior's `seed` becomes `pattern` (config, saved
-  state and history), MIDI Drum `durationMs` becomes `gateMs`, and instrument
+  `link.pitch.xSteps`; an axis whose `enabled` was off becomes Steps 0), a
+  behavior's `seed` becomes `pattern` (config, saved state and history), MIDI Drum `durationMs` becomes `gateMs`, and instrument
   and bus `panPos` becomes `pan`. It points every saved target (Aux turns,
   Fader tiles and sliders, LFOs, MIDI CC In, XY, Link slots) at the moved keys,
   clears a target on the retired Pitch Steps `Enabled`, and gives labeled
   targets on renamed rows their new label where the saved label is still the
-  old one.
+  old one. It also carries later renames, such as 0.10.0's section restarts
+  (`link.pitch.xRestartEachSection`, `yRestartEachSection`) into
+  `link.scanMapping`, at the value of the saved Scan Axis' switch.
 
 Both act only on old shapes, so a second pass changes nothing. Where a document
 already holds the new key, its value wins.

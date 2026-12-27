@@ -106,8 +106,6 @@ pub(crate) fn link_spec_rows_include_probability_mapping_and_axis_controls() {
             ("1st Note", &key("startingNote")),
             ("X Steps", &key("xSteps")),
             ("Y Steps", &key("ySteps")),
-            ("X Restart", &key("xRestartEachSection")),
-            ("Y Restart", &key("yRestartEachSection")),
             ("Low Note", &key("lowestNote")),
             ("High Note", &key("highestNote")),
             ("Out of Range", &key("outOfRange")),

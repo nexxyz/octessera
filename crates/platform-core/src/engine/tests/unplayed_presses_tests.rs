@@ -126,7 +126,7 @@ fn a_tile_struck_before_a_scan_plays_no_second_off_after_it() {
             tick: TickStrategy::ScanColumnActive {
                 sections: None,
                 reverse: false,
-                restart_pitch: false,
+                repeat_mapping: false,
             },
         },
         ..direct.clone()

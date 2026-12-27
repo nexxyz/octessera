@@ -156,15 +156,27 @@ fn every_target_on_a_moved_row_takes_its_new_key_and_label_once() {
         ),
         (
             "layers.0.link.x.pitch.restartEachSection",
-            "layers.0.link.pitch.xRestartEachSection",
+            "layers.0.link.scanMapping",
             "Restart Section",
+            "Mapping",
+        ),
+        (
+            "layers.0.link.pitch.xRestartEachSection",
+            "layers.0.link.scanMapping",
             "X Restart",
+            "Mapping",
         ),
         (
             "layers.7.link.y.pitch.restartEachSection",
-            "layers.7.link.pitch.yRestartEachSection",
+            "layers.7.link.scanMapping",
             "Restart Section",
+            "Mapping",
+        ),
+        (
+            "layers.7.link.pitch.yRestartEachSection",
+            "layers.7.link.scanMapping",
             "Y Restart",
+            "Mapping",
         ),
         (
             "layers.4.build.behaviorConfig.seed",
@@ -252,14 +264,68 @@ fn pitch_steps_move_into_note_mapping_with_an_axis_that_was_off_at_0() {
             "pitch": {
                 "scale": "dorian",
                 "xSteps": 0,
-                "xRestartEachSection": false,
                 "ySteps": -2,
-                "yRestartEachSection": true,
             },
+            "scanMapping": "repeat",
             "x": { "velocity": { "enabled": false } },
             "y": { "velocity": { "enabled": false } },
         })
     );
+}
+
+/// One Mapping takes the restart of the axis the saved Scan Axis split, whatever the other said.
+#[test]
+fn the_restart_of_the_saved_scan_axis_becomes_the_mapping() {
+    for (axis, x, y, mapping) in [
+        ("columns", false, true, "repeat"),
+        ("columns", true, false, "continue"),
+        ("rows", true, false, "repeat"),
+        ("rows", false, true, "continue"),
+    ] {
+        let document = upgraded_once(
+            json!({ "runtimeConfig": { "layers": [{ "link": {
+                "scanAxis": axis,
+                "pitch": { "xRestartEachSection": x, "yRestartEachSection": y },
+            } }] } }),
+            "section restarts",
+        );
+        assert_eq!(
+            document["runtimeConfig"]["layers"][0]["link"],
+            json!({ "scanAxis": axis, "pitch": {}, "scanMapping": mapping })
+        );
+    }
+}
+
+/// A patch with both restarts bound loads the target of the axis the saved Scan Axis split.
+#[test]
+fn a_bound_restart_of_the_other_axis_goes() {
+    for (axis, bound) in [("rows", ["Mapping", ""]), ("columns", ["", "Mapping"])] {
+        let document = upgraded_once(
+            json!({ "runtimeConfig": {
+                "layers": [{ "link": { "scanAxis": axis, "pitch": {} } }],
+                "xy": {
+                    "x": target("layers.0.link.pitch.xRestartEachSection", "X Restart"),
+                    "y": target("layers.0.link.pitch.yRestartEachSection", "Y Restart"),
+                },
+            } }),
+            "both restarts",
+        );
+        let xy = &document["runtimeConfig"]["xy"];
+        let labels = [&xy["x"], &xy["y"]].map(|target| target["label"].as_str().unwrap_or(""));
+        assert_eq!(labels, bound, "{axis}");
+    }
+}
+
+/// A switch bound before turns the Mapping as a choice.
+#[test]
+fn a_bound_section_restart_binds_the_mappings_choices() {
+    let mut old = target("layers.2.link.pitch.yRestartEachSection", "Y Restart");
+    old["kind"] = json!("bool");
+    let document = upgraded_once(patch_with(old), "restart kind");
+    for target in labeled_targets(&document) {
+        assert_eq!(target["kind"], "enum");
+        assert_eq!(target["options"], json!(["continue", "repeat"]));
+    }
 }
 
 #[test]
@@ -322,10 +388,9 @@ fn a_value_already_at_the_new_key_wins_over_the_old_one() {
         json!({
             "pitch": {
                 "xSteps": 2,
-                "xRestartEachSection": true,
                 "ySteps": -3,
-                "yRestartEachSection": false,
             },
+            "scanMapping": "continue",
             "x": { "velocity": { "enabled": false } },
             "y": { "velocity": { "enabled": false } },
         })
