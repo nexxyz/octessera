@@ -58,7 +58,7 @@ fn tiles_runner() -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     set_menu_number(&mut runner, "play.faders.actionCols", 2);
     set_tile_type(&mut runner, "action");
-    press_key(&mut runner, "play.faders.tile.action.behavior.reset");
+    press_key(&mut runner, "play.faders.tile.action.behavior.restart");
     press_key(&mut runner, "play.faders.tile.shiftAction.fx_map");
     map_tile(&mut runner, 6, 0);
     assert_eq!(toast(&runner), "Assigned");
@@ -268,7 +268,7 @@ fn action_columns_and_tiles_round_trip_through_a_saved_patch() {
             "x": 6,
             "y": 0,
             "type": "action",
-            "action": { "kind": "reset_behavior", "layer": 0 },
+            "action": { "kind": "restart_layer", "layer": 0 },
             "shiftAction": { "kind": "platform_effect", "action": "play.fx.map" },
             "target": null,
         })

@@ -204,7 +204,7 @@ bash ./tools/orange-pi/test-orange-pi-usb-gadget.sh
 
 The mode follows those two settings: no gadget, `midi`, `uac2`, or
 `combined`. Shipped defaults have both off, so a fresh image starts with no
-gadget until you enable USB Audio or USB MIDI. Setup and teardown share
+gadget until you switch USB Audio on or set `MIDI To` to Computer. Setup and teardown share
 `/run/lock/octessera-orange-usb-gadget.lock`. `--lock-file`, `--configfs-root`,
 and `--udc-root` are available for isolated fake-ConfigFS tests.
 

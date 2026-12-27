@@ -17,9 +17,9 @@ impl NativeRunner {
             sync_source: self.transport.sync_source.clone(),
             midi_clock_out_enabled: self.midi.clock_out_enabled,
             midi_out_enabled: self.midi.enabled
-                && (self.audio_io.usb_midi_out_enabled || self.midi.output_id.is_some()),
+                && (self.audio_io.midi_to_computer || self.midi.output_id.is_some()),
             midi_out_internal_channels: self.midi_internal_note_channels(),
-            midi_echo_guard: self.audio_io.usb_midi_out_enabled
+            midi_echo_guard: self.audio_io.midi_to_computer
                 || self
                     .midi
                     .output_id

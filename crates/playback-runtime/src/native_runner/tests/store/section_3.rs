@@ -106,7 +106,7 @@ pub(crate) fn patch_load_drops_mappings_on_system_settings_and_actions() {
         loaded.shift_aux_bindings[0],
         Some(NativeAuxBinding {
             turn_key: None,
-            press_action: Some(NativeMenuAction::ResetLayerBehavior { layer_index: 0 }),
+            press_action: Some(NativeMenuAction::RestartLayer { layer_index: 0 }),
         })
     );
     let tiles = &loaded.faders.tiles;

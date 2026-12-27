@@ -35,7 +35,7 @@ System
 ├── Audio (group)
 │   ├── Master Vol: [0..100] step 1          shown with %
 │   ├── Audio Out (group)                ← desktop; System Default, then one action per output of the computer
-│   ├── USB Audio: [on | off]            ← Raspberry and Orange; hidden in Raspberry Host; applies live
+│   ├── USB Audio: [on | off]            ← Raspberry and Orange; hidden on the Raspberry at USB Gear; applies live
 │   ├── HDMI Audio: [on | off]           ← Raspberry and Orange; applies live
 │   ├── Perf. Mode: [latency | capacity] ← Raspberry and Orange; shown as Lat | Cap; restart-sensitive
 │   ├── CPU Guard: [fixed32 | fixed64 | auto-soft | auto-balanced | auto-hard | none]  ← shown as Max 32 | Max 64 | Weak | Medium | Strong | Off
@@ -48,10 +48,10 @@ System
 │   ├── Notes In: [on | off]             default on
 │   ├── Notes Thru: [on | off]           default off
 │   ├── In Transp.: [on | off]     default off; saved as midi.notesInTranspose
-│   ├── MIDI Host (group)                ← desktop, Orange, and Raspberry Host
+│   ├── MIDI To: [Computer | MIDI Gear] ← Orange; Raspberry at USB To Computer reads [Computer | Off]; one side owns both MIDI directions; applies live
+│   ├── MIDI Gear (group)                ← desktop, Orange at MIDI To MIDI Gear, and Raspberry at USB To USB Gear
 │   │   ├── MIDI Out (group)             ← Disconnect, then one action per detected output port
 │   │   └── MIDI In (group)              ← Disconnect, then one action per detected input port
-│   ├── USB MIDI: [on | off]             ← Orange and Raspberry Gadget; owns both Gadget MIDI directions; applies live
 │   └── Sync / Clock (group)
 │       ├── Sync: [internal | external]    ← shown as Internal | External; External follows incoming MIDI Clock
 │       ├── Clock Out: [on | off]        ← the clock alone is continuous (also stopped or paused) while Sync is internal and MIDI is on; Start/Stop/Continue go out under internal Sync with MIDI on, Clock Out or not
@@ -67,9 +67,9 @@ System
 │   │   ├── Pair New (group)             ← while Bluetooth is on; searches while open; one pair action per found device, then Searching... or Search Again
 │   │   └── Forget (group)               ← while Bluetooth is on; one forget action per paired device
 │   ├── SD Card 2 (group)                ← Raspberry and Orange
-│   │   ├── Start Transfer: (action)     ← hidden in Raspberry Host
+│   │   ├── Start Transfer: (action)     ← hidden on the Raspberry at USB Gear
 │   │   └── Stop Transfer: (action)
-│   └── USB Role: [Gadget | Host]        ← Raspberry only; applies live
+│   └── USB To: [Computer | USB Gear] ← Raspberry only; applies live
 ├── Display (group)
 │   ├── Ghost Tiles: [on | off]
 │   ├── Num Style: [bar | numbers]       ← shown as Bar | Numbers; default bar
@@ -121,7 +121,7 @@ Desktop:
 Presets, Saves, Recording, Controls, Audio, MIDI, Display,
 Maintenance, Panic, Basic Help, Reboot, Shutdown
 
-Orange, Raspberry Gadget, and Raspberry Host:
+Orange and Raspberry:
 Presets, Saves, Recording, Controls, Audio, MIDI, Connections, Display,
 Live Show Mode, Maintenance, Panic, Basic Help, Reboot, Shutdown
 ```
@@ -131,25 +131,25 @@ Conditional branches:
 ```
 Desktop
   Audio: Master Vol; Audio Out; CPU Guard; Engine (CPU Warn, Bus Idle)
-  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; In Transp.; MIDI Host (MIDI Out, MIDI In); Sync / Clock
+  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; In Transp.; MIDI Gear (MIDI Out, MIDI In); Sync / Clock
   Display: Ghost Tiles … Button Bright; no HDMI Video
 
 Orange
   Audio: Master Vol; USB Audio; HDMI Audio; Perf. Mode; CPU Guard; Engine (CPU Warn, Bus Idle)
-  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; In Transp.; MIDI Host (MIDI Out, MIDI In); USB MIDI; Sync / Clock
+  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; In Transp.; MIDI To (Computer, MIDI Gear); MIDI Gear (MIDI Out, MIDI In) while MIDI To is MIDI Gear; Sync / Clock
   Connections: Wi-Fi (Wi-Fi, Setup Portal); Bluetooth; SD Card 2 (Start Transfer, Stop Transfer)
   Display: Ghost Tiles … Button Bright; HDMI Video (Mode; Bars per Cycle when cycle-behaviors; Grid Lines)
 
-Raspberry Gadget
+Raspberry, USB To: Computer
   Audio: Master Vol; USB Audio; HDMI Audio; Perf. Mode; CPU Guard; Engine (CPU Warn, Bus Idle)
-  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; In Transp.; USB MIDI; Sync / Clock
-  Connections: Wi-Fi (Wi-Fi, Setup Portal); Bluetooth; SD Card 2 (Start Transfer, Stop Transfer); USB Role
+  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; In Transp.; MIDI To (Computer, Off); Sync / Clock
+  Connections: Wi-Fi (Wi-Fi, Setup Portal); Bluetooth; SD Card 2 (Start Transfer, Stop Transfer); USB To
   Display: Ghost Tiles … Button Bright; HDMI Video
 
-Raspberry Host
+Raspberry, USB To: USB Gear
   Audio: Master Vol; HDMI Audio; Perf. Mode; CPU Guard; Engine (CPU Warn, Bus Idle)
-  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; In Transp.; MIDI Host (MIDI Out, MIDI In); Sync / Clock
-  Connections: Wi-Fi (Wi-Fi, Setup Portal); Bluetooth; SD Card 2 (Stop Transfer); USB Role
+  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; In Transp.; MIDI Gear (MIDI Out, MIDI In); Sync / Clock
+  Connections: Wi-Fi (Wi-Fi, Setup Portal); Bluetooth; SD Card 2 (Stop Transfer); USB To
   Display: Ghost Tiles … Button Bright; HDMI Video
 
 Raspberry and Orange
@@ -159,8 +159,9 @@ Desktop
   Maintenance: Updates (Check); Saved Copies; Hardware Test; Reset (Empty Patch, Factory Patch, Factory System); Sys. Info
 ```
 
-Raspberry Host hides USB Audio, USB MIDI, and SD Card 2 Start Transfer, but keeps HDMI Audio and
-Stop Transfer for cleanup. Switching back to Gadget does not restore outputs that Host disabled.
+On the Raspberry, USB Gear hides USB Audio, MIDI To, and SD Card 2 Start Transfer, but keeps
+HDMI Audio and Stop Transfer for cleanup. Switching back to Computer does not restore the outputs that
+USB Gear switched off.
 
 ## Confirmations
 
@@ -177,7 +178,7 @@ nothing changes until Confirm.
 | Rename > Apply | `Confirm Rename` | `Rename <old> to <new>?`, or `Overwrite preset <new> with <old>?` when another preset already has the new name |
 | Save Default / Load Default | `Confirm Save` / `Confirm Load` | `Save current patch?` / `Load saved patch? Unsaved changes are lost.` (with Auto Save on: `Load saved patch? Auto Save is on, so there's nothing older to go back to.`) |
 | Save System / Load System | `Confirm Save` / `Confirm Load` | `Save System settings?` / `Load System settings?` |
-| SD Card 2 Start Transfer | `Confirm SD2 Transfer` | `Playback stops while your computer has SD2. Turn USB Audio and USB MIDI off first.` |
+| SD Card 2 Start Transfer | `Confirm SD2 Transfer` | `Playback stops while your computer has SD2. First turn USB Audio off and set MIDI To: MIDI Gear.` (Raspberry: `MIDI To: Off.`) |
 | SD Card 2 Stop Transfer | `Confirm SD2 Transfer` | `Eject the SD2 card on your computer first, then stop the transfer.` |
 | Setup Portal | `Open Wi-Fi Setup` | see [Setup Portal](#setup-portal); options `Cancel` / `Open Portal` |
 | Live Show Mode > Start 48h | `Live Show Mode` | options `Cancel` / `Start` |
@@ -351,8 +352,8 @@ Live Show Mode > End, MIDI port and Bluetooth menu rows run without confirmation
   `Notes Thru` is on; with Notes Thru off they ignore the keyboard. An incoming
   note-on taken as the device echoing back what Octessera put on MIDI out is dropped: no sound, no
   forward, no recording. The echo guard is armed only while MIDI In and MIDI Out are the same device
-  (same port ID, or the same port name, as most USB gear names its In and Out alike) or USB MIDI
-  to a computer is on; with In and Out on different devices every key plays.
+  (same port ID, or the same port name, as most USB gear names its In and Out alike) or `
+  MIDI To` is Computer; with In and Out on different devices every key plays.
   Armed, it also drops an incoming CC on a channel and controller Octessera sent within 250 ms (an
   X/Y lane's CC 74/71 coming back cannot move a CC In target). An echoed Start/Continue/Stop is
   dropped whichever devices In and Out are.
@@ -374,8 +375,8 @@ Live Show Mode > End, MIDI port and Bluetooth menu rows run without confirmation
   still hears it. A keyboard's pitch bend on channel n bends the Live Inst of layer Ln (see
   [Bend Range](shape.md)); Reset All Controllers, Notes In off and MIDI Active off put it back to center, and Panic and a patch load
   put every bend at rest (live Bend menu rows, strip and Link Bend lanes too); Stop leaves it, except that an internal slot drops its Link Bend lane's tile bend, back to its own bend on the engine and its Send MIDI copy; a MIDI Inst. keeps its lane bend (unless a Send MIDI copy shares its channel). When the MIDI In port goes away or is
-  replaced (its keyboard unplugged, another port picked, or USB MIDI switched between the gadget
-  and MIDI Host), the host sends that All Notes Off on all 16 channels, so a key held there is
+  replaced (its keyboard unplugged, another port picked, or `MIDI To` switched between the
+  computer and MIDI Gear), the host sends that All Notes Off on all 16 channels, so a key held there is
   let up as if its finger lifted; the desktop notices an unplugged keyboard within a second, and one
   plugged back in within that second needs its port picked again. The key's layer, while its Looper overdubs, records the note as a press and release of
   the lowest-index tile its current Link mapping plays as that note (after Play Transpose), when
@@ -405,24 +406,28 @@ Live Show Mode > End, MIDI port and Bluetooth menu rows run without confirmation
   MIDI `All` the copies of keys played on internal slots are passed on too, so they carry
   these limits whatever Notes Thru says. Keep the forwarding device's thru off. It is a System
   setting, not saved with patches.
-- `MIDI Host` lists `MIDI Out` then `MIDI In`. Each starts with `Disconnect`, followed by one action
+- `MIDI Gear` lists `MIDI Out` then `MIDI In`. Each starts with `Disconnect`, followed by one action
   per detected port; `▸` marks the port picked, as in the other picker lists, and a pick toasts
   it (`MIDI Out: <name>`, `MIDI In off` for Disconnect). When the host cannot connect a pick,
-  a saved port that boot or a System load asks for, or a gadget direction after `USB MIDI` is
-  switched on, it toasts `MIDI Out failed` (or `MIDI In failed`) and that list shows no `▸`
+  a saved port that boot or a System load asks for, or a gadget direction after `MIDI To`
+  goes to Computer, it toasts `MIDI Out failed` (or `MIDI In failed`) and that list shows no `▸`
   until a pick or a reconnect connects that list's port; a port list refresh leaves it unmarked.
   A picked port stays picked while its device is
   gone and reconnects when it comes back; if that reconnect fails, it toasts `MIDI Out lost` (or
-  `MIDI In lost`) and keeps its `▸`. A `USB MIDI` gadget direction that goes away and does not
+  `MIDI In lost`) and keeps its `▸`. A USB MIDI gadget direction (`MIDI To` at Computer) that goes away and does not
   come back within its checks toasts `MIDI Out lost` (or `MIDI In lost`) the same way.
   A Panic the host fails to send toasts `MIDI panic failed` and leaves the marks alone. A pick
   or Disconnect saves System as soon as the host reports the new port, like any other System
   preference and whether or not `Auto Save` is on; port IDs stay local.
-- `USB MIDI` is the computer-facing gadget MIDI interface. While it is on it owns both Gadget
-  MIDI input and output, and Host-selected input/output IDs are ignored. Orange keeps those Host
-  selections for use after USB MIDI is turned off. USB MIDI applies live: turning it on or off
-  rebuilds the USB gadget, and the gadget MIDI port connects as soon as it appears. Switching it
-  on, from its menu row once the edit ends or by a Load System or restore, counts as a pick of both
+- `MIDI To` (saved as `usb.midiOutEnabled`, true for Computer) picks one side for both MIDI
+  directions. At `Computer` MIDI runs over the USB gadget port and the MIDI Gear picks are ignored but
+  stay saved. The other choice is `MIDI Gear` on the Orange, whose left port takes the gear, and `Off`
+  on the Raspberry, whose one port takes gear only with `USB To` at USB Gear. The Orange shows
+  the `MIDI Gear` group only while MIDI Gear is chosen; it comes and goes as the value turns, and the
+  cursor stays put. Away from Computer, a connected computer sees no Octessera MIDI device; USB Audio
+  is its own setting and stays. The choice applies live: it
+  rebuilds the USB gadget, and the gadget MIDI port connects as soon as it appears. Going to
+  Computer, from the menu row once the edit ends or by a Load System or restore, counts as a pick of both
   directions: each reports once, connected when it appears, or `MIDI Out failed` (or
   `MIDI In failed`) if it has not appeared within about ten seconds. A gadget direction that goes
   away later and does not come back within about ten seconds reads `MIDI Out lost` (or
@@ -450,22 +455,22 @@ dirty edits. Stale or failed acknowledgements never restart or advance the persi
 
 ## Live device settings
 
-USB Audio, HDMI Audio, USB MIDI, and USB Role apply while the board keeps playing. Finishing a
+USB Audio, HDMI Audio, MIDI To, and USB To apply while the board keeps playing. Finishing a
 changed edit saves System like any other System preference, shows `Applying...`, and sends one
 `apply_device_config` effect carrying the whole System document:
 
 - The board adapter switches the USB/HDMI side outputs and the MIDI route at once. The Jack stream
   never restarts; the side outputs keep a mirror of its mix only while selected.
 - Its platform worker saves the System file the USB gadget helpers read, then rebuilds the USB
-  gadget when USB Audio or USB MIDI changed, or switches the USB role when USB Role changed
+  gadget when USB Audio or MIDI To changed, or switches the USB role when USB To changed
   (Raspberry). This runs off the runtime thread.
 - The result toast is `USB ready`, `Applied` (HDMI Audio only), or
   `USB apply failed, reboot to apply`. A failed live step keeps the saved System, so the next boot
   applies it. While an SD2 transfer is active the USB step waits with
   `Saved, applies when SD2 stops`; stopping the transfer rebuilds the gadget from the saved System.
-- Confirming Host turns USB Audio and USB MIDI off in the same apply; scrolling through Host and
-  back within one edit changes nothing. While SD2 transfer is active, Host is refused with
-  `Stop SD2 transfer before selecting Host`.
+- Confirming USB Gear turns USB Audio and MIDI to the computer off in the same apply; scrolling
+  through USB Gear and back within one edit changes nothing. While SD2 transfer is active, USB Gear
+  is refused with `Stop SD2 transfer before choosing USB Gear`.
 - Load System and a backup restore apply changed device settings the same way; a restore applies
   them once the restored Patch is back.
 - Plug state is never an error: an unplugged computer or HDMI sink leaves its side output waiting,
@@ -596,16 +601,17 @@ changed edit saves System like any other System preference, shows `Applying...`,
   menu row pairs, trusts, then connects. A passkey shows as a modal; Back or a Main click cancels pairing.
 - `Forget` removes a pairing. Results and failures arrive as `BluetoothStatus` toasts.
 - While Bluetooth is on, keyboard capture also accepts Bluetooth keyboards under the same HDMI gate,
-  so Raspberry Gadget can be played from a Bluetooth keyboard.
+  so a Raspberry connected to a computer can be played from a Bluetooth keyboard.
 
-### SD Card 2 and USB Role
+### SD Card 2 and USB To
 
 - `Start Transfer` and `Stop Transfer` keep their modal/cancel behavior. The second card is exposed
-  to a USB host only while conflicting USB audio, MIDI, and recording are inactive. A confirmed
+  to a USB host only while USB Audio is off, `MIDI To` is not Computer, and no recording runs. A confirmed
   Start cuts every sound as Stop does (internal audio, a sample preview, All Notes Off to each MIDI
   channel that sounded) at once, before the Pi takes or refuses it.
-- `USB Role` (Raspberry only) is the last Connections menu row. Host hides and disables USB Audio, USB
-  MIDI, and SD2 Start Transfer; see [Resolved per platform](#resolved-per-platform).
+- `USB To` (Raspberry only, saved as `usb.dataRole`: `gadget` for Computer, `host` for USB
+  Gear) is the last Connections menu row. USB Gear hides and switches off USB Audio, MIDI to the
+  computer, and SD2 Start Transfer; see [Resolved per platform](#resolved-per-platform).
 
 ## Display
 
@@ -689,7 +695,7 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
   gives the service a new 15 minutes under the same code, so the card's code works again;
   choosing it before then keeps the deadline it has.
 - The `.oct` archive carries music, selected portable preferences, and optionally media. It is not a
-  complete device backup: USB role, MIDI/audio endpoint IDs, and favorites stay local to the
+  complete device backup: USB To, MIDI/audio endpoint IDs, and favorites stay local to the
   destination. Rolling `Saves > Backups` are separate and patch-only.
 - An upload unpacks into a staging folder and only prepares the restore; the card becomes
   `Restore backup?` and asks for Main to apply or Back to cancel, for up to two minutes. Applying

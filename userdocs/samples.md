@@ -48,11 +48,12 @@ transfer.
 ### Fill the card over USB
 
 The card can stay in the instrument while you copy files from a computer. This
-works on the Orange, and on the Raspberry in USB Gadget mode; [USB
-roles](hardware/usb-roles.md) shows which port to use.
+works on the Orange, over the right USB port (two dots), and on the Raspberry
+with `System > Connections > USB To` at Computer. [USB
+roles](hardware/usb-roles.md) has the cables.
 
-1. Turn off `System > Audio > USB Audio` and `System > MIDI > USB MIDI`, and
-   stop any recording.
+1. Turn off `System > Audio > USB Audio` and set `System > MIDI > MIDI
+   To` to MIDI Gear (Orange) or Off (Raspberry). Stop any recording.
 2. Choose `System > Connections > SD Card 2 > Start Transfer`. The music stops,
    and the card appears on your computer as a drive.
 3. Copy your files. It's slow, about 0.75 MB per second, so a big sample pack is

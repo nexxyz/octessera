@@ -418,7 +418,7 @@ pub(crate) fn aux_click_picker_exposes_assignable_actions() {
         0,
         &PlatformAction::PlayFxMap
     ));
-    assert!(contains_aux_click_reset(&menu.browsable_root(), 0));
+    assert!(contains_aux_click_restart(&menu.browsable_root(), 0));
     for action in [
         PlatformAction::RecordingStartAudio,
         PlatformAction::RecordingStartAudioOled,

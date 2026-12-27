@@ -72,7 +72,7 @@ reference](../../hardware/docs/pinout-and-connections.md) has all the wiring.
 ## USB data
 
 USB data cables are optional. The compute board's own USB data port (the
-Raspberry's micro-USB data port, or the Orange's USB0, the two-dot opening)
+Raspberry's micro-USB data port, or the Orange's USB0, the right one with two dots)
 carries data, not the instrument's power. When you use it:
 
 - **Plug it in only once the instrument is already on.**
@@ -85,12 +85,12 @@ on the way up, and a power cycle with the computer still attached may not fully
 reset the board.
 
 **On the Orange Pi:** the two USB-C openings behave differently. Plug a
-computer only into the two-dot one; a computer in the one-dot (host) port
-leaves both ends trying to supply power, and the cable can get hot. If a cable
-gets warm or the instrument switches off when you plug it in, unplug it and bin
-that cable.
+computer only into the right one, with two dots. The left one, with one dot, is
+for MIDI gear and USB keyboards; a computer there leaves both ends trying to
+supply power, and the cable can get hot. If a cable gets warm or the instrument
+switches off when you plug it in, unplug it and bin that cable.
 
-[USB roles](usb-roles.md) has the right role, port, cable and adapter for each
+[USB roles](usb-roles.md) has the right setting, port, cable and adapter for each
 board.
 
 ## microSD cards and the enclosure

@@ -233,7 +233,7 @@ fn a_port_found_under_a_new_alsa_address_reports_its_listed_id() {
 }
 
 /// An unplugged saved port keeps its saved id, and the USB MIDI gadget never replaces the
-/// remembered MIDI Host ports.
+/// remembered MIDI Gear ports.
 #[test]
 fn unplugged_ports_and_the_gadget_leave_the_saved_ids_alone() {
     let backend = |names: &[&str]| TestMidiBackend {
@@ -243,13 +243,13 @@ fn unplugged_ports_and_the_gadget_leave_the_saved_ids_alone() {
         input_list_error: None,
     };
     let saved = || Some("name:Synth 20:0".to_string());
-    for (usb_midi, names) in [(false, Vec::new()), (true, vec!["Octessera MIDI"])] {
+    for (midi_to_computer, names) in [(false, Vec::new()), (true, vec!["Octessera MIDI"])] {
         let (events, _) = crate::runtime_handoff::channel();
-        let mut host = MidiConnections::new(events, Arc::new(|_| {}), usb_midi);
+        let mut host = MidiConnections::new(events, Arc::new(|_| {}), midi_to_computer);
         host.set_test_backend(backend(&names));
         assert_eq!(host.select_output(saved()), Ok(()));
         assert_eq!(host.select_input(saved()), Ok(()));
-        assert_eq!(host.midi_output_connected, usb_midi);
+        assert_eq!(host.midi_output_connected, midi_to_computer);
         assert_eq!(
             (
                 host.host_midi_output_id.clone(),

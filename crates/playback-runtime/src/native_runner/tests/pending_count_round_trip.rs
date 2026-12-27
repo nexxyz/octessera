@@ -45,7 +45,7 @@ fn a_count_set_before_the_next_step_survives_a_save_and_reload() {
             .apply_layer_behavior_config_deltas(0, &[(key.into(), json!(old))])
             .unwrap();
         runner
-            .execute_menu_action(NativeMenuAction::ResetBehavior)
+            .execute_menu_action(NativeMenuAction::RestartActiveLayer)
             .unwrap();
         runner.layers[0].engine.tick().unwrap();
         runner

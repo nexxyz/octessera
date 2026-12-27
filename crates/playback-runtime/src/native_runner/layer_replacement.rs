@@ -115,7 +115,7 @@ impl NativeRunner {
 
     /// Restart Layer and Shift + Back: the world starts over from its first step, in time with the
     /// other layers.
-    pub(super) fn reset_layer_behavior(&mut self, layer_index: usize) -> Result<(), String> {
+    pub(super) fn restart_layer(&mut self, layer_index: usize) -> Result<(), String> {
         let config = self.layer_behavior_config(layer_index);
         self.restart_layer_world(layer_index, &config)?;
         let layer_tick = self.transport.layer_ticks[layer_index];

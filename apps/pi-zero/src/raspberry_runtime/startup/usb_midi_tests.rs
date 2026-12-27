@@ -13,7 +13,7 @@ struct Started {
     adapter: PiHostAdapter,
 }
 
-fn start_with_saved_midi(usb_midi_out_enabled: bool, out_id: Option<&str>) -> Started {
+fn start_with_saved_midi(midi_to_computer: bool, out_id: Option<&str>) -> Started {
     let root = crate::test_temp_dir::unique_temp_path("octessera-pi-startup-midi-error");
     let store = root.join("store");
     std::fs::create_dir_all(&store).unwrap();
@@ -21,7 +21,7 @@ fn start_with_saved_midi(usb_midi_out_enabled: bool, out_id: Option<&str>) -> St
     payload["runtimeConfig"]["midi"]["enabled"] = json!(true);
     payload["runtimeConfig"]["midi"]["clockOutEnabled"] = json!(true);
     payload["runtimeConfig"]["midi"]["outId"] = json!(out_id);
-    payload["runtimeConfig"]["usb"]["midiOutEnabled"] = json!(usb_midi_out_enabled);
+    payload["runtimeConfig"]["usb"]["midiOutEnabled"] = json!(midi_to_computer);
     let documents = playback_runtime::split_system_patch_documents(&payload).unwrap();
     std::fs::write(
         store.join("system.json"),
@@ -42,7 +42,7 @@ fn start_with_saved_midi(usb_midi_out_enabled: bool, out_id: Option<&str>) -> St
         store,
         samples,
         Arc::new(|_| {}),
-        usb_midi_out_enabled,
+        midi_to_computer,
         playback_runtime::AudioOutputSet::jack(),
         playback_runtime::UsbDataRole::Gadget,
     );

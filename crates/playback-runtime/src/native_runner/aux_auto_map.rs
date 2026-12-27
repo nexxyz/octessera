@@ -189,7 +189,7 @@ impl NativeRunner {
     /// layer (`L1 Spawn`), as a bound one names its own.
     pub(super) fn aux_press_label_with_target(&self, press: &ResolvedAuxPress) -> String {
         match press.action {
-            NativeMenuAction::BehaviorAction(_) | NativeMenuAction::ResetBehavior => {
+            NativeMenuAction::BehaviorAction(_) | NativeMenuAction::RestartActiveLayer => {
                 format!("L{} {}", self.active_layer_index + 1, press.label)
             }
             _ => press.label.clone(),
@@ -250,8 +250,8 @@ impl NativeRunner {
             )),
             NativeMenuAction::CloneInstrument { index } => Some(format!("I{} Clone", index + 1)),
             NativeMenuAction::ResetInstrument { index } => Some(format!("I{} Reset", index + 1)),
-            NativeMenuAction::ResetBehavior => Some("Restart".into()),
-            NativeMenuAction::ResetLayerBehavior { layer_index } => {
+            NativeMenuAction::RestartActiveLayer => Some("Restart".into()),
+            NativeMenuAction::RestartLayer { layer_index } => {
                 Some(format!("L{} Restart", layer_index + 1))
             }
             NativeMenuAction::PlatformEffect(action) if action.mapping_label().is_some() => {
@@ -275,9 +275,9 @@ impl NativeRunner {
                 lhs == rhs
             }
             (
-                NativeMenuAction::ResetBehavior | NativeMenuAction::ResetLayerBehavior { .. },
-                NativeMenuAction::ResetBehavior | NativeMenuAction::ResetLayerBehavior { .. },
-            ) => self.reset_click_layer(left) == self.reset_click_layer(right),
+                NativeMenuAction::RestartActiveLayer | NativeMenuAction::RestartLayer { .. },
+                NativeMenuAction::RestartActiveLayer | NativeMenuAction::RestartLayer { .. },
+            ) => self.restart_click_layer(left) == self.restart_click_layer(right),
             _ => false,
         }
     }

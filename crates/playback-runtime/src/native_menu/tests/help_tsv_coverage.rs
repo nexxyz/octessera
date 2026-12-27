@@ -12,13 +12,16 @@ pub(crate) fn every_help_tsv_row_is_shown_for_some_live_menu_row() {
         .chain(super::row_width::behavior_menus())
         .flat_map(|menu| menu.help_targets())
         .collect::<Vec<_>>();
-    targets.sort_by(|a, b| (&a.kind, &a.key, &a.path).cmp(&(&b.kind, &b.key, &b.path)));
-    targets.dedup_by(|a, b| a.kind == b.kind && a.key == b.key && a.path == b.path);
+    targets.sort_by(|a, b| {
+        (&a.kind, &a.key, &a.path, a.board as u8).cmp(&(&b.kind, &b.key, &b.path, b.board as u8))
+    });
+    targets.dedup();
     targets.push(NativeMenuHelpTarget {
         path: "Performance View".into(),
         key: "view:performance".into(),
         kind: "view".into(),
         label: "Performance View".into(),
+        board: HelpBoard::default(),
     });
     let shown = targets
         .iter()

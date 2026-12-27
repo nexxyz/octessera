@@ -1,12 +1,13 @@
 use super::{
-    FactoryLoadKind, NativeMenuAction, NativeMenuHelpTarget, NativeMenuItem, NativeMenuValue,
-    PlatformAction,
+    FactoryLoadKind, HelpBoard, NativeMenuAction, NativeMenuHelpTarget, NativeMenuItem,
+    NativeMenuValue, PlatformAction,
 };
 
 #[cfg(test)]
 pub(super) fn collect_help_targets(
     item: &NativeMenuItem,
     path: String,
+    board: HelpBoard,
     targets: &mut Vec<NativeMenuHelpTarget>,
 ) {
     for child in &item.children {
@@ -14,14 +15,18 @@ pub(super) fn collect_help_targets(
             continue;
         }
         let child_path = canonicalize_help_path(&format!("{path} > {}", child.label));
-        targets.push(menu_help_target(&child_path, child));
+        targets.push(menu_help_target(&child_path, child, board));
         if !child.children.is_empty() {
-            collect_help_targets(child, child_path, targets);
+            collect_help_targets(child, child_path, board, targets);
         }
     }
 }
 
-pub(super) fn menu_help_target(path: &str, item: &NativeMenuItem) -> NativeMenuHelpTarget {
+pub(super) fn menu_help_target(
+    path: &str,
+    item: &NativeMenuItem,
+    board: HelpBoard,
+) -> NativeMenuHelpTarget {
     let (key, kind) = match &item.value {
         NativeMenuValue::Group => keyed_item_help_target(item, "group"),
         NativeMenuValue::Enum { .. } => keyed_item_help_target(item, "enum"),
@@ -35,6 +40,7 @@ pub(super) fn menu_help_target(path: &str, item: &NativeMenuItem) -> NativeMenuH
         key,
         kind,
         label: item.label.clone(),
+        board,
     }
 }
 
@@ -101,8 +107,8 @@ fn canonicalize_help_key(key: &str) -> String {
 
 fn menu_action_help_target(action: &NativeMenuAction) -> (String, String) {
     match action {
-        NativeMenuAction::ResetBehavior | NativeMenuAction::ResetLayerBehavior { .. } => {
-            ("action:reset_behavior".into(), "action".into())
+        NativeMenuAction::RestartActiveLayer | NativeMenuAction::RestartLayer { .. } => {
+            ("action:restart_layer".into(), "action".into())
         }
         NativeMenuAction::SelectBehavior(behavior_id) => (
             format!("action:behavior_select:{behavior_id}"),

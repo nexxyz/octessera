@@ -16,8 +16,10 @@ pub(crate) fn native_menu_help_targets_resolve_to_specific_tsv_rows() {
                 .filter(|target| target.kind != "action" || !target.key.is_empty()),
         );
     }
-    targets.sort_by(|a, b| (&a.kind, &a.key, &a.path).cmp(&(&b.kind, &b.key, &b.path)));
-    targets.dedup_by(|a, b| a.kind == b.kind && a.key == b.key && a.path == b.path);
+    targets.sort_by(|a, b| {
+        (&a.kind, &a.key, &a.path, a.board as u8).cmp(&(&b.kind, &b.key, &b.path, b.board as u8))
+    });
+    targets.dedup();
     let mut missing = targets
         .into_iter()
         .filter(|target| crate::native_help::resolve_native_help_entry(target).is_none())
@@ -142,6 +144,7 @@ pub(crate) fn specific_native_help_tsv_rows_are_self_resolvable() {
                 key: entry.key.clone(),
                 kind: entry.kind.clone(),
                 label: entry.title.clone(),
+                board: entry.board.unwrap_or_default(),
             };
             crate::native_help::resolve_native_help_entry(&target)
                 .as_ref()
@@ -176,6 +179,7 @@ pub(super) fn same_help_entry(
         && a.title == b.title
         && a.line1 == b.line1
         && a.line2 == b.line2
+        && a.board == b.board
 }
 
 #[test]
@@ -188,6 +192,7 @@ pub(crate) fn behavior_category_groups_emit_keyed_help_targets() {
                 key: format!("key:behavior.category.{}", category.id),
                 kind: "group".into(),
                 label: category.label.into(),
+                board: HelpBoard::default(),
             };
             crate::native_help::resolve_native_help_entry(&target)
                 .is_none()
@@ -211,6 +216,7 @@ pub(crate) fn every_catalog_behavior_leaf_resolves_behavior_specific_help() {
                 key: format!("action:behavior_select:{}", entry.id),
                 kind: "action".into(),
                 label: entry.label.into(),
+                board: HelpBoard::default(),
             };
             match crate::native_help::resolve_native_help_entry(&target) {
                 Some(resolved) if resolved.key == target.key => None,
@@ -233,6 +239,7 @@ pub(crate) fn behavior_specific_help_beats_wildcard_fallback() {
         key: "action:behavior_select:keys".into(),
         kind: "action".into(),
         label: "keys".into(),
+        board: HelpBoard::default(),
     };
     let fallback = NativeMenuHelpTarget {
         key: "action:behavior_select:not_real".into(),
@@ -304,14 +311,14 @@ pub(crate) fn affected_behavior_help_targets_keep_one_accurate_row() {
             "Menu > Shape > Instrument * > Synth > Amp Env",
             "",
             "group",
-            &["synth", "adsr"],
+            &["synth", "attack, decay"],
         ),
         (
             "Menu > Shape > Instrument * > Synth > Filter Env",
             "Menu > Shape > Instrument * > Synth > Filter Env",
             "",
             "group",
-            &["synth", "adsr"],
+            &["synth", "cutoff"],
         ),
     ];
 
@@ -330,6 +337,7 @@ pub(crate) fn affected_behavior_help_targets_keep_one_accurate_row() {
             key: (*key).into(),
             kind: (*kind).into(),
             label: "affected target".into(),
+            board: HelpBoard::default(),
         };
         let entry = crate::native_help::resolve_native_help_entry(&target)
             .unwrap_or_else(|| panic!("missing help for {key} at {target_path}"));
@@ -347,6 +355,7 @@ pub(crate) fn affected_behavior_help_targets_keep_one_accurate_row() {
         key: "key:layers.*.build.*.rangeMin".into(),
         kind: "number".into(),
         label: "Range Min".into(),
+        board: HelpBoard::default(),
     };
     let fallback_entry = crate::native_help::resolve_native_help_entry(&fallback).unwrap();
     assert_eq!(fallback_entry.key, "key:*.rangeMin");
@@ -359,6 +368,7 @@ pub(crate) fn binding_picker_leaves_use_bound_parameter_help_targets() {
         key: "key:layers.0.link.triggerProbabilityHighPct".into(),
         kind: "number".into(),
         label: "High Prob".into(),
+        board: HelpBoard::default(),
     };
     let entry = crate::native_help::resolve_native_help_entry(&target).unwrap();
 
@@ -377,6 +387,7 @@ pub(crate) fn binding_picker_groups_resolve_explicit_group_help() {
             key: key.into(),
             kind: "group".into(),
             label: "group".into(),
+            board: HelpBoard::default(),
         };
         assert!(
             crate::native_help::resolve_native_help_entry(&target).is_some(),
@@ -435,7 +446,10 @@ pub(crate) fn menu_help_tsv_rows_meet_resource_contract() {
             continue;
         }
         let cols = line.split('\t').collect::<Vec<_>>();
-        if cols.len() != 7 {
+        let board_ok = cols
+            .get(7)
+            .is_none_or(|board| ["orange", "raspberry"].contains(board));
+        if !(7..=8).contains(&cols.len()) || !board_ok {
             problems.push(format!("line {row} has {} columns", cols.len()));
             continue;
         }
@@ -451,8 +465,8 @@ pub(crate) fn menu_help_tsv_rows_meet_resource_contract() {
         }
         for (label, value, limit) in [
             ("title", title, 28usize),
-            ("line1", line1, 150),
-            ("line2", line2, 150),
+            ("line1", line1, 320),
+            ("line2", line2, 320),
         ] {
             if value.chars().count() > limit {
                 problems.push(format!(

@@ -26,7 +26,7 @@ anything:
   you want and save it as a preset first.
 - **Your Wi-Fi.** You set it up again on [first
   boot](hardware/flash-and-first-boot.md).
-- **USB role, chosen MIDI devices and favorite sample folders**, plus **CPU
+- **The USB To setting, chosen MIDI devices and favorite sample folders**, plus **CPU
   Warn** and **Bus Idle**. The board you restore onto keeps its own.
 
 Backup works on the Raspberry and the Orange. On the desktop simulator, [copy
@@ -118,8 +118,8 @@ Two things to know afterwards:
 - If a patch uses a sample this board doesn't have, that slot is silent and
   shows `N/A-<name>`. [Copy the sample over](samples.md#add-your-own) or pick
   another.
-- If the board is in USB Host mode, USB Audio and USB MIDI are switched off,
-  because they don't work in that mode.
+- If a Raspberry has **USB To** at USB Gear, USB Audio and MIDI to the
+  computer stay off, because the port is busy with your gear.
 
 ## When a transfer doesn't work
 

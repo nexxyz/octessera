@@ -39,4 +39,4 @@ Short breadcrumb forms are `B`, `L`, `S`, `P`, and `SYS`. The root menu's breadc
 - `default N` is the value used when nothing is saved. Per-layer and per-slot menu rows may start with
   other values in the shipped patch (`config/defaults/base.json`).
 - Text after `←` is a note: visibility conditions, platform availability, or behavior. Platforms are
-  desktop, Raspberry (Gadget or Host USB role), and Orange.
+  desktop, Raspberry (USB To at Computer or USB Gear), and Orange.

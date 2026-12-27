@@ -1,5 +1,5 @@
 //! A One-Shot MIDI note's Gate note-off still waiting when MIDI Out moves to another port (a MIDI
-//! Out pick, or the runner's cue that USB MIDI or the USB role moves) leaves at once, to the port
+//! Out pick, or the runner's cue that MIDI To or USB To moves) leaves at once, to the port
 //! its note went to, instead of later to the new one; a device setting that moves no MIDI port
 //! leaves it waiting.
 
@@ -68,7 +68,7 @@ fn a_midi_out_pick_sends_a_waiting_gate_note_off_first() {
 }
 
 #[test]
-fn a_usb_midi_move_sends_a_waiting_gate_note_off_first() {
+fn a_midi_to_change_sends_a_waiting_gate_note_off_first() {
     let (sent, waiting) = gated_note_off_after(RunnerMessage::SendWaitingMidiNoteOffs);
     assert_eq!(sent, vec![vec![0x82, 62, 64]]);
     assert!(!waiting);

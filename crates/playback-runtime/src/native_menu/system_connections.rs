@@ -1,5 +1,5 @@
 use super::system_bluetooth::bluetooth_group;
-use super::system_io::{sd_card_2_group, usb_data_role_item};
+use super::system_io::{sd_card_2_group, usb_to_item};
 use super::{
     action_item, bool_item, group, NativeBluetoothRows, NativeMenuAction, NativeMenuConfig,
     NativeMenuItem, PlatformAction,
@@ -18,7 +18,7 @@ pub(super) fn connections_group(config: &NativeMenuConfig, host_role: bool) -> N
         sd_card_2_group(host_role),
     ];
     if config.usb_data_role_available {
-        children.push(usb_data_role_item(config));
+        children.push(usb_to_item(config));
     }
     group("Connections", children)
 }

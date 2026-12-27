@@ -4,11 +4,11 @@ use std::sync::Mutex;
 
 type Calls = Arc<Mutex<Vec<UsbChange>>>;
 
-fn system(role: UsbDataRole, usb_audio: bool, usb_midi: bool) -> serde_json::Value {
+fn system(role: UsbDataRole, usb_audio: bool, midi_to_computer: bool) -> serde_json::Value {
     let mut full = crate::user_data_archive::canonical_defaults();
     full["runtimeConfig"]["usb"]["dataRole"] = serde_json::json!(role.as_str());
     full["runtimeConfig"]["audioOutputs"]["usb"] = serde_json::json!(usb_audio);
-    full["runtimeConfig"]["usb"]["midiOutEnabled"] = serde_json::json!(usb_midi);
+    full["runtimeConfig"]["usb"]["midiOutEnabled"] = serde_json::json!(midi_to_computer);
     playback_runtime::split_system_patch_documents(&full)
         .unwrap()
         .system
@@ -91,8 +91,11 @@ fn usb_audio_and_midi_apply_live_and_rebuild_the_gadget_once_each() {
     assert_eq!(apply(&mut adapter, &hdmi), status(true, "Applied"));
     assert!(audio.audio_outputs().hdmi());
 
-    let usb_midi = system(UsbDataRole::Gadget, false, true);
-    assert_eq!(apply(&mut adapter, &usb_midi), status(true, "USB ready"));
+    let midi_to_computer = system(UsbDataRole::Gadget, false, true);
+    assert_eq!(
+        apply(&mut adapter, &midi_to_computer),
+        status(true, "USB ready")
+    );
     assert!(!audio.audio_outputs().usb());
     assert!(!audio.audio_outputs().hdmi());
     assert_eq!(
@@ -100,11 +103,8 @@ fn usb_audio_and_midi_apply_live_and_rebuild_the_gadget_once_each() {
         vec![UsbChange::Gadget, UsbChange::Gadget]
     );
     assert_eq!(
-        usb_sd_transfer_output_block_reason(
-            adapter.audio_outputs.usb(),
-            adapter.usb_midi_out_enabled
-        ),
-        Some("USB SD2 transfer blocked while USB MIDI out is enabled")
+        usb_sd_transfer_output_block_reason(adapter.audio_outputs.usb(), adapter.midi_to_computer),
+        Some("USB SD2 transfer blocked while MIDI To is Computer")
     );
     let _ = std::fs::remove_dir_all(root);
 }
@@ -113,15 +113,15 @@ fn usb_audio_and_midi_apply_live_and_rebuild_the_gadget_once_each() {
 fn a_failed_usb_step_keeps_the_saved_system_for_the_next_boot() {
     let (mut adapter, _audio, _calls, root) =
         adapter("octessera-device-apply-failed", Err("helper failed".into()));
-    let usb_midi = system(UsbDataRole::Gadget, false, true);
+    let midi_to_computer = system(UsbDataRole::Gadget, false, true);
 
     assert_eq!(
-        apply(&mut adapter, &usb_midi),
+        apply(&mut adapter, &midi_to_computer),
         status(false, APPLY_FAILED_MESSAGE)
     );
     assert_eq!(
         crate::platform_service::load_json(&root.join("store/system.json")).unwrap(),
-        Some(usb_midi)
+        Some(midi_to_computer)
     );
     let _ = std::fs::remove_dir_all(root);
 }

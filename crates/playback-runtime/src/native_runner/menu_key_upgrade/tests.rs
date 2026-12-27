@@ -375,7 +375,7 @@ fn instrument_and_bus_pan_pos_becomes_pan() {
 }
 
 #[test]
-fn clicks_on_a_dropped_reset_action_come_unbound_and_a_layerless_reset_resets_its_layer() {
+fn clicks_on_a_dropped_reset_action_come_unbound_and_a_bound_reset_restarts_its_layer() {
     let click = |action_type: &str, layer: u64| json!({ "kind": "behavior_action", "actionType": action_type, "layer": layer });
     let document = upgraded_once(
         json!({ "runtimeConfig": {
@@ -402,10 +402,10 @@ fn clicks_on_a_dropped_reset_action_come_unbound_and_a_layerless_reset_resets_it
         "reset clicks",
     );
     let runtime = &document["runtimeConfig"];
-    let reset = |layer: u64| json!({ "kind": "reset_behavior", "layer": layer });
+    let restart = |layer: u64| json!({ "kind": "restart_layer", "layer": layer });
     let aux = &runtime["auxBindings"];
     assert_eq!(aux["aux1"]["pressAction"], Value::Null);
-    assert_eq!(aux["aux2"]["pressAction"], reset(2));
+    assert_eq!(aux["aux2"]["pressAction"], restart(2));
     assert_eq!(aux["aux3"]["pressAction"], click("reseedStars", 4));
     assert_eq!(
         runtime["shiftAuxBindings"]["aux1"]["pressAction"],
@@ -413,7 +413,7 @@ fn clicks_on_a_dropped_reset_action_come_unbound_and_a_layerless_reset_resets_it
     );
     let tile = &runtime["faders"]["tiles"][0];
     assert_eq!(tile["action"], Value::Null);
-    assert_eq!(tile["shiftAction"], reset(5));
+    assert_eq!(tile["shiftAction"], restart(5));
     assert_eq!(aux["aux4"]["pressAction"], click("clearGrid", 3));
     let tile = &runtime["faders"]["tiles"][1];
     assert_eq!(tile["action"], click("clearGrid", 4));

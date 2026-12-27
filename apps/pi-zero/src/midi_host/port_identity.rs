@@ -4,11 +4,11 @@ pub(super) fn resolve_selected_port_id(
     requested: Option<&str>,
     names: &[String],
     ids: &[String],
-    usb_midi_enabled: bool,
+    midi_to_computer: bool,
     direction: &str,
     finder: &mut MidiPortFinder,
 ) -> Result<Option<String>, String> {
-    if usb_midi_enabled {
+    if midi_to_computer {
         let index = names
             .iter()
             .position(|name| is_usb_gadget_midi_name(name))

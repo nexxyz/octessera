@@ -94,7 +94,7 @@ The menu lists the technical bank, then the musical bank, then Recording.
   `Mixer > Volume` to `round(y / 7 × 100)`: grid row 1 is 14%, 7 is 100%. Play Mix cannot set
   0%; the menu, Aux or modulation can. Type `none` slots ignore presses; MIDI slots have no
   Mixer menu rows, so their volume grid rows ignore presses too while grid row 0 still mutes them. Mix and Pan
-  presses go through the same edit as turning the menu row, so it follows and an LFO or XY on
+  presses go through the same edit as turning the menu row, so the menu row follows and an LFO or XY on
   the value wobbles around the new setting. Each press toasts the value it set: `I3 vol 57`,
   `B2 vol 57`, `Master vol 29%`, `I3 pan L5` or, bus-routed, `B1 pan L5`.
 - Mute is live only: it is never saved and never marks the patch dirty. Boot and every patch load,

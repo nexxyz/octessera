@@ -6,8 +6,9 @@ use crate::native_runner::system_scalars::MASTER_VOLUME_PCT;
 use crate::native_runner::{MidiSendInstruments, UsbDataRole};
 use realtime_engine::synth::VoiceStealingMode;
 
-pub(super) const MIDI_HOST_LABEL: &str = "MIDI Host";
-pub(super) const USB_MIDI_KEY: &str = "usb.midiOutEnabled";
+pub(super) const MIDI_GEAR_LABEL: &str = "MIDI Gear";
+pub(super) const MIDI_TO_KEY: &str = "usb.midiOutEnabled";
+pub(crate) const MIDI_TO_COMPUTER: &str = "Computer";
 
 pub(super) fn audio_group(config: &NativeMenuConfig, host_role: bool) -> NativeMenuItem {
     let mut children = vec![number_item(
@@ -102,11 +103,19 @@ pub(super) fn midi_group(
             config.midi_notes_in_transpose,
         ),
     ];
-    if !config.usb_data_role_available || host_role {
-        children.push(midi_host_group(&config.midi_outputs, &config.midi_inputs));
-    }
     if config.board && !host_role {
-        children.push(usb_midi_item(config.usb_midi_out_enabled));
+        children.push(midi_to_item(
+            config.midi_to_computer,
+            config.usb_data_role_available,
+        ));
+    }
+    let gear_port_in_use = if config.usb_data_role_available {
+        host_role
+    } else {
+        !(config.board && config.midi_to_computer)
+    };
+    if gear_port_in_use {
+        children.push(midi_gear_group(&config.midi_outputs, &config.midi_inputs));
     }
     children.push(group(
         "Sync / Clock",
@@ -148,12 +157,12 @@ pub(super) fn usb_audio_item(enabled: bool) -> NativeMenuItem {
     bool_item("USB Audio", "audioOutputs.usb", enabled)
 }
 
-pub(super) fn midi_host_group(
+pub(super) fn midi_gear_group(
     outputs: &[(String, String, bool)],
     inputs: &[(String, String, bool)],
 ) -> NativeMenuItem {
     group(
-        MIDI_HOST_LABEL,
+        MIDI_GEAR_LABEL,
         vec![
             midi_ports_group("MIDI Out", PlatformAction::MidiOutput, outputs),
             midi_ports_group("MIDI In", PlatformAction::MidiInput, inputs),
@@ -161,8 +170,18 @@ pub(super) fn midi_host_group(
     )
 }
 
-pub(super) fn usb_midi_item(usb_midi_out_enabled: bool) -> NativeMenuItem {
-    bool_item("USB MIDI", USB_MIDI_KEY, usb_midi_out_enabled)
+/// `one_port`: the Raspberry's one USB port takes no MIDI gear while a computer can use it, so the
+/// other choice there is no Octessera MIDI device on a computer.
+pub(super) fn midi_to_item(midi_to_computer: bool, one_port: bool) -> NativeMenuItem {
+    enum_item(
+        "MIDI To",
+        MIDI_TO_KEY,
+        vec![
+            MIDI_TO_COMPUTER,
+            if one_port { "Off" } else { MIDI_GEAR_LABEL },
+        ],
+        usize::from(!midi_to_computer),
+    )
 }
 
 pub(super) fn midi_ports_group(
@@ -195,11 +214,13 @@ pub(super) fn midi_ports_key_prefix(action: fn(Option<String>) -> PlatformAction
     action(None).as_wire().trim_end_matches(':').to_owned()
 }
 
-pub(super) fn usb_data_role_item(config: &NativeMenuConfig) -> NativeMenuItem {
+pub(super) fn usb_to_item(config: &NativeMenuConfig) -> NativeMenuItem {
     enum_item_from_strings(
-        "USB Role",
+        "USB To",
         "usb.dataRole",
-        vec!["Gadget".into(), "Host".into()],
+        [UsbDataRole::Gadget, UsbDataRole::Host]
+            .map(|role| role.menu_value().into())
+            .to_vec(),
         usize::from(config.usb_data_role == UsbDataRole::Host),
     )
 }

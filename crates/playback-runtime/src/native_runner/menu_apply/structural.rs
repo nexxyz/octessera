@@ -1,24 +1,6 @@
 use super::super::{InstrumentType, MixerRoute, NativeRunner};
 
 impl NativeRunner {
-    pub(super) fn commit_behavior_structural_draft(&mut self) -> Result<(), String> {
-        let Some(behavior_id) = self.menu.selected_behavior().map(|value| value.to_string()) else {
-            return Ok(());
-        };
-        let previous_layer_label = self
-            .layers
-            .get(self.active_layer_index)
-            .map(|layer| format!("L{}: {}", self.active_layer_index + 1, layer.name));
-        let changed = self.apply_behavior_selection(&behavior_id)?;
-        self.update_active_layer_menu_label(previous_layer_label.as_deref());
-        self.update_active_behavior_selector();
-        self.update_active_build_menu_items();
-        if changed {
-            self.mark_fast_autosave_dirty();
-        }
-        Ok(())
-    }
-
     pub(in crate::native_runner) fn select_behavior(
         &mut self,
         behavior_id: &str,

@@ -52,8 +52,8 @@ impl NativeRunner {
                 })
             })),
             "audioOutputs.usb" | "audioOutputs.hdmi" => Some(self.fast_audio_outputs_menu_key(key)),
-            "usb.midiOutEnabled" => Some(self.fast_usb_midi_out_menu_key()),
-            "usb.dataRole" => Some(self.fast_usb_data_role_menu_key()),
+            "usb.midiOutEnabled" => Some(self.fast_midi_to_menu_key()),
+            "usb.dataRole" => Some(self.fast_usb_to_menu_key()),
             "recording.maxMinutes" => Some(self.fast_recording_max_minutes_menu_key()),
             "dsp.workerWarningThreshold" | "dsp.busIdleThreshold" => {
                 Some(self.fast_dsp_config_menu_key())

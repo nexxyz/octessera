@@ -35,12 +35,12 @@ fn desktop_system_tree_has_exact_order() {
             "Notes In",
             "Notes Thru",
             "In Transp.",
-            "MIDI Host",
+            "MIDI Gear",
             "Sync / Clock"
         ]
     );
     assert_eq!(
-        group_labels(&desktop, "MIDI > MIDI Host"),
+        group_labels(&desktop, "MIDI > MIDI Gear"),
         vec!["MIDI Out", "MIDI In"]
     );
     assert_eq!(
@@ -160,13 +160,13 @@ fn orange_system_tree_has_exact_order() {
             "Notes In",
             "Notes Thru",
             "In Transp.",
-            "MIDI Host",
-            "USB MIDI",
+            "MIDI To",
+            "MIDI Gear",
             "Sync / Clock"
         ]
     );
     assert_eq!(
-        group_labels(&orange, "MIDI > MIDI Host"),
+        group_labels(&orange, "MIDI > MIDI Gear"),
         vec!["MIDI Out", "MIDI In"]
     );
     assert_eq!(
@@ -240,7 +240,7 @@ fn raspberry_gadget_system_tree_has_exact_order() {
             "Notes In",
             "Notes Thru",
             "In Transp.",
-            "USB MIDI",
+            "MIDI To",
             "Sync / Clock"
         ]
     );
@@ -257,7 +257,7 @@ fn raspberry_gadget_system_tree_has_exact_order() {
     );
     assert_eq!(
         group_labels(&raspberry_gadget, "Connections"),
-        vec!["Wi-Fi", "Bluetooth", "SD Card 2", "USB Role"]
+        vec!["Wi-Fi", "Bluetooth", "SD Card 2", "USB To"]
     );
     assert_eq!(
         group_labels(&raspberry_gadget, "Maintenance"),
@@ -313,12 +313,12 @@ fn raspberry_host_system_tree_has_exact_order() {
             "Notes In",
             "Notes Thru",
             "In Transp.",
-            "MIDI Host",
+            "MIDI Gear",
             "Sync / Clock"
         ]
     );
     assert_eq!(
-        group_labels(&raspberry_host, "MIDI > MIDI Host"),
+        group_labels(&raspberry_host, "MIDI > MIDI Gear"),
         vec!["MIDI Out", "MIDI In"]
     );
     assert_eq!(
@@ -340,11 +340,11 @@ fn raspberry_host_system_tree_has_exact_order() {
         .is_none());
     let role = NativeMenuModel::new(raspberry_host)
         .item_for_key("usb.dataRole")
-        .expect("USB Role row");
+        .expect("USB To row");
     assert_eq!(
         role.value,
         NativeMenuValue::Enum {
-            options: vec!["Gadget".into(), "Host".into()],
+            options: vec!["Computer".into(), "USB Gear".into()],
             selected: 1,
         }
     );

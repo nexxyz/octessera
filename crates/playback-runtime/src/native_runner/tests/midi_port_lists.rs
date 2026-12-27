@@ -235,7 +235,7 @@ fn a_saved_port_the_host_fails_to_connect_after_a_load_reads_as_a_failed_pick() 
     assert!(picked(&rig, "midi.input.out-1"));
 }
 
-/// A failed status that answers a pick, a selection or the gadget's report after USB MIDI
+/// A failed status that answers a pick, a selection or the gadget's report after MIDI To
 /// switches on, reads failed and unmarks its list; any other failure reads lost and keeps the
 /// mark; an ok status of either kind marks the list again.
 #[test]

@@ -35,7 +35,7 @@ pub(crate) fn run(
     };
     let keyboard = crate::keyboard_capture::KeyboardCapture::spawn(seesaw.input_tx.clone(), true);
     let prepared =
-        match PiHostAdapter::new(audio.service(), midi_handler, usb_config.midi_out_enabled)
+        match PiHostAdapter::new(audio.service(), midi_handler, usb_config.midi_to_computer)
             .and_then(|host| prepare_runtime(host, audio_optimization, Some(keyboard.control())))
         {
             Ok(prepared) => prepared,

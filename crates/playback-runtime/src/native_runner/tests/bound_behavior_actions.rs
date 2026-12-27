@@ -40,7 +40,7 @@ fn bound_runner() -> NativeRunner {
         .execute_menu_action(NativeMenuAction::BehaviorAction("clearGrid".into()))
         .unwrap();
     runner.rebuild_menu();
-    press_key(&mut runner, "aux1.click.behavior.reset");
+    press_key(&mut runner, "aux1.click.behavior.restart");
     assert!(runner
         .menu
         .set_number_value_for_key("play.faders.actionCols", 1));
@@ -53,7 +53,7 @@ fn bound_runner() -> NativeRunner {
     runner
         .apply_or_schedule_menu_key("play.faders.tile.type")
         .unwrap();
-    press_key(&mut runner, "play.faders.tile.action.behavior.reset");
+    press_key(&mut runner, "play.faders.tile.action.behavior.restart");
     press_key(
         &mut runner,
         "play.faders.tile.shiftAction.behavior.clearGrid",
@@ -97,7 +97,7 @@ fn bound_behavior_clicks_run_on_their_own_layer_whichever_is_active() {
     assert!(l5_stars(&runner) > 0, "Aux 1 reseeds L5 while L1 is active");
 
     let payload = runner.patch_payload().unwrap();
-    let saved = json!({ "kind": "reset_behavior", "layer": 4 });
+    let saved = json!({ "kind": "restart_layer", "layer": 4 });
     assert_eq!(
         payload["runtimeConfig"]["auxBindings"]["aux1"]["pressAction"],
         saved
@@ -275,7 +275,7 @@ fn action_on(layer_index: usize, action_type: &str) -> Option<NativeMenuAction> 
 }
 
 fn reset_on(layer_index: usize) -> Option<NativeMenuAction> {
-    Some(NativeMenuAction::ResetLayerBehavior { layer_index })
+    Some(NativeMenuAction::RestartLayer { layer_index })
 }
 
 fn aux1_click(runner: &NativeRunner) -> Option<NativeMenuAction> {
@@ -302,7 +302,7 @@ fn aux_click_pickers_offer_the_active_layers_behavior_actions_after_a_layer_swit
     }
 
     select_layer(&mut runner, L5);
-    press_key(&mut runner, "aux1.click.behavior.reset");
+    press_key(&mut runner, "aux1.click.behavior.restart");
     assert_eq!(aux1_click(&runner), reset_on(L5));
     press_key(&mut runner, "shift_aux1.click.behavior.clearGrid");
     assert_eq!(
@@ -336,7 +336,7 @@ fn tile_map_action_pickers_offer_the_active_layers_behavior_actions_after_a_laye
     }
 
     select_layer(&mut runner, L5);
-    press_key(&mut runner, "play.faders.tile.action.behavior.reset");
+    press_key(&mut runner, "play.faders.tile.action.behavior.restart");
     assert_eq!(runner.faders.draft.actions[0], reset_on(L5));
     assert_eq!(runner.menu.rebuild_count, rebuilds);
 }
@@ -351,7 +351,7 @@ fn click_pickers_offer_actions_of_a_behavior_picked_on_the_active_layer() {
     for root in CLICK_PICKER_ROOTS {
         assert!(behavior_group_shown(&runner, root), "{root}");
     }
-    press_key(&mut runner, "aux1.click.behavior.reset");
+    press_key(&mut runner, "aux1.click.behavior.restart");
     assert_eq!(aux1_click(&runner), reset_on(L2));
     press_key(
         &mut runner,

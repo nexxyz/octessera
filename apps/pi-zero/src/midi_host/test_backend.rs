@@ -18,7 +18,7 @@ impl TestMidiBackend {
         &mut self,
         requested: Option<&str>,
         direction: &str,
-        usb_midi_out_enabled: bool,
+        midi_to_computer: bool,
         finder: &mut MidiPortFinder,
     ) -> Result<Option<String>, String> {
         let names = if direction == "output" {
@@ -27,14 +27,8 @@ impl TestMidiBackend {
             &self.input_names
         };
         let ids = midi_port_ids(names);
-        match resolve_selected_port_id(
-            requested,
-            names,
-            &ids,
-            usb_midi_out_enabled,
-            direction,
-            finder,
-        )? {
+        match resolve_selected_port_id(requested, names, &ids, midi_to_computer, direction, finder)?
+        {
             None => Ok(None),
             Some(id) => self
                 .selection_results

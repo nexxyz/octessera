@@ -43,7 +43,7 @@ fn orange_sd2_start_rejects_active_usb_audio() {
 }
 
 #[test]
-fn orange_sd2_start_rejects_enabled_usb_midi() {
+fn orange_sd2_start_rejects_midi_to_the_computer() {
     let (audio, _, _) = test_service();
     let (store, samples) = directories();
     let mut adapter = PiHostAdapter::with_directories(
@@ -63,7 +63,7 @@ fn orange_sd2_start_rejects_enabled_usb_midi() {
         .unwrap();
     assert_sd2_start_rejected(
         &response,
-        "USB SD2 transfer blocked while USB MIDI out is enabled",
+        "USB SD2 transfer blocked while MIDI To is Computer",
     );
     let _ = std::fs::remove_dir_all(store.parent().unwrap());
     let _ = std::fs::remove_dir_all(samples);

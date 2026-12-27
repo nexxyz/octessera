@@ -9,8 +9,9 @@ use super::model_search::{find_item_by_action, find_item_by_key_mut, replace_ite
 use super::model_values::{number_from_item, value_from_item};
 use super::note_mapping::mark_selected_note_set;
 use super::{
-    build_root, NativeMenuAction, NativeMenuConfig, NativeMenuHelpTarget, NativeMenuItem,
-    NativeMenuModel, NativeMenuState, NativeMenuValue, NativeParamBindingSpec, PlatformAction,
+    build_root, HelpBoard, NativeMenuAction, NativeMenuConfig, NativeMenuHelpTarget,
+    NativeMenuItem, NativeMenuModel, NativeMenuState, NativeMenuValue, NativeParamBindingSpec,
+    PlatformAction,
 };
 
 impl NativeMenuModel {
@@ -27,6 +28,7 @@ impl NativeMenuModel {
             root: super::group("Menu", vec![]).into(),
             state: NativeMenuState::default(),
             numeric_display_mode: String::new(),
+            help_board: HelpBoard::default(),
             navigation_memory: Default::default(),
             parameter_tree: Vec::new(),
             open_picker: None,
@@ -45,6 +47,11 @@ impl NativeMenuModel {
             self.rebuild_count = self.rebuild_count.saturating_add(1);
         }
         self.numeric_display_mode = config.numeric_display_mode.clone();
+        self.help_board = match (config.board, config.usb_data_role_available) {
+            (false, _) => HelpBoard::Desktop,
+            (true, true) => HelpBoard::Raspberry,
+            (true, false) => HelpBoard::Orange,
+        };
         self.parameter_tree = parameter_tree_groups("", config);
         self.root = build_root(config, &self.parameter_tree).into();
         self.open_picker = None;
@@ -348,13 +355,22 @@ impl NativeMenuModel {
     pub fn current_help_target(&self) -> Option<NativeMenuHelpTarget> {
         let siblings = self.current_siblings();
         let item = siblings.get(self.state.cursor.min(siblings.len().saturating_sub(1)))?;
-        Some(menu_help_target(&self.current_item_path(), item))
+        Some(menu_help_target(
+            &self.current_item_path(),
+            item,
+            self.help_board,
+        ))
     }
 
     #[cfg(test)]
     pub fn help_targets(&self) -> Vec<NativeMenuHelpTarget> {
         let mut targets = Vec::new();
-        collect_help_targets(&self.browsable_root(), "Menu".into(), &mut targets);
+        collect_help_targets(
+            &self.browsable_root(),
+            "Menu".into(),
+            self.help_board,
+            &mut targets,
+        );
         targets
     }
 

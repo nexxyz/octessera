@@ -87,13 +87,13 @@ pub(crate) fn behavior_change_releases_a_note_whose_note_off_was_delayed() {
 }
 
 #[test]
-pub(crate) fn behavior_reset_releases_a_note_whose_note_off_was_delayed() {
+pub(crate) fn restarting_a_layer_releases_a_note_whose_note_off_was_delayed() {
     assert_path_releases_the_queued_note(
         "reset",
         |_| {},
         |runner| {
             runner
-                .execute_menu_action(crate::native_menu::NativeMenuAction::ResetBehavior)
+                .execute_menu_action(crate::native_menu::NativeMenuAction::RestartActiveLayer)
                 .unwrap();
             Vec::new()
         },

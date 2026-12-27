@@ -186,7 +186,7 @@ fn resetting_an_unseeded_layer_from_the_menu_grows_a_new_world_each_time() {
     let mut runner = runner_with(forest_fire_patch(1, false));
     let mut worlds = Vec::new();
     for _ in 0..3 {
-        assert!(runner.menu.focus_item_key("behavior.reset"));
+        assert!(runner.menu.focus_item_key("behavior.restart"));
         press(
             &mut runner,
             json!({ "type": "encoder_press", "id": "main" }),

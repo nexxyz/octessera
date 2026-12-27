@@ -278,7 +278,7 @@ pub(crate) fn midi_output_menu_selects_dynamic_port() {
 #[test]
 pub(crate) fn entering_midi_port_groups_requests_port_lists() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.menu.open_labels(&["System", "MIDI", "MIDI Host"]);
+    runner.menu.open_labels(&["System", "MIDI", "MIDI Gear"]);
     runner.menu.select_label("MIDI Out");
 
     let messages = device_input(
@@ -292,7 +292,7 @@ pub(crate) fn entering_midi_port_groups_requests_port_lists() {
             if effects == &vec![RuntimePlatformEffect::MidiListOutputsRequest]
     )));
 
-    runner.menu.open_labels(&["System", "MIDI", "MIDI Host"]);
+    runner.menu.open_labels(&["System", "MIDI", "MIDI Gear"]);
     runner.menu.select_label("MIDI In");
     let messages = device_input(
         &mut runner,

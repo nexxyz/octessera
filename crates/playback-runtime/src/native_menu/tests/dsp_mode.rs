@@ -48,83 +48,108 @@ fn board_device_help_targets_match_desktop_visibility_policy() {
         .help_targets()
         .into_iter()
         .find(|target| target.key == "key:usb.dataRole")
-        .expect("Raspberry USB Role help target");
+        .expect("Raspberry USB To help target");
     let role_entry = crate::native_help::resolve_native_help_entry(&role_target)
-        .expect("Raspberry USB Role help entry");
-    assert_eq!(role_entry.path, "System > Connections > USB Role");
-    assert_eq!(role_entry.title, "USB Role");
+        .expect("Raspberry USB To help entry");
+    assert_eq!(role_entry.path, "System > Connections > USB To");
+    assert_eq!(role_entry.title, "USB To");
     let role_copy = format!("{} {}", role_entry.line1, role_entry.line2).to_lowercase();
-    for phrase in ["right away", "host disables all three", "stop sd2 transfer"] {
-        assert!(role_copy.contains(phrase), "USB Role help omitted {phrase}");
+    for phrase in [
+        "otg adapter",
+        "stay off when you go back",
+        "stop an sd2 transfer",
+    ] {
+        assert!(role_copy.contains(phrase), "USB To help omitted {phrase}");
     }
 }
 
 #[test]
-fn midi_and_sd2_help_describes_board_hierarchy_and_roles() {
-    let mut config = config();
-    config.board = true;
-    let menu = NativeMenuModel::new(config);
-
-    let enabled = menu
-        .help_targets()
-        .into_iter()
-        .find(|target| target.key == "key:midiEnabled")
-        .expect("global MIDI enabled help target");
-    assert_eq!(enabled.path, "Menu > System > MIDI > MIDI Active");
-    let enabled_entry = crate::native_help::resolve_native_help_entry(&enabled)
-        .expect("global MIDI enabled help entry");
-    let enabled_copy = format!("{} {}", enabled_entry.line1, enabled_entry.line2).to_lowercase();
-    assert!(enabled_copy.contains("switches all midi"));
-    assert!(enabled_copy.contains("pick ports under midi host"));
-
-    let usb_midi = menu
-        .help_targets()
-        .into_iter()
-        .find(|target| target.key == "key:usb.midiOutEnabled")
-        .expect("USB MIDI help target");
-    assert_eq!(usb_midi.path, "Menu > System > MIDI > USB MIDI");
-    let usb_midi_entry =
-        crate::native_help::resolve_native_help_entry(&usb_midi).expect("USB MIDI help entry");
-    let usb_midi_copy = format!("{} {}", usb_midi_entry.line1, usb_midi_entry.line2).to_lowercase();
-    for phrase in [
-        "send and receive midi",
-        "right away",
-        "takes over from midi host",
-        "midi host picks come back",
+fn connection_help_names_the_port_of_the_board_it_shows_on() {
+    let config_for = |board, raspberry, role, midi_to_computer| {
+        let mut config = config();
+        config.board = board;
+        config.usb_data_role_available = raspberry;
+        config.usb_data_role = role;
+        config.midi_to_computer = midi_to_computer;
+        config
+    };
+    let help = |config: &NativeMenuConfig, label: &str| {
+        let target = NativeMenuModel::new(config.clone())
+            .help_targets()
+            .into_iter()
+            .find(|target| target.path.ends_with(&format!(" > {label}")))
+            .unwrap_or_else(|| panic!("{label} is not shown"));
+        let entry = crate::native_help::resolve_native_help_entry(&target).expect(label);
+        format!("{} {}", entry.line1, entry.line2)
+    };
+    let gadget = crate::native_runner::UsbDataRole::Gadget;
+    let host = crate::native_runner::UsbDataRole::Host;
+    let desktop = config_for(false, false, gadget, false);
+    let orange = config_for(true, false, gadget, false);
+    let raspberry = config_for(true, true, gadget, false);
+    let raspberry_gear = config_for(true, true, host, false);
+    for (config, label, phrases) in [
+        (
+            &orange,
+            "MIDI To",
+            vec![
+                "right USB port",
+                "two dots",
+                "left USB port",
+                "one dot",
+                "no Octessera MIDI device",
+            ],
+        ),
+        (
+            &orange,
+            "MIDI Gear",
+            vec!["left USB port", "one dot", "USB hub"],
+        ),
+        (&orange, "USB Audio", vec!["right USB port", "two dots"]),
+        (
+            &orange,
+            "SD Card 2",
+            vec!["right USB port", "MIDI To: MIDI Gear"],
+        ),
+        (
+            &orange,
+            "Start Transfer",
+            vec!["right USB port", "MIDI To: MIDI Gear"],
+        ),
+        (
+            &raspberry,
+            "MIDI To",
+            vec!["side nearest you", "Off: no MIDI over USB", "USB To"],
+        ),
+        (&raspberry, "USB Audio", vec!["side nearest you"]),
+        (
+            &raspberry,
+            "SD Card 2",
+            vec!["side nearest you", "MIDI To: Off"],
+        ),
+        (
+            &raspberry,
+            "Start Transfer",
+            vec!["side nearest you", "MIDI To: Off"],
+        ),
+        (&raspberry_gear, "MIDI Gear", vec!["OTG adapter", "USB hub"]),
+        (
+            &desktop,
+            "MIDI Gear",
+            vec!["MIDI Out: the gear", "MIDI In: the gear"],
+        ),
     ] {
-        assert!(
-            usb_midi_copy.contains(phrase),
-            "USB MIDI help omitted {phrase}"
-        );
+        let text = help(config, label);
+        for phrase in phrases {
+            assert!(text.contains(phrase), "{label} help omits {phrase}: {text}");
+        }
     }
-
-    let midi_host = menu
-        .help_targets()
-        .into_iter()
-        .find(|target| target.path == "Menu > System > MIDI > MIDI Host")
-        .expect("MIDI Host help target");
-    let midi_host_entry =
-        crate::native_help::resolve_native_help_entry(&midi_host).expect("MIDI Host help entry");
-    let midi_host_copy = format!("{} {}", midi_host_entry.line1, midi_host_entry.line2);
-    assert!(midi_host_copy.contains("MIDI Out"));
-    assert!(midi_host_copy.contains("MIDI In"));
-
-    let sd2 = menu
-        .help_targets()
-        .into_iter()
-        .find(|target| target.path == "Menu > System > Connections > SD Card 2")
-        .expect("SD Card 2 help target");
-    let sd2_entry =
-        crate::native_help::resolve_native_help_entry(&sd2).expect("SD Card 2 help entry");
-    let sd2_copy = format!("{} {}", sd2_entry.line1, sd2_entry.line2).to_lowercase();
-    for phrase in [
-        "microsd card (sd2)",
-        "computer on the usb port",
-        "usb audio",
-        "usb midi",
-        "recording",
-        "switch off",
-    ] {
-        assert!(sd2_copy.contains(phrase), "SD Card 2 help omitted {phrase}");
+    for config in [&desktop, &orange] {
+        for label in ["MIDI", "MIDI Active", "MIDI Gear"] {
+            assert!(!help(config, label).contains("USB To"), "{label}");
+        }
+    }
+    for label in ["MIDI", "MIDI Active", "MIDI Gear"] {
+        assert!(!help(&desktop, label).contains("port"), "{label}");
     }
 }

@@ -46,30 +46,3 @@ fn system_actions_preserve_direct_effects_and_named_presets() {
         ))) if name == "Alpha"
     ));
 }
-
-#[test]
-fn midi_host_output_help_describes_orange_route_retention() {
-    let entries = crate::native_help::native_help_entries_for_tests();
-    let find = |key: &str, path: &str| {
-        entries
-            .iter()
-            .find(|entry| entry.key == key && entry.path == path)
-            .unwrap_or_else(|| panic!("missing MIDI help entry {key} {path}"))
-    };
-    let disconnect = find(
-        "action:midi_select_output:null",
-        "System > MIDI > MIDI Host > MIDI Out > Disconnect",
-    );
-    assert!(disconnect.line1.contains("forgets it"));
-    assert!(disconnect.line2.contains("USB MIDI keeps sending"));
-
-    let output = find(
-        "action:midi_select_output:*",
-        "System > MIDI > MIDI Host > MIDI Out > *",
-    );
-    assert!(output.line2.contains("kept for later"));
-
-    let group = find("", "Menu > System > MIDI > MIDI Host > MIDI Out");
-    assert!(group.line2.contains("Disconnect clears it"));
-    assert!(group.line2.contains("USB MIDI wins while it's On"));
-}

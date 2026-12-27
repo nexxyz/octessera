@@ -7,10 +7,6 @@ use crate::native_runner::play_pages::{PlayMode, PLAY_PAGES};
 use crate::native_runner::system_scalars::{DISPLAY_BRIGHTNESS, LED_BRIGHTNESS_PCT};
 
 impl NativeMenuModel {
-    pub fn selected_behavior(&self) -> Option<String> {
-        self.value_for_key("behaviorId")
-    }
-
     pub fn selected_algorithm_step_pulses(&self) -> Option<u32> {
         self.value_for_key("algorithmStep")
             .and_then(|value| note_unit_to_pulses(&value))

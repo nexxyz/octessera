@@ -1,4 +1,4 @@
-use crate::native_menu::{FactoryLoadKind, NativeMenuAction, PlatformAction};
+use crate::native_menu::{FactoryLoadKind, HelpBoard, NativeMenuAction, PlatformAction};
 
 use super::{clean_preset_name, wrap_help_text, NativeConfirmDialog, NativeRunner};
 
@@ -90,7 +90,10 @@ impl NativeRunner {
                 ),
                 PlatformAction::UsbSdTransferStart => (
                     "Confirm SD2 Transfer",
-                    "Playback stops while your computer has SD2. Turn USB Audio and USB MIDI off first.".into(),
+                    format!(
+                        "Playback stops while your computer has SD2. First turn USB Audio off and set MIDI To: {}.",
+                        if self.menu.help_board == HelpBoard::Raspberry { "Off" } else { "MIDI Gear" }
+                    ),
                 ),
                 PlatformAction::UsbSdTransferStop => (
                     "Confirm SD2 Transfer",

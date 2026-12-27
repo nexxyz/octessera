@@ -42,7 +42,7 @@ fn raspberry_sd2_start_rejects_active_usb_audio() {
 }
 
 #[test]
-fn raspberry_sd2_start_rejects_enabled_usb_midi() {
+fn raspberry_sd2_start_rejects_midi_to_the_computer() {
     let root =
         std::env::temp_dir().join(format!("octessera-pi-sd2-usb-midi-{}", std::process::id()));
     let mut adapter = PiHostAdapter::new(
@@ -61,7 +61,7 @@ fn raspberry_sd2_start_rejects_enabled_usb_midi() {
     let response = adapter.handle_platform_effect(&request).unwrap();
     assert_sd2_store_error(
         &response,
-        "USB SD2 transfer blocked while USB MIDI out is enabled",
+        "USB SD2 transfer blocked while MIDI To is Computer",
     );
     let _ = std::fs::remove_dir_all(root);
 }

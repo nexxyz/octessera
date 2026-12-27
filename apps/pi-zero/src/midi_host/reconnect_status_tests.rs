@@ -1,5 +1,5 @@
-//! What a reconnect tells the runtime: one status per MIDI Host port it reconnected, and one per
-//! USB MIDI gadget direction after USB MIDI is switched on.
+//! What a reconnect tells the runtime: one status per MIDI Gear port it reconnected, and one per
+//! USB MIDI gadget direction after MIDI To goes to Computer.
 
 use super::connections::{MidiConnectEvent, MidiConnections};
 use super::test_backend::TestMidiBackend;
@@ -30,15 +30,15 @@ fn gadget_backend(names: (Vec<String>, Vec<String>)) -> TestMidiBackend {
     }
 }
 
-/// A USB MIDI gadget that never appears after USB MIDI is switched on reports each direction
+/// A USB MIDI gadget that never appears after MIDI To goes to Computer reports each direction
 /// failed once, when its appear checks run out, and a later toggle whose gadget connects reports
 /// each direction connected once.
 #[test]
-fn a_usb_midi_toggle_reports_each_gadget_direction_once() {
+fn connecting_midi_to_the_computer_reports_each_gadget_direction_once() {
     let (events, received) = crate::runtime_handoff::channel();
     let mut host = MidiConnections::new(events, Arc::new(|_| {}), false);
     host.set_test_backend(gadget_backend((Vec::new(), Vec::new())));
-    host.set_usb_midi_out_enabled(true);
+    host.set_midi_to_computer(true);
     let start = Instant::now();
     let checks = u64::from(super::connections::GADGET_APPEAR_CHECKS);
     for second in 1..=checks {
@@ -64,12 +64,12 @@ fn a_usb_midi_toggle_reports_each_gadget_direction_once() {
         .as_deref()
         .is_some_and(|text| text.contains("not found"))));
 
-    host.set_usb_midi_out_enabled(false);
+    host.set_midi_to_computer(false);
     let _ = statuses(&received);
     host.set_test_backend(gadget_backend(
         super::startup_tests::test_gadget_port_names(),
     ));
-    host.set_usb_midi_out_enabled(true);
+    host.set_midi_to_computer(true);
     host.reconnect_if_ports_changed(start + Duration::from_secs(60));
     assert_eq!(
         statuses(&received)
@@ -144,11 +144,11 @@ fn a_toggle_switched_off_and_on_mid_checks_reports_each_direction_once() {
     let (events, received) = crate::runtime_handoff::channel();
     let mut host = MidiConnections::new(events, Arc::new(|_| {}), false);
     host.set_test_backend(gadget_backend((Vec::new(), Vec::new())));
-    host.set_usb_midi_out_enabled(true);
+    host.set_midi_to_computer(true);
     let start = Instant::now();
     run_checks(&mut host, start, 1..=3);
-    host.set_usb_midi_out_enabled(false);
-    host.set_usb_midi_out_enabled(true);
+    host.set_midi_to_computer(false);
+    host.set_midi_to_computer(true);
     let _ = statuses(&received);
     let checks = u64::from(super::connections::GADGET_APPEAR_CHECKS);
     run_checks(&mut host, start, 4..=checks + 6);
@@ -169,7 +169,7 @@ fn one_gadget_direction_connects_while_the_other_runs_out() {
     let mut host = MidiConnections::new(events, Arc::new(|_| {}), false);
     let (outputs, _) = super::startup_tests::test_gadget_port_names();
     host.set_test_backend(gadget_backend((outputs, Vec::new())));
-    host.set_usb_midi_out_enabled(true);
+    host.set_midi_to_computer(true);
     assert_eq!(
         kinds(statuses(&received)),
         vec![(true, Some(MidiPortDirection::Out))]
@@ -189,7 +189,7 @@ fn a_pick_after_a_toggle_answers_for_its_direction_alone() {
     let (events, received) = crate::runtime_handoff::channel();
     let mut host = MidiConnections::new(events, Arc::new(|_| {}), false);
     host.set_test_backend(gadget_backend((Vec::new(), Vec::new())));
-    host.set_usb_midi_out_enabled(true);
+    host.set_midi_to_computer(true);
     let answer = host
         .handle_selection(&playback_runtime::RuntimePlatformEffect::MidiSelectOutput { id: None });
     assert!(matches!(
@@ -207,14 +207,14 @@ fn a_pick_after_a_toggle_answers_for_its_direction_alone() {
     );
 }
 
-/// The gadget's one report per direction after USB MIDI switches on, and a pick's answer, tell
+/// The gadget's one report per direction after MIDI To goes to Computer, and a pick's answer, tell
 /// the runtime they answer a pick.
 #[test]
 fn gadget_reports_and_pick_answers_say_they_answer_a_pick() {
     let (events, received) = crate::runtime_handoff::channel();
     let mut host = MidiConnections::new(events, Arc::new(|_| {}), false);
     host.set_test_backend(gadget_backend((Vec::new(), Vec::new())));
-    host.set_usb_midi_out_enabled(true);
+    host.set_midi_to_computer(true);
     let checks = u64::from(super::connections::GADGET_APPEAR_CHECKS);
     run_checks(&mut host, Instant::now(), 1..=checks + 1);
     let answers = |event| match event {
@@ -245,7 +245,7 @@ fn a_pick_during_the_appear_checks_answers_for_its_direction_alone() {
     let (events, received) = crate::runtime_handoff::channel();
     let mut host = MidiConnections::new(events, Arc::new(|_| {}), false);
     host.set_test_backend(gadget_backend((Vec::new(), Vec::new())));
-    host.set_usb_midi_out_enabled(true);
+    host.set_midi_to_computer(true);
     run_checks(&mut host, Instant::now(), 1..=2);
     let answer = host
         .handle_selection(&playback_runtime::RuntimePlatformEffect::MidiSelectOutput { id: None });
@@ -275,7 +275,7 @@ fn answered_gadget_host() -> (
     host.set_test_backend(gadget_backend(
         super::startup_tests::test_gadget_port_names(),
     ));
-    host.set_usb_midi_out_enabled(true);
+    host.set_midi_to_computer(true);
     let start = Instant::now();
     run_checks(&mut host, start, 1..=2);
     assert_eq!(statuses(&received).len(), 2, "the switch's answers");

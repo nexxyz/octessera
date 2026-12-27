@@ -115,11 +115,11 @@ pub(crate) struct MidiHost {
 impl MidiHost {
     pub(crate) fn new(
         midi_in_handler: Arc<dyn Fn(Vec<u8>) + Send + Sync>,
-        usb_midi_out_enabled: bool,
+        midi_to_computer: bool,
     ) -> Self {
         let (commands, command_rx) = mpsc::channel();
         let (event_tx, events) = crate::runtime_handoff::channel();
-        let connections = MidiConnections::new(event_tx, midi_in_handler, usb_midi_out_enabled);
+        let connections = MidiConnections::new(event_tx, midi_in_handler, midi_to_computer);
         std::thread::Builder::new()
             .name("octessera-midi-connect".into())
             .spawn(move || connections.run(&command_rx))
@@ -151,8 +151,8 @@ impl MidiHost {
         true
     }
 
-    /// Switches between the USB MIDI gadget port and the remembered MIDI Host ports.
-    pub(crate) fn set_usb_midi_out_enabled(&self, enabled: bool) {
+    /// Switches between the USB MIDI gadget port and the remembered MIDI Gear ports.
+    pub(crate) fn set_midi_to_computer(&self, enabled: bool) {
         self.command(MidiConnectCommand::SetUsbMidiOutEnabled(enabled));
     }
 

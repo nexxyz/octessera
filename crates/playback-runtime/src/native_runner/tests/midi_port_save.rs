@@ -7,7 +7,7 @@ fn press(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
 }
 
 fn pick_port(runner: &mut NativeRunner, group: &str, port: MidiPort) -> RuntimePlatformEffect {
-    runner.menu.open_labels(&["System", "MIDI", "MIDI Host"]);
+    runner.menu.open_labels(&["System", "MIDI", "MIDI Gear"]);
     runner.menu.select_label(group);
     let opened = effects(&press(runner));
     let result = match opened.as_slice() {
@@ -233,7 +233,7 @@ fn a_port_list_result_keeps_the_cursor_on_its_port() {
         }
         press(runner);
     };
-    for label in ["System", "MIDI", "MIDI Host", "MIDI Out"] {
+    for label in ["System", "MIDI", "MIDI Gear", "MIDI Out"] {
         open(&mut runner, label);
     }
     list(&mut runner, &["Bravo", "Charlie"]);

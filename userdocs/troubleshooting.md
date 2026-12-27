@@ -246,10 +246,11 @@ only compares version numbers.
 
 1. Check the port and cable:
    - **Raspberry:** the micro-USB data port to a USB-A port on the computer, not
-     USB-C to USB-C. `System > Connections > USB Role` must be Gadget.
-   - **Orange:** the USB-C port with two dots.
-2. Check that `System > Audio > USB Audio` and `System > MIDI > USB MIDI` are
-   On.
+     USB-C to USB-C. `System > Connections > USB To` must be
+     Computer.
+   - **Orange:** the right USB-C port, the one with two dots.
+2. For sound, switch `System > Audio > USB Audio` on. For MIDI, set `System >
+   MIDI > MIDI To` to Computer.
 3. Stop any SD2 transfer. While one runs, the computer sees the card instead.
 4. Unplug the cable and plug it back in.
 
@@ -260,7 +261,8 @@ power](hardware/safety-and-power.md#usb-data).
 
 Set `System > Display > HDMI Video > Mode` to a graphical mode; `Terminal`
 ignores the keyboard as a controller. On the Raspberry, a wired keyboard also
-needs USB Role Host. See the [key
+needs `System > Connections > USB To` at USB Gear; on the Orange, it goes
+in the left USB port, the one with one dot. See the [key
 map](controls-reference.md#usb-host-keyboard) and [Bluetooth
 keyboards](bluetooth.md).
 

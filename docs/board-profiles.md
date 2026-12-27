@@ -127,15 +127,15 @@ Thread CPUs and priorities are in the
 
 `usb.dataRole` in `/home/pi/presets/system.json` selects the role:
 
-- `gadget` (the default) enables the image-side Audio/MIDI gadget and the SD2
+- `gadget` (the default; `Computer` in the menu) enables the image-side Audio/MIDI gadget and the SD2
   transfer path.
-- `host` disables both and turns USB Audio and USB MIDI off in the same apply.
+- `host` (`USB Gear`) disables both, and turns USB Audio and MIDI to the computer off in the same apply.
 
-Finishing the `USB Role` edit saves System and applies the role live (see
+Finishing the `USB To` edit saves System and applies the role live (see
 [Raspberry USB data role](runtime-boundaries.md#raspberry-usb-data-role)). The
 helper also rewrites the exact `[all]` boot-config line, so the next boot keeps
 the role; if the live step fails, the OLED shows
-`USB apply failed, reboot to apply`. An active SD2 transfer rejects Host before
+`USB apply failed, reboot to apply`. An active SD2 transfer rejects USB Gear before
 `system.json` is written. See
 [Live device settings](menu-tree/system.md#live-device-settings).
 

@@ -91,7 +91,7 @@ fn run() {
         store_dir,
         samples_dir,
         midi_handler,
-        usb_midi_out_enabled: usb_config.midi_out_enabled,
+        midi_to_computer: usb_config.midi_to_computer,
         audio_outputs: usb_config.audio_outputs,
         usb_data_role: usb_config.data_role,
         audio_optimization,

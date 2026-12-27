@@ -23,7 +23,7 @@ fn midi_hold_runner() -> NativeRunner {
 pub(crate) fn usb_device_midi_routes_notes_and_internal_clock_without_host_selection() {
     let mut runner = midi_hold_runner();
     runner.midi.output_id = None;
-    runner.audio_io.usb_midi_out_enabled = true;
+    runner.audio_io.midi_to_computer = true;
     runner.midi.clock_out_enabled = true;
     let mut runtime = PlaybackRuntime::new(RuntimeConfig::default());
     let mut host = FakeHost::default();

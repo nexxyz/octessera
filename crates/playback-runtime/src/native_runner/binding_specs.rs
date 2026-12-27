@@ -74,8 +74,8 @@ pub(super) fn aux_bindings_payload(bindings: &[Option<NativeAuxBinding>]) -> Val
 /// A bound click action as saved: an Aux click or a Faders action tile.
 pub(super) fn press_action_payload(action: Option<&NativeMenuAction>) -> Value {
     debug_assert!(
-        !matches!(action, Some(NativeMenuAction::ResetBehavior)),
-        "a bound Reset takes its layer when it is bound"
+        !matches!(action, Some(NativeMenuAction::RestartActiveLayer)),
+        "a bound Restart Layer takes its layer when it is bound"
     );
     match action {
         Some(NativeMenuAction::LayerBehaviorAction {
@@ -93,13 +93,13 @@ pub(super) fn press_action_payload(action: Option<&NativeMenuAction>) -> Value {
         Some(NativeMenuAction::ResetInstrument { index }) => {
             json!({ "kind": "instrument_reset", "slot": index })
         }
-        Some(NativeMenuAction::ResetLayerBehavior { layer_index }) => {
-            json!({ "kind": "reset_behavior", "layer": layer_index })
+        Some(NativeMenuAction::RestartLayer { layer_index }) => {
+            json!({ "kind": "restart_layer", "layer": layer_index })
         }
         None
         | Some(
             NativeMenuAction::BehaviorAction(_)
-            | NativeMenuAction::ResetBehavior
+            | NativeMenuAction::RestartActiveLayer
             | NativeMenuAction::SelectBehavior(_)
             | NativeMenuAction::SelectLayerBehavior { .. }
             | NativeMenuAction::SelectNoteSet { .. }

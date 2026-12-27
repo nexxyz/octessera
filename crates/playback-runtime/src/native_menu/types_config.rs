@@ -68,7 +68,7 @@ pub struct NativeMenuConfig<'a> {
     pub audio_optimization_capacity_available: bool,
     pub usb_data_role: UsbDataRole,
     pub usb_data_role_available: bool,
-    pub usb_midi_out_enabled: bool,
+    pub midi_to_computer: bool,
     pub recording_max_minutes: u16,
     pub hdmi_mode: crate::NativeHdmiMode,
     pub hdmi_show_gridlines: bool,

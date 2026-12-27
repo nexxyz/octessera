@@ -56,7 +56,7 @@ fn a_type_change_to_midi_drum_or_off_puts_the_send_midi_copy_of_a_bent_slot_at_c
 #[test]
 fn a_bend_moved_while_midi_is_off_reaches_a_midi_inst_slots_channel_once_midi_is_on() {
     let mut runner = midi_inst_runner();
-    runner.audio_io.usb_midi_out_enabled = true;
+    runner.audio_io.midi_to_computer = true;
     let mut runtime = crate::PlaybackRuntime::new(crate::RuntimeConfig {
         bpm: 120.0,
         sync_source: crate::SyncSource::Internal,

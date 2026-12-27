@@ -4,10 +4,10 @@ use super::{
 };
 use crate::native_runner::drum_config::DRUM_SOUNDS;
 
-/// The menu actions a click picker offers after the active layer's behavior actions and Reset:
-/// Sample, Drum and MIDI Drum Assign, Assign FX, Drum Preview, CC Learn, the trigger
-/// probability, Delay Stamp, Note Mapping and Arp Pattern Assign, and Recording. Each runs from
-/// a click as from its menu row.
+/// The menu actions a click picker offers after the active layer's behavior actions and Restart
+/// Layer: Sample, Drum and MIDI Drum Assign, Assign FX, Drum Preview, CC Learn, the trigger
+/// probability, Delay Stamp, Note Mapping and Arp Pattern Assign, and Recording. Each runs from a
+/// click as from its menu row.
 pub(super) fn menu_action_groups(
     slot: ClickPickerSlot,
     config: &NativeMenuConfig,

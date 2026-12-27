@@ -12,6 +12,7 @@ impl NativeRunner {
         self.display.help_popup = Some(NativeHelpPopup {
             title: "Help: Basic Help".into(),
             lines: [
+                "Sh: hold Shift",
                 "Turn Main: move, edit",
                 "Click Main: open or edit",
                 "Back: up one level",
@@ -22,10 +23,10 @@ impl NativeRunner {
                 "Fn+Play: always stop",
                 "Sh+Back: restart layer",
                 "Fn+left edge: pick layer",
-                "Sh+Fn+left: gate layer",
-                "Fn+right edge: pages",
+                "Sh+Fn+left edge: layer's triggers on/off",
+                "Fn+right edge: Mix..",
                 "Sh+Fn+right: FX, XY..",
-                "Fn+click Aux: map item",
+                "Fn+click Aux: bind item",
                 "Fn+click Main: mappings",
             ]
             .into_iter()

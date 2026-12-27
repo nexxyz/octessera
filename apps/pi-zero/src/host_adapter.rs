@@ -35,7 +35,7 @@ pub struct PiHostAdapter {
     samples_dir: PathBuf,
     sd_card_watch: crate::sd_card_watch::SdCardWatch,
     pub(crate) core: PiHostCore,
-    usb_midi_out_enabled: bool,
+    midi_to_computer: bool,
     audio_outputs: AudioOutputSet,
     usb_data_role: UsbDataRole,
     power_request: Option<PowerAction>,
@@ -99,7 +99,7 @@ impl PiHostAdapter {
         store_dir: PathBuf,
         samples_dir: PathBuf,
         midi_in_handler: Arc<dyn Fn(Vec<u8>) + Send + Sync>,
-        usb_midi_out_enabled: bool,
+        midi_to_computer: bool,
         audio_outputs: T,
     ) -> Self {
         let platform_service = PiPlatformService::new(store_dir.clone(), samples_dir.clone());
@@ -107,7 +107,7 @@ impl PiHostAdapter {
             audio,
             samples_dir,
             midi_in_handler,
-            usb_midi_out_enabled,
+            midi_to_computer,
             audio_outputs.into(),
             platform_service,
         )
@@ -218,7 +218,7 @@ impl PiHostAdapter {
             )]);
         }
         if let Some(reason) =
-            usb_sd_transfer_output_block_reason(self.audio_outputs.usb(), self.usb_midi_out_enabled)
+            usb_sd_transfer_output_block_reason(self.audio_outputs.usb(), self.midi_to_computer)
         {
             return Ok(vec![usb_sd_transfer_refused(request, reason)]);
         }

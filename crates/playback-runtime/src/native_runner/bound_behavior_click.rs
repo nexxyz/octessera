@@ -34,8 +34,8 @@ impl NativeRunner {
         }
     }
 
-    /// The Build label of a bound behavior action or Reset, which a click picker's list of the
-    /// active layer's actions may not hold.
+    /// The Build label of a bound behavior action or Restart Layer, which a click picker's list of
+    /// the active layer's actions may not hold.
     pub(super) fn bound_behavior_action_label(
         &self,
         action: Option<&NativeMenuAction>,
@@ -45,7 +45,7 @@ impl NativeRunner {
                 layer_index,
                 action_type,
             } => self.layer_behavior_action_label(*layer_index, action_type),
-            NativeMenuAction::ResetLayerBehavior { layer_index } => {
+            NativeMenuAction::RestartLayer { layer_index } => {
                 (self.layer_behavior_id(*layer_index) != "none")
                     .then(|| crate::native_menu::RESTART_LAYER_LABEL.into())
             }
@@ -53,8 +53,8 @@ impl NativeRunner {
         }
     }
 
-    /// A click as it is bound: a Build row's behavior action or Reset keeps the layer it was
-    /// bound on.
+    /// A click as it is bound: a Build row's behavior action or Restart Layer keeps the layer it
+    /// was bound on.
     pub(super) fn bound_click_action(&self, action: NativeMenuAction) -> NativeMenuAction {
         match action {
             NativeMenuAction::BehaviorAction(action_type) => {
@@ -63,7 +63,7 @@ impl NativeRunner {
                     action_type,
                 }
             }
-            NativeMenuAction::ResetBehavior => NativeMenuAction::ResetLayerBehavior {
+            NativeMenuAction::RestartActiveLayer => NativeMenuAction::RestartLayer {
                 layer_index: self.active_layer_index,
             },
             other => other,
@@ -124,11 +124,11 @@ impl NativeRunner {
         }
     }
 
-    /// The layer a Reset click starts over, bound or from the Build row.
-    pub(super) fn reset_click_layer(&self, action: &NativeMenuAction) -> Option<usize> {
+    /// The layer a Restart Layer click starts over, bound or from the Build row.
+    pub(super) fn restart_click_layer(&self, action: &NativeMenuAction) -> Option<usize> {
         match action {
-            NativeMenuAction::ResetBehavior => Some(self.active_layer_index),
-            NativeMenuAction::ResetLayerBehavior { layer_index } => Some(*layer_index),
+            NativeMenuAction::RestartActiveLayer => Some(self.active_layer_index),
+            NativeMenuAction::RestartLayer { layer_index } => Some(*layer_index),
             _ => None,
         }
     }

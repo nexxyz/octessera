@@ -97,7 +97,7 @@ pub(crate) fn canonical_audio_outputs_and_usb_midi_are_independent() {
 pub(crate) fn a_patch_carrying_device_audio_fields_is_refused_and_local_outputs_survive() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.audio_io.audio_outputs = AudioOutputSet::from_flags(false, true, true).unwrap();
-    runner.audio_io.usb_midi_out_enabled = true;
+    runner.audio_io.midi_to_computer = true;
     let before = runner.config_payload();
     let patch = patch_with(
         &runner,

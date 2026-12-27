@@ -27,7 +27,7 @@ fn config(session: &HeadlessSession) -> Value {
     session.config_payload()["runtimeConfig"].clone()
 }
 
-/// MIDI Active on, then the test port picked under MIDI Host for MIDI Out and MIDI In; both save
+/// MIDI Active on, then the test port picked under MIDI Gear for MIDI Out and MIDI In; both save
 /// System without Save System. Opening a port list scans this computer's ports; the test port
 /// replaces that answer once it is in.
 pub(crate) fn enable_midi(session: &mut HeadlessSession) {
@@ -36,7 +36,7 @@ pub(crate) fn enable_midi(session: &mut HeadlessSession) {
         config(session)["midi"]["enabled"] == true
     });
     for direction in ["MIDI Out", "MIDI In"] {
-        open(session, &["System", "MIDI", "MIDI Host", direction]);
+        open(session, &["System", "MIDI", "MIDI Gear", direction]);
         session.settle().unwrap();
         session.list_test_midi_ports().unwrap();
         select(session, "e2e port");

@@ -6,12 +6,12 @@ use super::{PiPlatformService, PlatformJob, PlatformJobKind};
 
 pub(crate) fn usb_sd_transfer_output_block_reason(
     usb_audio_enabled: bool,
-    usb_midi_enabled: bool,
+    midi_to_computer: bool,
 ) -> Option<&'static str> {
     if usb_audio_enabled {
         Some("USB SD2 transfer blocked while USB audio out is active")
-    } else if usb_midi_enabled {
-        Some("USB SD2 transfer blocked while USB MIDI out is enabled")
+    } else if midi_to_computer {
+        Some("USB SD2 transfer blocked while MIDI To is Computer")
     } else {
         None
     }

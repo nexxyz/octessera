@@ -23,10 +23,10 @@ impl UsbDataRole {
     }
 
     /// Host needs the port, so USB audio and MIDI must be off.
-    pub(super) fn check_free(self, usb_audio: bool, usb_midi: bool) -> Result<(), String> {
+    pub(super) fn check_free(self, usb_audio: bool, midi_to_computer: bool) -> Result<(), String> {
         let taken_by = match self {
             Self::Host if usb_audio => "audioOutputs.usb",
-            Self::Host if usb_midi => "usb.midiOutEnabled",
+            Self::Host if midi_to_computer => "usb.midiOutEnabled",
             _ => return Ok(()),
         };
         Err(format!(
@@ -34,12 +34,18 @@ impl UsbDataRole {
         ))
     }
 
-    pub fn from_menu_value(value: &str) -> Option<Self> {
-        match value {
-            "Gadget" | "gadget" => Some(Self::Gadget),
-            "Host" | "host" => Some(Self::Host),
-            _ => None,
+    /// What `USB To` calls the role.
+    pub(crate) const fn menu_value(self) -> &'static str {
+        match self {
+            Self::Gadget => "Computer",
+            Self::Host => "USB Gear",
         }
+    }
+
+    pub(super) fn from_menu_value(value: &str) -> Option<Self> {
+        [Self::Gadget, Self::Host]
+            .into_iter()
+            .find(|role| role.menu_value() == value)
     }
 }
 
@@ -48,7 +54,7 @@ impl UsbDataRole {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct DeviceIoConfig {
     pub audio_outputs: AudioOutputSet,
-    pub midi_out_enabled: bool,
+    pub midi_to_computer: bool,
     pub data_role: UsbDataRole,
 }
 
@@ -56,7 +62,8 @@ pub struct DeviceIoConfig {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct UsbSettings {
     data_role: UsbDataRole,
-    midi_out_enabled: bool,
+    #[serde(rename = "midiOutEnabled")]
+    midi_to_computer: bool,
 }
 
 impl DeviceIoConfig {
@@ -74,10 +81,10 @@ impl DeviceIoConfig {
         let usb = UsbSettings::deserialize(usb)
             .map_err(|error| format!("runtimeConfig.usb is invalid: {error}"))?;
         usb.data_role
-            .check_free(audio_outputs.usb(), usb.midi_out_enabled)?;
+            .check_free(audio_outputs.usb(), usb.midi_to_computer)?;
         Ok(Self {
             audio_outputs,
-            midi_out_enabled: usb.midi_out_enabled,
+            midi_to_computer: usb.midi_to_computer,
             data_role: usb.data_role,
         })
     }
@@ -86,6 +93,6 @@ impl DeviceIoConfig {
 impl super::audio_io_settings::NativeAudioIoSettings {
     pub(super) fn validate_usb_data_role(&self) -> Result<(), String> {
         self.usb_data_role
-            .check_free(self.audio_outputs.usb(), self.usb_midi_out_enabled)
+            .check_free(self.audio_outputs.usb(), self.midi_to_computer)
     }
 }

@@ -24,7 +24,7 @@ build one step at a time. Links below lead to the matching step there.
   supply. Never the compute board's own power connector, never two supplies.
 - Compute board USB data port: plug it in only once the instrument is on;
   ideally unplug it before a shutdown or power cycle. On the Orange, a computer
-  goes only in the two-dot port.
+  goes only in the right port, the one with two dots.
 - Solder unplugged. Ground yourself and hold bare boards by the edges. Power
   down before moving wiring, reseating a module or opening the case.
 - `D1` and `C1` are polarized, and every module, the NeoKey and the NeoTrellis

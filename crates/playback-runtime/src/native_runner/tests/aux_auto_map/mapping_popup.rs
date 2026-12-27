@@ -112,7 +112,7 @@ fn fn_main_opens_scrollable_aux_mapping_popup_and_aux_inputs_are_ignored() {
     });
     runner.shift_aux_bindings[2] = Some(NativeAuxBinding {
         turn_key: Some("transport.bpm".into()),
-        press_action: Some(NativeMenuAction::ResetLayerBehavior { layer_index: 0 }),
+        press_action: Some(NativeMenuAction::RestartLayer { layer_index: 0 }),
     });
 
     fn_main_click(&mut runner);

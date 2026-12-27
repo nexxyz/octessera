@@ -7,22 +7,22 @@ use super::section_labels::SYSTEM_LABEL;
 use super::system::aux_priority_item;
 use super::system_bluetooth::bluetooth_group;
 use super::system_io::{
-    audio_out_group, hdmi_cycle_measures_item, midi_host_group, midi_ports_group,
-    midi_ports_key_prefix, sd_transfer_start_item, usb_audio_item, usb_midi_item, MIDI_HOST_LABEL,
-    USB_MIDI_KEY,
+    audio_out_group, hdmi_cycle_measures_item, midi_gear_group, midi_ports_group,
+    midi_ports_key_prefix, midi_to_item, sd_transfer_start_item, usb_audio_item, MIDI_GEAR_LABEL,
+    MIDI_TO_KEY,
 };
 use super::{
     NativeBluetoothRows, NativeMenuItem, NativeMenuModel, NativeMenuValue, PlatformAction,
 };
 
 impl NativeMenuModel {
-    /// Host shows the MIDI Host ports; Gadget shows USB Audio, USB MIDI and
-    /// SD2 Start Transfer.
-    pub fn show_usb_role_rows(
+    /// The Raspberry's `USB Gear` shows MIDI Gear; its `Computer` shows USB Audio, MIDI To
+    /// and SD2 Start Transfer.
+    pub fn show_usb_to_rows(
         &mut self,
         host_role: bool,
         usb_audio: bool,
-        usb_midi_out_enabled: bool,
+        midi_to_computer: bool,
         midi_outputs: &[(String, String, bool)],
         midi_inputs: &[(String, String, bool)],
     ) {
@@ -44,11 +44,11 @@ impl NativeMenuModel {
         }
         if let Some(midi) = self.system_group_containing("midiEnabled") {
             midi.children
-                .retain(|item| item.label != MIDI_HOST_LABEL && !has_key(item, USB_MIDI_KEY));
+                .retain(|item| item.label != MIDI_GEAR_LABEL && !has_key(item, MIDI_TO_KEY));
             let rows = if host_role {
-                midi_host_group(midi_outputs, midi_inputs)
+                midi_gear_group(midi_outputs, midi_inputs)
             } else {
-                usb_midi_item(usb_midi_out_enabled)
+                midi_to_item(midi_to_computer, true)
             };
             let after_notes_rows = midi
                 .children
@@ -65,6 +65,29 @@ impl NativeMenuModel {
             }
         }
         self.clamp_cursor_to_siblings();
+    }
+
+    /// MIDI Gear sits right after the Orange's MIDI To while that is `MIDI Gear`.
+    pub fn show_midi_gear_row(
+        &mut self,
+        shown: bool,
+        midi_outputs: &[(String, String, bool)],
+        midi_inputs: &[(String, String, bool)],
+    ) {
+        let open_path = self.open_path_rows();
+        if let Some(midi) = self.system_group_containing(MIDI_TO_KEY) {
+            midi.children.retain(|item| item.label != MIDI_GEAR_LABEL);
+            if shown {
+                let after_midi_to = midi
+                    .children
+                    .iter()
+                    .position(|item| has_key(item, MIDI_TO_KEY))
+                    .map_or(midi.children.len(), |index| index + 1);
+                midi.children
+                    .insert(after_midi_to, midi_gear_group(midi_outputs, midi_inputs));
+            }
+            self.keep_open_path(&open_path);
+        }
     }
 
     pub fn show_bluetooth_rows(&mut self, rows: NativeBluetoothRows<'_>) {

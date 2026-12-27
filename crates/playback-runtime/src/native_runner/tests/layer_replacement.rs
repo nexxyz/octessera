@@ -214,7 +214,7 @@ pub(crate) fn behavior_config_history_round_trips_through_config_payload() {
 }
 
 #[test]
-pub(crate) fn reset_behavior_reseeds_the_target_engine_and_marks_dirty() {
+pub(crate) fn restarting_a_layer_reseeds_the_target_engine_and_marks_dirty() {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "life".into(),
         ..NativeRunnerConfig::default()
@@ -236,7 +236,7 @@ pub(crate) fn reset_behavior_reseeds_the_target_engine_and_marks_dirty() {
         .any(|cell| cell.as_bool() == Some(true)));
     runner.config_dirty = false;
     runner
-        .execute_menu_action(crate::native_menu::NativeMenuAction::ResetBehavior)
+        .execute_menu_action(crate::native_menu::NativeMenuAction::RestartActiveLayer)
         .unwrap();
 
     assert_eq!(

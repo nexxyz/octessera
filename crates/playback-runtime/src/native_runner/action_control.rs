@@ -102,15 +102,15 @@ impl NativeRunner {
                 self.drop_arp_notes(|press| usize::from(press.slot) == index);
                 Ok(None)
             }
-            NativeMenuAction::ResetBehavior => {
+            NativeMenuAction::RestartActiveLayer => {
                 if self.active_behavior().id() != "none" {
-                    self.reset_layer_behavior(self.active_layer_index)?;
+                    self.restart_layer(self.active_layer_index)?;
                     self.show_toast(format!("L{}: Restarted", self.active_layer_index + 1));
                 }
                 Ok(None)
             }
-            NativeMenuAction::ResetLayerBehavior { layer_index } => {
-                self.reset_layer_behavior(layer_index)?;
+            NativeMenuAction::RestartLayer { layer_index } => {
+                self.restart_layer(layer_index)?;
                 Ok(None)
             }
             NativeMenuAction::TypeDefaults(slot) => {

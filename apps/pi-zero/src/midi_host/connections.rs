@@ -31,7 +31,7 @@ const PORT_CHECK_WAKE: Duration = Duration::from_secs(1);
 /// The status a gadget direction still owes the runtime.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum GadgetReport {
-    /// USB MIDI switched on, which counts as a pick of the direction.
+    /// MIDI To set to Computer, which counts as a pick of the direction.
     PickAnswer,
     /// The connected direction went away.
     Lost,
@@ -64,14 +64,14 @@ pub(super) struct MidiConnections {
     pub(super) midi_output_port: Option<String>,
     /// The ID of the port the input is connected to.
     midi_input_port: Option<String>,
-    usb_midi_out_enabled: bool,
+    midi_to_computer: bool,
     /// How the output, then the input, finds its remembered port among the listed ones.
     port_finders: (MidiPortFinder, MidiPortFinder),
     pub(super) port_watch: PortWatch,
     pub(super) gadget_appear_checks: u8,
-    /// The report each gadget direction, output then input, still owes. Switching USB MIDI on
+    /// The report each gadget direction, output then input, still owes. Setting MIDI To to Computer
     /// owes a pick answer, and a connected direction that fails to reconnect owes a lost report.
-    /// A pick of that direction or switching USB MIDI off cancels it.
+    /// A pick of that direction or leaving Computer cancels it.
     gadget_status_due: (Option<GadgetReport>, Option<GadgetReport>),
     #[cfg(test)]
     test_backend: Option<TestMidiBackend>,
@@ -81,7 +81,7 @@ impl MidiConnections {
     pub(super) fn new(
         events: crate::runtime_handoff::Sender<MidiConnectEvent>,
         midi_in_handler: Arc<dyn Fn(Vec<u8>) + Send + Sync>,
-        usb_midi_out_enabled: bool,
+        midi_to_computer: bool,
     ) -> Self {
         Self {
             events,
@@ -94,7 +94,7 @@ impl MidiConnections {
             midi_output_connected: false,
             midi_output_port: None,
             midi_input_port: None,
-            usb_midi_out_enabled,
+            midi_to_computer,
             port_finders: (MidiPortFinder::default(), MidiPortFinder::default()),
             port_watch: PortWatch::default(),
             gadget_appear_checks: 0,
@@ -123,7 +123,7 @@ impl MidiConnections {
                 }
             }
             MidiConnectCommand::SetUsbMidiOutEnabled(enabled) => {
-                self.set_usb_midi_out_enabled(enabled);
+                self.set_midi_to_computer(enabled);
             }
             #[cfg(test)]
             MidiConnectCommand::SetTestBackend(backend) => self.test_backend = Some(backend),
@@ -211,14 +211,14 @@ impl MidiConnections {
         Ok(midi_port_names(&ports, |port| input.port_name(port)))
     }
 
-    /// Connects MIDI Out to `requested`. A MIDI Host port found by name under a new ALSA address
+    /// Connects MIDI Out to `requested`. A MIDI Gear port found by name under a new ALSA address
     /// becomes the remembered one, as for MIDI In, so the status names the port the lists show.
     pub(super) fn select_output(&mut self, requested: Option<String>) -> Result<(), String> {
         self.host_midi_output_id = requested.clone();
         self.midi_output_error = None;
         self.midi_output_connected = false;
         self.midi_output_port = None;
-        if !self.usb_midi_out_enabled && requested.is_none() {
+        if !self.midi_to_computer && requested.is_none() {
             self.emit(MidiConnectEvent::Output(None));
             return Ok(());
         }
@@ -227,7 +227,7 @@ impl MidiConnections {
         if matches!(result, Ok(None)) {
             log_unplugged_port("output", requested.as_deref());
         }
-        if !self.usb_midi_out_enabled && self.midi_output_port.is_some() {
+        if !self.midi_to_computer && self.midi_output_port.is_some() {
             self.host_midi_output_id.clone_from(&self.midi_output_port);
         }
         match result {
@@ -252,7 +252,7 @@ impl MidiConnections {
         }
         self.host_midi_input_id = requested.clone();
         self.midi_input_error = None;
-        if !self.usb_midi_out_enabled && requested.is_none() {
+        if !self.midi_to_computer && requested.is_none() {
             return Ok(());
         }
         let result = self
@@ -262,7 +262,7 @@ impl MidiConnections {
             Ok(None) => log_unplugged_port("input", requested.as_deref()),
             Ok(port) => {
                 self.midi_input_port.clone_from(port);
-                if !self.usb_midi_out_enabled {
+                if !self.midi_to_computer {
                     self.host_midi_input_id.clone_from(port);
                 }
             }
@@ -307,7 +307,7 @@ impl MidiConnections {
             requested,
             &names,
             &ids,
-            self.usb_midi_out_enabled,
+            self.midi_to_computer,
             "output",
             &mut self.port_finders.0,
         )?
@@ -339,7 +339,7 @@ impl MidiConnections {
             requested,
             &names,
             &ids,
-            self.usb_midi_out_enabled,
+            self.midi_to_computer,
             "input",
             &mut self.port_finders.1,
         )?
@@ -373,14 +373,14 @@ impl MidiConnections {
     ) -> Option<Result<Option<String>, String>> {
         #[cfg(test)]
         {
-            let usb_midi_out_enabled = self.usb_midi_out_enabled;
+            let midi_to_computer = self.midi_to_computer;
             let finder = if direction == "output" {
                 &mut self.port_finders.0
             } else {
                 &mut self.port_finders.1
             };
             self.test_backend.as_mut().map(|backend| {
-                backend.take_selection_result(requested, direction, usb_midi_out_enabled, finder)
+                backend.take_selection_result(requested, direction, midi_to_computer, finder)
             })
         }
         #[cfg(not(test))]

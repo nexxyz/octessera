@@ -211,7 +211,7 @@ impl NativeConfigSnapshot {
                 },
                 "usb": {
                     "dataRole": self.audio_io.usb_data_role.as_str(),
-                    "midiOutEnabled": self.audio_io.usb_midi_out_enabled
+                    "midiOutEnabled": self.audio_io.midi_to_computer
                 },
                 "audioOutputs": self.audio_io.audio_outputs.as_value(),
                 "recording": {

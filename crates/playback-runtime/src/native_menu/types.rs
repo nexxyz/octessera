@@ -49,11 +49,11 @@ pub enum NativeMenuAction {
     ResetInstrument {
         index: usize,
     },
-    /// The Build row's Reset, which starts the active layer's world over.
-    ResetBehavior,
-    /// A bound Reset (Aux or Faders tile) that starts its own layer's world over whichever is
-    /// active.
-    ResetLayerBehavior {
+    /// The Build menu's Restart Layer, which starts the active layer's world over.
+    RestartActiveLayer,
+    /// A bound Restart Layer (Aux or Faders tile) that starts its own layer's world over whichever
+    /// is active.
+    RestartLayer {
         layer_index: usize,
     },
     /// A typed slot's Defaults row: its active type takes its defaults back. Never bound.
@@ -221,6 +221,16 @@ pub struct NativeMenuHelpTarget {
     pub key: String,
     pub kind: String,
     pub label: String,
+    pub board: HelpBoard,
+}
+
+/// Where the help is read: a board has its own text for menu rows about its USB ports.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum HelpBoard {
+    #[default]
+    Desktop,
+    Raspberry,
+    Orange,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -228,6 +238,7 @@ pub struct NativeMenuModel {
     pub root: super::model_key_paths::MenuTree,
     pub state: NativeMenuState,
     pub numeric_display_mode: String,
+    pub help_board: HelpBoard,
     pub navigation_memory: HashMap<String, usize>,
     /// The bindable parameters every parameter picker lists, kept once without a target.
     pub(super) parameter_tree: Vec<NativeMenuItem>,

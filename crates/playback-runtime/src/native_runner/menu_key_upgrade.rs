@@ -4,6 +4,7 @@
 //! every saved target at the moved rows.
 //! LFO, MIDI CC In, Fader slider, XY and Link slot targets save their row's label too: each takes
 //! the new one, only where it still holds the old one.
+//! After 0.10.0 the layer's Reset became Restart Layer, and every click bound to it follows.
 //! 0.9.6 dropped the Build actions that only did what the layer's Reset does, and gave every bound
 //! Reset its layer: an Aux click or Faders tile bound to one of them, or to a Reset without a
 //! layer (which reset the active layer), resets its layer, the saved active layer for the latter.
@@ -143,7 +144,7 @@ pub(super) fn upgrade_menu_keys(document: &mut Value) {
         if object.get(field).is_some_and(is_dropped_reset_click) {
             object.insert(field.into(), Value::Null);
         } else if let Some(Value::Object(action)) = object.get_mut(field) {
-            give_reset_its_layer(action, &active_layer);
+            name_restart_layer(action, &active_layer);
             name_clear_grid(action);
         }
     };
@@ -172,10 +173,14 @@ fn is_dropped_reset_click(action: &Value) -> bool {
             .is_some_and(|action_type| RESET_ACTIONS.contains(&action_type))
 }
 
-/// A Reset bound without a layer resets `active_layer`, the layer it acted on.
-fn give_reset_its_layer(action: &mut Map<String, Value>, active_layer: &Value) {
-    if action.get("kind") == Some(&json!("reset_behavior")) && !action.contains_key("layer") {
-        action.insert("layer".into(), active_layer.clone());
+/// A click bound to the layer's Reset restarts its layer; one bound without a layer restarts
+/// `active_layer`, the layer it acted on.
+fn name_restart_layer(action: &mut Map<String, Value>, active_layer: &Value) {
+    if action.get("kind") == Some(&json!("reset_behavior")) {
+        action.insert("kind".into(), "restart_layer".into());
+        action
+            .entry("layer")
+            .or_insert_with(|| active_layer.clone());
     }
 }
 

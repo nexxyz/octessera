@@ -173,7 +173,7 @@ impl NativeRunner {
                 };
                 self.apply_or_schedule_menu_key(&key)?;
             } else {
-                self.execute_menu_action(NativeMenuAction::ResetBehavior)?;
+                self.execute_menu_action(NativeMenuAction::RestartActiveLayer)?;
             }
         } else if !self.open_performance_view_on_back() {
             let editing_key = self

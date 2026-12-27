@@ -96,7 +96,7 @@ impl NativeRunner {
                 .audio_optimization_capacity_available,
             usb_data_role: self.audio_io.usb_data_role,
             usb_data_role_available: self.audio_io.usb_data_role_available,
-            usb_midi_out_enabled: self.audio_io.usb_midi_out_enabled,
+            midi_to_computer: self.audio_io.midi_to_computer,
             recording_max_minutes: self.audio_io.recording_max_minutes,
             hdmi_mode: self.display.hdmi.mode,
             hdmi_show_gridlines: self.display.hdmi.show_gridlines,

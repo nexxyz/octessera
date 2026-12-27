@@ -102,7 +102,7 @@ fn physarum_reset_lays_the_food_out_again_from_its_pattern_as_regather_keeps_it(
     assert_eq!(food(&runner), pressed);
 
     runner
-        .execute_menu_action(NativeMenuAction::ResetBehavior)
+        .execute_menu_action(NativeMenuAction::RestartActiveLayer)
         .unwrap();
     assert_eq!(
         runner.layers[0].engine.serialized_state().unwrap()["foodPattern"],
@@ -126,7 +126,7 @@ fn cracks_reset_strikes_a_fresh_pane_in_the_middle_as_new_pane_leaves_it_blank()
     assert_eq!(cracked(&runner), 0);
 
     runner
-        .execute_menu_action(NativeMenuAction::ResetBehavior)
+        .execute_menu_action(NativeMenuAction::RestartActiveLayer)
         .unwrap();
     let tiles = runner.layers[0].engine.serialized_state().unwrap()["tiles"].clone();
     assert!(cracked(&runner) > 0);

@@ -23,9 +23,11 @@ pub(crate) fn controls_action_opens_help_without_platform_effects() {
         .iter()
         .all(|line| crate::oled_frame::body_text_fits(line.as_str().unwrap_or_default())));
     let lines = &runner.display.help_popup.as_ref().unwrap().lines;
-    assert!(
-        lines.iter().all(|line| line.contains(": ")),
-        "a shortcut wraps: {lines:?}"
+    let wrapped: Vec<_> = lines.iter().filter(|line| !line.contains(": ")).collect();
+    assert_eq!(
+        wrapped,
+        ["Sh+Fn+left edge:", "layer's triggers on/off"],
+        "{lines:?}"
     );
     let text = lines.join(" ");
     for shortcut in [

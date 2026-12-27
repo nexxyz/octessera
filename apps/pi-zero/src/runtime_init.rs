@@ -82,8 +82,8 @@ pub(crate) fn start_host(
 }
 
 /// Renders the first normal-menu scene and hands its frame to recording.
-/// A MIDI error (an unplugged port, or USB MIDI saved but not yet rebooted
-/// into the gadget) stays visible as a dismissable error frame.
+/// A MIDI error (an unplugged port, or MIDI to the computer saved while
+/// the boot-built gadget has none) stays visible as a dismissable error frame.
 pub(crate) fn publish_initial_scene(
     playback: &PlaybackRuntime,
     runner: &mut NativeRunner,

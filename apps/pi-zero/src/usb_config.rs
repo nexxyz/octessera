@@ -162,7 +162,7 @@ mod tests {
             .unwrap(),
             DeviceIoConfig {
                 audio_outputs: AudioOutputSet::from_flags(true, true, false).unwrap(),
-                midi_out_enabled: true,
+                midi_to_computer: true,
                 data_role: UsbDataRole::Gadget,
             }
         );
@@ -253,7 +253,7 @@ mod tests {
         .unwrap();
 
         assert_eq!(config.audio_outputs, UsbAudioOut::Jack.outputs());
-        assert!(config.midi_out_enabled);
+        assert!(config.midi_to_computer);
     }
 
     #[test]

@@ -2,6 +2,7 @@ use super::canonical::{bool_field, enum_field, object_field, unsigned_field};
 use super::Value;
 use crate::native_runner::MidiSendInstruments;
 use crate::{AudioOutputSet, UsbDataRole};
+use serde::Deserialize;
 use serde_json::Map;
 
 pub(super) fn validate_midi(runtime: &Map<String, Value>) -> Result<(), String> {
@@ -59,8 +60,7 @@ pub(super) fn validate_usb(runtime: &Map<String, Value>) -> Result<(), String> {
     };
     let role = usb
         .get("dataRole")
-        .and_then(Value::as_str)
-        .and_then(UsbDataRole::from_menu_value)
+        .and_then(|role| UsbDataRole::deserialize(role).ok())
         .unwrap_or_default();
     role.check_free(
         on(runtime.get("audioOutputs"), "usb"),

@@ -29,7 +29,7 @@ pub(crate) struct RaspberryRuntimeConfig {
     pub(crate) store_dir: PathBuf,
     pub(crate) samples_dir: PathBuf,
     pub(crate) midi_handler: Arc<dyn Fn(Vec<u8>) + Send + Sync>,
-    pub(crate) usb_midi_out_enabled: bool,
+    pub(crate) midi_to_computer: bool,
     pub(crate) audio_outputs: playback_runtime::AudioOutputSet,
     pub(crate) usb_data_role: playback_runtime::UsbDataRole,
     pub(crate) audio_optimization: AudioOptimization,

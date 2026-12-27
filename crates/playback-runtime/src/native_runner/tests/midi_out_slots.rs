@@ -1,4 +1,4 @@
-//! What MIDI slots send when one is muted, MIDI In and MIDI Out change ports or USB MIDI moves
+//! What MIDI slots send when one is muted, MIDI In and MIDI Out change ports or MIDI To moves
 //! them.
 use super::midi_drum::Rig;
 use super::*;
@@ -82,7 +82,7 @@ fn device_input(rig: &mut Rig, input: Value) {
         .unwrap();
 }
 
-/// A MIDI slot sending over the USB MIDI gadget, its MIDI Host port unpicked, holding one note.
+/// A MIDI slot sending over the USB MIDI gadget, its MIDI Gear port unpicked, holding one note.
 fn usb_midi_rig_holding_a_note() -> (Rig, Vec<u8>) {
     usb_midi_rig_playing(NoteBehavior::Hold)
 }
@@ -95,7 +95,7 @@ fn usb_midi_rig_playing(note_behavior: NoteBehavior) -> (Rig, Vec<u8>) {
     rig.runner.midi.output_id = None;
     rig.runner.audio_io.usb_data_role_available = true;
     rig.runner.audio_io.jack_audio_required = true;
-    rig.runner.audio_io.usb_midi_out_enabled = true;
+    rig.runner.audio_io.midi_to_computer = true;
     rig.runner.rebuild_menu();
     device_input(&mut rig, json!({ "type": "other" }));
     if note_behavior == NoteBehavior::Hold {
@@ -108,15 +108,15 @@ fn usb_midi_rig_playing(note_behavior: NoteBehavior) -> (Rig, Vec<u8>) {
     (rig, on[0].clone())
 }
 
-/// Turning USB MIDI off ends the notes held on it first, as a MIDI Out pick does, so nothing
+/// Leaving Computer in MIDI To ends the notes held on it first, as a MIDI Out pick does, so nothing
 /// hangs on the computer it plays.
 #[test]
-fn turning_usb_midi_off_ends_held_notes_on_it_first() {
+fn leaving_computer_ends_held_notes_on_it_first() {
     let (mut rig, on) = usb_midi_rig_holding_a_note();
 
-    rig.turn("usb.midiOutEnabled", -1);
+    rig.turn("usb.midiOutEnabled", 1);
 
-    assert!(!rig.runner.audio_io.usb_midi_out_enabled);
+    assert!(!rig.runner.audio_io.midi_to_computer);
     assert_eq!(
         rig.take_notes(),
         vec![vec![0x80 | (on[0] & 0x0F), on[1], 64]]
@@ -124,10 +124,10 @@ fn turning_usb_midi_off_ends_held_notes_on_it_first() {
     assert_eq!(rig.runner.held_keys.held_count(), 0);
 }
 
-/// Switching USB Role to Host turns USB MIDI off with it, so it ends the notes held there first
-/// too.
+/// Switching USB To to USB Gear turns MIDI to the computer off with it, so it ends the notes held
+/// there first too.
 #[test]
-fn switching_usb_role_to_host_ends_held_notes_on_usb_midi_first() {
+fn connecting_usb_gear_ends_held_notes_on_usb_midi_first() {
     let (mut rig, on) = usb_midi_rig_holding_a_note();
 
     assert!(rig.runner.menu.focus_item_key("usb.dataRole"));
@@ -187,10 +187,10 @@ fn picking_another_midi_out_sends_a_waiting_gate_note_off_to_the_old_port() {
     );
 }
 
-/// Turning USB MIDI off sends a Gate note-off still waiting at once, to the port its note went
-/// to; an HDMI audio toggle moves no MIDI port and leaves it waiting.
+/// Leaving Computer in MIDI To sends a Gate note-off still waiting at once, to the port its note
+/// went to; an HDMI audio toggle moves no MIDI port and leaves it waiting.
 #[test]
-fn only_a_usb_midi_switch_sends_a_waiting_gate_note_off_early() {
+fn only_a_midi_to_switch_sends_a_waiting_gate_note_off_early() {
     let (mut rig, on) = usb_midi_rig_playing(NoteBehavior::Oneshot);
     assert!(
         rig.runtime.has_scheduled_midi(),
@@ -200,7 +200,7 @@ fn only_a_usb_midi_switch_sends_a_waiting_gate_note_off_early() {
     assert!(rig.take_notes().is_empty());
     assert!(rig.runtime.has_scheduled_midi());
 
-    rig.turn("usb.midiOutEnabled", -1);
+    rig.turn("usb.midiOutEnabled", 1);
     assert_eq!(
         rig.take_notes(),
         vec![vec![0x80 | (on[0] & 0x0F), on[1], 64]]
@@ -208,9 +208,10 @@ fn only_a_usb_midi_switch_sends_a_waiting_gate_note_off_early() {
     assert!(!rig.runtime.has_scheduled_midi());
 }
 
-/// Load System that turns USB MIDI off ends the notes held there first, as the USB MIDI row does.
+/// Load System that leaves Computer in MIDI To ends the notes held there first, as the menu row
+/// does.
 #[test]
-fn load_system_turning_usb_midi_off_ends_held_notes_on_it_first() {
+fn load_system_leaving_computer_ends_held_notes_on_it_first() {
     let (mut rig, on) = usb_midi_rig_holding_a_note();
     let mut system = crate::split_system_patch_documents(&rig.runner.config_payload())
         .unwrap()
@@ -235,7 +236,7 @@ fn load_system_turning_usb_midi_off_ends_held_notes_on_it_first() {
         )
         .unwrap();
 
-    assert!(!rig.runner.audio_io.usb_midi_out_enabled);
+    assert!(!rig.runner.audio_io.midi_to_computer);
     assert_eq!(
         rig.take_notes(),
         vec![vec![0x80 | (on[0] & 0x0F), on[1], 64]]

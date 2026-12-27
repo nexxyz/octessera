@@ -155,7 +155,7 @@ Grid keys, left to right = grid columns 1..8. Grid rows count from the bottom (w
   with a grid key act like the matching NeoKey modifiers with a tile.
 - The simulator suppresses the default action of mapped keys and of Left Alt while it has focus,
   so Alt does not move focus to the window menu.
-- Raspberry captures only while the USB role is `Host`, and follows a live role change at once.
+- Raspberry captures only while `USB To` is `USB Gear`, and follows a live change at once.
   Orange captures on its separate USB-C host connector, independent of USB0
   OTG/gadget behavior.
 - Both boards capture only in the graphical HDMI modes `live-grid`, `plain-grid`,
@@ -227,10 +227,10 @@ Aux mappings modal:
 - Icons: Play `▶` (green flash on full-note/measure boundaries, yellow flash on other beats),
   Pause `⏸`, Stop `■`.
 - Sync `external` follows incoming MIDI Clock and nothing else switches that on. With MIDI Active
-  on, clock arrives from the picked MIDI In or, while USB MIDI is on, from the computer. Play from
+  on, clock arrives from the picked MIDI In or, while `MIDI To` is `Computer`, from the computer. Play from
   Stopped under external sync waits for the first clock; when none can come it toasts
-  `No clock: MIDI is off` (MIDI Active off) or `No clock: no MIDI In` (no MIDI In picked and USB
-  MIDI off), and Play stays waiting. With a MIDI In picked and USB MIDI off, Play asks the host
+  `No clock: MIDI is off` (MIDI Active off) or `No clock: no MIDI In` (no MIDI In picked and
+  `MIDI To` not at `Computer`), and Play stays waiting. With a MIDI In picked and `MIDI To` not at `Computer`, Play asks the host
   for the MIDI In list; when it comes while Play still waits, it toasts `No clock: MIDI In unplugged` if the
   host's last status for the picked port says it is not connected, or `No clock: MIDI In failed` if that
   status is a connect error (a listed port the host could not open, such as a Windows port another
@@ -398,7 +398,7 @@ Aux mappings modal:
 ## Menu Structure
 
 - The full tree is in [`menu-tree-spec.md`](menu-tree-spec.md). The root order is Build, Link,
-  Shape, Play, a blank spacer row, then System.
+  Shape, Play, a blank spacer menu row, then System.
 - Link lists the layers `L1`..`L8` first, then `BPM`, `Swing A`, `Swing B` and the
   `Mappings` group (`Aux Mappings`, `LFOs`, `MIDI CC In`); entering Link selects the active layer's menu row.
   Shape lists the instruments `I1`..`I8`, then `FX Buses` and `Global FX`.
@@ -575,7 +575,7 @@ change; only the distance per detent does.
 - Bipolar mod-delay `Feedback` stays linear. `Play > XY > Glide` and `Play > Transpose > Bend Glide` are time menu rows like the others.
 - Faders menu rows, Play XY, layer X/Y axes and MIDI CC In map onto the same curve: the value at a
   share of a target's range is the one whose value bar shows that share, so a Wah `Center`
-  slider climbs evenly in octaves instead of jumping from 40 Hz to 1.7 kHz in its first menu row.
+  slider climbs evenly in octaves instead of jumping from 40 Hz to 1.7 kHz in its first grid row.
   LFO depth stays a linear share of the range.
 
 ## OLED Display
@@ -604,8 +604,8 @@ change; only the distance per detent does.
   first menu shown is the saved patch's. A missing saved patch starts on defaults, and a failed
   load shows its error frame over that menu.
 - Picking another MIDI Out (or Disconnect) first ends the MIDI notes still held, on the old port,
-  and so does a change of USB MIDI or USB Role, by its menu row, Load System or a restore, which moves
-  MIDI out between the computer and the MIDI Host ports; those also let every held Notes In key
+  and so does a change of `MIDI To` or `USB To`, by its menu row, Load System or a restore, which moves
+  MIDI out between the computer and the MIDI Gear ports; those also let every held Notes In key
   up, as a MIDI In pick does. A One-Shot note's Gate note-off still waiting goes to the old port
   too, not later to the new one. A device setting that moves no MIDI port (USB Audio, HDMI audio)
   leaves held and waiting notes alone.
@@ -620,12 +620,12 @@ change; only the distance per detent does.
   without release velocity.
 - Program Change (`0xC0`) and SysEx are dropped on input and never sent; Bank Select (CC 0/32) is
   an ordinary CC to CC In. A MIDI Inst. sends no program.
-- MIDI is hot-pluggable. A remembered MIDI Host port that is not plugged in stays selected without
+- MIDI is hot-pluggable. A remembered MIDI Gear port that is not plugged in stays selected without
   an error, its MIDI status reads `not connected`, and it connects when it appears; the runtime looks for added or removed MIDI devices once a
   second and reconnects the remembered ports. An output that stops taking messages (unplugged, or a
   computer that is not reading the USB MIDI gadget) is logged, not shown as an error. The same
   watch reconnects the USB MIDI gadget port after a live gadget rebuild. A board matches a saved
-  MIDI Host port by device and port name when no port has the exact saved ID, ignoring the ALSA
+  MIDI Gear port by device and port name when no port has the exact saved ID, ignoring the ALSA
   client and port numbers a hub re-enumeration changes, when exactly one listed port with that name
   is left after leaving out the ports the board saw listed beside the remembered one. A request
   naming an older address of the port connected now keeps that port, even with its twin listed.
@@ -702,7 +702,7 @@ change; only the distance per detent does.
   Inst, type, channel or MIDI on/off change, a Reset or a factory preset load does it for each
   channel no layer passes its controls on to any more, as the bend goes to center there),
   and leaves keys held on internal slots alone. Octessera takes a MIDI keyboard as input; it is not
-  a MIDI thru box, so forwarding stays a convenience with known edges (below). The echo guard below is armed only while MIDI In and MIDI Out are the same device (same port ID, or the same port name without its `#n` repeat suffix, as most USB gear names its In and Out alike) or USB MIDI to a computer is on (`RuntimeConfig.midiEchoGuard`); with In and Out on different devices nothing can come back, so every key plays. Armed, an incoming CC, pitch bend or channel pressure with the same value as one Octessera sent on that channel and controller within 250 ms (20 ms for one passed on from MIDI In, as for a relayed note) is dropped too, once per sent message, so a keyboard's own bend sweep, bend return and quick pedal tap still get through Notes Thru while only their echoes drop, so an X/Y lane's CC 74/71 echoed back cannot move a CC In target, and Panic's own CC 120/121/123 coming back cannot let held keys up. An echoed Start, Continue or Stop is dropped whichever devices In and Out are, as one can come back through a chain of devices and would restart the song every time. An incoming note-on is taken as an echo and dropped (no sound, no forward, no recording) when Octessera itself played a note-on on that channel and key to MIDI out (a layer's MIDI part, a Keys press, a Send MIDI copy) within 250 ms before, at any velocity, counting from when it goes on the wire or is due to; the trade-off is that a player really pressing that channel and key within that window is not heard. A key-up releases only a key Notes In pressed, so the echo of Octessera's own note-off ends nothing. A key forwarded from MIDI In drops one identical note-on (channel, note, velocity) as its echo until 250 ms after the forwarded note went out, or, once its key-up has come in, until 20 ms after, so a tap released before a fast thru sends it back does not loop either. 20 ms covers a fast echo's round trip and stays under 32nds at 240 BPM (31 ms), so a drum machine's 16ths or 32nds go out. Forwarding's known limits, accepted rather than fixed: identical note-ons closer together than 20 ms on a forwarding slot lose every other hit, each second one being taken as the first one's echo; a thru that echoes each note twice loops, as only the first echo is recognized; when the slot's MIDI channel differs from the keyboard channel, the key-up does not clear the forwarded note's echo entry, so one identical note-on on the slot's channel within 250 ms of the forward can be swallowed; a thru whose round trip takes longer than 20 ms can loop a short tap; a thru whose round trip takes longer than 250 ms loops every key, held or not, as each late echo plays, is forwarded again, and has its echoed note-off release the new entry; and under Send MIDI `All` the Send MIDI copies of keys played on internal slots are passed on too, so they carry these same limits whatever Notes Thru says. Keep the forwarding device's thru off. Note-offs are never dropped, so a player repeating a key, even at a fixed velocity, plays every hit at least 20 ms apart; an incoming note-off leaves Octessera's own notes remembered, as a device echoes a retrigger's note-off right before its note-on. Panic, a patch load, MIDI Active off, Notes In off and Stop send a note-off for every held
+  a MIDI thru box, so forwarding stays a convenience with known edges (below). The echo guard below is armed only while MIDI In and MIDI Out are the same device (same port ID, or the same port name without its `#n` repeat suffix, as most USB gear names its In and Out alike) or `MIDI To` is `Computer` (`RuntimeConfig.midiEchoGuard`); with In and Out on different devices nothing can come back, so every key plays. Armed, an incoming CC, pitch bend or channel pressure with the same value as one Octessera sent on that channel and controller within 250 ms (20 ms for one passed on from MIDI In, as for a relayed note) is dropped too, once per sent message, so a keyboard's own bend sweep, bend return and quick pedal tap still get through Notes Thru while only their echoes drop, so an X/Y lane's CC 74/71 echoed back cannot move a CC In target, and Panic's own CC 120/121/123 coming back cannot let held keys up. An echoed Start, Continue or Stop is dropped whichever devices In and Out are, as one can come back through a chain of devices and would restart the song every time. An incoming note-on is taken as an echo and dropped (no sound, no forward, no recording) when Octessera itself played a note-on on that channel and key to MIDI out (a layer's MIDI part, a Keys press, a Send MIDI copy) within 250 ms before, at any velocity, counting from when it goes on the wire or is due to; the trade-off is that a player really pressing that channel and key within that window is not heard. A key-up releases only a key Notes In pressed, so the echo of Octessera's own note-off ends nothing. A key forwarded from MIDI In drops one identical note-on (channel, note, velocity) as its echo until 250 ms after the forwarded note went out, or, once its key-up has come in, until 20 ms after, so a tap released before a fast thru sends it back does not loop either. 20 ms covers a fast echo's round trip and stays under 32nds at 240 BPM (31 ms), so a drum machine's 16ths or 32nds go out. Forwarding's known limits, accepted rather than fixed: identical note-ons closer together than 20 ms on a forwarding slot lose every other hit, each second one being taken as the first one's echo; a thru that echoes each note twice loops, as only the first echo is recognized; when the slot's MIDI channel differs from the keyboard channel, the key-up does not clear the forwarded note's echo entry, so one identical note-on on the slot's channel within 250 ms of the forward can be swallowed; a thru whose round trip takes longer than 20 ms can loop a short tap; a thru whose round trip takes longer than 250 ms loops every key, held or not, as each late echo plays, is forwarded again, and has its echoed note-off release the new entry; and under Send MIDI `All` the Send MIDI copies of keys played on internal slots are passed on too, so they carry these same limits whatever Notes Thru says. Keep the forwarding device's thru off. Note-offs are never dropped, so a player repeating a key, even at a fixed velocity, plays every hit at least 20 ms apart; an incoming note-off leaves Octessera's own notes remembered, as a device echoes a retrigger's note-off right before its note-on. Panic, a patch load, MIDI Active off, Notes In off and Stop send a note-off for every held
   keyboard note, forwarded ones included; Pause keeps a key still down sounding until its
   key-up. The key's layer, while its Looper
   overdubs, records the note as a press and release of the lowest-index tile
@@ -732,7 +732,7 @@ change; only the distance per detent does.
 - MIDI slots sharing a channel share the external synth's notes: a `oneshot` MIDI Inst.'s Gate
   note-off also ends that pitch for a `hold` slot on the same channel. Accepted as inherent to MIDI;
   the user docs advise one channel per slot.
-- A MIDI-domain runtime error at startup (USB MIDI saved on while the boot-built USB gadget has no
+- A MIDI-domain runtime error at startup (`MIDI To` saved at `Computer` while the boot-built USB gadget has no
   MIDI function) does not block the first scene: the board starts on the normal menu with that error
   frame shown. Any other startup runtime error still aborts startup.
 - Fonts: body text uses m5x7 (proportional, 7 px capitals and 2 px descenders, digits on a 6 px
@@ -1032,7 +1032,7 @@ behavior primary red), so a mute never reads as a section color.
   own help, and a value that shows a raw `snake_case` id or a bare number for a text option.
 - Editing (E2): the label part of the bar stays filled; the value sits in a black box from 2 px
   left of the value to the bar's right end, full bar height, drawn in the menu row color. A text menu row
-  being edited shows its cursor character inverted (a menu row-color block with a black glyph), with
+  being edited shows its cursor character inverted (a block in the menu row's color with a black glyph), with
   room for a trailing cursor cell; when the text does not fit, it shows the part that keeps the
   cursor in view.
 - Values show their unit right after the number (`80ms`, `35%`, `120bpm`, `-140dB`, `1.6kHz`,
@@ -1064,7 +1064,7 @@ behavior primary red), so a mute never reads as a section color.
   Main covers menu rows, lists and the toast; Small covers the breadcrumb and footer hints.
   Stored as `mainFont` / `smallFont` (`octessera` or `original`) in the system preferences. The
   switch is presentation only: it takes the key fast path, rebuilds no menu and changes no
-  stored musical value. Menu row-fit and breadcrumb checks must hold in both glyph sets.
+  stored musical value. The checks that menu rows and breadcrumbs fit must hold in both glyph sets.
 - `Home Visual` (System > Display, after `Small Font`) picks what the home page shows between
   Play and System: `scope` (the default), `spectrum`, `waterfall` or `none`. See the signal band
   under the body layout.
@@ -1700,7 +1700,7 @@ is one of the keys under test.
 - A Sampler shows only the selected slot's `Start` and `Loop`, but a binding to another slot's
   is not stale either: its turn moves that slot and goes live as a menu edit does, and its toast
   names the slot (`I1 S3 Start`), as the pickers do (`S3 Start`).
-- Press bindings store the behavior action key, or `reset_behavior` for the layer's Build `Restart Layer`,
+- Press bindings store the behavior action key, or `restart_layer` for the layer's Build `Restart Layer`,
   and the layer it was bound on (`layer`, 0-based and required, in the saved `pressAction`; a
   binding to a Build menu row always takes that menu row's layer). A press runs that layer's action whichever
   layer is active, so a tile bound to L5 Restart restarts L5 while L1 is selected; its toast names the
@@ -1709,8 +1709,8 @@ is one of the keys under test.
   another action. Auto-mapped clicks keep acting on the active layer, and their toast names it.
   A patch saved before 0.9.6 loads a click bound to Predator Prey's, Boids', Orbit's, Lava Lamp's,
   Maze Growth's or Rivers' own reset action (dropped as the Build `Restart Layer` does the
-  same) unbound, and a `reset_behavior`
-  saved without a layer as the saved active layer's. A Sample Assign press whose
+  same) unbound. A `reset_behavior`, as 0.10.0 and
+  older saved it, loads as `restart_layer`; one saved without a layer gets the saved active layer. A Sample Assign press whose
   instrument is no longer a Sampler is also `not active`. A click saved on Twinkle's, Ink's or
   Reaction Diffusion's own clear action (`clearStars`, `clearInk`, `clearChemicals`) loads as `clearGrid`.
 - A behavior action that asks first (the Sequencer's `Clear All Pages`) opens its confirmation from its
@@ -1857,8 +1857,8 @@ is one of the keys under test.
   device settings without stopping music or silently rebooting. Perf. Mode, the one
   restart-sensitive setting, saves through the confirmed Apply flow
   ([system.md](menu-tree/system.md#restart-sensitive-settings)), which writes only System settings,
-  keeps unsaved music, and offers `Restart now` to restart only the app. USB Audio, HDMI Audio, USB
-  MIDI, and USB Role save like other System preferences and apply live, also after Load System or a
+  keeps unsaved music, and offers `Restart now` to restart only the app. USB Audio, HDMI Audio, 
+  MIDI To and USB To save like other System preferences and apply live, also after Load System or a
   backup restore ([system.md](menu-tree/system.md#live-device-settings)).
 - Reboot and Shutdown refuse alike: `Still saving. Try again in a few seconds.` while a System write or
   follow-up is pending, `Save or apply System settings first` while System is dirty, `Still saving your
@@ -1995,7 +1995,7 @@ Some ownership decisions do not follow the menu headings:
 | Control or data | Owner | Note |
 | --- | --- | --- |
 | Build worlds, saved grids and Looper events; Link mappings, scale, probability, tempo and swing; Shape instruments, mixer and FX; persistent Play FX and XY | Musical patch | Held notes, transport phase and live gestures are never saved. |
-| System output route, global MIDI ports, sync, Send MIDI, Notes In and Notes Thru, USB roles, audio buffer/optimization, CPU Guard (`voiceStealingMode`), master volume, display/HDMI, Auto Save/Backups policy, recording limits | System settings | Device paths and ports stay local. A MIDI instrument's channel and note settings still travel with the patch. |
+| System output route, global MIDI ports, sync, Send MIDI, Notes In and Notes Thru, MIDI To, USB To, audio buffer/optimization, CPU Guard (`voiceStealingMode`), master volume, display/HDMI, Auto Save/Backups policy, recording limits | System settings | Device paths and ports stay local. A MIDI instrument's channel and note settings still travel with the patch. |
 | Link → Mappings → Aux Mappings, including Shift | Musical patch | Every binding travels with the patch. None targets a System setting or action; a saved one that did loads cleared. |
 | Shape sample-browser favorites | System settings | Bookmarks are local; assigned sample IDs are musical. |
 | Active layer, behavior and Play-page selection | Musical patch | The saved initial focus, not live transport state. |

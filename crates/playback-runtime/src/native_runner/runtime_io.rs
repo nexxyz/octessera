@@ -93,7 +93,7 @@ impl NativeRunner {
         }
         if !self.midi.enabled {
             self.show_toast("No clock: MIDI is off");
-        } else if !self.audio_io.usb_midi_out_enabled {
+        } else if !self.audio_io.midi_to_computer {
             match self.midi.input_id {
                 None => self.show_toast("No clock: no MIDI In"),
                 Some(_) => self
@@ -110,7 +110,7 @@ impl NativeRunner {
             && self.transport.transport == RuntimeTransportState::Playing
             && self.transport.awaiting_external_downbeat
             && self.midi.enabled
-            && !self.audio_io.usb_midi_out_enabled;
+            && !self.audio_io.midi_to_computer;
         let picked = self.midi.input_id.is_some();
         if let Some(down) = self.midi_port_reports.in_down.filter(|_| waiting && picked) {
             self.show_toast(down);

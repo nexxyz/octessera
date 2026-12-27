@@ -122,7 +122,7 @@ pub(crate) fn twinkle_actions_reset_aux_and_autosave_round_trip() {
     assert!(runner.config_dirty);
 
     runner
-        .execute_menu_action(crate::native_menu::NativeMenuAction::ResetBehavior)
+        .execute_menu_action(crate::native_menu::NativeMenuAction::RestartActiveLayer)
         .unwrap();
     assert_eq!(state_tiles(&runner).iter().filter(|tile| **tile).count(), 3);
     let payload = runner.config_payload();

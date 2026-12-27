@@ -1,4 +1,4 @@
-//! A Load System that turns USB MIDI on asks for the saved ports before the switch, and the
+//! A Load System that sets MIDI To to Computer asks for the saved ports before the switch, and the
 //! gadget's report after it still answers a pick.
 use super::audio_restart_persistence::{back, enter_edit, press, turn};
 use super::device_config_apply::board_runner;
@@ -31,11 +31,11 @@ fn answered_runner() -> NativeRunner {
     runner
 }
 
-/// A Load System that turns USB MIDI on asks for the saved ports before the switch; their
+/// A Load System that sets MIDI To to Computer asks for the saved ports before the switch; their
 /// answers and the gadget's report after the switch both answer the pick, so a gadget that never
 /// appears reads as failed.
 #[test]
-fn a_load_system_that_turns_usb_midi_on_reads_a_missing_gadget_as_a_failed_pick() {
+fn a_load_system_that_connects_midi_to_the_computer_reads_a_missing_gadget_as_a_failed_pick() {
     let mut runner = answered_runner();
     let mut system = split_system_patch_documents(&runner.config_payload())
         .unwrap()
@@ -70,24 +70,21 @@ fn a_load_system_that_turns_usb_midi_on_reads_a_missing_gadget_as_a_failed_pick(
     assert_eq!(toast(&runner), "MIDI Out failed");
 }
 
-/// USB MIDI turned on and back off within one edit, ended with Main or Back, stays off and
+/// MIDI To turned to Computer and back within one edit, ended with Main or Back, stays off and
 /// applies nothing.
 #[test]
-fn usb_midi_turned_on_and_back_within_one_edit_stays_off() {
+fn midi_to_turned_and_back_within_one_edit_changes_nothing() {
     for finish_with_back in [false, true] {
         let mut runner = answered_runner();
         enter_edit(&mut runner, "usb.midiOutEnabled");
-        turn(&mut runner, 1);
         turn(&mut runner, -1);
+        turn(&mut runner, 1);
         let messages = if finish_with_back {
             back(&mut runner)
         } else {
             press(&mut runner)
         };
-        assert!(
-            !runner.audio_io.usb_midi_out_enabled,
-            "back {finish_with_back}"
-        );
+        assert!(!runner.audio_io.midi_to_computer, "back {finish_with_back}");
         assert!(!effects(&messages)
             .iter()
             .any(|effect| matches!(effect, RuntimePlatformEffect::ApplyDeviceConfig { .. })));

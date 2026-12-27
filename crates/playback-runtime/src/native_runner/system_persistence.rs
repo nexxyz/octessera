@@ -245,7 +245,7 @@ impl SystemPersistenceState {
             },
             "usb": {
                 "dataRole": runner.audio_io.usb_data_role,
-                "midiOutEnabled": runner.audio_io.usb_midi_out_enabled,
+                "midiOutEnabled": runner.audio_io.midi_to_computer,
             },
             "audioOutputs": runner.audio_io.audio_outputs.as_value(),
             "sound": {

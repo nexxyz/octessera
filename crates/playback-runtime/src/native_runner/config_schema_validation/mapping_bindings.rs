@@ -50,7 +50,7 @@ pub(super) fn validate_press_action(action: &Value, action_path: &str) -> Result
         .and_then(Value::as_str)
         .ok_or_else(|| format!("{action_path}.kind must be a string"))?;
     match kind {
-        "behavior_action" | "reset_behavior" => {
+        "behavior_action" | "restart_layer" => {
             if kind == "behavior_action" {
                 string_field(action, "actionType", action_path)?;
             }

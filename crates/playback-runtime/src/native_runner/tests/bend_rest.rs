@@ -14,7 +14,7 @@ fn midi_active_turning_off_sends_the_center_bend_to_a_midi_inst_slots_channel() 
     runner.instruments[0].kind = InstrumentType::Midi;
     runner.instruments[0].midi_enabled = true;
     runner.instruments[0].midi_channel = 3;
-    runner.audio_io.usb_midi_out_enabled = true;
+    runner.audio_io.midi_to_computer = true;
     runner.rebuild_menu();
     let mut runtime = crate::PlaybackRuntime::new(crate::RuntimeConfig {
         bpm: 120.0,

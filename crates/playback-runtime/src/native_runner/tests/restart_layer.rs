@@ -3,7 +3,7 @@ use super::*;
 /// A setting changed since the config was saved, here Gravity Dir flipped by Invert Gravity,
 /// is what Restart Layer keeps, and the Gravity Dir row shows it.
 #[test]
-fn build_reset_keeps_a_setting_flipped_by_an_action() {
+fn restart_layer_keeps_a_setting_flipped_by_an_action() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner
         .execute_menu_action(NativeMenuAction::SelectBehavior("gravity".into()))
@@ -20,7 +20,7 @@ fn build_reset_keeps_a_setting_flipped_by_an_action() {
     assert_eq!(runner.menu.value_for_key(row).as_deref(), flipped.as_str());
 
     runner
-        .execute_menu_action(NativeMenuAction::ResetBehavior)
+        .execute_menu_action(NativeMenuAction::RestartActiveLayer)
         .unwrap();
 
     assert_eq!(dir(&runner), flipped);
@@ -38,7 +38,7 @@ fn build_reset_keeps_a_setting_flipped_by_an_action() {
 /// A count set but not yet stepped in (Lava Lamp Blob Count, Physarum Agent Count, Pong Paddle
 /// Size) is a setting like any other: Restart Layer keeps it, in the config and in the new world.
 #[test]
-fn build_reset_keeps_a_count_set_before_the_next_step() {
+fn restart_layer_keeps_a_count_set_before_the_next_step() {
     for (behavior, key, value) in [
         ("lava_lamp", "blobCount", 7),
         ("physarum", "agentCount", 7),
@@ -51,7 +51,7 @@ fn build_reset_keeps_a_count_set_before_the_next_step() {
             .unwrap();
 
         runner
-            .execute_menu_action(NativeMenuAction::ResetBehavior)
+            .execute_menu_action(NativeMenuAction::RestartActiveLayer)
             .unwrap();
 
         assert_eq!(
@@ -89,10 +89,10 @@ fn menu_number(runner: &NativeRunner, layer: usize, field: &str) -> i32 {
         .unwrap()
 }
 
-/// The shipped patch holds its layers' settings in their blocks and saved worlds; Reset starts a layer over
-/// with the values its menu shows.
+/// The shipped patch holds its layers' settings in their blocks and saved worlds; Restart Layer
+/// starts a layer over with the values its menu shows.
 #[test]
-fn build_reset_on_a_factory_layer_keeps_the_values_the_menu_shows() {
+fn restart_layer_on_a_factory_layer_keeps_the_values_the_menu_shows() {
     let mut runner = factory_runner();
     assert_eq!(runner.layers[5].behavior_id, "raindrops");
     runner.rebuild_menu();
@@ -101,7 +101,7 @@ fn build_reset_on_a_factory_layer_keeps_the_values_the_menu_shows() {
 
     runner.active_layer_index = 5;
     runner
-        .execute_menu_action(NativeMenuAction::ResetBehavior)
+        .execute_menu_action(NativeMenuAction::RestartActiveLayer)
         .unwrap();
 
     runner.rebuild_menu();
@@ -151,7 +151,7 @@ fn a_restart_row_on_a_factory_layer_keeps_the_other_rows() {
 }
 
 /// Boids and Orbit keep their count in the world as `activeCount`; with no config the row shows
-/// that count, and Reset starts the world over with it.
+/// that count, and Restart Layer starts the world over with it.
 #[test]
 fn a_layer_with_no_config_shows_and_resets_to_its_boids_and_orbit_count() {
     for (behavior, key, default, count) in [
@@ -182,19 +182,19 @@ fn a_layer_with_no_config_shows_and_resets_to_its_boids_and_orbit_count() {
         );
 
         runner
-            .execute_menu_action(NativeMenuAction::ResetBehavior)
+            .execute_menu_action(NativeMenuAction::RestartActiveLayer)
             .unwrap();
 
         runner.rebuild_menu();
         assert_eq!(
             menu_number(&runner, 0, key),
             count,
-            "{behavior} row after Reset"
+            "{behavior} row after Restart Layer"
         );
         assert_eq!(
             runner.serialized_state_for_layer(0).unwrap()["activeCount"],
             count,
-            "{behavior} world after Reset"
+            "{behavior} world after Restart Layer"
         );
     }
 }
@@ -207,7 +207,7 @@ fn shift_back(runner: &mut NativeRunner) {
 }
 
 fn restart_row(runner: &mut NativeRunner) {
-    super::in_place_menu_actions::press_key(runner, "behavior.reset");
+    super::in_place_menu_actions::press_key(runner, "behavior.restart");
 }
 
 /// Restart Layer and Shift + Back are one action: on every layer of the shipped patch each keeps

@@ -10,14 +10,14 @@ impl PiHostAdapter {
     pub(crate) fn new(
         audio: AudioService,
         midi_in_handler: Arc<dyn Fn(Vec<u8>) + Send + Sync>,
-        usb_midi_out_enabled: bool,
+        midi_to_computer: bool,
     ) -> Result<Self, String> {
         let mut host = Self::with_directories(
             audio,
             default_store_dir(),
             default_samples_dir(),
             midi_in_handler,
-            usb_midi_out_enabled,
+            midi_to_computer,
         )?;
         host.core.attach_system_services();
         Ok(host)
@@ -28,7 +28,7 @@ impl PiHostAdapter {
         store_dir: PathBuf,
         samples_dir: PathBuf,
         midi_in_handler: Arc<dyn Fn(Vec<u8>) + Send + Sync>,
-        usb_midi_out_enabled: bool,
+        midi_to_computer: bool,
     ) -> Result<Self, String> {
         let store_dir = prepare_directory(&store_dir, "Orange store")?;
         let samples_dir = prepare_directory(&samples_dir, "Orange samples")?;
@@ -38,7 +38,7 @@ impl PiHostAdapter {
             Some(audio),
             samples_dir,
             midi_in_handler,
-            usb_midi_out_enabled,
+            midi_to_computer,
             audio_outputs,
             platform_service,
             UsbDataRole::Gadget,
@@ -51,7 +51,7 @@ impl PiHostAdapter {
         store_dir: PathBuf,
         samples_dir: PathBuf,
         midi_in_handler: Arc<dyn Fn(Vec<u8>) + Send + Sync>,
-        usb_midi_out_enabled: bool,
+        midi_to_computer: bool,
         environment: crate::setup_portal::SetupPortalEnvironment,
     ) -> Result<Self, String> {
         let store_dir = prepare_directory(&store_dir, "Orange store")?;
@@ -66,7 +66,7 @@ impl PiHostAdapter {
             Some(audio),
             samples_dir,
             midi_in_handler,
-            usb_midi_out_enabled,
+            midi_to_computer,
             audio_outputs,
             platform_service,
             UsbDataRole::Gadget,

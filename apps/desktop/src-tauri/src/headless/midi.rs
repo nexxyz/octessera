@@ -15,7 +15,7 @@ pub struct PlayedMidi {
 
 impl HeadlessSession {
     /// Answers as the platform service does after listing one MIDI output and one input, so the
-    /// MIDI Host menus can pick them. The port id names no real port: a pick connects nothing,
+    /// MIDI Gear menus can pick them. The port id names no real port: a pick connects nothing,
     /// and the runtime still sends to its MIDI out, which [`Self::midi_out`] records. Opening a
     /// port list scans this computer's ports, which can take longer than a quiet settle, so this
     /// first waits for that scan's answer; otherwise it would replace the test port afterwards.

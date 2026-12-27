@@ -11,9 +11,10 @@ plugging in:
 
 | You have | You connect to | Then |
 |---|---|---|
-| Orange, with a keyboard or synth | The USB port with one dot | Leave `System > MIDI > USB MIDI` off and [pick your device](#pick-your-device) |
-| Raspberry, with a keyboard or synth | The data port, through an OTG adapter | Set `System > Connections > USB Role` to `Host` and [pick your device](#pick-your-device) |
-| Either one, with a computer | The computer port | Switch on `System > MIDI > USB MIDI`. Octessera appears in your DAW |
+| Orange, with MIDI gear | The left USB port, one dot | Set `System > MIDI > MIDI To` to `MIDI Gear` and [pick your device](#pick-your-device) |
+| Orange, with a computer | The right USB port, two dots | Set `System > MIDI > MIDI To` to `Computer`. Octessera appears in your DAW |
+| Raspberry, with MIDI gear | The USB data port, through an OTG adapter | Set `System > Connections > USB To` to `USB Gear` and [pick your device](#pick-your-device) |
+| Raspberry, with a computer | The USB data port | Set `System > MIDI > MIDI To` to `Computer`. Octessera appears in your DAW |
 | The desktop simulator | Your computer's MIDI ports | [Pick your device](#pick-your-device) |
 
 [USB roles](hardware/usb-roles.md) has the cables, and which ports never to mix
@@ -21,8 +22,13 @@ up.
 
 ### Pick your device
 
-Under `System > MIDI > MIDI Host`, choose a **MIDI In** for a controller or
-keyboard, and a **MIDI Out** for gear you want to play. A `▸` marks your choice.
+Under `System > MIDI > MIDI Gear`, choose:
+
+- **MIDI Out:** the gear Octessera sends MIDI to (e.g. a synth).
+- **MIDI In:** the gear Octessera receives MIDI from (e.g. a keyboard).
+
+They can be two different devices, side by side on a USB hub, and both work at
+the same time. A `▸` marks your choice.
 
 Octessera remembers it. You can unplug the device and it reconnects when it
 comes back.
@@ -171,7 +177,7 @@ If nothing plays while you follow a clock, a toast tells you why:
 | Toast | What to do |
 |---|---|
 | `No clock: MIDI is off` | Switch on `System > MIDI > MIDI Active` |
-| `No clock: no MIDI In` | Pick a MIDI In, or switch on USB MIDI for a computer |
+| `No clock: no MIDI In` | Pick a MIDI In, or set **MIDI To** to Computer if the clock comes from there |
 | `No clock: MIDI In unplugged` | Plug the device back in |
 | `No clock: MIDI In failed` | Pick it again. On Windows, another app may be using it |
 

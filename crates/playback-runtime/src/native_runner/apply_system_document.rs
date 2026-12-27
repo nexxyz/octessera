@@ -35,7 +35,7 @@ impl NativeRunner {
 
         let device_before = (
             self.audio_io.audio_outputs,
-            self.audio_io.usb_midi_out_enabled,
+            self.audio_io.midi_to_computer,
             self.audio_io.usb_data_role,
         );
         let before = self.configuration_aggregate();
@@ -65,19 +65,16 @@ impl NativeRunner {
         if self.menu.is_built() {
             self.rebuild_menu();
         }
-        let usb_midi_moves = (device_before.1, device_before.2)
-            != (
-                self.audio_io.usb_midi_out_enabled,
-                self.audio_io.usb_data_role,
-            );
-        if usb_midi_moves && self.audio_io.jack_audio_required {
-            self.end_notes_on_usb_midi_ports();
+        let midi_moves = (device_before.1, device_before.2)
+            != (self.audio_io.midi_to_computer, self.audio_io.usb_data_role);
+        if midi_moves && self.audio_io.jack_audio_required {
+            self.end_notes_on_moving_midi_ports();
         }
 
         Ok(device_before
             != (
                 self.audio_io.audio_outputs,
-                self.audio_io.usb_midi_out_enabled,
+                self.audio_io.midi_to_computer,
                 self.audio_io.usb_data_role,
             ))
     }

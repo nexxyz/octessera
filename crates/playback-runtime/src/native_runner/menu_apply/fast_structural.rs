@@ -1,9 +1,6 @@
 use super::super::{menu_apply::fast_values::parse_indexed_key, NativeRunner};
 
 pub(super) fn structural_draft_key(key: &str) -> bool {
-    if key == "behaviorId" {
-        return true;
-    }
     if let Some(rest) = key.strip_prefix("instruments.") {
         return parse_indexed_key(rest)
             .is_some_and(|(_, suffix)| matches!(suffix, "type" | "mixer.route"));
@@ -22,9 +19,6 @@ pub(super) fn structural_draft_key(key: &str) -> bool {
 impl NativeRunner {
     pub(super) fn commit_structural_draft_key(&mut self, key: &str) -> Result<(), String> {
         self.clear_deferred_menu_apply();
-        if key == "behaviorId" {
-            return self.commit_behavior_structural_draft();
-        }
         if let Some(rest) = key.strip_prefix("instruments.") {
             if let Some((index, suffix)) = parse_indexed_key(rest) {
                 return match suffix {

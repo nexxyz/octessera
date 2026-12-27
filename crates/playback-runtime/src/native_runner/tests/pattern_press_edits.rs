@@ -96,7 +96,7 @@ fn settings_and_restarts_keep_pattern_edits_and_a_new_pick_clears_them() {
     grid_tap(&mut runner, 6, 7);
     let edits = pattern_edits(&runner);
     assert_eq!(edits.as_array().map(Vec::len), Some(1), "{edits}");
-    super::in_place_menu_actions::press_key(&mut runner, "behavior.reset");
+    super::in_place_menu_actions::press_key(&mut runner, "behavior.restart");
     assert_eq!(pattern_edits(&runner), edits);
     held(&mut runner, "button_shift", |runner| {
         device_input(runner, json!({ "type": "button_a", "pressed": true }));

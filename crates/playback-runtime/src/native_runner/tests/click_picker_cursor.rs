@@ -34,10 +34,10 @@ fn the_open_actions_group_stays_open_when_a_layer_switch_drops_the_behavior_grou
 fn a_first_behavior_action_pick_keeps_the_cursor_on_the_picked_row() {
     let mut runner = twinkle_l5_runner();
     for key in [
-        "aux1.click.behavior.reset",
-        "play.faders.tile.action.behavior.reset",
+        "aux1.click.behavior.restart",
+        "play.faders.tile.action.behavior.restart",
     ] {
-        let current = key.replace("behavior.reset", "current");
+        let current = key.replace("behavior.restart", "current");
         assert!(runner.menu.item_for_key(&current).is_none(), "{current}");
         press_key(&mut runner, key);
         assert!(runner.menu.item_for_key(&current).is_some(), "{current}");

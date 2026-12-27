@@ -1,4 +1,4 @@
-use crate::native_menu::NativeMenuHelpTarget;
+use crate::native_menu::{HelpBoard, NativeMenuHelpTarget};
 use std::sync::OnceLock;
 
 const MENU_HELP_TSV: &str = include_str!("../../../resources/menu-help-texts.tsv");
@@ -11,6 +11,9 @@ pub struct NativeHelpEntry {
     pub title: String,
     pub line1: String,
     pub line2: String,
+    /// The board whose version of the text this is, where its USB ports differ; `None` for the
+    /// text every other place shows.
+    pub board: Option<HelpBoard>,
 }
 
 #[derive(Clone, Debug)]
@@ -100,6 +103,11 @@ fn parse_menu_help_entries() -> Vec<NativeHelpEntry> {
                 title: cols[4].into(),
                 line1: cols[5].into(),
                 line2: cols[6].into(),
+                board: match cols.get(7).copied() {
+                    Some("orange") => Some(HelpBoard::Orange),
+                    Some("raspberry") => Some(HelpBoard::Raspberry),
+                    _ => None,
+                },
             })
         })
         .collect()
@@ -117,14 +125,17 @@ fn entry_score(entry: &NativeHelpEntry, target: &NativeMenuHelpTarget) -> i32 {
     } else {
         1
     };
-    500 - tier * 100 + key_specificity + path_specificity + kind_bonus
+    let board_bonus = i32::from(entry.board.is_some());
+    500 - tier * 100 + key_specificity + path_specificity + kind_bonus + board_bonus
 }
 
 fn match_tier(entry: &NativeHelpEntry, target: &NativeMenuHelpTarget) -> i32 {
     let key = entry.key.trim();
     let path = entry.path.trim();
     let kind = entry.kind.trim();
-    if !kind.is_empty() && kind != "*" && kind != target.kind {
+    if !kind.is_empty() && kind != "*" && kind != target.kind
+        || entry.board.is_some_and(|board| board != target.board)
+    {
         return -1;
     }
     if !key.is_empty() {

@@ -6,7 +6,7 @@ use super::play_pages::{play_mode_label, ActivePlayMode};
 use super::signal_view::VisualKind;
 use super::snapshot::display::DisplaySnapshot;
 use super::{DeviceInput, NativeRunner};
-use crate::native_menu::{NativeMenuHelpTarget, PlatformAction};
+use crate::native_menu::{HelpBoard, NativeMenuHelpTarget, PlatformAction};
 use crate::oled_frame::OledDisplayLayout;
 use crate::protocol::RunnerMessage;
 
@@ -182,6 +182,7 @@ impl NativeRunner {
             key: "view:performance".into(),
             kind: "view".into(),
             label: "Performance View".into(),
+            board: HelpBoard::default(),
         }
     }
 }

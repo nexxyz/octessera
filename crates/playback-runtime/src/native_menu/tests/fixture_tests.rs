@@ -90,6 +90,20 @@ pub(crate) fn representative_help_menus() -> Vec<NativeMenuModel> {
     let mut board = config();
     board.board = true;
     let mut menus = vec![NativeMenuModel::new(config()), NativeMenuModel::new(board)];
+    let midi_instrument = [instrument(InstrumentType::Midi)];
+    for (raspberry, role) in [
+        (false, crate::native_runner::UsbDataRole::Gadget),
+        (true, crate::native_runner::UsbDataRole::Gadget),
+        (true, crate::native_runner::UsbDataRole::Host),
+    ] {
+        let mut connected = config();
+        connected.board = true;
+        connected.usb_data_role_available = raspberry;
+        connected.usb_data_role = role;
+        connected.midi_to_computer = !raspberry;
+        connected.instruments = &midi_instrument;
+        menus.push(NativeMenuModel::new(connected));
+    }
 
     let mut dynamic = config();
     dynamic.preset_names = vec!["One".into()];
@@ -454,7 +468,7 @@ pub(crate) fn sample_browser_empty_and_long_name_rows_preserve_display_contract(
     }
 }
 
-pub(crate) fn contains_aux_click_reset(item: &NativeMenuItem, index: usize) -> bool {
+pub(crate) fn contains_aux_click_restart(item: &NativeMenuItem, index: usize) -> bool {
     if let NativeMenuValue::Action(NativeMenuAction::SetAuxClick {
         index: action_index,
         action: Some(action),
@@ -463,7 +477,7 @@ pub(crate) fn contains_aux_click_reset(item: &NativeMenuItem, index: usize) -> b
         if *action_index == index
             && matches!(
                 action.as_ref(),
-                NativeMenuAction::ResetLayerBehavior { layer_index: 0 }
+                NativeMenuAction::RestartLayer { layer_index: 0 }
             )
         {
             return true;
@@ -471,5 +485,5 @@ pub(crate) fn contains_aux_click_reset(item: &NativeMenuItem, index: usize) -> b
     }
     item.children
         .iter()
-        .any(|child| contains_aux_click_reset(child, index))
+        .any(|child| contains_aux_click_restart(child, index))
 }

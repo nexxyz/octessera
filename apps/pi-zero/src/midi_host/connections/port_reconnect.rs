@@ -1,5 +1,5 @@
 //! Reconnecting the selected MIDI ports when the ALSA MIDI devices change or
-//! USB MIDI switches between the gadget and the MIDI Host ports.
+//! MIDI To switches between the gadget and the MIDI Gear ports.
 
 use super::{GadgetReport, MidiConnectEvent, MidiConnections, GADGET_APPEAR_CHECKS};
 use crate::midi_host::port_identity::is_usb_gadget_midi_name;
@@ -9,9 +9,9 @@ use playback_runtime::MidiPortDirection;
 use std::time::Instant;
 
 impl MidiConnections {
-    /// Reconnects the remembered MIDI Host ports, or the USB MIDI gadget port,
+    /// Reconnects the remembered MIDI Gear ports, or the USB MIDI gadget port,
     /// after the ALSA MIDI devices change: a device was plugged in or unplugged,
-    /// or the gadget was rebuilt. A connected MIDI Host port whose device is
+    /// or the gadget was rebuilt. A connected MIDI Gear port whose device is
     /// still listed stays connected when another device comes or goes, since
     /// replacing the output sink flushes its pending note-offs. A missing
     /// gadget direction is retried on the next checks, because the gadget is
@@ -70,7 +70,7 @@ impl MidiConnections {
             MidiPortDirection::Out => self.output_port_names(),
             MidiPortDirection::In => self.input_port_names(),
         };
-        if self.usb_midi_out_enabled {
+        if self.midi_to_computer {
             let Some(connected) = connected else {
                 return true;
             };
@@ -101,10 +101,10 @@ impl MidiConnections {
         false
     }
 
-    /// Switches between the USB MIDI gadget port and the remembered MIDI Host ports.
-    pub(in crate::midi_host) fn set_usb_midi_out_enabled(&mut self, enabled: bool) {
-        if self.usb_midi_out_enabled != enabled {
-            self.usb_midi_out_enabled = enabled;
+    /// Switches between the USB MIDI gadget port and the remembered MIDI Gear ports.
+    pub(in crate::midi_host) fn set_midi_to_computer(&mut self, enabled: bool) {
+        if self.midi_to_computer != enabled {
+            self.midi_to_computer = enabled;
             self.gadget_appear_checks = GADGET_APPEAR_CHECKS;
             let report = enabled.then_some(GadgetReport::PickAnswer);
             self.gadget_status_due = (report, report);
@@ -124,7 +124,7 @@ impl MidiConnections {
         } else {
             Ok(())
         };
-        if !self.usb_midi_out_enabled {
+        if !self.midi_to_computer {
             self.gadget_appear_checks = 0;
             for (reconnected, result, port) in [
                 (reconnect_output, output, MidiPortDirection::Out),
@@ -169,7 +169,7 @@ impl MidiConnections {
         }
     }
 
-    /// Sends the report a gadget direction owes. After USB MIDI switches on, each direction
+    /// Sends the report a gadget direction owes. After MIDI To goes to Computer, each direction
     /// answers that pick once: connected when it appears, or failed when its appear checks run
     /// out. A connected direction that fails to reconnect later reports lost once, when its
     /// appear checks run out. It reports nothing if it comes back first.

@@ -192,8 +192,9 @@ simulator](desktop-simulator.md).
 
 ### Connect it to the instrument
 
-- **Raspberry:** set `System > Connections > USB Role` to Host.
-- **Orange:** use the one-dot USB-C port.
+- **Raspberry:** set `System > Connections > USB To` to USB Gear and use
+  an OTG adapter in the USB data port.
+- **Orange:** use the left USB-C port, the one with one dot.
 - **Either board, Bluetooth too:** `System > Display > HDMI Video > Mode` can
   be anything but `Terminal`. The factory setting, `Live Grid`, is fine.
 

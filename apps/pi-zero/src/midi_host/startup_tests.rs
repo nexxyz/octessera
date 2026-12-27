@@ -20,13 +20,13 @@ fn backend(
 }
 
 fn connections(
-    usb_midi_out_enabled: bool,
+    midi_to_computer: bool,
     output_names: impl IntoIterator<Item = String>,
     input_names: impl IntoIterator<Item = String>,
     results: impl IntoIterator<Item = Result<(), String>>,
 ) -> MidiConnections {
     let (events, _) = crate::runtime_handoff::channel();
-    let mut connections = MidiConnections::new(events, Arc::new(|_| {}), usb_midi_out_enabled);
+    let mut connections = MidiConnections::new(events, Arc::new(|_| {}), midi_to_computer);
     connections.set_test_backend(backend(output_names, input_names, results));
     connections
 }
@@ -205,7 +205,7 @@ fn the_gadget_port_reconnects_when_it_returns_after_a_teardown() {
 #[test]
 fn a_gadget_port_listed_after_its_device_node_still_connects() {
     let mut host = connections(false, Vec::new(), Vec::new(), []);
-    host.set_usb_midi_out_enabled(true);
+    host.set_midi_to_computer(true);
     assert!(!host.midi_output_connected);
     let start = Instant::now();
     host.port_watch.assume_known(vec![("midiC1D0".into(), 1)]);
@@ -223,7 +223,7 @@ fn gadget_retries_reconnect_only_the_missing_input_and_keep_the_output_sink() {
     let (events, sent) = crate::runtime_handoff::channel();
     let mut host = MidiConnections::new(events, Arc::new(|_| {}), false);
     host.set_test_backend(backend(Vec::new(), Vec::new(), []));
-    host.set_usb_midi_out_enabled(true);
+    host.set_midi_to_computer(true);
     let start = Instant::now();
     let (output_names, input_names) = test_gadget_port_names();
     host.set_test_backend(backend(
@@ -265,7 +265,7 @@ fn gadget_retries_reconnect_only_the_missing_input_and_keep_the_output_sink() {
 #[test]
 fn a_gadget_that_never_appears_stops_being_retried() {
     let mut host = connections(false, Vec::new(), Vec::new(), []);
-    host.set_usb_midi_out_enabled(true);
+    host.set_midi_to_computer(true);
     let start = Instant::now();
     for second in 1..=u64::from(GADGET_APPEAR_CHECKS) {
         host.reconnect_if_ports_changed(start + Duration::from_secs(second));
@@ -279,7 +279,7 @@ fn a_gadget_that_never_appears_stops_being_retried() {
 }
 
 #[test]
-fn usb_midi_switches_live_between_the_gadget_and_remembered_host_ports() {
+fn midi_to_switches_live_between_the_gadget_and_remembered_gear_ports() {
     let (mut output_names, mut input_names) = test_gadget_port_names();
     output_names.push("Keyboard".into());
     input_names.push("Keyboard".into());
@@ -297,12 +297,12 @@ fn usb_midi_switches_live_between_the_gadget_and_remembered_host_ports() {
         input_names.clone(),
         [Ok(()), Ok(())],
     ));
-    host.set_usb_midi_out_enabled(true);
+    host.set_midi_to_computer(true);
     assert!(host.midi_output_connected && host.midi_input_connected());
     assert_eq!(host.host_midi_output_id.as_deref(), Some("name:Keyboard"));
 
     host.set_test_backend(backend(output_names, input_names, [Ok(()), Ok(())]));
-    host.set_usb_midi_out_enabled(false);
+    host.set_midi_to_computer(false);
     assert!(host.midi_output_connected && host.midi_input_connected());
     assert_eq!(host.host_midi_input_id.as_deref(), Some("name:Keyboard"));
 }

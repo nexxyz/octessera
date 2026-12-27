@@ -19,7 +19,7 @@ fn backend(input_names: &[&str], results: usize) -> TestMidiBackend {
     }
 }
 
-/// A MIDI Host worker reading Notes In from the plugged-in Keyboard, and every message it fed
+/// A `MidiHost` worker reading Notes In from the plugged-in Keyboard, and every message it fed
 /// the runtime.
 fn keyboard_input() -> (MidiConnections, Arc<Mutex<Vec<Vec<u8>>>>) {
     input_on("Keyboard")
@@ -120,7 +120,7 @@ fn selecting_another_input_lets_the_keyboard_keys_up() {
 }
 
 #[test]
-fn switching_usb_midi_to_the_gadget_lets_the_keyboard_keys_up() {
+fn switching_midi_to_the_computer_lets_the_keyboard_keys_up() {
     let (mut host, received) = keyboard_input();
     host.set_test_backend(TestMidiBackend {
         output_names: vec!["Octessera MIDI:Octessera MIDI 20:0".into()],
@@ -129,7 +129,7 @@ fn switching_usb_midi_to_the_gadget_lets_the_keyboard_keys_up() {
         input_list_error: None,
     });
 
-    host.set_usb_midi_out_enabled(true);
+    host.set_midi_to_computer(true);
 
     assert!(host.midi_input_connected());
     assert_eq!(*received.lock().unwrap(), all_notes_off());
@@ -238,7 +238,7 @@ fn a_gadget_input_is_reconnected_only_when_the_gadget_node_was_recreated() {
         false,
     );
     host.set_test_backend(gadget_backend(2));
-    host.set_usb_midi_out_enabled(true);
+    host.set_midi_to_computer(true);
     assert!(host.midi_input_connected());
 
     host.set_test_backend(gadget_backend(1));

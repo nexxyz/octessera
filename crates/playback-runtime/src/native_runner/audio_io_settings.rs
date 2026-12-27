@@ -6,7 +6,7 @@ use super::{AudioOptimization, AudioOutputSet, NativeRunnerConfig, UsbDataRole};
 pub(super) struct NativeAudioIoSettings {
     pub(super) audio_outputs: AudioOutputSet,
     pub(super) usb_data_role: UsbDataRole,
-    pub(super) usb_midi_out_enabled: bool,
+    pub(super) midi_to_computer: bool,
     pub(super) audio_optimization: AudioOptimization,
     pub(super) recording_max_minutes: u16,
     pub(super) jack_audio_required: bool,
@@ -19,7 +19,7 @@ impl NativeAudioIoSettings {
         Self {
             audio_outputs: AudioOutputSet::default(),
             usb_data_role: UsbDataRole::default(),
-            usb_midi_out_enabled: false,
+            midi_to_computer: false,
             audio_optimization: config.audio_optimization,
             recording_max_minutes: 10,
             jack_audio_required: config.jack_audio_required,

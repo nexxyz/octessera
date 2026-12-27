@@ -112,7 +112,7 @@ Build
   similar menu row of the new behavior.
 - With Auto Label on, the layer label follows the behavior ID (for example `life`, `brain`). Layer
   selectors (Fn + left column, Link layer groups) show the computed label, for example `L1: life`.
-- `Restart Layer` (`behavior.reset`) and Shift + Back run the same action without asking and toast
+- `Restart Layer` (`behavior.restart`) and Shift + Back run the same action without asking and toast
   `L1: Restarted`: a fresh world with the settings the menu shows, on its first step, its sounding notes
   ended. A Sequencer keeps its steps on every page (with Advance on it returns to page 1, 1), a Looper its
   recording and a pattern behavior its pressed edits.

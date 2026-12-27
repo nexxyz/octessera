@@ -218,7 +218,7 @@ pub(crate) fn validation_rejects_bad_fader_sliders_and_tiles() {
         |payload| {
             payload["runtimeConfig"]["faders"]["tiles"] = json!([{
                 "x": 7, "y": 0, "type": "param", "action": null,
-                "shiftAction": { "kind": "reset_behavior" }, "target": null
+                "shiftAction": { "kind": "restart_layer" }, "target": null
             }])
         },
     );

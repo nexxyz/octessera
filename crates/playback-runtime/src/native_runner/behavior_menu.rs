@@ -119,8 +119,10 @@ impl NativeRunner {
         items.push(crate::native_menu::NativeMenuItem {
             label: crate::native_menu::RESTART_LAYER_LABEL.into(),
             breadcrumb: None,
-            key: Some("behavior.reset".into()),
-            value: crate::native_menu::NativeMenuValue::Action(NativeMenuAction::ResetBehavior),
+            key: Some("behavior.restart".into()),
+            value: crate::native_menu::NativeMenuValue::Action(
+                NativeMenuAction::RestartActiveLayer,
+            ),
             children: vec![],
             pick: crate::native_menu::NativeMenuPick::None,
         });

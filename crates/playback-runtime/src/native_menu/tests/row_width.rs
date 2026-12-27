@@ -158,15 +158,19 @@ fn system_configs() -> Vec<NativeMenuConfig<'static>> {
         crate::native_runner::UsbDataRole::Gadget,
         crate::native_runner::UsbDataRole::Host,
     ]
-    .map(|role| {
+    .into_iter()
+    .flat_map(|role| [(true, role, true), (true, role, false)])
+    .chain([true, false].map(|midi| (false, crate::native_runner::UsbDataRole::Gadget, midi)))
+    .map(|(raspberry, role, midi_to_computer)| {
         let mut cfg = config();
         cfg.board = true;
         cfg.hdmi_mode = crate::NativeHdmiMode::CycleBehaviors;
-        cfg.usb_data_role_available = true;
+        cfg.usb_data_role_available = raspberry;
         cfg.usb_data_role = role;
+        cfg.midi_to_computer = midi_to_computer;
         cfg
     })
-    .to_vec()
+    .collect()
 }
 
 #[test]

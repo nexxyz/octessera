@@ -259,7 +259,7 @@ impl NativeRunner {
                 self.audio_io.usb_data_role = role;
             }
             if let Some(enabled) = usb.midi_out_enabled {
-                self.audio_io.usb_midi_out_enabled = enabled;
+                self.audio_io.midi_to_computer = enabled;
             }
         }
     }

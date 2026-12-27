@@ -443,7 +443,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   slot's `Invert` is a mapping target for Aux turns, Faders, XY, layer X/Y and the other CC
   slots; mapped, it takes effect at the slot's next CC. Claims are
   validated as described under [Modulation](../menu-and-controls-spec.md#modulation).
-- CC only applies while `System > MIDI > MIDI Active` is on, from the port `MIDI In` (or USB MIDI)
+- CC only applies while `System > MIDI > MIDI Active` is on, from the port `MIDI In` (or the computer, with `MIDI To` at Computer)
   connects. A loaded patch starts with no CC input: targets keep their saved values until a CC
   arrives.
 - `Learn` takes the number and channel of the next incoming CC (`CC1: learned CC 74 ch 1`). Back or
@@ -547,7 +547,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   (bottom) to 8 degree 1 to 8. A press on a step's tile steps it `note`, `octave`, `flat`,
   `flat_octave`, rest; a press on another grid row of its column puts the step there as `note`, so a
   step holds one note. Shift + press sets all eight steps to the pressed tile's next state, on
-  the pressed grid row (a step that was a rest or on another grid row starts that grid row at `note` with the
+  the pressed grid row (a step that was a rest or on another grid row starts on that grid row as `note` with the
   others); Shift+Fn's column is the pressed tile alone. Colors: green note, blue +octave, yellow -1
   semitone, magenta both, dark rest; steps past Length a third as bright. While the layer's Custom
   Arp has keys down, the column of the step it played last gets a dim white lift and its note

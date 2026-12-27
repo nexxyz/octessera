@@ -1,9 +1,21 @@
 # USB roles
 
 With a USB cable, Octessera can be a sound card and MIDI device for your
-computer, or take a keyboard or MIDI controller of its own. This page shows
-which port and cable to use for each. The two boards differ, so start with
-yours: [Raspberry Pi](#raspberry-pi) or [Orange Pi](#orange-pi).
+computer, or work with MIDI gear and a USB keyboard of its own. This page shows
+which port and cable to use for each.
+
+On the **Orange Pi**, two USB-C ports sit on the long side nearest you (screen
+and knobs on your left, grid on your right). Each has one fixed job, and the
+dots on the case tell them apart:
+
+| Port | Dots | What goes in |
+|---|---|---|
+| **Right** (nearer the grid) | Two | Your **computer**: USB Audio, MIDI, SD Card 2 transfers |
+| **Left** | One | Your **MIDI gear**, or a USB keyboard. Never a computer |
+
+The **Raspberry Pi** has one USB data port on that side, and you choose in the
+menu what it connects to. Details for each: [Raspberry Pi](#raspberry-pi),
+[Orange Pi](#orange-pi).
 
 > **Power first:** a USB data cable is not a second power supply. Power comes
 > in through the USB-C breakout; plug a cable into the compute board's own USB
@@ -16,53 +28,66 @@ yours: [Raspberry Pi](#raspberry-pi) or [Orange Pi](#orange-pi).
 The Raspberry Pi's USB data port can do one of two jobs, and you can swap
 between them while the music keeps going:
 
-| Role | What it does | Connect |
+| USB To | What it does | Cable |
 |---|---|---|
-| **Gadget** (default) | The instrument appears to a computer as USB Audio, USB MIDI and, on request, the SD2 card transfer. | The Pi's micro-USB data port to a computer's USB-A port, with a USB-A-to-micro-USB cable. |
-| **Host** | The instrument talks to USB devices such as a keyboard or a MIDI controller. | A USB device through a micro-USB OTG adapter. |
+| **Computer** (default) | The instrument appears to your computer as a sound card, a MIDI device and, on request, the SD2 card. | The Pi's micro-USB data port to a computer's USB-A port, with a USB-A-to-micro-USB cable. |
+| **USB Gear** | The instrument works with your MIDI gear or a USB keyboard. | Your gear through a micro-USB OTG adapter. |
 
 For the computer connection, use a USB-A port on the computer or a hub. Avoid
 USB-C-to-USB-C cables and USB Power Delivery chargers or ports for this.
 
-### Switch to Host
+### Switch to USB Gear
 
 1. Unplug the computer's USB cable. Left plugged in, the computer and the
    instrument would both try to run the cable, and nothing on it gets recognized.
-2. Open `System > Connections > USB Role` and select **Host**. USB Audio and
-   USB MIDI switch themselves off on the way.
+2. Open `System > Connections > USB To` and select **USB Gear**. USB Audio and
+   MIDI to the computer switch themselves off on the way.
 3. The OLED says `Applying...` and then `USB ready`, usually within a couple of
    seconds.
-4. Connect your device through the OTG adapter. A powered hub is fine only if
-   it cannot back-feed power into the instrument.
+4. Connect your gear through the OTG adapter. For two devices, use a USB hub. A
+   powered hub is fine only if it cannot back-feed power into the instrument.
+5. For MIDI gear, pick your devices under `System > MIDI > MIDI Gear`, which
+   shows up now.
 
-In Host mode, USB Audio, USB MIDI and starting new SD2 transfers are
-unavailable. If an SD2 transfer is still running, stop it first; the instrument
-won't switch to Host in the middle of one.
+At USB Gear, there's no USB Audio and no MIDI to the computer, and you can't
+start an SD2 transfer. If a transfer is still running, stop it first; the instrument won't
+switch in the middle of one.
 
-### Switch back to Gadget
+### Switch back to Computer
 
 1. Unplug the USB device.
-2. Select `System > Connections > USB Role > Gadget` and wait for `USB ready`.
+2. Set `System > Connections > USB To` to **Computer** and wait for `USB ready`.
 3. Connect the data port to a computer with the USB-A-to-micro-USB cable.
-4. Turn USB Audio or USB MIDI back on yourself if you want them. Switching back
-   to Gadget does not re-enable the features that Host mode switched off.
+4. If you want sound or MIDI on the computer again, switch USB Audio on and set
+   `System > MIDI > MIDI To` to **Computer**. Both stay off until you do.
 
 If the OLED ever says `USB apply failed, reboot to apply`, the new setting is
 saved anyway, and a reboot puts it in place.
 
 ## Orange Pi
 
-The Orange Pi has two USB-C data ports with fixed jobs, so there is no
-`System > Connections > USB Role` setting. Look for the dots next to the USB
-icons on the south wall of the case:
+Both USB-C data ports are on the long side nearest you, next to the video
+opening. Look for the dots by the USB icons:
 
-| Opening | Port | Connect |
-|---|---|---|
-| **USB, two dots** | USB0, the computer port | A computer, with a USB-C-to-USB-C cable. The instrument shows up as USB Audio and USB MIDI. |
-| **USB, one dot** | USB1, the host port | A keyboard or a MIDI controller. |
+- **Right port, two dots (USB0):** your computer, with a USB-C-to-USB-C cable.
+  Octessera shows up there as a sound card with USB Audio on, and as a MIDI
+  device with **MIDI To** at Computer.
+- **Left port, one dot (USB1):** your MIDI gear or a USB keyboard. For two
+  devices, use a USB hub.
 
-Never plug a computer into the one-dot port: both ends would try to supply
-power, and the cable can get hot. USB data is optional for normal use.
+Never plug a computer into the left port: both ends would try to supply
+power, and the cable can get hot.
+
+`System > MIDI > MIDI To` picks which of the two ports MIDI uses:
+
+- **Computer:** Octessera sends MIDI to your computer and receives MIDI from
+  it, over the right port. It ignores MIDI gear on the left port meanwhile.
+- **MIDI Gear:** Octessera sends MIDI to your MIDI gear (e.g. a synth) and
+  receives MIDI from your MIDI gear (e.g. a keyboard), over the left port. Pick
+  the devices under **MIDI Gear**, the next menu row. Your computer then sees no
+  Octessera MIDI device; USB Audio still works.
+
+The devices you picked stay saved while you're at Computer.
 
 Two habits that keep the Orange happy:
 
@@ -76,14 +101,12 @@ Two habits that keep the Orange happy:
   unplug it and bin that cable.** We lost a cable that way; it's not worth
   finding out what else it can do.
 
-While **USB MIDI** (the computer-facing MIDI) is on, it takes over MIDI in both
-directions, so Octessera ignores MIDI gear on the one-dot port. Your MIDI Host
-choices come back when you turn it off.
+## Switch USB Audio and MIDI
 
-## Turn USB Audio or USB MIDI on and off
-
-Use `System > Audio > USB Audio` and `System > MIDI > USB MIDI`. Both switch
-right away, without a reboot. The instrument rebuilds its USB connection, which
+Use `System > Audio > USB Audio` for sound and `System > MIDI > MIDI To`
+for MIDI. On the Raspberry, **MIDI To** offers Computer and Off, and MIDI gear
+comes with **USB To** at USB Gear. Both settings switch right away, without a
+reboot. The instrument rebuilds its USB connection, which
 takes a second or so, and your computer may notice it leave and come straight
 back. The jack keeps playing the whole time. With no computer plugged in, USB
 Audio waits and starts playing once one turns up.
@@ -93,8 +116,8 @@ Audio waits and starts playing once one turns up.
 ## Plug and unplug while you play
 
 Plug and unplug MIDI gear and computers whenever you like while the instrument
-is running, even in the middle of a jam. Before boot, only the Orange's one-dot
-port takes a device: the compute board's own port (the Raspberry's data port,
+is running, even in the middle of a jam. Before boot, only the Orange's left port
+(one dot) takes a device: the compute board's own port (the Raspberry's data port,
 the Orange's USB0) waits until the instrument is on, as [safety and
 power](safety-and-power.md#usb-data) explains. A MIDI device you picked stays
 picked while it's unplugged and reconnects about a second after it comes back.
@@ -106,8 +129,8 @@ A USB keyboard can drive the instrument with the same controls as the
 hardware. The key map is in the [controls
 reference](../controls-reference.md#usb-host-keyboard).
 
-- **Where to plug it in:** on the Raspberry Pi, the USB role must be **Host**
-  (see above). On the Orange Pi, use the one-dot port (USB1).
+- **Where to plug it in:** on the Raspberry Pi, set **USB To** to USB
+  Gear (see above). On the Orange Pi, use the left port, the one with one dot.
 - **When it works:** only while `System > Display > HDMI Video > Mode` is one of
   the graphical modes: `Live Grid`, `Plain Grid`, `Behavior` or `Cycle`.
   `Terminal` releases the keyboard and puts the Linux login prompt on the HDMI
@@ -117,8 +140,8 @@ reference](../controls-reference.md#usb-host-keyboard).
 - **One at a time:** the first keyboard gets the controls. A second one waits
   until the first is unplugged.
 
-A [Bluetooth keyboard](../bluetooth.md) uses the same map and works in either
-Raspberry USB role.
+A [Bluetooth keyboard](../bluetooth.md) uses the same map and works on the
+Raspberry whatever **USB To** says.
 
 ## What your computer calls it
 
@@ -134,6 +157,6 @@ that one until you remove the old device entry and plug it back in.
 
 ## USB drives
 
-Host mode is for keyboards and MIDI controllers. You can plug in a USB drive
-and the kernel will notice it, but Octessera never mounts or reads it: samples
+These ports are for keyboards and MIDI gear. You can plug in a USB drive and
+the system will notice it, but Octessera never mounts or reads it: samples
 and saves live on the microSD card, and SD2 can hold more samples.
