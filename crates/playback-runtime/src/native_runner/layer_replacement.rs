@@ -117,16 +117,23 @@ impl NativeRunner {
     /// other layers.
     pub(super) fn restart_layer(&mut self, layer_index: usize) -> Result<(), String> {
         let config = self.layer_behavior_config(layer_index);
+        self.end_recorded_presses(layer_index)?;
         self.restart_layer_world(layer_index, &config)?;
-        let layer_tick = self.transport.layer_ticks[layer_index];
-        let engine = &mut self.layers[layer_index].engine;
-        engine.reset_transport_phase();
-        engine.set_interpretation_tick(usize::try_from(layer_tick).unwrap_or(usize::MAX));
+        self.layers[layer_index].engine.reset_transport_phase();
+        self.join_song(layer_index);
         self.set_layer_behavior_config(layer_index, config);
         self.sync_page_rows(layer_index);
         self.clear_link_arp_state_for_layer(layer_index);
         self.mark_fast_autosave_dirty();
         Ok(())
+    }
+
+    /// Puts layer `layer_index`'s newly started world at the step the layer has reached.
+    pub(super) fn join_song(&mut self, layer_index: usize) {
+        let layer_tick = self.transport.layer_ticks[layer_index];
+        self.layers[layer_index]
+            .engine
+            .join_song(usize::try_from(layer_tick).unwrap_or(usize::MAX));
     }
 }
 

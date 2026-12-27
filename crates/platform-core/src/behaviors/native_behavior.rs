@@ -150,6 +150,13 @@ macro_rules! native_behaviors {
                 }
             }
 
+            pub(crate) fn join_song(&mut self, steps: usize) {
+                match self {
+                    $(Self::$world(state) => <$state>::join_song(state, steps),)*
+                    Self::Pattern(_) => {}
+                }
+            }
+
             pub(crate) fn forget_presses_ahead(&mut self) {
                 match self {
                     $(Self::$world(state) => <$state>::forget_presses_ahead(state),)*

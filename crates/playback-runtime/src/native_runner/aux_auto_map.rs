@@ -77,12 +77,19 @@ impl NativeRunner {
 
     /// One side's manual and auto slots merged under Aux Priority: Auto lets the page's auto
     /// map win a side it fills, Manual lets your bindings win. While the performance view shows
-    /// its Aux visual, the bank picked there applies strictly instead.
+    /// its Aux visual, the bank picked there applies strictly instead. An auto turn whose menu row
+    /// is hidden now is left out, so your binding has that side.
     fn merge_aux_side(
         &self,
         custom: Option<ResolvedAuxSlot>,
-        auto: Option<ResolvedAuxSlot>,
+        mut auto: Option<ResolvedAuxSlot>,
     ) -> ResolvedAuxSlot {
+        if let Some(slot) = &mut auto {
+            slot.turn = slot
+                .turn
+                .take()
+                .filter(|turn| !self.menu.hides_key(&turn.key));
+        }
         match self.aux_view_bank() {
             Some(AuxPriority::Manual) => merge_aux_slots(custom, None, false),
             Some(AuxPriority::Auto) => merge_aux_slots(None, auto, true),

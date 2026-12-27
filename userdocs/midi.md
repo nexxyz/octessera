@@ -14,7 +14,7 @@ plugging in:
 | Orange, with MIDI gear | The left USB port, one dot | Set `System > MIDI > MIDI To` to `MIDI Gear` and [pick your device](#pick-your-device) |
 | Orange, with a computer | The right USB port, two dots | Set `System > MIDI > MIDI To` to `Computer`. Octessera appears in your DAW |
 | Raspberry, with MIDI gear | The USB data port, through an OTG adapter | Set `System > Connections > USB To` to `USB Gear` and [pick your device](#pick-your-device) |
-| Raspberry, with a computer | The USB data port | Set `System > MIDI > MIDI To` to `Computer`. Octessera appears in your DAW |
+| Raspberry, with a computer | The USB data port | Set `System > Connections > USB To` to `Computer`, then `System > MIDI > MIDI To` to `Computer`. Octessera appears in your DAW |
 | The desktop simulator | Your computer's MIDI ports | [Pick your device](#pick-your-device) |
 
 [USB roles](hardware/usb-roles.md) has the cables, and which ports never to mix

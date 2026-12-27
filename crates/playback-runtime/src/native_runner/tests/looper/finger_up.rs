@@ -2,7 +2,7 @@
 //! the layers that took the press.
 
 use super::super::super::play_pages::{play_page_at, PlayBank};
-use super::taps::hold_looper;
+use super::taps::{hold_looper, ons};
 use super::*;
 
 fn fn_grid_tap(runner: &mut NativeRunner, x: usize, y: usize) -> Vec<RunnerMessage> {
@@ -186,4 +186,52 @@ fn a_pad_let_go_after_the_loops_release_ends_the_loop_note() {
         "{:?}",
         runner.held_keys.held(0)
     );
+}
+
+/// A pad or a Notes In key held across Restart Layer, by Shift + Back or the menu row, lets up
+/// there: the kept recording has its release, and letting go afterwards adds nothing.
+#[test]
+fn a_key_held_across_a_restart_keeps_its_recorded_end() {
+    let restarts: [fn(&mut NativeRunner); 2] = [
+        super::super::restart_layer::shift_back,
+        super::super::restart_layer::restart_row,
+    ];
+    for restart in restarts {
+        for keyboard in [false, true] {
+            let mut runner = super::super::midi_note_in::playing_looper();
+            let tile = platform_core::grid_index(2, 0);
+            let note = super::super::midi_note_in::tile_notes()[tile];
+            let key = |runner: &mut NativeRunner, down: bool| {
+                if keyboard {
+                    let status = if down { 0x90 } else { 0x80 };
+                    super::super::midi_note_in::send_note(runner, [status, note, 100])
+                } else {
+                    let input = if down { "grid_press" } else { "grid_release" };
+                    device_input(runner, json!({ "type": input, "x": 2, "y": 0 }))
+                }
+            };
+            let press = key(&mut runner, true);
+            assert_eq!(ons(&words(&press, false)), 1, "keyboard {keyboard}");
+            internal_pulses(&mut runner, 12 * 3);
+
+            restart(&mut runner);
+
+            let steps = recorded(&runner, 0);
+            let kinds = |steps: &Value| {
+                steps
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .flat_map(|step| step.as_array().unwrap())
+                    .map(|event| event["kind"].as_str().unwrap().to_owned())
+                    .collect::<Vec<_>>()
+            };
+            assert_eq!(kinds(&steps), ["press", "release"], "keyboard {keyboard}");
+            assert!(runner.held_keys.held(0).is_empty(), "keyboard {keyboard}");
+
+            key(&mut runner, false);
+
+            assert_eq!(recorded(&runner, 0), steps, "keyboard {keyboard}");
+        }
+    }
 }

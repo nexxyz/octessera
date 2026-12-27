@@ -199,14 +199,14 @@ fn a_layer_with_no_config_shows_and_resets_to_its_boids_and_orbit_count() {
     }
 }
 
-fn shift_back(runner: &mut NativeRunner) {
+pub(super) fn shift_back(runner: &mut NativeRunner) {
     held(runner, "button_shift", |runner| {
         device_input(runner, json!({ "type": "button_a", "pressed": true }));
         device_input(runner, json!({ "type": "button_a", "pressed": false }));
     });
 }
 
-fn restart_row(runner: &mut NativeRunner) {
+pub(super) fn restart_row(runner: &mut NativeRunner) {
     super::in_place_menu_actions::press_key(runner, "behavior.restart");
 }
 
@@ -298,4 +298,87 @@ fn shift_back_on_a_layer_without_a_behavior_does_nothing() {
     let toast = runner.display.toast.as_ref();
     assert!(toast.is_none_or(|toast| !toast.message.contains("Restarted")));
     assert_eq!(runner.fast_autosave_marks, marks);
+}
+
+/// Plays a two-page Sequencer with Advance 8 for three passes and checks that every page turn
+/// falls on the bar's first column.
+fn assert_pages_turn_with_the_bar(runner: &mut NativeRunner, label: &str) {
+    let page =
+        |runner: &NativeRunner| runner.serialized_state_for_layer(0).unwrap()["pageX"].clone();
+    let mut turns = 0;
+    let mut shown = page(runner);
+    for _ in 0..24 {
+        super::looper::pulse_step(runner);
+        let now = page(runner);
+        if now != shown {
+            turns += 1;
+            let mut bar = runner.layers[0].engine.shown_scan_line();
+            assert!(bar.all(|tile| tile % GRID_WIDTH == 0), "{label}: {now}");
+        }
+        shown = now;
+    }
+    assert_eq!(turns, 3, "{label}");
+}
+
+fn scan_columns(runner: &mut NativeRunner) {
+    runner.layers[0].link.scan_mode = ScanMode::Scanning;
+    runner.layers[0].link.scan_axis = ScanAxis::Columns;
+    runner.layers[0].link.scan_unit = "1/8".into();
+}
+
+fn turn_two_pages(runner: &mut NativeRunner) {
+    runner
+        .apply_layer_behavior_config_deltas(
+            0,
+            &[
+                ("pagesX".into(), json!(2)),
+                ("advanceSteps".into(), json!(8)),
+            ],
+        )
+        .unwrap();
+}
+
+/// A Sequencer restarted in the middle of the bar's pass shows page 1 at once and goes on
+/// turning its pages where the bar starts over, as before the restart.
+#[test]
+fn a_sequencer_restarted_mid_pass_still_turns_its_pages_with_the_bar() {
+    for restart in [restart_row, shift_back] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        select_behavior(&mut runner, "sequencer");
+        scan_columns(&mut runner);
+        turn_two_pages(&mut runner);
+        super::midi_note_in::press_play(&mut runner);
+        for _ in 0..11 {
+            super::looper::pulse_step(&mut runner);
+        }
+        let bar = |runner: &NativeRunner| {
+            let engine = &runner.layers[0].engine;
+            engine.shown_scan_line().collect::<Vec<_>>()
+        };
+        let before = bar(&runner);
+        assert!(before.iter().all(|tile| tile % GRID_WIDTH != 0));
+        assert_eq!(menu_number(&runner, 0, "pageX"), 2);
+
+        restart(&mut runner);
+
+        assert_eq!(menu_number(&runner, 0, "pageX"), 1);
+        assert_eq!(bar(&runner), before);
+        assert_pages_turn_with_the_bar(&mut runner, "restarted");
+    }
+}
+
+/// A Sequencer picked while the transport runs counts the song's steps too.
+#[test]
+fn a_sequencer_picked_mid_pass_turns_its_pages_with_the_bar() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    super::midi_note_in::press_play(&mut runner);
+    for _ in 0..3 {
+        super::looper::pulse_step(&mut runner);
+    }
+    select_behavior(&mut runner, "sequencer");
+    assert_eq!(runner.layers[0].link.scan_mode, ScanMode::Scanning);
+    runner.layers[0].link.scan_unit = "1/8".into();
+    turn_two_pages(&mut runner);
+
+    assert_pages_turn_with_the_bar(&mut runner, "picked");
 }

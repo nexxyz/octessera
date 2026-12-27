@@ -96,6 +96,7 @@ mod tests {
                     let runs = menu.iter().any(|item| {
                         item.item_type == platform_core::BehaviorConfigItemType::Action
                             && item.key == *action
+                            && item.shown_while.is_none()
                     });
                     assert!(runs, "{id} {action}");
                 }

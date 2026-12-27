@@ -110,6 +110,13 @@ impl NativeLayerEngine {
         self.tick = tick;
     }
 
+    /// Puts a world that starts while the transport runs at the song's step `tick`: its scan line
+    /// and what its behavior counts of the song.
+    pub fn join_song(&mut self, tick: usize) {
+        self.tick = tick;
+        self.state.join_song(tick);
+    }
+
     /// Counts one step without ticking the behavior.
     pub fn advance_interpretation_tick(&mut self) {
         self.tick = self.tick.saturating_add(1);

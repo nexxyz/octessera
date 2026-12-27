@@ -26,7 +26,7 @@ fn tap(runner: &mut NativeRunner, x: usize, y: usize) -> Vec<String> {
     played
 }
 
-fn ons(words: &[String]) -> usize {
+pub(super) fn ons(words: &[String]) -> usize {
     words.iter().filter(|word| word.starts_with('+')).count()
 }
 

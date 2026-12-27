@@ -1527,12 +1527,16 @@ is one of the keys under test.
   `resources/aux-auto-map.json`, which is built into the app and parsed once at startup: each
   entry names the settings menu row it turns and the action it clicks, and a behavior's entries follow
   its Step Rate turn.
+- On every layout, a turn whose menu row is hidden now ([hidden menu rows](#menu-structure)) is left empty, so
+  no cap, hint or turn names it and a manual binding has that side; the turn is back when the menu row
+  is. The other entries keep their places. A menu row open for editing counts as shown.
 - Menu rows an Aux runs wear its gutter cap ([Body rows](#body-rows)), selected or not. The text
   snapshot lines show the same as `1-Cutoff`, `1!Assign` or `S1-Key` in place of the menu row indent.
 - Behavior menu rows map Step Rate to Aux 1 and a behavior-specific set after it (for example Life:
   Count, then Interval with a Spawn press, then the glider Interval with a Glider press on
   Shift + Aux 1).
-  Sequencer maps Step Rate, Page X, Page Y, then Advance on Shift + Aux 1. Looper maps Step
+  Sequencer maps Step Rate, Page X, Page Y, then Advance on Shift + Aux 1, each page turn only while
+  its menu row shows. Looper maps Step
   Rate, Length with a Punch In/Out press, then a Clear Loop press. Shapes maps Step
   Rate, Lifespan, Interval with an Add Pulse press, then Shape on Shift + Aux 1.
   Behaviors without their own layout map only Step Rate. The active layer's
@@ -1545,7 +1549,7 @@ is one of the keys under test.
   | Synth, FM, Plucked, Drum, Sampler Filter | Cutoff, Res, Env | Key, Type |
   | Amp (every type) | Gain, Vel | |
   | Envelopes (Synth, FM, Plucked, Sampler, Drum Filter Env) | Atk, Dec, Rel | Sus |
-  | Synth oscillator | Wave, Level, Detune | PW, Octave |
+  | Synth oscillator | Wave, Level, Detune | PW (while Wave is pulse), Octave |
   | FM tone menu rows | Index, Ratio, Cutoff | Res, Fine, Gain |
   | Plucked string menu rows | Dec, Bright, Pick | Body, Disp, Gain |
   | Drum Voice/Edit (selected voice) | Tune, Dec, Tone | Level, Noise, Atk |

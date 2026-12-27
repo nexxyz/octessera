@@ -36,6 +36,7 @@ impl NativeRunner {
             layer.behavior_id = behavior_id.to_string();
         }
         self.apply_behavior_link_defaults(self.active_layer_index, behavior);
+        self.join_song(self.active_layer_index);
         self.sync_active_layer_auto_name(behavior_id);
         self.set_layer_behavior_config(self.active_layer_index, next_config);
         self.finish_type_switch(
@@ -79,6 +80,7 @@ impl NativeRunner {
             layer.behavior_id = behavior_id.to_string();
         }
         self.apply_behavior_link_defaults(layer_index, behavior);
+        self.join_song(layer_index);
         self.set_layer_behavior_config(layer_index, next_config);
         self.sync_layer_auto_name(layer_index, behavior_id);
         self.finish_type_switch(

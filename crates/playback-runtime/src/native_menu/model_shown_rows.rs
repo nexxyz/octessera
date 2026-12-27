@@ -44,6 +44,20 @@ impl NativeMenuModel {
         }
     }
 
+    /// Whether the menu hides the row with `key` now, or a group above it; never the row open for
+    /// editing, nor a key no row carries.
+    pub(crate) fn hides_key(&self, key: &str) -> bool {
+        if self.state.editing && self.current_key() == Some(key) {
+            return false;
+        }
+        let mut siblings = self.root.children.as_slice();
+        self.root.chain(key).into_iter().flatten().any(|item| {
+            let hidden = is_hidden(item, siblings);
+            siblings = &item.children;
+            hidden
+        })
+    }
+
     /// The place of the shown row `delta` rows from the cursor, on a page that hides some.
     pub(super) fn shown_row_from_cursor(&self, delta: i8) -> Option<usize> {
         let mut shown = self.shown_rows()?;

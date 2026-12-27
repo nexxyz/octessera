@@ -362,13 +362,18 @@ fn assert_loads_without_levels(key: &str) {
     runner.apply_config_payload(full).unwrap();
 }
 
-/// The patch of the release before 0.10.0 loads with every value it saved but the settings 0.10.0
-/// retired, stamped levels, the global Vel Scale and Vel Curve and the layers' Prob Note Off, and
-/// the section restarts that became Mapping.
+/// The patch of the previous release, 0.10.0, loads with every value it saved but the ones renamed
+/// since: a behavior's own clear click is Clear Grid, a layer's Reset click is Restart Layer, and
+/// the section restarts are Mapping.
 #[test]
 fn the_previous_releases_patch_keeps_its_saved_values() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/saved_stores/v0.9.8");
-    let patch = read_json(&root.join("default.patch.json"));
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/saved_stores/v0.10.0");
+    let mut patch = read_json(&root.join("default.patch.json"));
+    let runtime = &mut patch["runtimeConfig"];
+    runtime["shiftAuxBindings"]["aux2"]["pressAction"] =
+        serde_json::json!({ "kind": "reset_behavior", "layer": 3 });
+    runtime["layers"][1]["link"]["scanAxis"] = "columns".into();
+    runtime["layers"][1]["link"]["pitch"]["yRestartEachSection"] = true.into();
     let full = playback_runtime::compose_system_patch_documents(
         &read_json(&root.join("system.json")),
         &patch,
@@ -392,15 +397,28 @@ fn the_previous_releases_patch_keeps_its_saved_values() {
         changed,
         [
             "/faders/tiles/*/shiftAction/actionType",
-            "/layers/*/link/pitch/tileStamp/level gone",
-            "/layers/*/link/pitch/velocityLevels gone",
             "/layers/*/link/pitch/xRestartEachSection gone",
             "/layers/*/link/pitch/yRestartEachSection gone",
-            "/layers/*/link/triggerProbabilityNoteOffs gone",
+            "/shiftAuxBindings/aux2/pressAction/kind",
             "/shiftAuxBindings/aux3/pressAction/actionType",
-            "/sound gone",
         ]
     );
+    let runtime = &saved["runtimeConfig"];
+    let clear_grid =
+        serde_json::json!({ "kind": "behavior_action", "actionType": "clearGrid", "layer": 4 });
+    assert_eq!(
+        runtime["shiftAuxBindings"]["aux3"]["pressAction"],
+        clear_grid
+    );
+    assert_eq!(runtime["faders"]["tiles"][0]["shiftAction"], clear_grid);
+    assert_eq!(
+        runtime["shiftAuxBindings"]["aux2"]["pressAction"],
+        serde_json::json!({ "kind": "restart_layer", "layer": 3 })
+    );
+    for (index, layer) in runtime["layers"].as_array().unwrap().iter().enumerate() {
+        let mapping = if index == 1 { "repeat" } else { "continue" };
+        assert_eq!(layer["link"]["scanMapping"], mapping, "layer {index}");
+    }
 }
 
 /// The paths, list places as `*`, whose value in `before` is another or gone in `after`.

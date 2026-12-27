@@ -101,7 +101,8 @@ an action.
 You don't have to set anything up. **Auto-map** gives each knob something useful
 for the page you're on. Hold *Shift* for a second set: the three most-used
 controls are on the plain knobs, the next three with *Shift*. If an effect has a
-Mix, it's always on *Aux 1*.
+Mix, it's always on *Aux 1*. A setting whose menu row is hidden right now, like a
+`sequencer`'s Page X while it has one page, leaves its knob free for your own binding.
 
 Numbers move in normal steps, or fine steps with *Fn* held. Lists and switches
 move one option at a time.

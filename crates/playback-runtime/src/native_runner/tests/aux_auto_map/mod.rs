@@ -31,6 +31,7 @@ pub(crate) fn synth_stack(runner: &NativeRunner, label: &str) -> Vec<usize> {
 }
 
 mod assign_modes;
+mod hidden_rows;
 mod instrument_types;
 mod mapping_popup;
 mod priority;

@@ -44,6 +44,10 @@ pub(crate) trait BehaviorWorld: Sized + Serialize + DeserializeOwned {
     /// Restarts whatever the behavior counts in steps, on a transport restart.
     fn reset_transport_phase(_state: &mut Self) {}
 
+    /// Takes over `steps`, the steps the layer has played since Play, for a world that starts while
+    /// the transport runs and counts the song's steps.
+    fn join_song(_state: &mut Self, _steps: usize) {}
+
     /// Forgets the presses kept for the step to come, as Stop does: those that already sounded
     /// live ahead of it, so it does not play them again, and those still waiting to play on it. A
     /// restart keeps them; only Stop forgets them.

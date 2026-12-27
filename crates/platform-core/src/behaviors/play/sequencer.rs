@@ -175,6 +175,11 @@ impl BehaviorWorld for SequencerState {
         }
     }
 
+    /// Advance goes on turning where the song turns.
+    fn join_song(state: &mut SequencerState, steps: usize) {
+        state.tick_counter = steps;
+    }
+
     /// Lit tiles in the palette's stable color, in Low/Med/High in their level's color.
     fn render_model(state: &SequencerState) -> BehaviorRenderModel {
         let rows = &state.level_rows;
