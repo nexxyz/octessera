@@ -1,6 +1,6 @@
 //! The ordinary reboot/shutdown lifecycle on the shared host: save, silence,
-//! show the terminal frame, then hand the board its power command. A
-//! termination signal instead writes the pending autosave before the app exits.
+//! show the terminal frame, then hand the board its power command. It writes the
+//! pending autosave first, as a termination signal does before the app exits.
 
 use crate::host_adapter::PiHostAdapter;
 use crate::power_lifecycle::{
@@ -12,7 +12,7 @@ use playback_runtime::{HostAdapter, NativeRunner, PlaybackRuntime};
 use std::time::{Duration, Instant};
 
 pub(crate) fn run_ordinary_power_lifecycle(
-    playback: &PlaybackRuntime,
+    playback: &mut PlaybackRuntime,
     runner: &mut NativeRunner,
     adapter: &mut PiHostAdapter,
     render_worker: &RenderWorker,
@@ -154,7 +154,7 @@ pub(crate) fn publish_terminal_frame(
 }
 
 struct HostPowerCallbacks<'a, F> {
-    playback: &'a PlaybackRuntime,
+    playback: &'a mut PlaybackRuntime,
     runner: &'a mut NativeRunner,
     adapter: &'a mut PiHostAdapter,
     render_worker: &'a RenderWorker,
@@ -165,7 +165,9 @@ impl<F: FnMut(PowerAction) -> Result<(), String>> PowerLifecycleCallbacks
     for HostPowerCallbacks<'_, F>
 {
     fn save_recovery(&mut self) -> Result<(), String> {
-        self.adapter.save_recovery_for_power()
+        self.adapter.save_recovery_for_power()?;
+        save_pending_persistence_for_exit(self.playback, self.runner, self.adapter);
+        Ok(())
     }
 
     fn panic_external_midi(&mut self) -> Result<(), String> {

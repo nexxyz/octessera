@@ -6,6 +6,7 @@ use serde_json::{json, Value};
 use std::sync::Arc;
 
 mod deferred_menu_edits;
+mod power_requests;
 mod system_saves;
 mod tile_presses;
 
@@ -23,7 +24,7 @@ impl BoardLoop for InterruptedBoard {
 
     fn handle_power_request(
         &mut self,
-        _playback: &PlaybackRuntime,
+        _playback: &mut PlaybackRuntime,
         _runner: &mut NativeRunner,
         _adapter: &mut PiHostAdapter,
         _render_worker: &RenderWorker,
@@ -50,7 +51,7 @@ impl BoardLoop for LostStreamBoard {
 
     fn handle_power_request(
         &mut self,
-        _playback: &PlaybackRuntime,
+        _playback: &mut PlaybackRuntime,
         _runner: &mut NativeRunner,
         _adapter: &mut PiHostAdapter,
         _render_worker: &RenderWorker,

@@ -136,7 +136,7 @@ impl BoardLoop for OrangeBoardLoop<'_> {
 
     fn handle_power_request(
         &mut self,
-        playback: &PlaybackRuntime,
+        playback: &mut PlaybackRuntime,
         runner: &mut NativeRunner,
         adapter: &mut PiHostAdapter,
         render_worker: &RenderWorker,

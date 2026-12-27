@@ -42,7 +42,7 @@ pub(crate) trait BoardLoop {
     /// Reacts to a pending power request; `true` ends the loop.
     fn handle_power_request(
         &mut self,
-        playback: &PlaybackRuntime,
+        playback: &mut PlaybackRuntime,
         runner: &mut NativeRunner,
         adapter: &mut PiHostAdapter,
         render_worker: &RenderWorker,
@@ -104,8 +104,8 @@ pub(crate) struct LoopInputs<'a> {
 }
 
 /// Runs until a power request or a termination signal ends it (`Ok`) or audio
-/// upkeep fails (`Err` with the fault). The signal and audio-fault paths write
-/// the pending autosave first.
+/// upkeep fails (`Err` with the fault). Each of them writes the pending autosave
+/// first.
 pub(crate) fn run_runtime_loop(
     state: &mut LoopState,
     playback: &mut PlaybackRuntime,

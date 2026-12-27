@@ -775,7 +775,8 @@ desktop UI only renders the resulting snapshot.
   seconds.` while a System write or follow-up is pending, `Save or apply System settings first`
   while System is dirty, `Still saving your patch. Try again in a few seconds.` or `Still saving the
   preset. Try again in a few seconds.` while that write runs. An unsaved patch stops neither Reboot nor
-  Shutdown: the confirmation says so, and the recovery copy keeps it. The app restart, whose dialog does not
+  Shutdown: the confirmation says so, the recovery copy keeps it, and with Auto Save on it is written to the
+  default patch as well. The app restart, whose dialog does not
   mention the patch, refuses with `Save the patch first`, or `Still saving your patch...` with Auto Save on.
 - On the desktop simulator, Reboot and the app restart relaunch the simulator; Shutdown quits it.
 - One board-neutral terminal lifecycle follows. It needs the save to succeed, stops non-terminal

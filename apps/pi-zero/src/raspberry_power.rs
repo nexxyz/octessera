@@ -11,7 +11,7 @@ use playback_runtime::{NativeRunner, PlaybackRuntime};
 mod tests;
 
 pub(crate) fn shutdown_if_requested(
-    playback: &PlaybackRuntime,
+    playback: &mut PlaybackRuntime,
     runner: &mut NativeRunner,
     adapter: &mut PiHostAdapter,
     render_worker: &RenderWorker,

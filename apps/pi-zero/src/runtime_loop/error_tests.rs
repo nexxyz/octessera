@@ -176,7 +176,7 @@ impl crate::runtime_loop::BoardLoop for NoPowerBoard {
 
     fn handle_power_request(
         &mut self,
-        _playback: &PlaybackRuntime,
+        _playback: &mut PlaybackRuntime,
         _runner: &mut NativeRunner,
         _adapter: &mut PiHostAdapter,
         _render_worker: &RenderWorker,
