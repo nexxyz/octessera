@@ -32,8 +32,8 @@ pub struct PatternBehaviorState {
     pub cycle_length: u8,
     #[serde(rename = "pattern")]
     pub seed: u32,
-    /// Hits pressed in or out on top of the drawn pattern, kept until a Cycle change, Reset or a
-    /// new behavior.
+    /// Hits pressed in or out on top of the drawn pattern, kept until a Cycle change or a new
+    /// behavior.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub edits: Vec<PatternEdit>,
 }

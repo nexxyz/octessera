@@ -291,10 +291,10 @@ fn reboot_and_shutdown_go_ahead_with_an_unsaved_patch_and_say_where_it_is_kept()
                 let dialog = runner.display.confirm_dialog.take().unwrap();
                 dialog.lines.join(" ")
             };
-            assert!(!question(&mut runner).contains("unsaved"), "{key}");
+            assert!(!question(&mut runner).contains("Unsaved"), "{key}");
             runner.mark_config_dirty();
             let words = question(&mut runner);
-            assert!(words.contains("You have unsaved changes."), "{words}");
+            assert!(words.contains("Unsaved changes stay in"), "{words}");
             assert!(words.contains("Recovery Copy"), "{words}");
 
             let messages = activate_power_action(&mut runner, key, title);

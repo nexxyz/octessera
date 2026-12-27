@@ -173,7 +173,7 @@ impl NativeRunner {
     /// Where the recovery save that Reboot and Shutdown run keeps an unsaved patch.
     fn power_consequence(&self) -> &'static str {
         if self.config_dirty {
-            " You have unsaved changes. They are kept in System > Maintenance > Saved Copies > Recovery Copy."
+            " Unsaved changes stay in Maintenance > Saved Copies > Recovery Copy."
         } else {
             ""
         }

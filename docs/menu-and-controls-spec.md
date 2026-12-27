@@ -78,7 +78,7 @@ map, so they work on any layout.
 |---|---|---|
 | Main encoder turn | ← ↑ / → ↓ | Move cursor / adjust values |
 | Main encoder press | Enter / Numpad Enter | Enter group / enter or exit edit / trigger action |
-| Back button | Backspace / Esc | Go back / exit edit / clear grid (with Shift) |
+| Back button | Backspace / Esc | Go back / exit edit / Restart Layer (with Shift) |
 | Space button | Space | Play / Pause |
 | Shift + Space | Shift+Space | Stop/reset, cutting every sound; under external sync, arms the next 96-PPQN boundary instead |
 | Fn + Space | Ctrl+Space | Reset stop, cutting every sound |
@@ -1863,8 +1863,7 @@ is one of the keys under test.
 - Reboot and Shutdown refuse alike: `Still saving. Try again in a few seconds.` while a System write or
   follow-up is pending, `Save or apply System settings first` while System is dirty, `Still saving your
   patch...` / `Still saving the preset...` while those writes run. An unsaved patch stops neither: the
-  confirmation says `You have unsaved changes. They are kept in System > Maintenance > Saved Copies >
-  Recovery Copy.`, where the recovery save puts them. On the desktop simulator Reboot relaunches the app and
+  confirmation says `Unsaved changes stay in Maintenance > Saved Copies > Recovery Copy.`, where the recovery save puts them. On the desktop simulator Reboot relaunches the app and
   Shutdown quits it. An allowed Reboot or Shutdown keeps Patch-only recovery. A `Save Default` or preset save
   started while another patch or preset write is still running is refused with the same toast.
 - `Auto Save` and `Backups` under `System > Saves` govern the default patch in

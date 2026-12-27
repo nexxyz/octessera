@@ -190,7 +190,7 @@ nothing changes until Confirm.
 | Reset > Factory Patch | `Confirm Load` | `Load the factory patch? Unsaved changes are lost. Device settings stay.` (with Auto Save on: `It replaces your saved patch. Save As first to keep it.`) |
 | Panic | `Confirm Panic` | `Send MIDI panic?` |
 | Audio > CPU Guard > Off | `Confirm Off` | `CPU Guard off: a heavy patch can overload the audio. Turn it off?`; Cancel leaves CPU Guard where it was. Leaving Off asks nothing. |
-| Reboot / Shutdown | `Confirm Reboot` / `Confirm Shutdown` | `Reboot Octessera?` / `Shut down Octessera?`; with unsaved changes also `You have unsaved changes. They are kept in System > Maintenance > Saved Copies > Recovery Copy.` |
+| Reboot / Shutdown | `Confirm Reboot` / `Confirm Shutdown` | `Reboot Octessera?` / `Shut down Octessera?`; with unsaved changes also `Unsaved changes stay in Maintenance > Saved Copies > Recovery Copy.` |
 
 Refresh List, Updates > Check, Backup / Restore, Sys. Info, Basic Help,
 Live Show Mode > End, MIDI port and Bluetooth menu rows run without confirmation.

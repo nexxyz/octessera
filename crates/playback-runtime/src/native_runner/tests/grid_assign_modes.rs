@@ -118,6 +118,47 @@ fn one_back_press_leaves_any_assign_mode_and_keeps_the_menu_where_it_was() {
     }
 }
 
+/// Assign FX or Tile Map > Assign run by an Aux click at the menu root keeps showing its page's
+/// tiles once Main opens Build, whose own grid it covers.
+#[test]
+fn assign_fx_and_tile_map_assign_keep_their_grid_when_the_menu_leaves_play() {
+    for (action, page_tile) in [
+        (PlatformAction::PlayFxMap, (0, 0)),
+        (PlatformAction::FaderTileMap, (0, 0)),
+    ] {
+        let mut runner = drum_runner();
+        runner.faders.action_cols = 2;
+        runner.play_fx_selected =
+            literal_play_fx(json!({ "fxType": "stutter", "targetKey": "master", "params": {} }));
+        runner.aux_bindings[0] = Some(NativeAuxBinding {
+            turn_key: None,
+            press_action: Some(NativeMenuAction::PlatformEffect(action.clone())),
+        });
+        assert!(runner.menu.state.stack.is_empty());
+        runner.menu.state.cursor = 0;
+        device_input(
+            &mut runner,
+            json!({ "type": "encoder_press", "id": "aux1" }),
+        );
+        let mode = runner.grid_assign.clone();
+        assert!(mode.is_some(), "{action:?}");
+        grid_tap(&mut runner, page_tile.0, page_tile.1);
+        let page = led_tiles(&runner.snapshot().unwrap());
+
+        device_input(
+            &mut runner,
+            json!({ "type": "encoder_press", "id": "main" }),
+        );
+
+        assert_eq!(runner.menu.state.stack.len(), 1, "Main opened Build");
+        assert_eq!(runner.grid_assign, mode);
+        assert_eq!(led_tiles(&runner.snapshot().unwrap()), page, "{action:?}");
+        back(&mut runner);
+        assert_eq!(runner.grid_assign, None);
+        assert_ne!(led_tiles(&runner.snapshot().unwrap()), page, "{action:?}");
+    }
+}
+
 #[test]
 fn drum_assign_suppresses_the_shift_hint_until_back_leaves_it() {
     for action in [

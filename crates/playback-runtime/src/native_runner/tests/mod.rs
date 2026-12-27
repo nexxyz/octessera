@@ -99,6 +99,7 @@ mod config_persistence;
 mod config_schema_validation_matrix;
 mod config_snapshot;
 mod config_transactions;
+mod confirmation_texts;
 mod construction_defaults;
 mod controls;
 mod cpu_guard_system;

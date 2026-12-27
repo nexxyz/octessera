@@ -1,3 +1,4 @@
+use super::grid_assign::GridAssign;
 use super::led_color::LedColor;
 use super::pad::Pad;
 use super::play_pages::{ActivePlayMode, PlayMode};
@@ -13,8 +14,11 @@ impl NativeRunner {
         leds: &mut [LedColor],
         transient: DisplayTransientPresentation,
     ) {
-        let ActivePlayMode::Page(mode) = self.active_play_mode else {
-            return;
+        let mode = match (&self.grid_assign, self.active_play_mode) {
+            (Some(GridAssign::PlayFx), _) => PlayMode::Fx,
+            (Some(GridAssign::FaderTiles), _) => PlayMode::Faders,
+            (_, ActivePlayMode::Page(mode)) => mode,
+            (_, ActivePlayMode::None) => return,
         };
         match mode {
             PlayMode::Mix => self.apply_play_mix_overlay(leds),

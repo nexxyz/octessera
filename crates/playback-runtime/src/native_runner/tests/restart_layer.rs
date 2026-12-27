@@ -238,7 +238,7 @@ fn restart_layer_and_shift_back_keep_every_factory_layers_settings_and_handmade_
             );
             assert!(runner.fast_autosave_marks > marks, "{label}");
             let restarted = runner.serialized_state_for_layer(layer).unwrap();
-            for made in ["pages", "tiles", "levels", "events", "recorded"] {
+            for made in ["pages", "tiles", "levels", "steps"] {
                 if behavior.is_hand_made() && !(behavior.id() == "looper" && made == "tiles") {
                     assert_eq!(restarted.get(made), world.get(made), "{label} {made}");
                 }
@@ -255,6 +255,10 @@ fn grid_layer_record(runner: &mut NativeRunner, layer: usize) {
     super::bound_behavior_actions::select_layer(runner, layer);
     assert_eq!(runner.layers[layer].behavior_id, "looper");
     grid_tap(runner, 2, 2);
+    let world = runner.serialized_state_for_layer(layer).unwrap();
+    let steps = world["steps"].as_array().unwrap();
+    let recorded = |step: &Value| !step.as_array().unwrap().is_empty();
+    assert!(steps.iter().any(recorded), "the tap is recorded: {world}");
 }
 
 /// With Advance on, a restarted Sequencer starts its song from page 1, 1 with every page kept, and

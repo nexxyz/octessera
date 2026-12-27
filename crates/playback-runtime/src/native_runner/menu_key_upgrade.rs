@@ -163,8 +163,7 @@ pub(super) fn upgrade_menu_keys(document: &mut Value) {
     });
 }
 
-/// A click bound to a Reset-like action 0.9.6 dropped: it loads unbound, since the layer's Reset
-/// that replaced it wipes more and asks first.
+/// A click bound to a Reset-like action 0.9.6 dropped: it loads unbound.
 fn is_dropped_reset_click(action: &Value) -> bool {
     action.get("kind") == Some(&json!("behavior_action"))
         && action

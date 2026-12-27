@@ -47,9 +47,10 @@ sound](sound.md#factory-sounds), not the patch.
 Lost something? Octessera keeps safety copies of your patch. Open
 `System > Maintenance > Saved Copies`:
 
-- **Recovery Copy** is what you had at the last Shutdown or Reboot. Forgot to
-  save before you confirmed? It's in here. Load it before the next Shutdown or
-  Reboot, because that one replaces it.
+- **Recovery Copy** is what you had at the last Shutdown or Reboot, or when you
+  picked `Restart now` after changing a System setting. Forgot to save before you
+  confirmed? It's in here. Load it before the next one of the three, because that
+  one replaces it.
 - **Bak** and a date are automatic backups, newest first. Octessera makes one at
   most every five minutes while you're changing things, and keeps the latest 20.
 

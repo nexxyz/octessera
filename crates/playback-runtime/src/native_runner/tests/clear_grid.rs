@@ -75,6 +75,70 @@ fn clear_grid_ends_the_notes_it_was_sounding() {
     assert_eq!(lit(&runner, 0), 0);
 }
 
+/// Retrig copies still waiting go with the tiles Clear Grid darkens, on an internal and a MIDI
+/// slot: every note the layer started has ended once its next step played.
+#[test]
+fn clear_grid_leaves_no_note_of_a_retrigged_tile_sounding() {
+    for midi in [false, true] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        select_behavior(&mut runner, "raindrops");
+        let mut instrument = NativeInstrumentSlot::new(0);
+        instrument.note_behavior = NoteBehavior::Hold;
+        if midi {
+            instrument.kind = InstrumentType::Midi;
+            instrument.midi_enabled = true;
+            instrument.midi_channel = 3;
+            runner.test_set_midi_enabled(true);
+        }
+        runner.instruments[0] = instrument;
+        set(&mut runner, 0, "autoDropInterval", 0);
+        runner.layers[0].link.stamp_every_tile("1/4", 3);
+        runner.layers[0].link.note_preview = false;
+        runner.refresh_active_interpretation_profile();
+        runner.transport.transport = RuntimeTransportState::Playing;
+        grid_tap(&mut runner, 3, 6);
+        let step = runner.layer_step_rate_pulses(0);
+        let mut sounding = std::collections::BTreeSet::new();
+        let mut played = 0;
+        let mut follow = |messages: Vec<RunnerMessage>| {
+            for event in routed_events(&messages, midi) {
+                match event {
+                    MusicalEvent::NoteOn { channel, .. }
+                    | MusicalEvent::NoteOff { channel, .. }
+                        if channel != if midi { 2 } else { 0 } => {}
+                    MusicalEvent::NoteOn { channel, note, .. } => {
+                        played += 1;
+                        sounding.insert((channel, note));
+                    }
+                    MusicalEvent::NoteOff { channel, note } => {
+                        sounding.remove(&(channel, note));
+                    }
+                    MusicalEvent::Cc { .. } => {}
+                }
+            }
+            (played, sounding.len())
+        };
+        let mut before = (0, 0);
+        for _ in 0..step + step / 2 {
+            before = follow(internal_pulses(&mut runner, 1));
+        }
+        assert!(before.0 > 0 && before.1 > 0, "midi {midi}: {before:?}");
+        assert!(!runner.delayed_link_events[0].is_empty(), "midi {midi}");
+
+        runner.catch_up_menu();
+        assert!(runner
+            .menu
+            .focus_item_key("layers.0.build.raindrops.clearGrid"));
+        follow(press(&mut runner));
+        let mut after = before;
+        for _ in 0..3 * step {
+            after = follow(internal_pulses(&mut runner, 1));
+        }
+        assert_eq!(after.1, 0, "midi {midi}: a note still sounds");
+        assert_eq!(runner.held_keys.held_count(), 0, "midi {midi}");
+    }
+}
+
 #[test]
 fn a_sequencers_clear_grid_empties_the_page_in_view_without_asking() {
     let mut runner = paged_runner(0);
