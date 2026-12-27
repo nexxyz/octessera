@@ -307,10 +307,10 @@ fn external_resync_clears_old_link_and_arp_state_but_keeps_new_origin_delay() {
         .all(|(_, pitch)| *pitch != 99));
 }
 
-/// Play and a resync prime a pattern like a Sequencer: its origin step plays the grid of the
-/// boundary, unchanged, so nothing sounds; quantized Keys and Life get no zero-elapsed tick.
+/// Every layer takes its first step on the boundary: a pattern keeps the grid it has, so nothing
+/// sounds, Life moves on, and quantized Keys play the key pressed before it.
 #[test]
-fn resync_ticks_a_pattern_at_the_boundary_but_not_quantized_keys_or_life() {
+fn every_layer_takes_its_first_step_at_the_boundary() {
     for (behavior_id, behavior_config) in [
         ("weave", Value::Null),
         ("keys", json!({ "quantize": "step" })),
@@ -333,9 +333,9 @@ fn resync_ticks_a_pattern_at_the_boundary_but_not_quantized_keys_or_life() {
 
         let messages = clock(&mut runner, 1);
 
-        let primed = u64::from(behavior_id == "weave");
-        assert!(routed_events(&messages).is_empty(), "{behavior_id}");
-        assert_eq!(runner.transport.layer_ticks[0], primed, "{behavior_id}");
+        let plays = !routed_events(&messages).is_empty();
+        assert_eq!(plays, behavior_id != "weave", "{behavior_id}");
+        assert_eq!(runner.transport.layer_ticks[0], 1, "{behavior_id}");
         assert_eq!(
             runner.transport.layer_pulse_accumulators[0], 0,
             "{behavior_id}"
@@ -343,10 +343,9 @@ fn resync_ticks_a_pattern_at_the_boundary_but_not_quantized_keys_or_life() {
         match runner.active_engine().state() {
             platform_core::NativeBehaviorState::Pattern(state) => assert_eq!(state.phase, 1),
             platform_core::NativeBehaviorState::Keys(state) => {
-                assert!(state.tiles.iter().all(|tile| !tile));
-                assert!(state.held_tiles[platform_core::grid_index(0, 0)]);
+                assert!(state.tiles[platform_core::grid_index(0, 0)]);
             }
-            platform_core::NativeBehaviorState::Life(state) => assert_eq!(state.tick_counter, 0),
+            platform_core::NativeBehaviorState::Life(state) => assert_eq!(state.tick_counter, 1),
             state => panic!("unexpected state for {behavior_id}: {state:?}"),
         }
     }

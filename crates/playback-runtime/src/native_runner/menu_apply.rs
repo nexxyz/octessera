@@ -16,7 +16,6 @@ impl NativeRunner {
         let behavior = platform_core::get_native_behavior(behavior_id)
             .ok_or_else(|| format!("unsupported native behavior `{behavior_id}`"))?;
         let next_config = self.switch_layer_behavior_config(self.active_layer_index, behavior_id);
-        let primed_before = self.layer_primed_at_play(self.active_layer_index);
         if let Err(error) = self.replace_layer_engine_with_config(
             self.active_layer_index,
             behavior,
@@ -31,12 +30,11 @@ impl NativeRunner {
             );
             return Err(error);
         }
-        self.follow_play_origin(self.active_layer_index, primed_before);
         if let Some(layer) = self.layers.get_mut(self.active_layer_index) {
             layer.behavior_id = behavior_id.to_string();
         }
         self.apply_behavior_link_defaults(self.active_layer_index, behavior);
-        self.join_song(self.active_layer_index);
+        self.start_layer_line(self.active_layer_index);
         self.sync_active_layer_auto_name(behavior_id);
         self.set_layer_behavior_config(self.active_layer_index, next_config);
         self.finish_type_switch(
@@ -63,7 +61,6 @@ impl NativeRunner {
         let behavior = platform_core::get_native_behavior(behavior_id)
             .ok_or_else(|| format!("unsupported native behavior `{behavior_id}`"))?;
         let next_config = self.switch_layer_behavior_config(layer_index, behavior_id);
-        let primed_before = self.layer_primed_at_play(layer_index);
         if let Err(error) =
             self.replace_layer_engine_with_config(layer_index, behavior, next_config.clone(), None)
         {
@@ -75,12 +72,11 @@ impl NativeRunner {
             );
             return Err(error);
         }
-        self.follow_play_origin(layer_index, primed_before);
         if let Some(layer) = self.layers.get_mut(layer_index) {
             layer.behavior_id = behavior_id.to_string();
         }
         self.apply_behavior_link_defaults(layer_index, behavior);
-        self.join_song(layer_index);
+        self.start_layer_line(layer_index);
         self.set_layer_behavior_config(layer_index, next_config);
         self.sync_layer_auto_name(layer_index, behavior_id);
         self.finish_type_switch(

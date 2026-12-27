@@ -125,7 +125,7 @@ fn a_tile_struck_before_a_scan_plays_no_second_off_after_it() {
             enabled: true,
             tick: TickStrategy::ScanColumnActive {
                 sections: None,
-                reverse: false,
+                direction: crate::ScanDirection::Forward,
                 repeat_mapping: false,
             },
         },

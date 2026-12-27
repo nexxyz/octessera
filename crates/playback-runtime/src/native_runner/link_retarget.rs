@@ -1,10 +1,10 @@
 //! A change to a layer's Link, from the menu or a binding, lands here with the Link's routing as
 //! it was before the edit. A change to where the layer's presses and releases go (a row's
-//! instrument or action, Scan Mode, Axis, Sections, Mapping or Lanes, the Arp turned on or off, the gate
-//! closing) drains the instruments the old note-on rows and Live Inst played; a Live Inst change
-//! lets up only the layer's live keys; a Scan Dir flip turns the line round. Other Arp edits
-//! leave its pools going: each turn plays the Arp as it is then; a Mode or Octaves change only
-//! forgets where the note played last sorts, as the new order ranks notes another way.
+//! instrument or action, Scan Mode, Axis, Sections, Mapping or Lanes, the Arp turned on or off, the
+//! gate closing) drains the instruments the old note-on rows and Live Inst played; a Live Inst
+//! change lets up only the layer's live keys; a Scan Dir or Change At change moves only the line.
+//! Other Arp edits leave its pools going: each turn plays the Arp as it is then; a Mode or Octaves
+//! change only forgets where the note played last sorts, as the new order ranks notes another way.
 
 use super::{
     scan_line_strategy, ArpMode, NativeLinkLayer, NativeRunner, ScanAxis, ScanDirection, ScanLanes,
@@ -69,7 +69,7 @@ impl LinkRouting {
         }
     }
 
-    /// The scan the line ran on, as the engine reads it.
+    /// The scan the line runs on, as the engine reads it.
     fn scan_strategy(&self) -> platform_core::TickStrategy {
         scan_line_strategy(
             self.scan_axis,
@@ -129,15 +129,11 @@ impl NativeRunner {
             return;
         };
         let after = LinkRouting::of(&layer.link);
-        let primed_before =
-            super::algorithm::primed_at_play(layer.engine.behavior(), before.scan_mode);
-        if before.scan_direction != after.scan_direction && before.scan_mode == ScanMode::Scanning {
-            layer.engine.turn_scan_line_round(&before.scan_strategy());
-            // The layer's step count turns with it, so an engine rebuilt from it keeps the line.
-            let tick = layer.engine.interpretation_tick() as u64;
-            if let Some(layer_tick) = self.transport.layer_ticks.get_mut(index) {
-                *layer_tick = tick;
-            }
+        let new_mode = before.scan_mode != after.scan_mode;
+        if !new_mode && !layer.link.keeps_time() && before.scan_direction != after.scan_direction {
+            layer
+                .engine
+                .turn_scan_line_round(&before.scan_strategy(), &after.scan_strategy());
         }
         if before.closes_gate(&after) {
             layer.trigger_gate_restore_mode = Some(before.gate);
@@ -159,7 +155,9 @@ impl NativeRunner {
         } else if before.closes_gate(&after) {
             self.drain_layer_for_closed_gate(index, before.target_slots());
         }
-        self.follow_play_origin(index, primed_before);
+        if new_mode {
+            self.start_layer_line(index);
+        }
         self.queue_slot_bends();
         let off = |kind: usize| before.lanes_on[kind] && !after.lanes_on[kind];
         if off(0) || off(1) || off(2) {
@@ -218,12 +216,16 @@ impl NativeRunner {
     /// sequencer scans with a line moving left to right and previews presses, a generative world
     /// plays directly and previews them, immediate play and games play directly and leave a press
     /// to the behavior; Scan Dir starts forward. All stay editable until the next behavior pick;
-    /// a patch load keeps the saved values.
+    /// a patch load keeps the saved values. The pick acts at once, also on what still waited.
     pub(super) fn apply_behavior_link_defaults(&mut self, index: usize, behavior: NativeBehavior) {
-        let Some(link) = self.layers.get_mut(index).map(|layer| &mut layer.link) else {
+        let Some(layer) = self.layers.get_mut(index) else {
             return;
         };
-        let before = LinkRouting::of(link);
+        let before = LinkRouting::of(&layer.link);
+        layer.open_link();
+        self.take_up_waiting_step_rate(index);
+        let layer = &mut self.layers[index];
+        let link = &mut layer.link;
         let style = behavior.play_style();
         link.scan_mode = if style == PlayStyle::GridSequencer {
             link.scan_axis = ScanAxis::Columns;
@@ -233,9 +235,6 @@ impl NativeRunner {
         };
         link.scan_direction = ScanDirection::Forward;
         link.note_preview = matches!(style, PlayStyle::GridSequencer | PlayStyle::Generative);
-        if LinkRouting::of(link) == before {
-            return;
-        }
         self.apply_link_change(index, before);
         let sense = &self.layers[index].link;
         self.menu.show_link_scanning_rows(index, sense);

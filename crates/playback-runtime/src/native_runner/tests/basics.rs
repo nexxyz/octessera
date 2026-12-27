@@ -209,7 +209,7 @@ pub(crate) fn mapping_repeat_reaches_the_active_scan_profile() {
         runner.active_engine().interpretation_profile().state.tick,
         platform_core::TickStrategy::ScanColumnActive {
             sections: Some(2),
-            reverse: false,
+            direction: platform_core::ScanDirection::Forward,
             repeat_mapping: true,
         }
     );

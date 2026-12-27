@@ -90,7 +90,12 @@ Set `Link > Lx > Scanning > Scan Mode` to `scanning`, then:
   scan is a slow world.
 - **Scan Axis** picks the line: `columns` moves a grid column from left to
   right, `rows` moves a grid row from bottom to top.
-- **Scan Dir** turns it around.
+- **Scan Dir** is the way it runs: `forward`, `reverse`, or `ping-pong`, which
+  goes there and back again. A ping-pong plays the tiles at both ends twice, so
+  out and back is two full passes, and it stays together with layers that run
+  one way. A lit tile at the end [stays on](#what-the-line-plays) for its second
+  play: a `hold` note lasts a step longer, and any note sounds again if you set
+  **Stays On** to `note on`.
 - **Sections** cuts the grid into 2, 4 or 8 strips and plays one after the
   other. With `columns` and 2 sections, the line crosses the bottom half, then
   the top half: 16 steps, four tiles high.
@@ -107,8 +112,10 @@ Set `Link > Lx > Scanning > Scan Mode` to `scanning`, then:
 While a layer scans, only the line plays, plus any tiles you [play by
 hand](#playing-by-hand).
 
-Picking a behavior sets Scan Mode and Note Preview to suit it. Change them
-afterwards and they stay put until you pick another behavior.
+Picking a behavior sets Scan Mode and Note Preview to suit it, and Scan Dir back
+to `forward`. That happens right away, whatever [Change
+At](#change-at-now-or-on-the-bar) says. Change them afterwards and they stay put
+until you pick another behavior.
 
 ### What the line plays
 
@@ -125,6 +132,37 @@ tile with the one it passed a step before:
 So with only **Tile On** at `note on`, several lit tiles next to each other
 sound once, at the start. For a drum pattern you usually want every tile to
 sound: set **Stays On** to `note on` as well.
+
+## Change At: now, or on the bar
+
+Change the speed or the scan of a layer while it plays, and **Change At** (at the
+top of the layer's Link page) decides when you hear it. Think of it as quantize
+for your knob turns:
+
+- `bar`, the default, waits for the layer's next bar.
+- `beat` waits for its next beat.
+- `step` doesn't wait.
+
+It covers everything that sets the pace or the path: **Step Rate** in Build, and
+Scan Mode, Scan Axis, Scan Unit, Scan Dir, Sections and Mapping here. It doesn't
+matter where you turn them: menu, Rate page or an Aux knob.
+
+Say a line runs forward and you flip Scan Dir to `reverse` on beat 2. At `bar`,
+it plays the bar to its end, then comes back from the other side right on the
+one. The menu shows `reverse` straight away, and until the bar comes you can
+still change your mind.
+
+At `step`, the line turns around on the spot, and **Restart Layer** sends it back
+to its start. Good for fills, and for setting two patterns a few steps apart. At
+`beat` and `bar`, Restart Layer leaves the line where it is.
+
+Good to know: a beat or bar is the layer's own, counted from Play, or from the
+beat or bar where your last change came in. Flip something at `beat` in the
+middle of a bar, and the layer stays that far off from the others, which can be
+rather nice. To bring it home, press its lit tile on the [Rate
+page](play.md#rate). And the next bar isn't always the end of a pass: a
+`ping-pong` at 1/8 takes two bars for the round trip, so a change may cut it
+short.
 
 ## Note Mapping: which pitches
 

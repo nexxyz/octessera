@@ -307,6 +307,7 @@ fn a_bound_mapping_ends_the_moved_notes_only_when_it_moves_them() {
         runner.test_set_midi_enabled(true);
         let link = &mut runner.layers[0].link;
         link.scan_sections = sections;
+        link.change_at = ChangeAt::Step;
         link.deactivate.action = TriggerAction::None;
         link.stable.action = TriggerAction::None;
         map_cc(&mut runner, 0, "layers.0.link.scanMapping");

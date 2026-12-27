@@ -14,8 +14,8 @@ use crate::native_runner::{
     MAX_INTENSITY_AMOUNT_PCT,
 };
 use crate::native_runner::{
-    ArpMode, ArpSpeed, ArpTiming, LaneCurve, ScanAxis, ScanDirection, ScanLanes, ScanMapping,
-    ScanMode, TriggerProbabilityMode,
+    ArpMode, ArpSpeed, ArpTiming, ChangeAt, LaneCurve, ScanAxis, ScanDirection, ScanLanes,
+    ScanMapping, ScanMode, TriggerProbabilityMode,
 };
 use crate::timing_units::{LinkDelay, NOTE_UNIT_OPTIONS};
 use platform_core::{note_set_ids, RangeMode, LAYER_COUNT, NOTE_SET_ROOTS};
@@ -77,6 +77,12 @@ fn validate_link(link: &Map<String, Value>, path: &str) -> Result<(), String> {
         "scanDirection",
         path,
         &ScanDirection::ALL.map(ScanDirection::wire_name),
+    )?;
+    enum_field(
+        link,
+        "changeAt",
+        path,
+        &ChangeAt::ALL.map(ChangeAt::wire_name),
     )?;
     unsigned_field(link, "scanSections", path, 1, 8)?;
     enum_field(

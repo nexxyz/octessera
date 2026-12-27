@@ -45,12 +45,8 @@ fn pressing_the_lit_tile_in_either_view_restarts_the_scan_on_the_next_bar() {
         assert_eq!(runner.layer_step_rate_pulses(runner.active_layer_index), 12);
 
         let _ = internal_pulses(&mut runner, 5);
-        let bar_notes = layer_one(&internal_pulses(&mut runner, 1));
-        assert_eq!(runner.transport.current_ppqn_pulse, 96);
-        assert!(bar_notes.is_empty(), "a scanning Life layer is not primed");
-        assert_eq!(runner.transport.layer_ticks[0], 0);
-        let _ = internal_pulses(&mut runner, 7);
         let first_notes = layer_one(&internal_pulses(&mut runner, 1));
+        assert_eq!(runner.transport.current_ppqn_pulse, 96);
         assert_eq!(first_notes, origin_notes, "scan view {scan_view}");
         assert_eq!(runner.transport.layer_ticks[0], 1);
         assert_eq!(runner.transport.layer_pulse_accumulators[0], 0);
@@ -247,9 +243,9 @@ fn a_resync_ends_the_note_of_a_looper_tile_it_leaves_dark() {
     assert_eq!(runner.held_keys.held(0).len(), 1);
 }
 
-/// A Rate resync that takes a direct Advance Sequencer back to page 1 ends, at its first step after
-/// the bar, the Hold note of a tile page 1 leaves dark and strikes page 1's own, as an Advance
-/// page turn does.
+/// A Rate resync that takes a direct Advance Sequencer back to page 1 ends, at its first step on
+/// the bar, the Hold note of a tile page 1 leaves dark and strikes page 1's own, as an Advance page
+/// turn does.
 #[test]
 fn a_resync_back_to_page_one_ends_a_direct_sequencer_tile_it_leaves_dark() {
     let lane = |row: usize| {
@@ -284,14 +280,6 @@ fn a_resync_back_to_page_one_ends_a_direct_sequencer_tile_it_leaves_dark() {
     );
     assert_eq!(held_on_page_two.len(), 1, "page 2's tile sounds");
     let _ = resync_layer_one_at_the_bar(&mut runner);
-    assert_eq!(
-        runner.held_keys.held(0),
-        held_on_page_two,
-        "its first step comes after the bar"
-    );
-    for _ in 0..12 {
-        let _ = internal_pulses(&mut runner, 1);
-    }
     assert_eq!(runner.transport.layer_ticks[0], 1);
     let held = runner.held_keys.held(0);
     assert_eq!(held.len(), 1, "page 1's tile alone sounds: {held:?}");

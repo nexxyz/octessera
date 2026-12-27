@@ -1,3 +1,5 @@
+pub(crate) use platform_core::ScanDirection;
+
 platform_core::wire_name_enum! {
     /// Whether a Link layer steps a scan line across its grid.
     #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -36,15 +38,13 @@ platform_core::wire_name_enum! {
     }
 }
 
-platform_core::wire_name_enum! {
-    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-    pub(crate) enum ScanDirection {
-        Forward => "forward",
-        Reverse => "reverse",
-    }
-}
-
 impl super::NativeLinkLayer {
+    /// Whether the layer keeps its place in time: always, but for a scan with Change At at `step`,
+    /// whose line may start and turn on any step.
+    pub(super) fn keeps_time(&self) -> bool {
+        self.scan_mode != ScanMode::Scanning || self.change_at != super::ChangeAt::Step
+    }
+
     /// The tile whose mapping `tile` plays with under this Link's scan.
     pub(super) fn mapping_tile(&self, (x, y): (usize, usize)) -> (usize, usize) {
         if self.scan_mode != ScanMode::Scanning {
@@ -69,17 +69,16 @@ pub(crate) fn scan_line_strategy(
     mapping: ScanMapping,
 ) -> platform_core::TickStrategy {
     let sections = (sections > 1).then_some(usize::from(sections));
-    let reverse = direction == ScanDirection::Reverse;
     let repeat_mapping = mapping == ScanMapping::Repeat;
     match axis {
         ScanAxis::Columns => platform_core::TickStrategy::ScanColumnActive {
             sections,
-            reverse,
+            direction,
             repeat_mapping,
         },
         ScanAxis::Rows => platform_core::TickStrategy::ScanRowActive {
             sections,
-            reverse,
+            direction,
             repeat_mapping,
         },
     }

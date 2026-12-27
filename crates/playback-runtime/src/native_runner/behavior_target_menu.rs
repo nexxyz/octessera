@@ -38,7 +38,7 @@ impl NativeRunner {
         {
             return item;
         }
-        let pulses = self.layer_step_rate_pulses(layer_index);
+        let pulses = self.step_rate_as_set(layer_index);
         if let crate::native_menu::NativeMenuValue::Enum { options, selected } = &mut item.value {
             if let Some(next) = options
                 .iter()
@@ -62,7 +62,7 @@ impl NativeRunner {
         if key.ends_with(".algorithmStep") {
             return Some(step_rate_menu_item(
                 key.into(),
-                self.layer_step_rate_pulses(layer_index),
+                self.step_rate_as_set(layer_index),
             ));
         }
         let behavior = platform_core::get_native_behavior(behavior_id)?;
@@ -100,7 +100,7 @@ impl NativeRunner {
         }
         let mut items = vec![step_rate_menu_item(
             format!("layers.{layer_index}.algorithmStep"),
-            self.layer_step_rate_pulses(layer_index),
+            self.step_rate_as_set(layer_index),
         )];
         let Some(behavior) = platform_core::get_native_behavior(behavior_id) else {
             return items;

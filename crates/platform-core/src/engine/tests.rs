@@ -121,7 +121,7 @@ fn a_sequencer_page_turn_makes_the_new_pages_downbeat_an_on() {
                 enabled: true,
                 tick: TickStrategy::ScanColumnActive {
                     sections: None,
-                    reverse: false,
+                    direction: crate::ScanDirection::Forward,
                     repeat_mapping: false,
                 },
             },
@@ -170,7 +170,7 @@ fn a_sequencer_page_turn_keeps_the_old_pages_off() {
                 enabled: true,
                 tick: TickStrategy::ScanColumnActive {
                     sections: None,
-                    reverse: false,
+                    direction: crate::ScanDirection::Forward,
                     repeat_mapping: false,
                 },
             },
@@ -216,7 +216,7 @@ fn scan_interpretation_advances_with_engine_ticks() {
                 enabled: true,
                 tick: TickStrategy::ScanRowActive {
                     sections: None,
-                    reverse: false,
+                    direction: crate::ScanDirection::Forward,
                     repeat_mapping: false,
                 },
             },

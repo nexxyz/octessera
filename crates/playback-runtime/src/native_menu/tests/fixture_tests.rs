@@ -164,7 +164,7 @@ pub(crate) fn representative_help_menus() -> Vec<NativeMenuModel> {
     scanning_link.y.filter_cutoff.enabled = true;
     scanning_link.y.filter_resonance.enabled = true;
     let mut scanning = config();
-    scanning.link_layers[0] = &scanning_link;
+    scanning.link_layers[0] = std::borrow::Cow::Borrowed(&scanning_link);
     menus.push(NativeMenuModel::new(scanning));
 
     for instrument_type in [

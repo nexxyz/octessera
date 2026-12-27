@@ -98,17 +98,34 @@ impl Run {
         let x = self.rng.below(8) as usize;
         self.set_tile(at, 0, x, true, step);
         self.input(at, json!({ "type": "button_s", "pressed": true }));
-        // A Keys tile pressed while stopped stays silent on Play; only a Note Preview press
-        // still under its finger keeps sounding through it.
+        // A Keys tile pressed while stopped stays silent on Play, unless the scan line starts on
+        // it, which plays it in its lane; only a Note Preview press still under its finger keeps
+        // sounding through it.
+        let layer = &self.runner.layers[0];
+        let (link, line) = (&layer.link, layer.engine.shown_scan_line());
+        let line = line.filter(|tile| self.lit[0][*tile]);
+        let strategy = scan_line_strategy(
+            link.scan_axis,
+            link.scan_direction,
+            link.scan_sections,
+            link.scan_mapping,
+        );
+        let started = line
+            .map(|tile| {
+                let (x, y) = (tile % GRID_WIDTH, tile / GRID_WIDTH);
+                platform_core::scan_bar_position(GRID_WIDTH, GRID_HEIGHT, x, y, &strategy) as u8
+            })
+            .collect::<Vec<_>>();
         let live_keys = &self.runner.live_keys;
         let pressed = (0..INSTRUMENT_COUNT as u8)
             .flat_map(|slot| {
                 let keys = self.runner.held_keys.keys_of(slot);
                 keys.into_iter().map(move |key| (slot, key))
             })
-            .filter(|(slot, (pitch, sound, holds, (layer, _), _, _))| {
+            .filter(|(slot, (pitch, sound, holds, (layer, lane), _, _))| {
                 *holds
                     && *layer == Some(0)
+                    && !lane.is_some_and(|lane| started.contains(&lane))
                     && !live_keys
                         .iter()
                         .any(|key| key.holds(*slot, *pitch, sound.pad_voice()))

@@ -2,9 +2,9 @@ use crate::native_runner::play_pages::PlayMode;
 use crate::native_runner::state_link::LaneCurve;
 use crate::native_runner::trigger_probability::TileProbability;
 use crate::native_runner::{
-    ArpDegrees, ArpDirection, ArpMode, ArpTiming, AuxPriority, InstrumentType, MidiSendInstruments,
-    NativeHdmiMode, ScanAxis, ScanDirection, ScanLanes, ScanMapping, ScanMode, StepVariant,
-    TriggerProbabilityMode,
+    ArpDegrees, ArpDirection, ArpMode, ArpTiming, AuxPriority, ChangeAt, InstrumentType,
+    MidiSendInstruments, NativeHdmiMode, ScanAxis, ScanDirection, ScanLanes, ScanMapping, ScanMode,
+    StepVariant, TriggerProbabilityMode,
 };
 use platform_core::{KeysQuantize, RangeMode, TriggerAction};
 use serde::de::DeserializeOwned;
@@ -81,7 +81,22 @@ fn link_scan_enums_keep_their_wire_names() {
         ScanMapping::wire_name,
         ScanMapping::from_wire_name,
     );
-    let directions = [(Forward, "forward"), (Reverse, "reverse")];
+    let moments = [
+        (ChangeAt::Step, "step"),
+        (ChangeAt::Beat, "beat"),
+        (ChangeAt::Bar, "bar"),
+    ];
+    assert_wire_names(
+        &ChangeAt::ALL,
+        &moments,
+        ChangeAt::wire_name,
+        ChangeAt::from_wire_name,
+    );
+    let directions = [
+        (Forward, "forward"),
+        (Reverse, "reverse"),
+        (PingPong, "ping_pong"),
+    ];
     assert_wire_names(
         &ScanDirection::ALL,
         &directions,

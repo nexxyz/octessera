@@ -44,16 +44,20 @@ impl NativeRunner {
         if let Some(lane) = suffix.strip_prefix("paramMods.") {
             return Some(self.fast_param_mod_invert_key(index, lane, key));
         }
-        let layer = self.layers.get_mut(index).map(|layer| &mut layer.link)?;
-        let before = super::super::link_retarget::LinkRouting::of(layer);
+        let slot = self.layers.get_mut(index)?;
+        let before = super::super::link_retarget::LinkRouting::of(&slot.link);
+        let playing = slot.open_link();
+        let layer = &mut slot.link;
         let prefix = format!("layers.{index}.link");
         let changed = super::link_fx::apply_link_menu_group(
             &self.menu,
             layer,
             &prefix,
-            suffix.strip_prefix("link.")?,
-        )?;
-        if changed {
+            suffix.strip_prefix("link.").unwrap_or_default(),
+        );
+        if changed != Some(true) {
+            self.settle_scan(index, playing);
+        } else {
             if ["link.scanMode", "link.scanSections"].contains(&suffix) {
                 self.menu.show_link_scanning_rows(index, layer);
             }
@@ -77,6 +81,7 @@ impl NativeRunner {
             if suffix == "link.seeded" {
                 self.restart_link_random_stream(index);
             }
+            self.settle_scan(index, playing);
             self.apply_link_change(index, before);
             if index == self.active_layer_index {
                 self.refresh_active_mapping_config();
@@ -85,7 +90,7 @@ impl NativeRunner {
             self.rebase_and_recompose_modulation_key(key);
             self.mark_fast_autosave_dirty();
         }
-        Some(true)
+        changed.map(|_| true)
     }
 
     fn fast_param_mod_invert_key(&mut self, layer: usize, lane: &str, key: &str) -> bool {

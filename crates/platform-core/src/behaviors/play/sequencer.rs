@@ -139,9 +139,7 @@ impl BehaviorWorld for SequencerState {
     /// and 1 step the view changes on each new bar.
     fn on_tick(state: SequencerState, _context: &mut BehaviorContext) -> SequencerState {
         let mut next = state;
-        let due = next.advance_steps > 0
-            && next.tick_counter > 0
-            && next.tick_counter.is_multiple_of(next.advance_steps);
+        let due = turn_is_due(&next);
         next.tick_counter += 1;
         if due && next.pages_x * next.pages_y > 1 {
             (next.page_x, next.page_y) =
@@ -175,9 +173,11 @@ impl BehaviorWorld for SequencerState {
         }
     }
 
-    /// Advance goes on turning where the song turns.
+    /// Advance goes on turning where the song turns. Starting over at step 0 just as a turn is
+    /// due keeps that turn: a whole round of steps, which every later turn counts on from alike.
     fn join_song(state: &mut SequencerState, steps: usize) {
-        state.tick_counter = steps;
+        let due = steps == 0 && turn_is_due(state);
+        state.tick_counter = if due { state.advance_steps } else { steps };
     }
 
     /// Lit tiles in the palette's stable color, in Low/Med/High in their level's color.
@@ -349,6 +349,13 @@ fn level_items(data: &Value) -> Vec<u8> {
         .iter()
         .map(|code| code.as_u64().map_or(u8::MAX, |code| code.min(255) as u8))
         .collect()
+}
+
+/// Whether the coming step turns the page, more than one or not.
+fn turn_is_due(state: &SequencerState) -> bool {
+    state.advance_steps > 0
+        && state.tick_counter > 0
+        && state.tick_counter.is_multiple_of(state.advance_steps)
 }
 
 impl SequencerState {

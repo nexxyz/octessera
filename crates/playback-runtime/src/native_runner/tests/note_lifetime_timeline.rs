@@ -251,6 +251,7 @@ fn hold_trig(script: &mut Script) {
 }
 
 fn scanning_arp(script: &mut Script) {
+    script.set("layers.0.link.changeAt", "step");
     script.set("layers.0.link.scanMode", "scanning");
     script.set("layers.0.link.arp.mode", "chord_strike");
 }

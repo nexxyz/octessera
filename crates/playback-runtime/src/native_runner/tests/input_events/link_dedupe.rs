@@ -53,10 +53,7 @@ pub(crate) fn canonical_default_life_first_tick_keeps_expected_note_ons() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.apply_config_payload(payload).unwrap();
     runner.test_set_midi_enabled(true);
-    runner.send(HostMessage::MidiRealtimeStart).unwrap();
-
-    let step_pulses = runner.layer_step_rate_pulses(runner.active_layer_index);
-    let first = internal_pulses(&mut runner, step_pulses);
+    let first = runner.send(HostMessage::MidiRealtimeStart).unwrap();
 
     assert_eq!(
         musical_note_ons(&first)
@@ -73,9 +70,8 @@ pub(crate) fn coalesced_24_pulses_preserve_cross_tick_retriggers() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.apply_config_payload(payload).unwrap();
     runner.test_set_midi_enabled(true);
-    runner.send(HostMessage::MidiRealtimeStart).unwrap();
-
-    let messages = internal_pulses(&mut runner, 24);
+    let mut messages = runner.send(HostMessage::MidiRealtimeStart).unwrap();
+    messages.extend(internal_pulses(&mut runner, 23));
     let notes = musical_note_ons(&messages)
         .into_iter()
         .filter(|(channel, _)| *channel == 0)

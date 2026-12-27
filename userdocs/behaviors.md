@@ -15,7 +15,13 @@ interesting when they disagree politely.
 Hold *Fn* and press a tile in the left-hand grid column to choose a layer. Then
 open `Build > Lx > Beh.` and pick a behavior. Its settings appear on the layer's
 page, right below. **Step Rate** is the one they all share: how fast the world
-moves.
+moves. Every world takes its first step right when you press Play.
+
+Many worlds that feed themselves have an **Interval** and a **Step**: how many
+steps from one spawn to the next, and which step of those it lands on. The count
+starts when you press Play, so Step 0 is the downbeat. With a Step Rate of 1/8
+and Interval 8, Step 0 spawns on every bar, and Step 2 one beat later. **Restart
+Layer** starts the count over on the spot.
 
 These five make a good first tour:
 
@@ -44,7 +50,9 @@ Near the end of the layer's page are three ways to start over:
   grid makes sense. In a `sequencer` it empties the page you see.
 - **Restart Layer** starts the world afresh with the settings you see. *Shift* +
   *Back* does the same. What you made yourself stays: steps you drew, loops you
-  recorded, hits you pressed into a pattern.
+  recorded, hits you pressed into a pattern. If the layer scans, its line keeps
+  its place. To send the line back to its start too, set [Change
+  At](link.md#change-at-now-or-on-the-bar) to `step`.
 - **Load Defaults** puts the settings back and usually keeps the world. If the world
   has to restart, it says so before you confirm. Drawn steps and recordings stay
   either way.
@@ -240,7 +248,10 @@ Your levels are still there when you switch back.
 **Longer patterns.** The canvas can hold up to 4x4 pages of the grid. Set its
 size with **Pages X** and **Pages Y**, and pick the page you see and hear with
 **Page X** and **Page Y**. **Advance** turns the pages for you, every so many
-steps: with steps of 1/8, Advance 8 turns once a bar.
+steps: with steps of 1/8, Advance 8 turns once a bar. A restart shows the first
+page again, and the next turn still comes with the bar. With
+[Change At](link.md#change-at-now-or-on-the-bar) at `step`, the count starts
+over with the line.
 
 **Clear Grid** empties the page you see. With more than one page there's also
 **Clear All Pages**. It asks first, because it really means all of them, also

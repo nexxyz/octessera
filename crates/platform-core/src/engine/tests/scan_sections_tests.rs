@@ -4,19 +4,30 @@
 
 use super::*;
 use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
+use crate::ScanDirection;
 
 fn lit(x: usize, y: usize) -> bool {
     (x * 3 + y * 5 + x * y) % 5 < 2
 }
 
 /// The tiles under the bar at `tick`, in bar order, from the walk the docs describe: one
-/// column (or row) of a section per step, every section in turn, the lap wrapping round.
-fn bar(tick: usize, rows: bool, sections: usize, reverse: bool) -> Vec<(usize, usize)> {
+/// column (or row) of a section per step, every section in turn, a ping-pong's out and back,
+/// the lap wrapping round.
+fn bar(tick: usize, rows: bool, sections: usize, direction: ScanDirection) -> Vec<(usize, usize)> {
     let (walk, split) = axes(rows);
-    let span = walk * sections;
-    let index = tick % span;
-    let index = if reverse { span - 1 - index } else { index };
-    let (along, section) = (index % walk, index / walk);
+    let there = (0..sections).flat_map(|section| (0..walk).map(move |along| (section, along)));
+    let lap: Vec<_> = match direction {
+        ScanDirection::Forward => there.collect(),
+        ScanDirection::Reverse => there.rev().collect(),
+        ScanDirection::PingPong => (0..sections)
+            .flat_map(|section| {
+                (0..walk)
+                    .chain((0..walk).rev())
+                    .map(move |along| (section, along))
+            })
+            .collect(),
+    };
+    let (section, along) = lap[tick % lap.len()];
     let size = split / sections;
     (section * size..section * size + size)
         .map(|across| {
@@ -29,18 +40,23 @@ fn bar(tick: usize, rows: bool, sections: usize, reverse: bool) -> Vec<(usize, u
         .collect()
 }
 
-fn strategy(rows: bool, sections: usize, reverse: bool, repeat_mapping: bool) -> TickStrategy {
+fn strategy(
+    rows: bool,
+    sections: usize,
+    direction: ScanDirection,
+    repeat_mapping: bool,
+) -> TickStrategy {
     let sections = (sections > 1).then_some(sections);
     if rows {
         TickStrategy::ScanRowActive {
             sections,
-            reverse,
+            direction,
             repeat_mapping,
         }
     } else {
         TickStrategy::ScanColumnActive {
             sections,
-            reverse,
+            direction,
             repeat_mapping,
         }
     }
@@ -94,11 +110,17 @@ fn axes(rows: bool) -> (usize, usize) {
 /// What the position-by-position rule plays at `tick`, each tile with its mapping's place, its
 /// matching tile in the first section when `repeat` is on, and its degree there: X and Y one step
 /// each.
-fn expected(tick: usize, rows: bool, sections: usize, reverse: bool, repeat: bool) -> Vec<Intent> {
+fn expected(
+    tick: usize,
+    rows: bool,
+    sections: usize,
+    direction: ScanDirection,
+    repeat: bool,
+) -> Vec<Intent> {
     let size = axes(rows).1 / sections;
-    let now = bar(tick, rows, sections, reverse);
+    let now = bar(tick, rows, sections, direction);
     let before: Vec<bool> = match tick.checked_sub(1) {
-        Some(previous) => bar(previous, rows, sections, reverse)
+        Some(previous) => bar(previous, rows, sections, direction)
             .into_iter()
             .map(|(x, y)| lit(x, y))
             .collect(),
@@ -135,13 +157,13 @@ fn expected(tick: usize, rows: bool, sections: usize, reverse: bool, repeat: boo
 fn every_scan_step_section_boundaries_and_lap_wrap_included_follows_the_position_rule() {
     let mut boundary_kinds = Vec::new();
     for rows in [false, true] {
-        for reverse in [false, true] {
+        for direction in ScanDirection::ALL {
             for sections in [1, 2, 4, 8] {
                 for repeat in [false, true] {
-                    let mut engine = scanning_engine(strategy(rows, sections, reverse, repeat));
+                    let mut engine = scanning_engine(strategy(rows, sections, direction, repeat));
                     let walk = axes(rows).0;
                     let span = walk * sections;
-                    for tick in 0..=2 * span {
+                    for tick in 0..=4 * span {
                         let played = engine
                             .tick()
                             .unwrap()
@@ -150,12 +172,12 @@ fn every_scan_step_section_boundaries_and_lap_wrap_included_follows_the_position
                             .map(|intent| (intent.x, intent.y, intent.kind, intent.degree))
                             .collect::<Vec<_>>();
                         let case = format!(
-                            "rows {rows}, reverse {reverse}, sections {sections}, \
+                            "rows {rows}, {direction:?}, sections {sections}, \
                              repeat {repeat}, tick {tick}"
                         );
                         assert_eq!(
                             played,
-                            expected(tick, rows, sections, reverse, repeat),
+                            expected(tick, rows, sections, direction, repeat),
                             "{case}"
                         );
                         if tick > 0 && tick % walk == 0 {
@@ -175,5 +197,81 @@ fn every_scan_step_section_boundaries_and_lap_wrap_included_follows_the_position
             boundary_kinds.contains(&kind),
             "{kind:?} fires at some boundary step"
         );
+    }
+}
+
+/// The tiles under the bar at each of the next `steps` steps.
+fn walked(engine: &mut NativeLayerEngine, steps: usize) -> Vec<Vec<usize>> {
+    (0..steps)
+        .map(|_| {
+            engine.tick().unwrap();
+            engine.shown_scan_line().collect()
+        })
+        .collect()
+}
+
+/// Turned round on any step, the line stays where it is, then goes on the new way: Forward and
+/// Reverse step on from there, a ping-pong keeps the way the line was going, and the line's step
+/// count stays on the pass of the new direction.
+#[test]
+fn a_line_turned_round_goes_on_from_the_place_it_played_last() {
+    use ScanDirection::{Forward, PingPong, Reverse};
+    for rows in [false, true] {
+        for sections in [1, 2, 4, 8] {
+            for (from, to) in [
+                (Forward, Reverse),
+                (Reverse, Forward),
+                (Forward, PingPong),
+                (Reverse, PingPong),
+                (PingPong, Forward),
+                (PingPong, Reverse),
+            ] {
+                let walk = axes(rows).0;
+                let lap = 2 * walk * sections;
+                for played in 1..=lap {
+                    let before = strategy(rows, sections, from, false);
+                    let after = strategy(rows, sections, to, false);
+                    let mut engine = scanning_engine(before.clone());
+                    walked(&mut engine, played);
+                    let place = engine.shown_scan_line().collect::<Vec<_>>();
+                    engine.turn_scan_line_round(&before, &after);
+                    let mut profile = engine.interpretation_profile().clone();
+                    profile.state.tick = after;
+                    engine.set_interpretation_profile(profile);
+
+                    let case = format!("rows {rows}, {from:?} to {to:?}, {sections}, {played}");
+                    assert_eq!(
+                        engine.shown_scan_line().collect::<Vec<_>>(),
+                        place,
+                        "{case}"
+                    );
+                    let back = match from {
+                        Forward => false,
+                        Reverse => true,
+                        PingPong => (played - 1) % (2 * walk) >= walk,
+                    };
+                    let tick = (0..lap)
+                        .find(|tick| {
+                            let tiles = bar(*tick, rows, sections, to);
+                            let same = tiles
+                                .iter()
+                                .map(|(x, y)| y * GRID_WIDTH + x)
+                                .eq(place.clone());
+                            same && (to != PingPong || (tick % (2 * walk) >= walk) == back)
+                        })
+                        .unwrap();
+                    let next = walked(&mut engine, lap);
+                    let expected = (1..=lap)
+                        .map(|step| {
+                            bar(tick + step, rows, sections, to)
+                                .into_iter()
+                                .map(|(x, y)| y * GRID_WIDTH + x)
+                                .collect::<Vec<_>>()
+                        })
+                        .collect::<Vec<_>>();
+                    assert_eq!(next, expected, "{case}");
+                }
+            }
+        }
     }
 }

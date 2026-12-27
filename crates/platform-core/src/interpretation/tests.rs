@@ -48,7 +48,11 @@ fn extracts_transitions() {
 fn rows(sections: Option<usize>, reverse: bool) -> TickStrategy {
     TickStrategy::ScanRowActive {
         sections,
-        reverse,
+        direction: if reverse {
+            crate::ScanDirection::Reverse
+        } else {
+            crate::ScanDirection::Forward
+        },
         repeat_mapping: false,
     }
 }
@@ -165,7 +169,7 @@ fn a_sectioned_scan_plays_only_its_bar_and_follows_the_last_sections_bar() {
     );
     let columns = TickStrategy::ScanColumnActive {
         sections: Some(2),
-        reverse: true,
+        direction: crate::ScanDirection::Reverse,
         repeat_mapping: false,
     };
     assert_eq!(
@@ -202,7 +206,7 @@ fn zero_sized_scan_snapshot_is_safe() {
         12,
         &profile(TickStrategy::ScanRowActive {
             sections: None,
-            reverse: false,
+            direction: crate::ScanDirection::Forward,
             repeat_mapping: false,
         }),
         false,
@@ -264,7 +268,7 @@ fn repeat_mapping_plays_each_section_at_the_first_ones_degrees() {
     };
     let columns = |repeat_mapping| TickStrategy::ScanColumnActive {
         sections: Some(2),
-        reverse: false,
+        direction: crate::ScanDirection::Forward,
         repeat_mapping,
     };
     assert_eq!(degrees(columns(false), 5), vec![(1, 1, 3)]);
@@ -272,7 +276,7 @@ fn repeat_mapping_plays_each_section_at_the_first_ones_degrees() {
 
     let rows = |repeat_mapping| TickStrategy::ScanRowActive {
         sections: Some(2),
-        reverse: false,
+        direction: crate::ScanDirection::Forward,
         repeat_mapping,
     };
     assert_eq!(degrees(rows(false), 2), vec![(2, 0, 2), (3, 0, 3)]);

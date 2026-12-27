@@ -22,6 +22,7 @@ pub(super) fn quantized_keys() -> NativeRunner {
             None,
         )
         .unwrap();
+    runner.layers[0].link.change_at = ChangeAt::Step;
     runner.set_layer_step_rate_pulses(0, 12);
     runner.transport.transport = RuntimeTransportState::Playing;
     runner

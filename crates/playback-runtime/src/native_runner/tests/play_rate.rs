@@ -202,33 +202,37 @@ fn pressing_the_lit_step_rate_tile_resyncs_the_layer_to_the_next_bar() {
     let _ = internal_pulses(&mut runner, 5);
     assert_eq!(runner.transport.layer_pulse_accumulators[1], 10);
 
-    assert!(!runner.layer_primed_at_play(1));
     let _ = internal_pulses(&mut runner, 1);
     assert_eq!(runner.transport.current_ppqn_pulse, 96);
-    assert_eq!(runner.transport.layer_ticks[1], 0, "not primed, as at Play");
+    assert_eq!(
+        runner.transport.layer_ticks[1], 1,
+        "its first step, as at Play"
+    );
     assert_eq!(runner.transport.layer_pulse_accumulators[1], 0);
     let _ = internal_pulses(&mut runner, 24);
-    assert_eq!(runner.transport.layer_ticks[1], 1);
+    assert_eq!(runner.transport.layer_ticks[1], 2);
     assert_eq!(runner.transport.layer_pulse_accumulators[1], 0);
 }
 
 #[test]
 fn a_slower_rate_lands_its_next_step_on_the_beat() {
     let mut runner = rate_runner();
+    runner.layers[1].link.change_at = ChangeAt::Step;
     let _ = press(&mut runner, 2, 1);
     assert_eq!(runner.transport.layer_algorithm_step_pulses[1], 6);
     runner.transport.transport = RuntimeTransportState::Playing;
     for _ in 0..9 {
         let _ = internal_pulses(&mut runner, 1);
     }
-    let ticks = runner.transport.layer_ticks[1];
+    let engine_steps = |runner: &NativeRunner| runner.layers[1].engine.interpretation_tick();
+    let before = engine_steps(&runner);
 
     let _ = press(&mut runner, 6, 1);
     assert_eq!(toast(&runner), "L2 rate 1/4");
     let mut steps_at = Vec::new();
     for _ in 0..40 {
         let _ = internal_pulses(&mut runner, 1);
-        if runner.transport.layer_ticks[1] != ticks + steps_at.len() as u64 {
+        if engine_steps(&runner) != before + steps_at.len() {
             steps_at.push(runner.transport.current_ppqn_pulse);
         }
     }

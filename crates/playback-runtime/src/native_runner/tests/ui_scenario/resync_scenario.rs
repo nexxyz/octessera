@@ -2,7 +2,9 @@ use super::device_driver::DeviceDriver;
 
 pub(super) fn run() {
     let mut device = DeviceDriver::new();
-    device.press_grid(2, 3);
+    for (x, y) in [(2, 3), (3, 3), (2, 4), (3, 4)] {
+        device.press_grid(x, y);
+    }
     let grid_before = device.active_grid_tile(2, 3);
 
     device.configure_external_clock();

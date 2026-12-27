@@ -109,11 +109,12 @@ fn a_mono_lane_is_one_position_along_the_bar_in_every_section() {
 }
 
 #[test]
-/// A flip turns the line round where it is: after rows 0 and 1 it plays row 0 again, and
-/// keeps every note it holds.
+/// With Change At at `step` a flip turns the line round where it is: after rows 0 and 1 it plays
+/// row 0 again, and keeps every note it holds.
 fn a_scan_dir_flip_turns_the_line_round_and_keeps_every_note() {
     for lanes in [ScanLanes::Mono, ScanLanes::Poly] {
         let mut runner = melody(&[0, 1, 2, 3, 4, 5, 6, 7], lanes);
+        runner.layers[0].link.change_at = ChangeAt::Step;
         let first = step(&mut runner);
         let before = step(&mut runner);
         let last = before.last().unwrap().clone();
@@ -136,6 +137,7 @@ fn a_scan_dir_flip_turns_the_line_round_and_keeps_every_note() {
 #[test]
 fn a_build_edit_after_a_scan_dir_flip_keeps_the_line_where_it_was() {
     let mut runner = melody(&[0], ScanLanes::Poly);
+    runner.layers[0].link.change_at = ChangeAt::Step;
     runner.layers[0].link.scan_axis = ScanAxis::Columns;
     runner.refresh_active_interpretation_profile();
     for _ in 0..3 {
@@ -177,6 +179,7 @@ fn a_new_scan_axis_releases_everything_and_the_line_starts_fresh() {
     let off = hold_key_on_layer_one(&mut runner);
     step(&mut runner);
     step(&mut runner);
+    runner.layers[0].link.change_at = ChangeAt::Step;
     runner.rebuild_menu();
     assert!(runner
         .menu
@@ -195,6 +198,7 @@ fn a_sections_change_drains_the_layers_instruments() {
     let mut runner = melody(&[0, 1, 2, 3, 4, 5, 6, 7], ScanLanes::Mono);
     let other = hold_key_on_layer_one(&mut runner);
     let played = step(&mut runner);
+    runner.layers[0].link.change_at = ChangeAt::Step;
     runner.rebuild_menu();
     runner
         .edit_menu_key("layers.0.link.scanSections", 1)
@@ -209,6 +213,7 @@ fn a_sections_change_drains_the_layers_instruments() {
 fn scan_mode_off_releases_the_layers_notes() {
     let mut runner = melody(&[0, 1, 2, 3, 4, 5, 6, 7], ScanLanes::Mono);
     let played = step(&mut runner);
+    runner.layers[0].link.change_at = ChangeAt::Step;
     runner.rebuild_menu();
     runner.edit_menu_key("layers.0.link.scanMode", -1).unwrap();
     let released = words_of(&runner.messages_without_snapshot().unwrap());
@@ -223,6 +228,7 @@ fn a_cc_on_a_scan_setting_acts_as_its_menu_edit() {
         let mut runner = melody(&[0, 1, 2, 3, 4, 5, 6, 7], ScanLanes::Poly);
         runner.test_set_midi_enabled(true);
         let played = step(&mut runner);
+        runner.layers[0].link.change_at = ChangeAt::Step;
         map_cc(&mut runner, 0, &format!("layers.0.link.{field}"));
         let messages = send_cc(&mut runner, 1, 127);
         let mut released = words_of(&messages);

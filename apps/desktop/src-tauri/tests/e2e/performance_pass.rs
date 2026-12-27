@@ -138,7 +138,7 @@ fn performance(bar: impl Fn(u64) -> u64) -> ScenarioBuilder {
     page_at(&mut take, true, 3, bar(7));
     take.tap_at(4, 0, bar(7) + 12, true);
     shift_tap_at(&mut take, 3, 1, bar(7) + 36);
-    shift_tap_at(&mut take, 3, 1, bar(7) + 72);
+    shift_tap_at(&mut take, 3, 1, bar(8) + 72);
 
     page_at(&mut take, true, 4, bar(9));
     take.tap_at(0, 0, bar(9), true);
@@ -256,12 +256,12 @@ fn performance_across_both_banks_saves_and_restarts_clean() {
         "muted instruments keep playing silently"
     );
 
-    let steps = sampler_steps(&first, abs(7) + 48, abs(8) + BAR);
+    let steps = sampler_steps(&first, abs(8) + 48, abs(9) + BAR);
     let resync = steps
         .iter()
-        .position(|(pulse, _)| *pulse >= abs(8))
+        .position(|(pulse, _)| *pulse >= abs(9))
         .unwrap();
-    assert_eq!(steps[resync].0, abs(8), "the L2 resync lands on the bar");
+    assert_eq!(steps[resync].0, abs(9), "the L2 resync lands on the bar");
     assert_ne!(
         steps[resync - 1].1,
         vec![23],

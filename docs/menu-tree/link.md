@@ -9,11 +9,12 @@ instrument, when, at what pitch, and how the grid position bends other parameter
 ```
 Link
 ├── L1: <label> (group)                           ← one group per layer; entering it makes that layer active
+│   ├── Change At: [step | beat | bar]            ← default bar; hidden for a layer with behavior none
 │   ├── Scanning (group)
 │   │   ├── Scan Mode: [none | scanning]          ← the menu rows below show only while scanning
 │   │   ├── Scan Axis: [rows | columns]           ← columns: a column moving left to right; rows: a grid row moving bottom to top
 │   │   ├── Scan Unit: [1/32T | 1/32 | 1/16T | 1/16 | 1/8T | 1/8 | 1/4T | 1/4 | 1/2T | 1/2 | 1/1T | 1/1]
-│   │   ├── Scan Dir: [forward | reverse]
+│   │   ├── Scan Dir: [forward | reverse | ping-pong]  default forward; stored as `ping_pong`
 │   │   ├── Sections: [1 | 2 | 4 | 8]
 │   │   ├── Mapping: [continue | repeat]          ← while Sections is above 1; default continue
 │   │   └── Lanes: [poly | mono]                  default poly
@@ -191,7 +192,8 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   Groove, Contour, Cadence) scans with Scan Axis `columns`, the line moving left to right, Note
   Preview on (only a grid sequencer's pick sets Scan Axis); Keys, Looper and None, and the games
   Pong and Blockout, play directly with Note Preview off;
-  every other behavior plays directly with Note Preview on. Scan Dir starts forward. A layer saved
+  every other behavior plays directly with Note Preview on. Scan Dir starts forward; Change At stays
+  as it was. A layer saved
   without Note Preview loads with what its behavior's pick would set. Scan Mode, Scan Axis, Scan
   Dir and Note Preview stay as edited until the next pick; a patch load, the Factory Patch
   included, keeps the saved values. The pick drains the layer like any change below.
@@ -217,6 +219,47 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   Scan Axis (Y for `columns`, X for `rows`) as the Mapping, On as `repeat`, so its stamps and pads
   repeat now too. A binding to that switch turns the Mapping; one to the other switch, which did
   nothing, goes.
+- `Scan Dir` (`layers.N.link.scanDirection`, saved with the patch, default `forward`): `forward`
+  runs the line through the first section, then the next; `reverse` runs the same steps backwards;
+  `ping-pong` runs each section out and back before the next one: columns 1 to 8, then 8 to 1, so
+  both ends play twice and a section takes 16 steps, twice as many as one way, which keeps it in
+  time with a layer that runs one way. The second play of an end is a step like any other: a tile
+  lit there was lit one step before, so it fires Stays On, as two lit tiles in a row do. With Stays
+  On at `none` a Hold note sounds on through both steps; at `note on` the note sounds again.
+- `Change At` (`layers.N.link.changeAt`, saved with the patch as `step`, `beat` or `bar`, default
+  `bar`, hidden for a layer with behavior `none`) decides when a change of the layer's speed or scan
+  takes effect while the transport plays, like the quantize of a clip launcher. It covers Scan Mode,
+  Scan Axis, Scan Unit, Scan Dir, Sections and Mapping here and `Step Rate` in Build, wherever they
+  are set: a menu row, the Rate page, an Aux, CC, fader or XY binding, a layer's X, Y or Intensity
+  slot. `Lanes` never waits. A step always lands on the layer's step grid.
+  - `beat` and `bar`: the menu shows and saves the new value at once, while the layer plays on as it
+    was up to its next beat or bar. There everything that waits takes effect together. A changed scan
+    starts a fresh pass, a new Step Rate takes its first step, and with either a Sequencer's `Advance`
+    counts from there; a page turn due on that step still comes. The world goes on either way. Of
+    several changes the last one counts, and a setting turned back in time changes nothing. For
+    example, at `bar`, Scan Dir turned to `reverse` on beat 2 plays the rest of the bar forward, then
+    starts the next bar from the last column.
+  - `step`: a change takes effect at once and is heard from the layer's next step. A new Scan Dir
+    turns the line round where it is; one that changes to `ping-pong` goes on the way it was going.
+    Scan Mode switched on starts the line at its first position. A new Scan Unit or Step Rate keeps
+    the line's place, so passes may then start off the bar.
+  - `Restart Layer` and a behavior picked while playing never wait. At `beat` and `bar` a restarted
+    scan keeps the line's place, and a picked behavior joins in time; at `step` both start the line
+    at its first position on the layer's next step. A restart leaves a waiting change waiting. A
+    pick sets its own Scan Mode and Scan Dir (a grid sequencer also Scan Axis), and whatever else was
+    waiting takes effect with it, a new Step Rate included.
+  - The beats and bars are the layer's own: they count from Play, or from the beat or bar where a
+    change last took effect. A `Restart Layer` or a turn of the line at `step` does not move them.
+    So a change at `beat` in the middle of a bar sets a layer off from the others, and a later one at
+    `bar` keeps that offset. A [Rate resync](play.md#rate) lines the layer up with the song again.
+  - The next bar is not always the end of the run: at Scan Unit 1/4 one pass takes two bars, and so
+    does a `ping-pong` out and back at 1/8. A change cuts it short.
+  - Going from `step` to `beat` or `bar` lines the scan up at that beat or bar, in a fresh pass; going
+    back to `step` lets what waits act at once. Between `beat` and `bar` nothing moves.
+  - Stopped, every change acts at once. Paused, a waiting one lands after Play goes on. Stop,
+    an external Start or resync, a Rate resync and a patch load leave nothing waiting and start the
+    line in time; how far a line is out of time is never saved.
+  - A scanning layer steps at its Scan Unit, so its Step Rate is only saved, at once.
 - `Lanes` (`layers.N.link.scanLanes`, saved with the patch, default `poly`). In `poly` every
   scanned tile plays its own mapped pitch: an Off releases the key of the tile it fires on, so
   with X or Y Steps along the lane notes stack and may keep sounding, as intended. In `mono` each
@@ -235,7 +278,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   nothing struck since, and clears the mono lanes and the line's memory, so the next step
   compares with dark tiles. A drain that an X/Y binding makes from a step or press, on its
   own layer or another, lands at the drained layer's next step or event, so that step's notes end
-  too. Scan Dir turns the line round where it is and keeps every note;
+  too. The drain comes when the change takes effect (see `Change At`). Scan Dir and Change At move only the line and keep every note;
   Scan Unit only changes the tempo. Every other edit, of the Arp included, keeps the notes and the
   Arp's pools going.
 - `X Steps` and `Y Steps` (`layers.N.link.pitch.xSteps`, `.ySteps`, saved with the patch, default

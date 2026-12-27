@@ -11,9 +11,10 @@ pub(in crate::native_runner) type ModulationUpdates = Vec<(usize, Vec<TileTrigge
 
 impl NativeRunner {
     /// Steps every due layer into `layer_ticks` one step time at a time, earliest first. Before
-    /// each, on the internal clock, every layer lands what its queue holds before it, each place
-    /// in its own round between the step times; on an external one the pulse before a step
-    /// landed that already, and what a step moved earlier leaves goes with its flush. Then the
+    /// the steps on a beat or bar the layers waiting for it start over. Before each step time, on
+    /// the internal clock, every layer lands what its queue holds before it, each place in its
+    /// own round between the step times; on an external one the pulse before a step landed that
+    /// already, and what a step moved earlier leaves goes with its flush. Then the
     /// due layers land their waiting drains before any of them steps, so a drain reaching another
     /// layer's keys ends them before that layer strikes them again. Each step time's modulation,
     /// every layer's in layer order, lands before the next step time, and the last one's after
@@ -29,13 +30,22 @@ impl NativeRunner {
         let mut modulation_updates = Vec::new();
         let internal = self.transport.sync_source != SyncSource::External;
         let mut earlier = None;
-        while let Some(rest) = (0..layer_ticks.len())
-            .filter_map(|index| self.rest_after_next_step(index))
-            .max()
-        {
-            if !modulation_updates.is_empty() {
+        loop {
+            let next = (0..layer_ticks.len())
+                .filter_map(|index| self.rest_after_next_step(index))
+                .max();
+            if next.is_some() && !modulation_updates.is_empty() {
                 self.apply_step_modulation(std::mem::take(&mut modulation_updates));
             }
+            let before_next = |at: &u64| next.is_none_or(|rest| *at <= self.step_time(rest));
+            if let Some(at) = self.waited_pulse_reached().filter(before_next) {
+                self.start_layers_waiting_for(at);
+                continue;
+            }
+            let Some(rest) = next else {
+                break;
+            };
+            self.transport.unstepped_pulses = rest;
             let step_time = self.step_time(rest);
             let round = (2 * step_time * POSITIONS_PER_PULSE).max(earlier.map_or(0, |e| e + 2));
             for (index, ticks) in layer_ticks.iter_mut().enumerate() {
@@ -69,6 +79,7 @@ impl NativeRunner {
         };
         self.land_by_pulse(landing, layer_ticks);
         self.apply_step_modulation(modulation_updates);
+        self.transport.unstepped_pulses = 0;
         for index in 0..layer_ticks.len() {
             self.close_arp_windows(index);
         }

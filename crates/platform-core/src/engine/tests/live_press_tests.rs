@@ -55,7 +55,7 @@ fn a_press_without_note_preview_plays_at_the_next_step() {
             enabled: true,
             tick: TickStrategy::ScanColumnActive {
                 sections: None,
-                reverse: false,
+                direction: crate::ScanDirection::Forward,
                 repeat_mapping: false,
             },
         },

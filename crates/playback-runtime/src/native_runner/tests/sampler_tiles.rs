@@ -34,6 +34,7 @@ pub(super) fn sampler_runner(note_behavior: &str) -> NativeRunner {
         ..NativeRunnerConfig::default()
     })
     .unwrap();
+    runner.layers[0].link.change_at = ChangeAt::Step;
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.instruments[0].kind = InstrumentType::Sampler;
     runner.instruments[0].note_behavior = NoteBehavior::from_wire_name(note_behavior).unwrap();

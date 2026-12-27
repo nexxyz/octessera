@@ -40,6 +40,15 @@ fn link_setting(
     }
 }
 
+/// Sets `layer`'s Change At to `step`, so the scan settings a phase makes act at once.
+pub(super) fn free_scan(runner: &mut NativeRunner, layer: usize) {
+    bind(
+        runner,
+        &format!("layers.{layer}.link.changeAt"),
+        json!("step"),
+    );
+}
+
 /// Binds or unbinds `layer`'s X slot `slot` as the binding picker does: the slot's held source
 /// goes with the binding it carried, so the value it held returns.
 pub(super) fn set_x_binding(
@@ -185,7 +194,17 @@ impl Run {
             2 => link_setting(runner, rng, layer, "scanMode", &["none", "scanning"]),
             3 if pinned => {}
             3 => link_setting(runner, rng, layer, "scanAxis", &["rows", "columns"]),
-            4 => link_setting(runner, rng, layer, "scanDirection", &["forward", "reverse"]),
+            4 if rng.chance(30) => {
+                let ats = ["step", "beat", "bar", "bar"];
+                link_setting(runner, rng, layer, "changeAt", &ats);
+            }
+            4 => link_setting(
+                runner,
+                rng,
+                layer,
+                "scanDirection",
+                &["forward", "reverse", "ping_pong"],
+            ),
             5 if pinned => {}
             5 if rng.chance(50) => {
                 link_setting(runner, rng, layer, "scanMapping", &["continue", "repeat"]);

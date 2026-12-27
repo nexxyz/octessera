@@ -109,7 +109,8 @@ fn a_rate_resync_keeps_a_keys_tap_waiting_for_its_step() {
     runner.play_live.rate_resyncs[0] = true;
     runner.transport.current_ppqn_pulse = 96;
     runner.transport.swung_ppqn_pulse = 96;
-    runner.apply_due_rate_resyncs();
+    runner.transport.unstepped_pulses = 1;
+    runner.start_layers_waiting_for(96);
 
     assert!(!runner.play_live.rate_resyncs[0]);
     let platform_core::NativeBehaviorState::Keys(keys) = runner.layers[0].engine.state() else {

@@ -3,8 +3,7 @@
 use super::*;
 
 /// Pulses (24 PPQN) after Play at which the factory L3 Looper sounds its note-ons over one loop.
-/// The engine change that made the Looper prime at Play moved these one 1/16 earlier until the
-/// stored steps were shifted back; this pins the groove itself, not the storage.
+/// This pins the groove itself, not the steps the patch stores it on.
 const FACTORY_L3_NOTE_ONS: [u32; 6] = [48, 54, 66, 96, 150, 168];
 
 #[test]

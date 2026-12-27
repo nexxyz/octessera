@@ -177,7 +177,7 @@ pub(crate) fn conditional_rows_follow_scan_lane_and_sampler_state() {
     link.x.velocity.enabled = true;
     let instruments = [instrument(InstrumentType::Sampler)];
     let mut cfg = config();
-    cfg.link_layers[0] = &link;
+    cfg.link_layers[0] = std::borrow::Cow::Borrowed(&link);
     cfg.instruments = &instruments;
     let menu = NativeMenuModel::new(cfg);
     let layer = layer_item(&menu, 0);
@@ -228,7 +228,7 @@ pub(crate) fn note_set_menu_uses_canonical_scale_ids_and_compact_display_labels(
     let mut link = link_layer();
     link.scale = "major_pentatonic".into();
     let mut config = config();
-    config.link_layers[0] = &link;
+    config.link_layers[0] = std::borrow::Cow::Borrowed(&link);
     let mut menu = NativeMenuModel::new(config);
     assert!(menu.focus_item_key("layers.0.link.pitch.scale"));
     let scale = menu.current_item().clone();

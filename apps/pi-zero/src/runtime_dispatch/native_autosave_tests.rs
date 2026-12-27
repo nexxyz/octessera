@@ -66,16 +66,17 @@ fn read_default(path: &std::path::Path) -> Option<Value> {
         .and_then(|bytes| serde_json::from_slice(&bytes).ok())
 }
 
-fn without_tick_counter(mut value: Value) -> Value {
+/// The patch without its layers' worlds, which take their first step at Play.
+fn without_worlds(mut value: Value) -> Value {
     match &mut value {
         Value::Object(object) => {
-            object.remove("tickCounter");
+            object.remove("savedState");
             object.values_mut().for_each(|child| {
-                *child = without_tick_counter(child.take());
+                *child = without_worlds(child.take());
             });
         }
         Value::Array(items) => items.iter_mut().for_each(|child| {
-            *child = without_tick_counter(child.take());
+            *child = without_worlds(child.take());
         }),
         _ => {}
     }
@@ -156,8 +157,8 @@ fn stopped_edit_survives_play_transition_and_native_save_completes() {
         &playing_payload,
     );
     assert_eq!(
-        without_tick_counter(read_default(&default_path).unwrap()),
-        without_tick_counter(stopped_edit_payload),
+        without_worlds(read_default(&default_path).unwrap()),
+        without_worlds(stopped_edit_payload),
         "Play must not revert the edit made while stopped"
     );
 

@@ -16,7 +16,7 @@ fn scanning_engine() -> NativeLayerEngine {
                 enabled: true,
                 tick: TickStrategy::ScanRowActive {
                     sections: None,
-                    reverse: false,
+                    direction: platform_core::ScanDirection::Forward,
                     repeat_mapping: false,
                 },
             },

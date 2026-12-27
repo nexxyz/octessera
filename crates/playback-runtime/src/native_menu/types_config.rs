@@ -15,7 +15,7 @@ pub struct NativeMenuConfig<'a> {
     pub behavior_target_items: Vec<Vec<NativeMenuItem>>,
     pub dsp_config: DspRuntimeConfig,
     pub layer_labels: Vec<String>,
-    pub link_layers: Vec<&'a NativeLinkLayer>,
+    pub link_layers: Vec<std::borrow::Cow<'a, NativeLinkLayer>>,
     pub active_layer_index: usize,
     pub link_lfos: [NativeLinkLfoConfig; 8],
     pub midi_cc_mappings: [NativeMidiCcConfig; 8],

@@ -25,7 +25,8 @@ struct AddedKey {
 /// 0.10.0, at Amount 100 and Offset 0 with its Velocity lane on from 0 to 127, so a tile at the
 /// default intensity plays at the base velocity as before, its two Intensity Slots, empty, and its
 /// Always Note Off, on, so its note-offs pass its Trigger Prob., and
-/// each instrument's Vel Scale and Vel Curve, at 100 and linear, which leave a velocity alone.
+/// each instrument's Vel Scale and Vel Curve, at 100 and linear, which leave a velocity alone;
+/// and each layer's Change At, at the bar.
 const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
     AddedKey {
         kinds: PATCH_DOCUMENTS,
@@ -205,6 +206,11 @@ const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
         kinds: PATCH_DOCUMENTS,
         path: &["layers", "*", "link", "scanMapping"],
         default: || Value::String("continue".into()),
+    },
+    AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["layers", "*", "link", "changeAt"],
+        default: || Value::String("bar".into()),
     },
 ];
 
@@ -400,7 +406,7 @@ mod tests {
         });
         let link = json!({
             "delayStamps": [], "delayStampTiles": [], "scanMapping": "continue",
-            "scanLanes": "poly", "seeded": false,
+            "changeAt": "bar", "scanLanes": "poly", "seeded": false,
             "alwaysNoteOff": true,
             "intensity": super::super::link_payload::intensity_payload(&Default::default())
         });

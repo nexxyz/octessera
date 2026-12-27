@@ -20,6 +20,20 @@ pub enum TileTriggerKind {
     Stable,
 }
 
+crate::wire_name_enum! {
+    /// The way a scan line runs through its sections. `PingPong` runs each section out and back
+    /// before the next one and plays both its ends twice, so it takes two passes a section.
+    #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq)]
+    // Loads through rename_all and saves through the names below; wire_name_enum_tables pins that they agree.
+    #[serde(rename_all = "snake_case")]
+    pub enum ScanDirection {
+        #[default]
+        Forward => "forward",
+        Reverse => "reverse",
+        PingPong => "ping_pong",
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "mode", rename_all = "snake_case")]
 pub enum TickStrategy {
@@ -28,7 +42,7 @@ pub enum TickStrategy {
         #[serde(default)]
         sections: Option<usize>,
         #[serde(default)]
-        reverse: bool,
+        direction: ScanDirection,
         /// Every section plays with the mapping of the bottom one.
         #[serde(default)]
         repeat_mapping: bool,
@@ -37,7 +51,7 @@ pub enum TickStrategy {
         #[serde(default)]
         sections: Option<usize>,
         #[serde(default)]
-        reverse: bool,
+        direction: ScanDirection,
         /// Every section plays with the mapping of the leftmost one.
         #[serde(default)]
         repeat_mapping: bool,

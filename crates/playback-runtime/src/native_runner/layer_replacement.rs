@@ -93,7 +93,8 @@ impl NativeRunner {
     }
 
     /// Starts layer `layer_index`'s world over with the settings the menu shows, keeping what the
-    /// player made: a hand-made world its steps or recording, a pattern its pressed edits.
+    /// player made: a hand-made world its steps or recording, a pattern its pressed edits. The scan
+    /// line stays where it is.
     pub(super) fn restart_layer_world(
         &mut self,
         layer_index: usize,
@@ -106,21 +107,24 @@ impl NativeRunner {
             .flatten()
             .filter(|state| !state.is_null());
         let shown = self.config_with_shown_settings(layer_index, config)?;
-        let config = self.layers[layer_index]
+        let engine = &self.layers[layer_index].engine;
+        let config = engine.state().restart_config(&shown);
+        let line = engine.interpretation_tick();
+        self.replace_layer_engine_with_config(layer_index, behavior, config, saved_state)?;
+        self.layers[layer_index]
             .engine
-            .state()
-            .restart_config(&shown);
-        self.replace_layer_engine_with_config(layer_index, behavior, config, saved_state)
+            .set_interpretation_tick(line);
+        Ok(())
     }
 
     /// Restart Layer and Shift + Back: the world starts over from its first step, in time with the
-    /// other layers.
+    /// other layers, or with Change At at `step` its scan line starts over with it.
     pub(super) fn restart_layer(&mut self, layer_index: usize) -> Result<(), String> {
         let config = self.layer_behavior_config(layer_index);
         self.end_recorded_presses(layer_index)?;
         self.restart_layer_world(layer_index, &config)?;
         self.layers[layer_index].engine.reset_transport_phase();
-        self.join_song(layer_index);
+        self.start_layer_line(layer_index);
         self.set_layer_behavior_config(layer_index, config);
         self.sync_page_rows(layer_index);
         self.clear_link_arp_state_for_layer(layer_index);
@@ -128,12 +132,19 @@ impl NativeRunner {
         Ok(())
     }
 
-    /// Puts layer `layer_index`'s newly started world at the step the layer has reached.
-    pub(super) fn join_song(&mut self, layer_index: usize) {
-        let layer_tick = self.transport.layer_ticks[layer_index];
-        self.layers[layer_index]
+    /// Starts layer `layer_index`'s scan line and page count: where they would be had it run as it
+    /// is now since its origin, or with Change At at `step` at its first step.
+    pub(super) fn start_layer_line(&mut self, layer_index: usize) {
+        self.count_layer_steps(layer_index);
+        let layer = &mut self.layers[layer_index];
+        let step = if layer.link.keeps_time() {
+            self.transport.layer_ticks[layer_index]
+        } else {
+            0
+        };
+        layer
             .engine
-            .join_song(usize::try_from(layer_tick).unwrap_or(usize::MAX));
+            .join_song(usize::try_from(step).unwrap_or(usize::MAX));
     }
 }
 

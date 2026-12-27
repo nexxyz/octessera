@@ -229,7 +229,7 @@ impl NativeConfigSnapshot {
             .enumerate()
             .map(|(index, layer)| NativeLayerConfigSnapshot {
                 behavior_id: layer.behavior_id.clone(),
-                step_pulses: runner.layer_step_rate_pulses(index),
+                step_pulses: runner.step_rate_as_set(index),
                 behavior_config: layer.behavior_config.clone(),
                 behavior_memory: layer.behavior_memory.clone(),
                 seeded: layer.seeded,
@@ -239,7 +239,7 @@ impl NativeConfigSnapshot {
                     layer.name.clone()
                 },
                 auto_name: layer.auto_name,
-                link: layer.link.clone(),
+                link: layer.link_as_set().into_owned(),
                 trigger_probability_map: layer.trigger_probability_map,
                 param_mods: layer.param_mods.clone(),
                 saved_state: (layer.behavior_id != "none")

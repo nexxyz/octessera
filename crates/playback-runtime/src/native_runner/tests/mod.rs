@@ -1,6 +1,7 @@
 use super::*;
 use std::collections::BTreeMap;
 
+mod change_at;
 mod patch_overlay;
 pub(crate) use patch_overlay::{config_with, patch_with};
 mod behavior_binding_memory;
@@ -131,6 +132,7 @@ mod factory_sound_sanity;
 mod factory_system_reset;
 mod factory_timeline;
 mod fast_dispatch_parity;
+mod first_step;
 mod fm;
 mod fm_device;
 mod fn_layer_gate_colors;

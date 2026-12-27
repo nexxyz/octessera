@@ -225,8 +225,8 @@ impl NativeRunner {
                 self.menu.show_note_mapping_rows(layer, link);
             }
             StaleRows::Scanning(layer) => {
-                let link = &self.layers[layer].link;
-                self.menu.show_link_scanning_rows(layer, link);
+                let link = self.layers[layer].link_as_set();
+                self.menu.show_link_scanning_rows(layer, &link);
             }
             StaleRows::Lanes(layer) => {
                 let link = &self.layers[layer].link;

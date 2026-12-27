@@ -47,7 +47,7 @@ fn rows_only_other_states_show() -> Vec<NativeMenuModel> {
     let mut stamp_link = link_layer();
     stamp_link.note_stamps.mode = crate::native_runner::NoteMode::Stamp;
     let mut stamp = config();
-    stamp.link_layers[0] = &stamp_link;
+    stamp.link_layers[0] = std::borrow::Cow::Borrowed(&stamp_link);
     menus.push(NativeMenuModel::new(stamp));
 
     let mut sampler_instruments = [instrument(InstrumentType::Sampler)];

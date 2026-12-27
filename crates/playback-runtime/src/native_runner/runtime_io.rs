@@ -117,7 +117,7 @@ impl NativeRunner {
         }
     }
 
-    /// Play from stop is pulse 0: the primed sequencer steps sound now, not on the first tick,
+    /// Play from stop is pulse 0: every layer plays its first step now, not on the first clock,
     /// after the notes the rewind ended.
     fn play_origin_steps_now(&mut self) -> Result<Vec<RunnerMessage>, String> {
         let events = self.advance_due_layer_ticks()?;

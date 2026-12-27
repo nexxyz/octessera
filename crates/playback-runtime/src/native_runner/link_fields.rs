@@ -6,9 +6,9 @@ use super::modulation::value::{
 };
 use super::note_stamps::NoteMode;
 use super::{
-    ArpDegrees, ArpDirection, ArpMode, ArpSpeed, ArpTiming, LaneCurve, LinkDto, NativeLinkArp,
-    NativeLinkEvent, NativeLinkLayer, NativeValueLane, RangeMode, ScanAxis, ScanDirection,
-    ScanLanes, ScanMapping, ScanMode, TriggerAction, TriggerProbabilityMode, Value,
+    ArpDegrees, ArpDirection, ArpMode, ArpSpeed, ArpTiming, ChangeAt, LaneCurve, LinkDto,
+    NativeLinkArp, NativeLinkEvent, NativeLinkLayer, NativeValueLane, RangeMode, ScanAxis,
+    ScanDirection, ScanLanes, ScanMapping, ScanMode, TriggerAction, TriggerProbabilityMode, Value,
     INSTRUMENT_COUNT, MAX_INTENSITY_AMOUNT_PCT,
 };
 use crate::timing_units::{LinkDelay, NOTE_UNIT_OPTIONS};
@@ -60,6 +60,9 @@ const fn saved_only<T>(
 }
 
 const LAYER_FIELDS: &[LinkField<NativeLinkLayer>] = &[
+    bindable("changeAt", Choice, |l, v| {
+        set_wire(&mut l.change_at, v, ChangeAt::from_wire_name)
+    }),
     bindable("scanMode", Choice, |l, v| {
         set_wire(&mut l.scan_mode, v, ScanMode::from_wire_name)
     }),

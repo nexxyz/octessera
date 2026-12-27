@@ -148,6 +148,7 @@ fn a_notes_in_pad_key_lets_go_after_its_tile_was_remapped() {
             let case = format!("{kind:?} restamp {restamp}");
             let mut runner = repeating_looper();
             let key = assign_one_voice(&mut runner, kind, &[(5, 1), (1, 3)]);
+            runner.layers[0].link.change_at = ChangeAt::Step;
             runner.rebuild_menu();
             let held = runner.held_keys.held_count();
             let down = send_note(&mut runner, [0x90, key, 100]);
@@ -272,7 +273,7 @@ fn every_section_of_a_scan_plays_the_first_ones_note_either_way_round() {
                     repeat_sections(&mut runner, axis, sections);
                     set_actions(&mut runner, 0, ON_OFF);
                     grid_tap(&mut runner, x, y);
-                    let steps = (0..=count * GRID_WIDTH)
+                    let steps = (0..=2 * count * GRID_WIDTH)
                         .map(|_| step(&mut runner))
                         .collect::<Vec<_>>();
                     let start = steps.iter().position(|played| !played.is_empty());

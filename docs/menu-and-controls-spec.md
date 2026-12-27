@@ -46,7 +46,7 @@ Data sources the spec relies on:
 |---|---|---|
 | Shift + Space | Stop | Internal sync: stop/reset, silence the internal audio and end every held note, fingers' and keyboard keys' too ([Transport](#transport)). |
 | Shift + Space (external sync) | Resync arm | Arms a one-shot resync at the next 96-PPQN (one-bar) boundary. Playback and the grid continue; at the boundary the transport origins reset to zero and the arm clears. Armed while a downbeat is still to come, after Play from Stopped, an accepted MIDI Start, or a Continue from Stopped, it lands on that downbeat, which is the next boundary. |
-| Shift + Back | Restart layer | Does what the layer's Build `Restart Layer` does: its world starts over with the settings the menu shows, and what the player made stays (see [build.md](menu-tree/build.md)). Nothing happens on a layer without a behavior. |
+| Shift + Back | Restart layer | Does what the layer's Build `Restart Layer` does: its world starts over with the settings the menu shows, and what the player made stays (see [build.md](menu-tree/build.md)); a scan line keeps its place unless Link `Change At` is `step`. Nothing happens on a layer without a behavior. |
 | Shift + Fn | Combined modifier | Acts as its own logical button. Fn and Shift functions are inactive while both physical buttons are held. |
 | Combined modifier + Main press | Context help | Opens help for the highlighted menu entry. |
 | Fn + Main press | Aux mappings modal | Opens the scrollable mappings modal from anywhere, stopped or playing. Holding Fn alone does not open it. |
@@ -266,18 +266,18 @@ Aux mappings modal:
   Pause and Stop send MIDI Stop after the Clocks of every pulse already played, so a follower
   has counted them all when it stops.
 - While transport runs, clearing or replacing a behavior reinitializes or restores its own state but
-  keeps the transport-owned interpretation cursor, fractional accumulator, and page/section phase.
-- Sequencer alone has static-grid semantics: page 1 step 1 sits on the transport origin, empty
-  leading tiles are timed rests, and later pages continue without restarting.
+  keeps the transport-owned interpretation cursor, fractional accumulator, and page/section phase. With
+  Link `Change At` at `step`, a picked behavior that scans starts its line and page count at the
+  first step instead.
+- The Sequencer's grid stands still between edits and page turns: page 1 step 1 plays on the
+  downbeat, empty leading tiles are timed rests, and later pages continue without restarting.
+- A layer's step goes in this order: its world moves (the behavior's step), then the result plays
+  (Link reads the grid or the scan line). Step n comes n step lengths after Play, counted from 0, so
+  every layer takes a full first step on the downbeat, scanning or not, whatever its behavior. A
+  spawn with `Step` 0 lands there.
 - The downbeat is PPQN 0. Play from stop (button, or an accepted MIDI Start/Continue-from-stop) on
-  the internal clock plays the origin step of the Looper, of every pattern behavior (scanning or
-  not; one that does not scan shows its Play grid there, so its first change sounds a step later
-  as on any other layer) and of a scanning Sequencer at once. A layer that becomes or stops being
-  one of these while playing, by a behavior pick or a Sequencer's Scan Mode edit, takes or gives
-  back that origin step in its count, so its scan line runs with the layers that started that way
-  at Play instead of one step behind or ahead; before an external Start's first clock the origin
-  step is still to come and is armed or dropped instead. With external sync, the first
-  MIDI Clock after the start is the downbeat: it plays the origin step without advancing, and the
+  the internal clock plays that first step of every layer at once. Pause and Resume add no step. With external sync, the first
+  MIDI Clock after the start is the downbeat: it plays the first step without advancing, and the
   next clock reports PPQN 1. MIDI Clock Out is a continuous 24 PPQN clock on the internal clock while MIDI is on, also stopped or paused, at the current tempo (none with Clock Out or MIDI off); it sends one Clock together with Start so receivers start
   on the same downbeat; Continue from Pause sends no extra Clock. A resting Clock Out carries on the grid the playing clocks left off on, with each clock stamped at its own time; a stall under 1 s may catch up as a burst, like the playing path, and a longer one restarts the grid. Start and Continue happen at their normal time, never held for the grid. An accepted MIDI Start while
   playing or paused rewinds, so it also sends Start and that Clock, not Continue. Song Position Pointer (`0xF2`) is neither sent nor followed: an incoming Continue resumes from Octessera's own paused position. An incoming
@@ -285,7 +285,7 @@ Aux mappings modal:
   when it goes on the wire or is due to, is taken as its echo and ignored, as for echoed
   note-ons, so a device that echoes realtime messages cannot loop an endless restart; a real
   Start within that window is ignored too. Play from stop ends what still
-  sounds, a note a single step left included, before the origin step's notes, but a live key
+  sounds, a note a single step left included, before the first step's notes, but a live key
   still under a finger or down on a keyboard keeps sounding until its finger-up or key-up, unless
   a drain its layer's modulation left waiting for the next step or press lets it go, as Play
   lands that drain; a key sharing the voice of a live key kept that way is only forgotten or
@@ -295,9 +295,8 @@ Aux mappings modal:
   Start, or a Continue from Stopped, is the next boundary, so a resync armed before it merges with that start
   and does not rewind again a bar later. Otherwise clocks
   strictly before the next 96-PPQN boundary process normally. The
-  boundary clock is consumed by the reset; the layers Play primes process their
-  origin tick at reported PPQN 0, and other layers get no zero-elapsed tick. The next clock reports PPQN 1
-  and does not repeat the origin tick.
+  boundary clock is consumed by the reset; every layer plays its first
+  step at reported PPQN 0. The next clock reports PPQN 1 and does not repeat it.
 - External clock tempo: under external sync, tempo-following lengths (Gate as a note, Link Arp
   turns, a bus Delay's note Time, bus FX and instrument Vibrato note rates, slices and releases,
   tempo-synced Play FX)
@@ -1463,8 +1462,11 @@ is one of the keys under test.
     `gridWidth * sections`.
   - `rows`: sections are `8 / Sections` columns wide, starting at the left. The row-segment line
     moves bottom to top through section 1, then section 2. Total steps: `gridHeight * sections`.
-  - `reverse` runs the same step sequence backwards; flipping Scan Dir turns the line round where
-    it is.
+  - `reverse` runs the same step sequence backwards. `ping-pong` runs each section forward, then
+    back, before the next one, with both ends played twice: twice the total steps.
+  - `Change At` decides when a changed scan setting takes effect while playing: at the layer's next
+    beat or bar (the default), where the line starts a fresh pass, or at once (`step`). Steps always
+    land on the Scan Unit grid; see [link.md](menu-tree/link.md#events-and-scanning).
 - A sectioned scanner just walks through every section in turn, triggering events as the tile
   mapping defines them. Each step compares the tiles under the bar with the tiles the bar held one
   step before, position by position along it; a lane, mono lanes included, is one such position.
@@ -2097,7 +2099,7 @@ Input events:
   second half, the next step, which skips that event once on this pass so it does not hit twice;
   a restart (a resync, an accepted MIDI Start) keeps the skip for step 0, and
   Stop forgets it, so the next Play's step 0 plays the event.
-  Play primes the Looper like a scanning Sequencer, so step 1 sounds at Play. Stopped or paused, it goes to the step the
+  Step 1 sounds at Play, as on every layer. Stopped or paused, it goes to the step the
   playhead waits on, which single-stepping moves. A
   release that would share its press's step goes one step later, so a short note survives. A release
   whose press was not recorded, as of a key down since before punching in, is not kept. On replay
@@ -2289,7 +2291,7 @@ Keys (instruments in either Note Mode):
   pools, drop its queued presses and forget its live keys, mono lanes and scan line. A drain from an edit lands at once; a drain
   that an X/Y binding makes from a step or press, on its own layer or another, lands at the
   drained layer's next step or event, so the notes of the step or press that moved the setting
-  end too. A behavior pick also sets Scan Dir forward. Panic, a patch load (the patch that
+  end too. A changed scan setting that waits for a beat or bar (Link `Change At`) drains when it takes effect. A Scan Dir or Change At change moves only the scan line and is no drain. A behavior pick also sets Scan Dir forward. Panic, a patch load (the patch that
   already plays included) and Stop release every key, drop every queued note and forget every
   live key, so a finger still down ends nothing when it lets go; Pause, Play from Stopped, an
   external Start and a resync do the same but keep the live keys still down. A note-off still

@@ -35,6 +35,10 @@ impl NativeRunner {
     }
 
     fn rewind_transport(&mut self) {
+        for index in 0..self.layers.len() {
+            self.take_up_waiting_step_rate(index);
+            self.take_up_waiting_scan(index);
+        }
         self.clear_lfo_audio();
         self.transport.pending_resync = false;
         self.transport.awaiting_external_downbeat = false;
@@ -45,6 +49,7 @@ impl NativeRunner {
         self.transport.applied_swing = self.swing();
         self.transport.swing_before = (0, self.transport.applied_swing);
         self.transport.layer_ticks.fill(0);
+        self.transport.layer_origins = Default::default();
         let now = self.display.transients.now();
         self.display.transients.reset(now);
         self.reset_global_lfo_phases();

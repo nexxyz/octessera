@@ -160,6 +160,9 @@ straight ones green, triplets blue.
 A [scanning](link.md#scanning-a-playhead-over-the-grid) layer goes by its Scan
 Unit instead. Hold *Shift* to change that; the straight ones turn white.
 
+A new rate comes in on the layer's next bar, unless its [Change
+At](link.md#change-at-now-or-on-the-bar) says `beat` or `step`.
+
 Has a layer drifted off the bar? Press its lit tile, and it falls back in at the
 next bar line.
 

@@ -51,9 +51,9 @@ pub(crate) fn external_resync_splits_clock_batch_at_measure_boundary() {
     assert_eq!(runner.transport.current_ppqn_pulse, 1);
     assert_eq!(runner.transport.transport, RuntimeTransportState::Playing);
     assert!(!runner.transport.pending_resync);
-    assert_eq!(runner.transport.layer_ticks[runner.active_layer_index], 0);
+    assert_eq!(runner.transport.layer_ticks[runner.active_layer_index], 1);
     assert_eq!(runner.transport.layer_pulse_accumulators[0], 1);
-    assert_eq!(runner.active_engine().model().unwrap().tiles, grid_before);
+    assert_ne!(runner.active_engine().model().unwrap().tiles, grid_before);
     assert!(matches!(
         messages.last(),
         Some(RunnerMessage::RuntimeStatus { status })

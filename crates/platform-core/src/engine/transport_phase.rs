@@ -40,15 +40,20 @@ impl NativeLayerEngine {
         tiles.into_iter()
     }
 
-    /// Keeps the scan line where `before`, the scan it ran until now, left it when it starts
-    /// running the other way.
-    pub fn turn_scan_line_round(&mut self, before: &crate::TickStrategy) {
-        self.tick = crate::interpretation_scan::turned_round_tick(
+    /// Keeps the scan line where `before`, the scan it ran until now, left it when it goes on as
+    /// `after`, in another direction; what the behavior counts of its steps follows the line.
+    pub fn turn_scan_line_round(
+        &mut self,
+        before: &crate::TickStrategy,
+        after: &crate::TickStrategy,
+    ) {
+        self.join_song(crate::interpretation_scan::turned_round_tick(
             GRID_WIDTH,
             GRID_HEIGHT,
             self.tick,
             before,
-        );
+            after,
+        ));
     }
 
     /// Whether inputs changed tiles that wait for the next step to play them.
@@ -110,8 +115,8 @@ impl NativeLayerEngine {
         self.tick = tick;
     }
 
-    /// Puts a world that starts while the transport runs at the song's step `tick`: its scan line
-    /// and what its behavior counts of the song.
+    /// Puts the layer at step `tick` while the transport runs: its scan line and what its behavior
+    /// counts of its steps.
     pub fn join_song(&mut self, tick: usize) {
         self.tick = tick;
         self.state.join_song(tick);

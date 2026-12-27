@@ -67,6 +67,7 @@ mod binding_specs;
 mod bluetooth;
 mod bound_behavior_click;
 mod canonical_presentation;
+mod change_at;
 mod clear_patch_state;
 mod config;
 mod config_document_presence;
@@ -250,6 +251,7 @@ pub use audio_optimization::AudioOptimization;
 pub use audio_outputs::AudioOutputSet;
 pub(crate) use audio_outputs::JACK_AUDIO_REQUIRED_MESSAGE;
 pub(crate) use aux_priority::AuxPriority;
+pub(crate) use change_at::ChangeAt;
 pub use config_documents::{
     compose_system_patch_documents, saved_patch_header, split_system_patch_documents,
     SystemPatchDocuments,

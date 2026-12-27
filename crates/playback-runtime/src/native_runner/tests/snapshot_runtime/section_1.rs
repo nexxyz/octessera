@@ -88,7 +88,11 @@ pub(crate) fn device_input_json_defaults_to_snapshot_response() {
 
 #[test]
 pub(crate) fn device_input_can_skip_snapshot_response() {
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let mut runner = NativeRunner::new(NativeRunnerConfig {
+        behavior_id: "none".into(),
+        ..NativeRunnerConfig::default()
+    })
+    .unwrap();
 
     let messages = runner
         .send(HostMessage::DeviceInput {

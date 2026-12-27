@@ -2,7 +2,7 @@
 
 use super::super::*;
 use super::changes::{
-    clear_stamps, full_intensity, paint_stamp, set_x_binding, x_binding, CHANGED,
+    clear_stamps, free_scan, full_intensity, paint_stamp, set_x_binding, x_binding, CHANGED,
 };
 use super::menu_edits::{
     menu_bool, menu_number, menu_pick, menu_pick_value, number_if_shown, place_layer,
@@ -243,6 +243,7 @@ impl Run {
         menu_pick(runner, "layers.2.link.mapping.stable.action", 0);
         clear_stamps(runner, 2);
         full_intensity(runner, 2);
+        free_scan(runner, 2);
         menu_pick_value(runner, "layers.2.link.delayStamps.0.delay", "1/2");
         // In Stamp mode a tile with no note stamped plays nothing, so the layer maps by its scale.
         for (field, value) in [
@@ -331,6 +332,7 @@ impl Run {
         place_layer(runner, 0, 1);
         clear_stamps(runner, 0);
         full_intensity(runner, 0);
+        free_scan(runner, 0);
         menu_pick(runner, "layers.0.link.mapping.activate.action", 1);
         menu_pick_value(runner, "instruments.0.type", "synth");
         menu_pick_value(runner, "instruments.0.noteBehavior", "hold");

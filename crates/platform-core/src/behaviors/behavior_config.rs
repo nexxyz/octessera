@@ -90,12 +90,6 @@ impl NativeBehavior {
         )
     }
 
-    /// Whether the step it is on at Play sounds at Play, as a loop's or a pattern's downbeat,
-    /// instead of one step later.
-    pub fn plays_a_downbeat(self) -> bool {
-        self == NativeBehavior::Looper || self.is_pattern()
-    }
-
     /// Whether a Rate resync starts it over with the new bar, because it counts its steps through
     /// a cycle. A world that grows from step to step keeps going instead of jumping back.
     pub fn restarts_on_resync(self) -> bool {

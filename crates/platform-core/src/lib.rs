@@ -36,7 +36,7 @@ pub use grid::{
 };
 pub use interpretation::{
     AxisStrategy, GridSnapshot, InterpretationEventProfile, InterpretationProfile,
-    InterpretationStateProfile, TickStrategy, TileTriggerIntent, TileTriggerKind,
+    InterpretationStateProfile, ScanDirection, TickStrategy, TileTriggerIntent, TileTriggerKind,
 };
 pub use mapping::{
     default_mapping_config, map_intents_to_musical_events, IntensityScale, MappingConfig,

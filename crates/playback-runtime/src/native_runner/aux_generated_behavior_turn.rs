@@ -28,14 +28,12 @@ impl NativeRunner {
     ) -> Result<(), String> {
         if let Some(index) = super::modulation::parse_layer_algorithm_step_binding_key(key) {
             let pulses = super::note_unit_to_pulses(value);
-            let layer_step = self
-                .transport
-                .layer_algorithm_step_pulses
-                .get_mut(index)
-                .ok_or_else(|| {
-                    format!("algorithm step layer is outside the supported range: {index}")
-                })?;
-            *layer_step = pulses;
+            if index >= self.layers.len() {
+                return Err(format!(
+                    "algorithm step layer is outside the supported range: {index}"
+                ));
+            }
+            self.set_layer_step_rate_pulses(index, pulses);
             self.menu.set_enum_value_for_key(key, value);
             if index == self.active_layer_index {
                 self.menu.set_enum_value_for_key("algorithmStep", value);

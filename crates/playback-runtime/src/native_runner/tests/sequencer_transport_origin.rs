@@ -42,18 +42,18 @@ fn replace_sequencer_layer(runner: &mut NativeRunner, layer_index: usize) {
 #[test]
 fn clearing_running_sequencer_preserves_section_and_fractional_phase() {
     let mut runner = scanning_runner(2, "1/16");
-    runner.transport.transport = RuntimeTransportState::Playing;
+    start(&mut runner);
     internal_pulses(&mut runner, 56);
-    assert_eq!(runner.transport.layer_ticks[0], 9);
+    assert_eq!(runner.transport.layer_ticks[0], 10);
     assert_eq!(runner.transport.layer_pulse_accumulators[0], 2);
 
     runner.display.ui.shift_held = true;
     device_input(&mut runner, json!({ "type": "button_a", "pressed": true }));
     runner.display.ui.shift_held = false;
-    assert_eq!(runner.transport.layer_ticks[0], 9);
+    assert_eq!(runner.transport.layer_ticks[0], 10);
     assert_eq!(runner.transport.layer_pulse_accumulators[0], 2);
 
-    add_tile(&mut runner, 4, 1);
+    add_tile(&mut runner, 4, 2);
     let messages = internal_pulses(&mut runner, 4);
     assert_eq!(musical_note_ons(&messages).len(), 1);
 }
@@ -148,7 +148,7 @@ fn a_scanning_pattern_sequencer_plays_its_first_step_at_play() {
 }
 
 #[test]
-fn transport_origin_primes_only_scanning_sequencers_and_play_scans_tick_zero() {
+fn play_steps_every_layer_and_scans_tick_zero() {
     let mut runner = scanning_runner(1, "1/16");
     runner.test_set_midi_enabled(true);
     add_tile(&mut runner, 0, 0);
@@ -323,11 +323,10 @@ fn external_start_sounds_step_zero_on_the_first_clock_and_step_one_six_clocks_la
     assert_eq!(clock(&mut runner), 1, "step 1 lands on the seventh clock");
 }
 
-/// A layer that starts scanning as a grid sequencer while playing, by a behavior pick or Scan
-/// Mode, scans in line with a Sequencer primed at Play; one that stops goes back to the line of
-/// a layer Play did not prime.
+/// A layer that starts scanning as a grid sequencer while playing, by a behavior pick, scans in
+/// line with a Sequencer scanning since Play.
 #[test]
-fn a_sequencer_scan_started_while_playing_keeps_the_line_of_one_primed_at_play() {
+fn a_sequencer_scan_started_while_playing_keeps_the_line_of_one_scanning_since_play() {
     let mut runner = scanning_runner(1, "1/16");
     runner.select_layer_behavior(1, "life").unwrap();
     runner.layers[1].link.scan_unit = "1/16".into();
@@ -345,19 +344,6 @@ fn a_sequencer_scan_started_while_playing_keeps_the_line_of_one_primed_at_play()
         [9, 9],
         "a pattern sequencer picked while playing"
     );
-
-    runner.select_layer_behavior(1, "life").unwrap();
-    runner.edit_menu_key("layers.1.link.scanMode", 1).unwrap();
-    assert_eq!(runner.layers[1].link.scan_mode, ScanMode::Scanning);
-    internal_pulses(&mut runner, 6);
-    assert_eq!(lines(&runner), [10, 9], "a scanning Life layer");
-
-    runner.select_layer_behavior(1, "sequencer").unwrap();
-    runner.edit_menu_key("layers.1.link.scanMode", -1).unwrap();
-    assert_eq!(runner.layers[1].link.scan_mode, ScanMode::None);
-    runner.edit_menu_key("layers.1.link.scanMode", 1).unwrap();
-    internal_pulses(&mut runner, 6);
-    assert_eq!(lines(&runner), [11, 11], "Scan Mode on for a Sequencer");
 }
 
 fn pattern_note_on_pulses(behavior: &str) -> Vec<(u32, usize)> {
@@ -390,8 +376,8 @@ fn pattern_note_on_pulses(behavior: &str) -> Vec<(u32, usize)> {
     pulses
 }
 
-/// A pattern layer that does not scan lands each change on its beat: Play primes it like a
-/// scanning one, so its first step shows the grid of Play and changes come at 1/16 steps after.
+/// A pattern layer that does not scan lands each change on its beat: its first step, at
+/// Play, shows the grid of Play, and changes come at 1/16 steps after.
 #[test]
 fn a_pattern_layer_that_does_not_scan_lands_its_changes_on_the_beat() {
     assert_eq!(
@@ -425,10 +411,10 @@ fn scan_columns(runner: &NativeRunner) -> [usize; 2] {
     [0, 1].map(|layer| runner.layers[layer].engine.interpretation_tick() % GRID_WIDTH)
 }
 
-/// A Rate resync starts a layer on the bar as Play does: a layer Play does not prime takes no
-/// origin step, so a pick that later primes it brings it in line, not one column ahead.
+/// A Rate resync starts a layer on the bar as Play does, with its first step there, so a behavior
+/// picked later scans in line, not one column ahead.
 #[test]
-fn a_rate_resync_primes_only_what_play_primes() {
+fn a_behavior_picked_after_a_rate_resync_scans_in_line() {
     let mut runner = scanning_life_beside_a_sequencer();
     start(&mut runner);
     internal_pulses(&mut runner, 60);

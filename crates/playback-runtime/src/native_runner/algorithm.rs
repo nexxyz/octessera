@@ -59,7 +59,6 @@ impl NativeRunner {
         crate::pulse_stage_profile::lap(PulseStage::Modulation);
         let swung_pulses = self.consume_swung_pulses();
         self.accumulate_layer_pulses(swung_pulses);
-        self.apply_due_rate_resyncs();
         self.advance_due_layer_ticks()
     }
 
@@ -89,15 +88,10 @@ impl NativeRunner {
         Ok(events)
     }
 
-    /// Starts every layer `primed_at_play` with its first step due.
+    /// Starts every layer with its first step due: step n falls n step lengths after Play.
     pub(super) fn prime_layer_origins(&mut self) {
         for index in 0..self.layers.len() {
-            if self.layer_primed_at_play(index) {
-                let step_pulses = self.step_pulses_for_layer(index);
-                if let Some(accumulator) = self.transport.layer_pulse_accumulators.get_mut(index) {
-                    *accumulator = step_pulses;
-                }
-            }
+            self.transport.layer_pulse_accumulators[index] = self.step_pulses_for_layer(index);
         }
         let swing_lead = self.consume_swung_pulses();
         if swing_lead > 0 {
@@ -105,46 +99,27 @@ impl NativeRunner {
         }
     }
 
-    pub(super) fn layer_primed_at_play(&self, index: usize) -> bool {
-        self.layers
-            .get(index)
-            .is_some_and(|layer| primed_at_play(layer.engine.behavior(), layer.link.scan_mode))
-    }
-
-    /// Layer `index` starts or stops being a layer Play primes, by a behavior pick or a Scan Mode
-    /// edit, after being `primed_before`: its step count gains or gives back Play's first step,
-    /// so its line runs with the layers that started that way at Play. Before an external Start's
-    /// first clock that step has not played yet, so it is due or not instead; stopped, Play
-    /// starts every layer over, so the line waits where it is.
-    pub(super) fn follow_play_origin(&mut self, index: usize, primed_before: bool) {
-        let primed = self.layer_primed_at_play(index);
-        if primed == primed_before || self.transport.transport == RuntimeTransportState::Stopped {
+    /// Counts layer `index`'s steps as if it had run with its present step length since Play, or
+    /// since the bar it started over on, and puts its next step on that grid. Before an external
+    /// Start's first clock no step has played yet; stopped, Play starts every layer over.
+    pub(super) fn count_layer_steps(&mut self, index: usize) {
+        if self.transport.transport == RuntimeTransportState::Stopped {
             return;
         }
-        if self.transport.awaiting_external_downbeat {
-            let origin = if primed {
-                self.step_pulses_for_layer(index)
-            } else {
-                0
-            };
-            if let Some(accumulator) = self.transport.layer_pulse_accumulators.get_mut(index) {
-                *accumulator = origin;
-            }
+        let step = self.step_pulses_for_layer(index).max(1);
+        let transport = &mut self.transport;
+        if transport.awaiting_external_downbeat {
+            transport.layer_pulse_accumulators[index] = step;
             return;
         }
-        let (Some(layer), Some(tick)) = (
-            self.layers.get_mut(index),
-            self.transport.layer_ticks.get_mut(index),
-        ) else {
-            return;
-        };
-        *tick = match primed {
-            true => tick.saturating_add(1),
-            false => tick.saturating_sub(1),
-        };
-        layer
-            .engine
-            .set_interpretation_tick(usize::try_from(*tick).unwrap_or(usize::MAX));
+        let played = transport
+            .swung_ppqn_pulse
+            .saturating_sub(transport.layer_origins[index])
+            .saturating_sub(u64::from(transport.unstepped_pulses));
+        transport.layer_ticks[index] = played / u64::from(step) + 1;
+        transport.layer_pulse_accumulators[index] =
+            (played % u64::from(step)) as u32 + transport.unstepped_pulses;
+        transport.layer_counted_steps[index] = step;
     }
 
     /// Where `index` is inside its current step: in which half while playing, else stopped.
@@ -174,24 +149,13 @@ impl NativeRunner {
         self.layer_step_rate_pulses(index)
     }
 
-    /// The layer's Build Step Rate, whether or not it scans.
+    /// The Build Step Rate the layer plays at, or would if it did not scan.
     pub(super) fn layer_step_rate_pulses(&self, index: usize) -> u32 {
         self.transport
             .layer_algorithm_step_pulses
             .get(index)
             .copied()
             .unwrap_or(super::DEFAULT_ALGORITHM_STEP_RED)
-    }
-
-    /// Sets the layer's Build Step Rate; true when it changed.
-    pub(super) fn set_layer_step_rate_pulses(&mut self, index: usize, pulses: u32) -> bool {
-        match self.transport.layer_algorithm_step_pulses.get_mut(index) {
-            Some(step) if *step != pulses => {
-                *step = pulses;
-                true
-            }
-            _ => false,
-        }
     }
 
     /// Flashes the beat or bar the coming `pulses` cross, once for the read: one display instant
@@ -212,26 +176,24 @@ impl NativeRunner {
         }
     }
 
-    /// A layer whose step length changed since its last pulses lines up with the clock first, so
-    /// its next step lands on the next multiple of the new length counted from Play.
+    /// A layer whose step length changed since its last pulses counts its steps anew, so its next
+    /// step lands on the next multiple of the new length. Its scan line goes on from where it is.
     fn accumulate_layer_pulses(&mut self, pulses: u32) {
         if self.transport.layer_pulse_accumulators.len() < GRID_HEIGHT {
             self.transport
                 .layer_pulse_accumulators
                 .resize(GRID_HEIGHT, 0);
         }
-        let before = self
-            .transport
-            .swung_ppqn_pulse
-            .saturating_sub(u64::from(pulses));
+        self.transport.unstepped_pulses = pulses;
         for layer in 0..GRID_HEIGHT {
             let step = self.step_pulses_for_layer(layer).max(1);
             let counted = std::mem::replace(&mut self.transport.layer_counted_steps[layer], step);
-            let accumulator = &mut self.transport.layer_pulse_accumulators[layer];
             if counted != 0 && counted != step {
-                *accumulator = (before % u64::from(step)) as u32;
+                self.count_layer_steps(layer);
+            } else {
+                let accumulator = &mut self.transport.layer_pulse_accumulators[layer];
+                *accumulator = accumulator.saturating_add(pulses);
             }
-            *accumulator = accumulator.saturating_add(pulses);
         }
     }
 
@@ -291,15 +253,6 @@ impl NativeRunner {
             .saturating_sub(u64::from(accumulator));
         swing.offset_nanos(warped, self.transport.current_ppqn_pulse, self.clock_bpm())
     }
-}
-
-/// Loopers, every pattern behavior and a scanning Sequencer play their first step at Play, not one
-/// step later. A pattern's first step plays the grid shown at Play: scanned, its first column;
-/// not scanned, no change, so its first change lands on the next step as on any other layer.
-pub(super) fn primed_at_play(behavior: platform_core::NativeBehavior, scan_mode: ScanMode) -> bool {
-    behavior.plays_a_downbeat()
-        || scan_mode == ScanMode::Scanning
-            && behavior.play_style() == platform_core::PlayStyle::GridSequencer
 }
 
 /// One layer's steps and landings in a pulse step.

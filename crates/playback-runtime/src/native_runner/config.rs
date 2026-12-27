@@ -1,6 +1,6 @@
 use super::{
-    aux_binding_configs, param_binding_spec_from_native, param_mod_configs, NativeLinkLfoConfig,
-    NativeRunner, Value,
+    aux_binding_configs, native_layer::NativeLayer, param_binding_spec_from_native,
+    param_mod_configs, NativeLinkLfoConfig, NativeRunner, Value,
 };
 #[cfg(test)]
 use super::{device_runtime_config, portable_patch_projection, CONFIG_KIND, CONFIG_SCHEMA_VERSION};
@@ -17,7 +17,7 @@ impl NativeRunner {
             behavior_target_items: self.behavior_target_items(),
             dsp_config: self.dsp_config,
             layer_labels: self.layer_labels(),
-            link_layers: self.layers.iter().map(|layer| &layer.link).collect(),
+            link_layers: self.layers.iter().map(NativeLayer::link_as_set).collect(),
             active_layer_index: self.active_layer_index,
             link_lfos: self.link_lfos.clone().map(|lfo| NativeLinkLfoConfig {
                 enabled: lfo.enabled,

@@ -1,6 +1,5 @@
 use super::super::led_color::LedColor;
 use super::super::{NativeRunner, GRID_HEIGHT, GRID_WIDTH};
-use crate::timing_units::BAR_PULSES;
 
 const RATE_COLUMNS: [&str; GRID_WIDTH] =
     ["1/32", "1/16T", "1/16", "1/8T", "1/8", "1/4T", "1/4", "1/2"];
@@ -74,43 +73,16 @@ impl NativeRunner {
         }
     }
 
-    /// Layers the Rate page asked to resync start over on the bar this pulse starts, as at Play:
-    /// their next step and scan, a Looper's position, a Sequencer's count and page, a pattern's
-    /// cycle, the layers Play primes with their first step due there.
-    pub(in crate::native_runner) fn apply_due_rate_resyncs(&mut self) {
-        if !self.play_live.rate_resyncs.contains(&true) {
-            return;
+    /// Starts layer `layer`, which the Rate page asked to resync, over on `bar`, as at Play: its
+    /// first step and scan, a Looper's position, a Sequencer's count and page, a pattern's cycle.
+    pub(in crate::native_runner) fn resync_layer(&mut self, layer: usize, bar: u64) {
+        self.start_layer_steps(layer, bar);
+        let engine = &mut self.layers[layer].engine;
+        engine.set_interpretation_tick(0);
+        if engine.behavior().restarts_on_resync() {
+            engine.restart_transport_phase();
         }
-        let current = self.transport.current_ppqn_pulse;
-        if current.saturating_sub(1) / BAR_PULSES == current / BAR_PULSES {
-            return;
-        }
-        let since_bar = self
-            .transport
-            .swung_ppqn_pulse
-            .saturating_sub(current / BAR_PULSES * BAR_PULSES);
-        for layer in 0..GRID_HEIGHT {
-            if !std::mem::take(&mut self.play_live.rate_resyncs[layer]) {
-                continue;
-            }
-            let origin = match self.layer_primed_at_play(layer) {
-                true => self.step_pulses_for_layer(layer),
-                false => 0,
-            };
-            if let Some(accumulator) = self.transport.layer_pulse_accumulators.get_mut(layer) {
-                *accumulator = origin.saturating_add(u32::try_from(since_bar).unwrap_or(u32::MAX));
-            }
-            if let Some(tick) = self.transport.layer_ticks.get_mut(layer) {
-                *tick = 0;
-            }
-            if let Some(slot) = self.layers.get_mut(layer) {
-                slot.engine.set_interpretation_tick(0);
-                if slot.engine.behavior().restarts_on_resync() {
-                    slot.engine.restart_transport_phase();
-                }
-            }
-            self.sync_page_rows(layer);
-        }
+        self.sync_page_rows(layer);
     }
 
     /// A `none` layer, dark on the per-layer Play pages and ignoring their presses.
@@ -123,7 +95,7 @@ impl NativeRunner {
     fn layer_is_scanning(&self, layer: usize) -> bool {
         self.layers
             .get(layer)
-            .map(|layer| &layer.link)
+            .map(|layer| layer.link_as_set())
             .is_some_and(|link| link.scan_mode == super::super::ScanMode::Scanning)
     }
 
@@ -131,12 +103,12 @@ impl NativeRunner {
         let pulses = if scan_view {
             self.layers
                 .get(layer)
-                .map(|layer| &layer.link)
+                .map(|layer| layer.link_as_set())
                 .map_or(0, |link| {
                     crate::timing_units::note_unit_to_pulses(&link.scan_unit)
                 })
         } else {
-            self.layer_step_rate_pulses(layer)
+            self.step_rate_as_set(layer)
         };
         crate::timing_units::note_unit_from_pulses(pulses)
     }

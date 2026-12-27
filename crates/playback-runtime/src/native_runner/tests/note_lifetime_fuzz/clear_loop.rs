@@ -2,7 +2,7 @@
 //! keyboard key for the replayed pad going down before the step that ends its sample.
 
 use super::super::*;
-use super::changes::{clear_stamps, full_intensity, set_x_binding};
+use super::changes::{clear_stamps, free_scan, full_intensity, set_x_binding};
 use super::menu_edits::{
     menu_bool, menu_pick, menu_pick_value, menu_shown, number_if_shown, pick_value_if_shown,
     place_layer,
@@ -195,6 +195,7 @@ impl Run {
         );
         clear_stamps(runner, LOOPER);
         full_intensity(runner, LOOPER);
+        free_scan(runner, LOOPER);
         menu_bool(runner, &format!("{prefix}.alwaysNoteOff"), true);
         for (field, value) in [
             ("scanMode", "none"),

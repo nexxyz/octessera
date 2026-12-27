@@ -5,6 +5,7 @@ pub(super) fn link_layer_payload(
     probability_map: &TileProbabilityMap,
 ) -> Value {
     json!({
+        "changeAt": layer.change_at,
         "scanMode": layer.scan_mode,
         "scanAxis": layer.scan_axis,
         "scanUnit": layer.scan_unit.clone(),

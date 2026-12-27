@@ -44,7 +44,7 @@ const LINK_MAPPINGS: [&str; 3] = ["activate", "stable", "deactivate"];
 const TRIGGER_PROBABILITY_MODES: [&str; 3] = ["zero", "custom", "full"];
 const TILE_PROBABILITIES: [&str; 4] = ["zero", "low", "high", "full"];
 const SCAN_AXES: [&str; 2] = ["rows", "columns"];
-const SCAN_DIRECTIONS: [&str; 2] = ["forward", "reverse"];
+const SCAN_DIRECTIONS: [&str; 3] = ["forward", "reverse", "ping_pong"];
 const OUT_OF_RANGE: [&str; 2] = ["clamp", "wrap"];
 const ARP_MODES: [&str; 11] = [
     "none",
@@ -299,6 +299,10 @@ fn typed_layer_values(index: usize) -> Vec<(String, Value)> {
         ("/link/scanUnit".into(), json!(unit)),
         ("/link/seeded".into(), json!(index.is_multiple_of(2))),
         ("/link/notePreview".into(), json!(index % 2 == 1)),
+        (
+            "/link/changeAt".into(),
+            json!(["bar", "step", "beat"][index % 3]),
+        ),
         ("/link/triggerProbabilityLowPct".into(), json!(10 + i)),
         ("/link/triggerProbabilityHighPct".into(), json!(70 + i)),
         ("/link/alwaysNoteOff".into(), json!(index % 3 == 2)),

@@ -97,8 +97,8 @@ fn a_note_preview_edit_keeps_the_pool() {
     assert_eq!(times(&turns(&mut runner, 12)), [18.0, 24.0]);
 }
 
-/// A Scan Dir flip turns the line round where it is: the column under it stays the pool and goes
-/// on arpeggiating inside its step.
+/// A Scan Dir flip lets no note go: the column the line played last stays the pool and goes on
+/// arpeggiating inside its step.
 #[test]
 fn a_scan_dir_flip_keeps_the_scanned_column_in_the_pool() {
     let mut runner = super::super::scan_events::scan_runner("oneshot", &[]);

@@ -81,7 +81,7 @@ fn a_scanning_layer_at_intensity_0_ends_no_note_it_never_started_but_keeps_its_o
                 enabled: true,
                 tick: TickStrategy::ScanColumnActive {
                     sections: None,
-                    reverse: false,
+                    direction: crate::ScanDirection::Forward,
                     repeat_mapping: false,
                 },
             },
