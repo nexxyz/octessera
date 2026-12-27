@@ -25,11 +25,16 @@ fn custom_keys(steps: &[Step]) -> NativeRunner {
     runner
 }
 
-/// Major built on the key down (Note Key), whose degrees 1 to 8 lie 0 2 4 5 7 9 11 12 semitones
-/// above it whatever the tiles' key.
+/// The notes the first two of `TILES`, one and two steps above the starting note, play in D major,
+/// whose note nearest it is B3.
+const MAJOR_NOTES: [u8; 2] = [61, 62];
+
+/// The layer in D major, with degrees counted in Major built on the key down (Note Key), so 1 to 8
+/// lie 0 2 4 5 7 9 11 12 semitones above it.
 fn in_major(runner: &mut NativeRunner) {
     runner.layers[0].link.scale = "major".into();
     runner.layers[0].link.arp.pattern.degrees = ArpDegrees::NoteKey;
+    runner.refresh_all_layer_links();
 }
 
 /// The first four degrees a Custom Arp plays over the key `held` alone, in `scale` on `root`.
@@ -99,7 +104,7 @@ fn layer_key_starts_a_key_off_the_scale_on_the_next_scale_note() {
 /// a semitone below the octave, an octave up.
 #[test]
 fn each_step_plays_its_degree_above_the_lowest_key() {
-    let [a, ..] = row_notes();
+    let [a, _] = MAJOR_NOTES;
     let mut runner = custom_keys(&[
         Some((1, Note)),
         Some((3, Note)),
@@ -108,9 +113,9 @@ fn each_step_plays_its_degree_above_the_lowest_key() {
         None,
         Some((8, FlatOctave)),
     ]);
+    in_major(&mut runner);
     press(&mut runner, 2);
     press(&mut runner, 1);
-    in_major(&mut runner);
     let played = turns(&mut runner, 48);
     assert_eq!(
         notes(&played),
@@ -124,7 +129,7 @@ fn each_step_plays_its_degree_above_the_lowest_key() {
 /// without playing either end twice.
 #[test]
 fn each_direction_plays_the_steps_in_its_order() {
-    let [a, ..] = row_notes();
+    let [a, _] = MAJOR_NOTES;
     let up = [a, a + 2, a + 4, a + 5];
     for (direction, expected) in [
         (
@@ -147,8 +152,8 @@ fn each_direction_plays_the_steps_in_its_order() {
             Some((4, Note)),
         ]);
         runner.layers[0].link.arp.pattern.direction = direction;
-        press(&mut runner, 1);
         in_major(&mut runner);
+        press(&mut runner, 1);
         assert_eq!(notes(&turns(&mut runner, 54)), expected, "{direction:?}");
     }
 }
@@ -157,7 +162,7 @@ fn each_direction_plays_the_steps_in_its_order() {
 /// over two steps alternates them.
 #[test]
 fn length_plays_only_the_first_steps() {
-    let [a, ..] = row_notes();
+    let [a, _] = MAJOR_NOTES;
     for (length, direction, expected) in [
         (3, ArpDirection::Forward, vec![a, a + 2, a + 4, a, a + 2]),
         (1, ArpDirection::PingPong, vec![a; 5]),
@@ -168,8 +173,8 @@ fn length_plays_only_the_first_steps() {
         let pattern = &mut runner.layers[0].link.arp.pattern;
         pattern.length = length;
         pattern.direction = direction;
-        press(&mut runner, 1);
         in_major(&mut runner);
+        press(&mut runner, 1);
         assert_eq!(
             notes(&turns(&mut runner, 36)),
             expected,
@@ -182,21 +187,20 @@ fn length_plays_only_the_first_steps() {
 /// while the pattern goes on at its step: keys do not restart it.
 #[test]
 fn the_root_follows_the_lowest_key_and_the_steps_go_on() {
-    let [a, b, ..] = row_notes();
     let mut runner = custom_keys(&[
         Some((1, Note)),
         Some((2, Note)),
         Some((3, Note)),
         Some((4, Note)),
     ]);
-    press(&mut runner, 2);
     in_major(&mut runner);
+    press(&mut runner, 2);
     let mut played = turns(&mut runner, 18);
     press(&mut runner, 1);
     played.extend(turns(&mut runner, 12));
     release(&mut runner, 1);
     played.extend(turns(&mut runner, 12));
-    assert_eq!(notes(&played), [b, b + 2, a + 4, a + 5, b, b + 2]);
+    assert_eq!(notes(&played), [62, 64, 65, 66, 62, 64]);
 }
 
 /// A semitone below note 0 plays 0, and an octave above degree 8 of note 120 plays 127.

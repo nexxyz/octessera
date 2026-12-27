@@ -60,16 +60,17 @@ fn every_action(runner: &NativeRunner) -> Vec<NativeMenuAction> {
 fn every_confirmation_shows_its_whole_question_on_the_oled() {
     let mut asked = 0;
     for behavior in platform_core::list_native_behavior_ids() {
-        for (dirty, board) in [
-            (false, HelpBoard::Raspberry),
-            (true, HelpBoard::Raspberry),
-            (true, HelpBoard::Orange),
+        for (dirty, auto_save, board) in [
+            (false, false, HelpBoard::Raspberry),
+            (true, false, HelpBoard::Raspberry),
+            (true, true, HelpBoard::Raspberry),
+            (true, true, HelpBoard::Orange),
         ] {
             let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
             select_behavior(&mut runner, behavior);
             runner.display.oled_mode = NativeOledMode::Normal;
             runner.config_dirty = dirty;
-            runner.auto_save_default = dirty;
+            runner.auto_save_default = auto_save;
             runner.menu.help_board = board;
             runner.patch_store.preset_names = vec![PRESET.into(), "Old name".into()];
             runner.patch_store.preset_draft_name = PRESET.into();

@@ -190,7 +190,7 @@ nothing changes until Confirm.
 | Reset > Factory Patch | `Confirm Load` | `Load the factory patch? Unsaved changes are lost. Device settings stay.` (with Auto Save on: `It replaces your saved patch. Save As first to keep it.`) |
 | Panic | `Confirm Panic` | `Send MIDI panic?` |
 | Audio > CPU Guard > Off | `Confirm Off` | `CPU Guard off: a heavy patch can overload the audio. Turn it off?`; Cancel leaves CPU Guard where it was. Leaving Off asks nothing. |
-| Reboot / Shutdown | `Confirm Reboot` / `Confirm Shutdown` | `Reboot Octessera?` / `Shut down Octessera?`; with unsaved changes also `Unsaved changes stay in Maintenance > Saved Copies > Recovery Copy.` |
+| Reboot / Shutdown | `Confirm Reboot` / `Confirm Shutdown` | `Reboot Octessera?` / `Shut down Octessera?`; with unsaved changes and Auto Save off also `Unsaved changes stay in Maintenance > Saved Copies > Recovery Copy.` |
 
 Refresh List, Updates > Check, Backup / Restore, Sys. Info, Basic Help,
 Live Show Mode > End, MIDI port and Bluetooth menu rows run without confirmation.
@@ -775,8 +775,8 @@ desktop UI only renders the resulting snapshot.
   seconds.` while a System write or follow-up is pending, `Save or apply System settings first`
   while System is dirty, `Still saving your patch. Try again in a few seconds.` or `Still saving the
   preset. Try again in a few seconds.` while that write runs. An unsaved patch stops neither Reboot nor
-  Shutdown: the confirmation says so, the recovery copy keeps it, and with Auto Save on it is written to the
-  default patch as well. The app restart, whose dialog does not
+  Shutdown: the recovery copy keeps it, and with Auto Save on it is written to the default patch as well;
+  with it off, the confirmation says where it is kept. The app restart, whose dialog does not
   mention the patch, refuses with `Save the patch first`, or `Still saving your patch...` with Auto Save on.
 - On the desktop simulator, Reboot and the app restart relaunch the simulator; Shutdown quits it.
 - One board-neutral terminal lifecycle follows. It needs the save to succeed, stops non-terminal

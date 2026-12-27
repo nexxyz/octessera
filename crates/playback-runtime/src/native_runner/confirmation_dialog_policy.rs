@@ -170,9 +170,10 @@ impl NativeRunner {
         })
     }
 
-    /// Where the recovery save that Reboot and Shutdown run keeps an unsaved patch.
+    /// Where the recovery save that Reboot and Shutdown run keeps an unsaved patch; nothing with
+    /// Auto Save on, as they write the default patch first.
     fn power_consequence(&self) -> &'static str {
-        if self.config_dirty {
+        if self.config_dirty && !self.owes_default_autosave() {
             " Unsaved changes stay in Maintenance > Saved Copies > Recovery Copy."
         } else {
             ""

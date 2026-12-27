@@ -1876,7 +1876,8 @@ is one of the keys under test.
 - Reboot and Shutdown refuse alike: `Still saving. Try again in a few seconds.` while a System write or
   follow-up is pending, `Save or apply System settings first` while System is dirty, `Still saving your
   patch...` / `Still saving the preset...` while those writes run. An unsaved patch stops neither: the
-  confirmation says `Unsaved changes stay in Maintenance > Saved Copies > Recovery Copy.`, where the recovery save puts them. With Auto Save on, an autosave still waiting is written to the default patch as well. On the desktop simulator Reboot relaunches the app and
+  recovery save keeps it. With Auto Save on, an autosave still waiting is written to the default patch as well; with it off, the
+  confirmation says `Unsaved changes stay in Maintenance > Saved Copies > Recovery Copy.` On the desktop simulator Reboot relaunches the app and
   Shutdown quits it. An allowed Reboot or Shutdown keeps Patch-only recovery. A `Save Default` or preset save
   started while another patch or preset write is still running is refused with the same toast.
 - `Auto Save` and `Backups` under `System > Saves` govern the default patch in

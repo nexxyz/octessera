@@ -294,8 +294,9 @@ fn reboot_and_shutdown_go_ahead_with_an_unsaved_patch_and_say_where_it_is_kept()
             assert!(!question(&mut runner).contains("Unsaved"), "{key}");
             runner.mark_config_dirty();
             let words = question(&mut runner);
-            assert!(words.contains("Unsaved changes stay in"), "{words}");
-            assert!(words.contains("Recovery Copy"), "{words}");
+            for part in ["Unsaved changes stay in", "Recovery Copy"] {
+                assert_eq!(words.contains(part), !auto_save, "{words}");
+            }
 
             let messages = activate_power_action(&mut runner, key, title);
             if auto_save {
