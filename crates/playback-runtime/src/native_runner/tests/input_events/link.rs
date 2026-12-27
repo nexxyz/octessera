@@ -114,6 +114,7 @@ pub(crate) fn note_preview_and_looper_presses_ratchet_by_their_tiles_stamp() {
             link.live_slot = 1;
             link.set_stamp(1, "1/2", 2);
             link.paint_tile(2, 3, 1);
+            runner.refresh_all_layer_links();
             let live = |messages: &[RunnerMessage]| {
                 musical_note_ons(messages)
                     .into_iter()

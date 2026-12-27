@@ -40,8 +40,7 @@ fn ratcheting_runner(midi: bool, retrig: u8, gate_ms: u16) -> NativeRunner {
     scan_every_lit_step(layer);
     layer.note_preview = false;
     layer.stamp_every_tile("0", retrig);
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     for x in 0..GRID_WIDTH {
         device_input(&mut runner, json!({ "type": "grid_press", "x": x, "y": x }));
     }

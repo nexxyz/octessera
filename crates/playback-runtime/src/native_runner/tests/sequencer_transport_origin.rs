@@ -13,8 +13,7 @@ fn scanning_runner(scan_sections: u8, scan_unit: &str) -> NativeRunner {
     runner.layers[0].link.activate.slot = 0;
     runner.layers[0].link.stable.slot = 0;
     scan_every_lit_step(&mut runner.layers[0].link);
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     runner
 }
 
@@ -70,8 +69,7 @@ fn active_and_inactive_sequencer_replacements_keep_canonical_phase() {
     runner.layers[1].link.activate.slot = 0;
     runner.layers[1].link.stable.slot = 0;
     scan_every_lit_step(&mut runner.layers[1].link);
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     add_tile(&mut runner, 0, 7);
     runner.select_active_layer(0).unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
@@ -103,8 +101,7 @@ fn origin_prime_uses_each_scanning_layer_rate() {
     runner.layers[1].link.scan_mode = ScanMode::Scanning;
     runner.layers[1].link.scan_axis = ScanAxis::Rows;
     runner.layers[1].link.scan_unit = "1/8".into();
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     runner.select_active_layer(0).unwrap();
 
     start(&mut runner);

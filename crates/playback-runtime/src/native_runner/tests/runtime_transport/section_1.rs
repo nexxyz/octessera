@@ -105,7 +105,7 @@ pub(crate) fn midi_device_event_precedes_snapshot_and_status() {
     runner.instruments[0].kind = InstrumentType::Midi;
     runner.instruments[0].midi_enabled = true;
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.refresh_active_mapping_config();
+    runner.refresh_all_layer_links();
 
     let messages = runner
         .send(HostMessage::DeviceInput {
@@ -141,8 +141,7 @@ pub(crate) fn configured_scanning_sequencer_runner() -> NativeRunner {
     runner.layers[0].link.activate.slot = 0;
     runner.layers[0].link.stable.slot = 0;
     scan_every_lit_step(&mut runner.layers[0].link);
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     runner
 }
@@ -179,8 +178,7 @@ pub(crate) fn scanning_sequencer_emits_scanned_notes_with_state_notes_disabled()
     runner.layers[0].link.activate.slot = 0;
     runner.layers[0].link.stable.slot = 0;
     scan_every_lit_step(&mut runner.layers[0].link);
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
 
     let messages = internal_pulses(&mut runner, 6);

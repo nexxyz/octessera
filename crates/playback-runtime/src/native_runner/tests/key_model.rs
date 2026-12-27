@@ -35,6 +35,7 @@ pub(super) fn keys_layers(hold: bool) -> NativeRunner {
         link.activate.action = TriggerAction::NoteOn;
         link.deactivate.action = TriggerAction::NoteOff;
     }
+    runner.refresh_all_layer_links();
     runner.transport.transport = RuntimeTransportState::Playing;
     runner
 }

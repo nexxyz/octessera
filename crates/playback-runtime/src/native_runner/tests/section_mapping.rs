@@ -116,8 +116,7 @@ fn runner(case: Case, mapping: ScanMapping, lit: (usize, usize)) -> NativeRunner
         link.arp.mode = ArpMode::Up;
         link.arp.speed = ArpSpeed::from_wire_name("1/32").unwrap();
     }
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     grid_tap(&mut runner, lit.0, lit.1);
     runner
 }
@@ -221,7 +220,7 @@ fn a_live_press_in_a_repeated_section_plays_its_match_and_ends_at_its_finger_up(
             let mut runner = runner(case, ScanMapping::Repeat, (7, 7));
             runner.transport.transport = RuntimeTransportState::Stopped;
             runner.layers[0].link.note_preview = true;
-            runner.refresh_active_interpretation_profile();
+            runner.refresh_all_layer_links();
             runner
         };
         let touch = |runner: &mut NativeRunner, kind: &str, (x, y): (usize, usize)| {
@@ -267,6 +266,7 @@ fn a_note_ends_when_mapping_sections_or_axis_change_while_it_sounds() {
             let [_, second] = tiles(case.axis);
             let mut runner = runner(case, ScanMapping::Repeat, second);
             runner.layers[0].link.note_preview = true;
+            runner.refresh_all_layer_links();
             runner.rebuild_menu();
             played(&mut runner, SECTION + 3 * STEP + 4);
             if case.kind == InstrumentType::Synth && !case.arp {
@@ -284,7 +284,7 @@ fn a_note_ends_when_mapping_sections_or_axis_change_while_it_sounds() {
             for (x, y) in [second, (7, 7)] {
                 if runner.layers[0].engine.model().unwrap().tiles[index((x, y))] {
                     runner.layers[0].link.note_preview = false;
-                    runner.refresh_active_interpretation_profile();
+                    runner.refresh_all_layer_links();
                     grid_tap(&mut runner, x, y);
                 }
             }
@@ -311,8 +311,7 @@ fn a_bound_mapping_ends_the_moved_notes_only_when_it_moves_them() {
         link.deactivate.action = TriggerAction::None;
         link.stable.action = TriggerAction::None;
         map_cc(&mut runner, 0, "layers.0.link.scanMapping");
-        runner.refresh_active_mapping_config();
-        runner.refresh_active_interpretation_profile();
+        runner.refresh_all_layer_links();
         runner.rebuild_menu();
         grid_tap(&mut runner, 0, 2);
         runner.transport.transport = RuntimeTransportState::Playing;

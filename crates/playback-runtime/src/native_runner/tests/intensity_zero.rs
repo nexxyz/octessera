@@ -10,7 +10,7 @@ use platform_core::MusicalEvent;
 
 fn silence(runner: &mut NativeRunner) {
     runner.layers[0].link.intensity.offset = -127;
-    runner.refresh_active_mapping_config();
+    runner.refresh_all_layer_links();
 }
 
 /// Plays layer 1 on by `steps`, one at a time, as each step's notes sound at its own pulse.
@@ -47,7 +47,7 @@ fn a_silent_tiles_release_lets_another_tiles_press_of_its_pitch_sound() {
     let mut runner = keys_layers(true);
     runner.layers[0].link.x.pitch_steps = 0;
     runner.layers[0].link.intensity.offset = -40;
-    runner.refresh_active_mapping_config();
+    runner.refresh_all_layer_links();
     let played = ons_at(&mut runner, &[((2, 3), 96), ((5, 3), 30)]);
     let on = played
         .iter()
@@ -86,14 +86,14 @@ fn retrig_scan(offset: Option<i32>) -> Vec<MusicalEvent> {
         ],
     );
     runner.layers[0].link.stamp_every_tile("0", 2);
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     if let Some(offset) = offset {
         assert!(runner.apply_param_binding_value(
             "layers.0.link.intensity.offset",
             json!(offset),
             &mut Default::default(),
         ));
-        runner.refresh_active_mapping_config();
+        runner.refresh_all_layer_links();
     }
     let pulses = 2 * GRID_WIDTH as u32 * runner.step_pulses_for_layer(0);
     (0..pulses)
@@ -162,7 +162,7 @@ fn a_live_press_at_intensity_0_ends_the_note_its_tile_holds() {
         .edit_menu_key("instruments.0.noteBehavior", 1)
         .unwrap();
     runner.layers[0].link.stable.action = TriggerAction::NoteOn;
-    runner.refresh_active_mapping_config();
+    runner.refresh_all_layer_links();
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.layers[0].link.note_preview = true;
     runner.layers[0].link.live_slot = 0;
@@ -209,7 +209,7 @@ fn a_silent_tap_on_a_scan_ends_no_other_tiles_note_of_its_pitch() {
     scan_layer(&mut runner, 0);
     runner.layers[0].link.x.pitch_steps = 0;
     runner.layers[0].link.y.pitch_steps = 0;
-    runner.refresh_active_mapping_config();
+    runner.refresh_all_layer_links();
     let finger = |x: usize, down: bool| {
         let kind = if down { "grid_press" } else { "grid_release" };
         json!({ "type": kind, "x": x, "y": 2 })
@@ -245,7 +245,7 @@ fn a_silent_press_of_a_tile_let_go_ends_no_other_tiles_note_whatever_the_event_r
         let mut runner = keys_layers(true);
         runner.layers[0].link.x.pitch_steps = 0;
         set_actions(&mut runner, 0, actions);
-        runner.refresh_active_interpretation_profile();
+        runner.refresh_all_layer_links();
         finger(&mut runner, 2, true);
         finger(&mut runner, 2, false);
         let held = finger(&mut runner, 5, true);
@@ -288,7 +288,7 @@ fn a_silent_press_of_a_tile_let_go_while_unstamped_ends_no_other_tiles_note() {
         let what = format!("step quantize {step_quantize}");
         let mut runner = keys_layers(true);
         runner.layers[0].link.x.pitch_steps = 0;
-        runner.refresh_active_interpretation_profile();
+        runner.refresh_all_layer_links();
         let step = runner.step_pulses_for_layer(0);
         let quantize = "layers.0.build.keys.quantize";
         if step_quantize {

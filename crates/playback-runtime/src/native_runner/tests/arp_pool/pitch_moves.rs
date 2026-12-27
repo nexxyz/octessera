@@ -41,7 +41,7 @@ fn in_scale(mut runner: NativeRunner, mode: ArpMode, (scale, root): (&str, &str)
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
     runner.test_set_midi_enabled(true);
     runner.rebuild_menu();
-    runner.refresh_active_mapping_config();
+    runner.refresh_all_layer_links();
     runner
 }
 
@@ -230,7 +230,7 @@ fn a_scale_change_moves_a_mono_scans_lanes_with_its_pool() {
         (link.scale, link.root) = (scale.into(), "C".into());
         link.arp.mode = ArpMode::Up;
         runner.rebuild_menu();
-        runner.refresh_active_mapping_config();
+        runner.refresh_all_layer_links();
         runner
     };
     let mut changed = scan("major");

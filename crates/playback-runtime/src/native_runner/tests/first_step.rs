@@ -26,8 +26,7 @@ fn life(cells: &[usize], scan_mode: ScanMode) -> NativeRunner {
     link.scan_mode = scan_mode;
     link.scan_unit = "1/8".into();
     scan_every_lit_step(link);
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     runner
 }
 
@@ -114,7 +113,7 @@ fn a_tile_pressed_while_stopped_is_heard_once() {
         let mut runner = life(&[], ScanMode::None);
         runner.select_layer_behavior(0, behavior).unwrap();
         runner.layers[0].link.stable.action = TriggerAction::None;
-        runner.refresh_active_mapping_config();
+        runner.refresh_all_layer_links();
         runner.instruments[0].note_behavior = NoteBehavior::Hold;
         let mut heard = 0;
         for tile in &presses {
@@ -139,7 +138,7 @@ fn every_behavior_steps_first_on_the_downbeat_and_on_a_resyncs_bar() {
             runner.select_layer_behavior(0, behavior.id()).unwrap();
             runner.layers[0].link.scan_mode = scan_mode;
             runner.layers[0].link.scan_unit = "1/8".into();
-            runner.refresh_active_interpretation_profile();
+            runner.refresh_all_layer_links();
             let steps = |runner: &NativeRunner| runner.layers[0].engine.interpretation_tick();
             let case = format!("{}, {scan_mode:?}", behavior.id());
             press_play(&mut runner);
@@ -168,6 +167,7 @@ fn layers_on_different_step_rates_start_together_at_every_play() {
         runner.set_layer_step_rate_pulses(layer, rate);
         runner.layers[layer].link.scan_mode = ScanMode::None;
     }
+    runner.refresh_all_layer_links();
     let steps = |runner: &NativeRunner| {
         std::array::from_fn::<_, 8, _>(|layer| runner.transport.layer_ticks[layer])
     };

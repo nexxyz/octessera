@@ -26,12 +26,13 @@ fn replaying_looper(live_slot: usize, arp: ArpMode) -> NativeRunner {
         _ => assert_eq!(arp_pool_keys(&runner, 0).len(), 1),
     }
     runner.layers[0].link.live_slot = live_slot;
+    runner.refresh_all_layer_links();
     runner
 }
 
 fn set_offset(runner: &mut NativeRunner, offset: i32) {
     runner.layers[0].link.intensity.offset = offset;
-    runner.refresh_active_mapping_config();
+    runner.refresh_all_layer_links();
 }
 
 /// Taps tile 0 at intensity 0.
@@ -101,6 +102,7 @@ fn hold_foreign_key(runner: &mut NativeRunner, slot: u8, note: u8) {
         .replace_layer_engine_with_config(1, NativeBehavior::Keys, Value::Null, None)
         .unwrap();
     runner.layers[1].link.live_slot = usize::from(slot);
+    runner.refresh_all_layer_links();
     send_note(runner, [0x91, note, 100]);
     assert_eq!(runner.held_keys.held(slot), [note]);
 }

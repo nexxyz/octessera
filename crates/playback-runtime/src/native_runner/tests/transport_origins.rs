@@ -76,7 +76,7 @@ pub(crate) fn pause_continue_and_manual_single_step_preserve_phase_but_stop_star
     runner.layers[0].link.scan_axis = ScanAxis::Rows;
     runner.layers[0].link.scan_unit = "1/16".into();
     scan_every_lit_step(&mut runner.layers[0].link);
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     runner.transport.transport = RuntimeTransportState::Paused;
     runner.display.ui.fn_held = true;
 

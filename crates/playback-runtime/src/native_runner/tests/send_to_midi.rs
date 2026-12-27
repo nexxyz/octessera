@@ -30,7 +30,7 @@ impl Rig {
         runner.midi.output_id = Some("out-1".into());
         runner.transport.transport = RuntimeTransportState::Playing;
         runner.rebuild_menu();
-        runner.refresh_active_mapping_config();
+        runner.refresh_all_layer_links();
         let mut rig = Self {
             runtime: PlaybackRuntime::new(RuntimeConfig::default()),
             runner,

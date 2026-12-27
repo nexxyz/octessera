@@ -20,11 +20,11 @@ fn lit_scan(clock: Clock, behavior: &str) -> NativeRunner {
     runner.layers[0].link.scan_unit = "1/8".into();
     runner.layers[0].link.scan_sections = 2;
     scan_every_lit_step(&mut runner.layers[0].link);
+    runner.refresh_all_layer_links();
     for x in 0..GRID_WIDTH {
         grid_tap(&mut runner, x, x * 3 % GRID_HEIGHT);
     }
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     runner.rebuild_menu();
     runner
 }

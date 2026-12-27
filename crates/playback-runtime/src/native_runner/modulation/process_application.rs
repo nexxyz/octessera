@@ -1,4 +1,4 @@
-use super::super::{NativeParamBinding, NativeRunner, Value};
+use super::super::{NativeParamBinding, NativeRunner, Value, LAYER_COUNT};
 use super::keys::parse_behavior_setting_key;
 use super::process::ModulationProcessState;
 use super::process_audio::queue_changed_instrument_commands;
@@ -24,7 +24,7 @@ pub(super) fn apply_persistent_modulation_values(
     let mut behavior_deltas = BTreeMap::<usize, Vec<(String, Value)>>::new();
     let mut behavior_keys = BTreeMap::<usize, Vec<String>>::new();
     let mut changed_keys = BTreeSet::new();
-    let mut refresh_active_link = false;
+    let mut changed_links = [false; LAYER_COUNT];
     for (key, (_, value)) in resolved {
         if !dirty_persistent_keys.contains(key)
             || !runner.apply_param_binding_value(key, value.clone(), &mut behavior_deltas)
@@ -35,8 +35,9 @@ pub(super) fn apply_persistent_modulation_values(
             behavior_keys.entry(index).or_default().push(key.clone());
         } else {
             changed_keys.insert(key.clone());
-            refresh_active_link |= super::keys::parse_link_binding_key(key)
-                .is_some_and(|(index, _)| index == runner.active_layer_index);
+            if let Some((index, _)) = super::keys::parse_link_binding_key(key) {
+                changed_links[index] = true;
+            }
         }
     }
     for (index, deltas) in behavior_deltas {
@@ -57,13 +58,8 @@ pub(super) fn apply_persistent_modulation_values(
             }
         }
     }
-    if refresh_active_link {
-        #[cfg(test)]
-        {
-            runner.active_link_refresh_calls = runner.active_link_refresh_calls.saturating_add(1);
-        }
-        runner.refresh_active_mapping_config();
-        runner.refresh_active_interpretation_profile();
+    for index in (0..LAYER_COUNT).filter(|index| changed_links[*index]) {
+        runner.refresh_layer_link(index);
     }
     if mark_persistent_dirty
         && changed_keys.iter().any(|key| {

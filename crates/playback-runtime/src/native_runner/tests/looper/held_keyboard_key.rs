@@ -142,6 +142,7 @@ fn punching_out_keeps_a_held_keyboard_key_lit_and_sounding_until_its_key_up() {
 fn looper_cleared_on_a_replayed_tile(live_slot: usize) -> NativeRunner {
     let mut runner = playing_looper();
     runner.layers[0].link.live_slot = live_slot;
+    runner.refresh_all_layer_links();
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     internal_pulses(&mut runner, 12);
     device_input(
@@ -240,6 +241,7 @@ fn a_sampler_key_after_clear_loop_ends_the_replayed_pad() {
         tune_cents: 0,
     }];
     runner.layers[0].link.live_slot = 0;
+    runner.refresh_all_layer_links();
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     internal_pulses(&mut runner, 12);
     device_input(

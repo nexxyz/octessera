@@ -43,6 +43,7 @@ fn first_four(degrees: ArpDegrees, scale: &str, root: &str, held: u8) -> Vec<u8>
     let link = &mut runner.layers[0].link;
     (link.scale, link.root) = (scale.into(), root.into());
     link.arp.pattern.degrees = degrees;
+    runner.refresh_all_layer_links();
     put_arp_key(&mut runner, 0, 0, held);
     notes(&turns(&mut runner, 24))
 }

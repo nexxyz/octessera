@@ -25,7 +25,7 @@ fn shared_channel_runner() -> NativeRunner {
     link.arp.mode = ArpMode::Up;
     link.arp.speed = ArpSpeed::from_wire_name("1/16").unwrap();
     runner.rebuild_menu();
-    runner.refresh_active_mapping_config();
+    runner.refresh_all_layer_links();
     runner
 }
 

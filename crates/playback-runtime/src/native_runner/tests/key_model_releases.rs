@@ -36,6 +36,7 @@ fn a_root_change_on_a_layer_playing_other_instruments_releases_nothing() {
     let (mut runner, _) = held_by_layer_one();
     runner.layers[0].link.activate.slot = 1;
     runner.layers[0].link.live_slot = 1;
+    runner.refresh_all_layer_links();
     runner.edit_menu_key("layers.0.link.pitch.root", 2).unwrap();
     let pressed = tile(&mut runner, 0, "grid_press", 0, 4);
     assert!(
@@ -54,7 +55,7 @@ fn a_modulated_root_releases_only_when_the_mapping_moves() {
         let (mut runner, off) = held_by_layer_one();
         runner.test_set_midi_enabled(true);
         runner.layers[0].link.scale = scale.into();
-        runner.refresh_active_mapping_config();
+        runner.refresh_all_layer_links();
         step(&mut runner);
         map_cc(&mut runner, 0, "layers.0.link.pitch.root");
         let mut played = Vec::new();
@@ -89,6 +90,7 @@ fn every_drain_releases_the_notes_on_the_layers_instruments_whoever_pressed_them
         ("scan axis", |runner| {
             runner.layers[0].link.scan_mode = ScanMode::Scanning;
             runner.layers[0].link.change_at = ChangeAt::Step;
+            runner.refresh_all_layer_links();
             runner.rebuild_menu();
             runner.edit_menu_key("layers.0.link.scanAxis", -1).unwrap();
             runner.messages_without_snapshot().unwrap()
@@ -116,6 +118,7 @@ fn a_gate_drain_leaves_the_notes_of_instruments_the_layer_does_not_play() {
     let (mut runner, _) = held_by_layer_one();
     runner.layers[0].link.activate.slot = 1;
     runner.layers[0].link.live_slot = 1;
+    runner.refresh_all_layer_links();
     runner.toggle_layer_trigger_gate(0);
     let drained = runner.messages_without_snapshot().unwrap();
     assert!(words(&drained, false).is_empty());
@@ -133,6 +136,7 @@ fn a_live_inst_change_under_a_held_finger_leaves_no_note_hanging() {
     }
     runner.layers[0].link.activate.slot = 2;
     runner.layers[0].link.deactivate.slot = 2;
+    runner.refresh_all_layer_links();
     runner.rebuild_menu();
     let on = tile(&mut runner, 0, "grid_press", 0, 2);
     let [on] = &on[..] else { panic!("{on:?}") };

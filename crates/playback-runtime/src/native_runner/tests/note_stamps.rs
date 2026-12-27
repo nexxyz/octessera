@@ -65,7 +65,7 @@ fn set_stamps(runner: &mut NativeRunner, stamps: &[(usize, usize, u8)]) {
     for &(x, y, note) in stamps {
         link.tiles[y * GRID_WIDTH + x] = Some(note);
     }
-    runner.refresh_active_mapping_config();
+    runner.refresh_all_layer_links();
 }
 
 #[test]
@@ -210,7 +210,7 @@ fn a_scan_plays_the_stamps_of_the_tiles_under_its_line() {
         let mut stamps = vec![(1, 2, 70)];
         stamps.extend(dark.map(|note| (2, 2, note)));
         set_stamps(&mut runner, &stamps);
-        runner.refresh_active_interpretation_profile();
+        runner.refresh_all_layer_links();
         (0..8).flat_map(|_| step(&mut runner)).collect::<Vec<_>>()
     };
     assert_eq!(lap(ScanLanes::Poly, Some(70)), ["+70", "-70"]);
@@ -233,7 +233,7 @@ fn an_unstamped_tiles_off_never_leaves_routing_as_a_note_off() {
         set_actions(&mut runner, 0, ON_OFF);
         runner.layers[0].link.scan_lanes = lanes;
         set_stamps(&mut runner, &[(6, 6, 50)]);
-        runner.refresh_active_interpretation_profile();
+        runner.refresh_all_layer_links();
         // The first step releases what the switch to stamps moved; the key is held after it.
         step(&mut runner);
         hold_key(&mut runner, 0, 0);

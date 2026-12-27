@@ -456,7 +456,7 @@ pub struct NativeRunner {
     #[cfg(test)]
     test_queued_releases: Vec<(usize, u8, u8, Option<u8>)>,
     #[cfg(test)]
-    active_link_refresh_calls: usize,
+    layer_link_refreshes: usize,
     #[cfg(any(test, feature = "test-support"))]
     test_snapshot_failure: Cell<bool>,
 }

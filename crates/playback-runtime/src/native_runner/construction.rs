@@ -160,13 +160,12 @@ impl NativeRunner {
             #[cfg(test)]
             test_queued_releases: Vec::new(),
             #[cfg(test)]
-            active_link_refresh_calls: 0,
+            layer_link_refreshes: 0,
             #[cfg(any(test, feature = "test-support"))]
             test_snapshot_failure: Cell::new(false),
         };
         runner.seed_visible_state()?;
-        runner.refresh_active_mapping_config();
-        runner.refresh_active_interpretation_profile();
+        runner.refresh_all_layer_links();
         runner.sync_layer_random_seeds();
         Ok(runner)
     }

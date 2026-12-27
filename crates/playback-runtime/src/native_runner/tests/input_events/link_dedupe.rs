@@ -159,6 +159,7 @@ pub(crate) fn same_note_from_two_layers_on_one_tick_is_one_hit() {
     runner.transport.layer_algorithm_step_pulses[0] = 12;
     runner.transport.layer_algorithm_step_pulses[1] = 12;
     runner.layers[1].link.note_preview = true;
+    runner.refresh_all_layer_links();
 
     let messages = internal_pulses(&mut runner, 12);
     let notes = musical_note_ons(&messages);

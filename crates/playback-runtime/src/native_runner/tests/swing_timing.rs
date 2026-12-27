@@ -21,8 +21,7 @@ fn start_eighth_note_layer(mut runner: NativeRunner, swing: (u8, u8)) -> NativeR
     layer.activate.slot = 0;
     layer.stable.slot = 0;
     scan_every_lit_step(layer);
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     for y in 0..GRID_HEIGHT {
         device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": y }));
     }

@@ -325,8 +325,6 @@ impl NativeRunner {
             self.wifi_enabled = enabled;
         }
         self.apply_sample_browser_favourites_payload(&typed);
-        self.refresh_active_mapping_config();
-        self.refresh_active_interpretation_profile();
         self.restart_random_streams();
         self.menu.state = Default::default();
         Ok(())

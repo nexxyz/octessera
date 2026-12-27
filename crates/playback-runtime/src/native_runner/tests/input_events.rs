@@ -134,7 +134,7 @@ pub(crate) fn a_live_press_skips_trigger_probability() {
     runner.instruments[0].volume = 10;
     runner.layers[0].link.trigger_probability_mode = TriggerProbabilityMode::Custom;
     runner.layers[0].trigger_probability_map = [TileProbability::Zero; 64];
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
 
     let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 3 }));
 
@@ -182,7 +182,7 @@ pub(crate) fn note_preview_false_suppresses_input_transition_events() {
     })
     .unwrap();
     runner.layers[0].link.note_preview = false;
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
 
     let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
 
@@ -218,8 +218,7 @@ pub(crate) fn trigger_probability_custom_zero_tile_suppresses_transport_events()
     scan_every_lit_step(&mut runner.layers[0].link);
     runner.layers[0].link.trigger_probability_mode = TriggerProbabilityMode::Custom;
     runner.layers[0].trigger_probability_map[2] = TileProbability::Zero;
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
 
     device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 0 }));
     let messages = internal_pulses(&mut runner, 24);
@@ -233,7 +232,7 @@ pub(crate) fn scanned_note_on_events_apply_runtime_modulation() {
     bind_x_to_instrument_volume(&mut runner);
     runner.instruments[0].volume = 10;
     scan_every_lit_step(&mut runner.layers[0].link);
-    runner.refresh_active_mapping_config();
+    runner.refresh_all_layer_links();
 
     device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 0 }));
     let messages = internal_pulses(&mut runner, 24);
@@ -254,7 +253,7 @@ pub(crate) fn a_sequencer_press_plays_only_with_note_preview_on() {
         .iter()
         .any(|message| matches!(message, RunnerMessage::MusicalEvents { .. })));
     runner.layers[0].link.note_preview = false;
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
 
     let messages = device_input(&mut runner, json!({ "type": "grid_press", "x": 4, "y": 3 }));
 
@@ -297,7 +296,7 @@ pub(crate) fn scan_progress_overlay_is_dim_white_and_preserves_live_tile_color()
     runner.layers[0].link.scan_axis = ScanAxis::Rows;
     runner.test_set_midi_enabled(true);
     runner.transport.layer_ticks[runner.active_layer_index] = 0;
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     runner.send(HostMessage::MidiRealtimeStart).unwrap();
     runner.send(HostMessage::MidiRealtimeStart).unwrap();
@@ -346,7 +345,7 @@ pub(crate) fn reverse_scan_direction_starts_from_last_lane() {
     runner.layers[0].link.scan_axis = ScanAxis::Rows;
     runner.layers[0].link.scan_direction = ScanDirection::Reverse;
     runner.transport.layer_ticks[runner.active_layer_index] = 0;
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
 
     let snapshot = runner.snapshot().unwrap();
     let tiles = led_tiles(&snapshot);
@@ -369,7 +368,7 @@ pub(crate) fn scan_sections_limit_overlay_to_current_section_lane() {
     runner.layers[0].link.scan_axis = ScanAxis::Rows;
     runner.layers[0].link.scan_sections = 2;
     runner.transport.layer_ticks[runner.active_layer_index] = 0;
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
 
     let snapshot = runner.snapshot().unwrap();
     let tiles = led_tiles(&snapshot);
@@ -434,8 +433,7 @@ fn scanning_sequencer_runner() -> NativeRunner {
     runner.layers[0].link.scan_mode = ScanMode::Scanning;
     runner.layers[0].link.scan_axis = ScanAxis::Rows;
     runner.layers[0].link.scan_unit = "1/4".into();
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     runner
 }
 

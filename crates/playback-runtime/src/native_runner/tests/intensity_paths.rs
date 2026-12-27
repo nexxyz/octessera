@@ -27,7 +27,7 @@ const CASES: [(u8, u8, i32, Option<u8>); 9] = [
 fn scale(runner: &mut NativeRunner, amount_pct: u8, offset: i32) {
     let intensity = &mut runner.layers[0].link.intensity;
     (intensity.amount_pct, intensity.offset) = (amount_pct, offset);
-    runner.refresh_active_mapping_config();
+    runner.refresh_all_layer_links();
 }
 
 /// Velocities on the internal lane.
@@ -68,7 +68,7 @@ fn sequencer(intensity: u8) -> NativeRunner {
             TriggerAction::NoteOff,
         ],
     );
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     runner.transport.transport = RuntimeTransportState::Playing;
     runner
 }
@@ -121,7 +121,7 @@ const TILE_PATHS: [(&str, usize, Path); 11] = [
     }),
     ("Note Preview press", 1, |runner| {
         runner.layers[0].link.note_preview = true;
-        runner.refresh_active_interpretation_profile();
+        runner.refresh_all_layer_links();
         let down = press(runner, TILE);
         release(runner, TILE);
         down
@@ -139,7 +139,7 @@ const TILE_PATHS: [(&str, usize, Path); 11] = [
     ("Retrig of a live press", 2, |runner| {
         runner.layers[0].link.stamp_every_tile("0", 2);
         runner.layers[0].link.note_preview = true;
-        runner.refresh_active_interpretation_profile();
+        runner.refresh_all_layer_links();
         steps(runner, 1);
         let mut notes = press(runner, TILE);
         let rest = runner.step_pulses_for_layer(0) - 1;

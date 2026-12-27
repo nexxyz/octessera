@@ -158,8 +158,7 @@ pub(crate) fn major_triad_mapping_precedes_play_transpose_for_synth_and_midi() {
         runner.instruments[0].midi_enabled = midi;
         runner.test_set_midi_enabled(midi);
         runner.transport.transport = RuntimeTransportState::Playing;
-        runner.refresh_active_mapping_config();
-        runner.refresh_active_interpretation_profile();
+        runner.refresh_all_layer_links();
         runner.transpose.enabled[0] = true;
         runner.transpose.offsets[0] = 1;
         let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));

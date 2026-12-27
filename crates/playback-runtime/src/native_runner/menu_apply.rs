@@ -43,7 +43,7 @@ impl NativeRunner {
         Ok(true)
     }
 
-    pub(super) fn sync_layer_auto_name(&mut self, layer_index: usize, behavior_id: &str) -> bool {
+    fn sync_layer_auto_name(&mut self, layer_index: usize, behavior_id: &str) -> bool {
         let Some(layer) = self.layers.get_mut(layer_index) else {
             return false;
         };
@@ -52,16 +52,6 @@ impl NativeRunner {
                 &mut layer.name,
                 super::behavior_menu::behavior_display_label(behavior_id),
             )
-    }
-
-    pub(super) fn refresh_active_mapping_config(&mut self) {
-        let mapping = self.mapping_config_for_layer(self.active_layer_index);
-        self.active_engine_mut().set_mapping_config(mapping);
-    }
-
-    pub(super) fn refresh_active_interpretation_profile(&mut self) {
-        let profile = self.interpretation_profile_for_layer(self.active_layer_index);
-        self.active_engine_mut().set_interpretation_profile(profile);
     }
 }
 

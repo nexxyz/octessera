@@ -120,9 +120,7 @@ impl NativeRunner {
         }
         let text = format_note_with_midi(i32::from(stamp));
         self.show_stamp_toast(clear, line, None, text);
-        if layer_index == self.active_layer_index {
-            self.refresh_active_mapping_config();
-        }
+        self.refresh_layer_link(layer_index);
         self.mark_config_dirty();
     }
 

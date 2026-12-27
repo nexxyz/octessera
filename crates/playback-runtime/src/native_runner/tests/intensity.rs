@@ -183,13 +183,12 @@ fn an_intensity_slot_follows_a_live_press_after_amount_and_offset() {
         runner.layers[0].link.intensity.amount_pct = 50;
         runner.layers[0].link.intensity.offset = 20;
         runner.layers[0].param_mods.intensity[0] = Some(volume_binding());
-        runner.refresh_active_mapping_config();
-        runner.refresh_active_interpretation_profile();
+        runner.refresh_all_layer_links();
         let press = json!({ "type": "grid_press", "x": 2, "y": 3 });
         device_input(&mut runner, press);
         assert_eq!(runner.instruments[0].volume, 54, "{behavior}: level 68");
         runner.layers[0].link.intensity.offset = -127;
-        runner.refresh_active_mapping_config();
+        runner.refresh_all_layer_links();
         let press = json!({ "type": "grid_press", "x": 5, "y": 3 });
         device_input(&mut runner, press);
         assert_eq!(runner.instruments[0].volume, 54, "{behavior}: no note");
@@ -228,8 +227,10 @@ fn a_notes_in_key_plays_its_velocity_as_the_layers_intensity() {
     runner.midi.notes_in = true;
     assert_eq!(key_velocities(&mut runner, 70), [70]);
     runner.layers[0].link.intensity.amount_pct = 50;
+    runner.refresh_all_layer_links();
     assert_eq!(key_velocities(&mut runner, 70), [35]);
     runner.layers[0].link.intensity.offset = -127;
+    runner.refresh_all_layer_links();
     assert!(key_velocities(&mut runner, 70).is_empty());
 }
 

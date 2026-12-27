@@ -18,7 +18,7 @@ fn sounding_direct_sequencer(live: usize) -> NativeRunner {
     let link = &mut runner.layers[0].link;
     link.scan_mode = ScanMode::None;
     link.note_preview = false;
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     runner.transport.transport = RuntimeTransportState::Playing;
     device_input(&mut runner, json!({ "type": "grid_press", "x": 3, "y": 2 }));
     device_input(
@@ -31,7 +31,7 @@ fn sounding_direct_sequencer(live: usize) -> NativeRunner {
     assert_eq!(runner.held_keys.held(0).len(), 1);
     runner.layers[0].link.note_preview = true;
     runner.layers[0].link.live_slot = live;
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     runner
 }
 
@@ -65,11 +65,11 @@ fn a_waiting_press_survives_a_finger_up_with_note_preview_turned_on() {
     .unwrap();
     runner.layers[0].link.scan_mode = ScanMode::None;
     runner.layers[0].link.note_preview = false;
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     runner.transport.transport = RuntimeTransportState::Playing;
     device_input(&mut runner, json!({ "type": "grid_press", "x": 3, "y": 2 }));
     runner.layers[0].link.note_preview = true;
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     device_input(
         &mut runner,
         json!({ "type": "grid_release", "x": 3, "y": 2 }),

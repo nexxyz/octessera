@@ -200,7 +200,7 @@ impl NativeRunner {
             kind: TileTriggerKind::Deactivate,
             ..intent.clone()
         };
-        let mut mapping = self.mapping_config_for_layer(layer_index);
+        let mut mapping = self.layers[layer_index].engine.mapping_config().clone();
         mapping.activate = trigger_target(slot, TriggerAction::NoteOn);
         mapping.deactivate = trigger_target(slot, TriggerAction::NoteOff);
         let transpose_offset = self.play_transpose_offset_for_layer(layer_index);

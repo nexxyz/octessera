@@ -308,7 +308,7 @@ pub(crate) fn active_link_modulation_refreshes_mapping_before_next_event() {
         16.0,
         1.0,
     ));
-    runner.active_link_refresh_calls = 0;
+    runner.layer_link_refreshes = 0;
 
     runner.apply_runtime_modulation(
         &[platform_core::TileTriggerIntent {
@@ -326,7 +326,7 @@ pub(crate) fn active_link_modulation_refreshes_mapping_before_next_event() {
         runner.active_engine().mapping_config().column_step_degrees,
         16
     );
-    assert_eq!(runner.active_link_refresh_calls, 1);
+    assert_eq!(runner.layer_link_refreshes, 1);
 }
 
 #[test]

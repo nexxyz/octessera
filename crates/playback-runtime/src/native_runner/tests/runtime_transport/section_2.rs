@@ -24,8 +24,7 @@ pub(crate) fn layer_two_scanning_uses_second_instrument_slot_without_bleeding_to
     runner.layers[1].link.stable.slot = 1;
     scan_every_lit_step(&mut runner.layers[1].link);
     runner.select_active_layer(1).unwrap();
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
 
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     let messages = internal_pulses(&mut runner, 6);
@@ -48,8 +47,7 @@ pub(crate) fn triplet_scan_unit_advances_at_expected_pulse_count() {
     runner.layers[0].link.scan_axis = ScanAxis::Rows;
     runner.layers[0].link.scan_unit = "1/8T".into();
     scan_every_lit_step(&mut runner.layers[0].link);
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
 
     let before_unit = internal_pulses(&mut runner, 7);
@@ -77,8 +75,7 @@ pub(crate) fn changing_layer_four_behavior_does_not_reset_layer_two_playback_pha
     runner.layers[1].link.stable.slot = 1;
     scan_every_lit_step(&mut runner.layers[1].link);
     runner.select_active_layer(1).unwrap();
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     internal_pulses(&mut runner, 3);
     assert_eq!(runner.transport.layer_pulse_accumulators[1], 3);
@@ -106,6 +103,7 @@ pub(crate) fn switching_to_scanning_layer_restores_its_visual_scan_tick() {
     runner.layers[1].link.scan_mode = ScanMode::Scanning;
     runner.layers[1].link.scan_axis = ScanAxis::Columns;
     runner.layers[1].link.scan_unit = "1/16".into();
+    runner.refresh_all_layer_links();
 
     runner.select_active_layer(1).unwrap();
     runner.select_active_layer(0).unwrap();

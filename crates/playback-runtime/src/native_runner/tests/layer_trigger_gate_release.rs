@@ -121,6 +121,7 @@ pub(crate) fn disabling_one_layer_leaves_another_layer_held() {
     runner.instruments[1].midi_channel = 4;
     runner.layers[1].link.activate.slot = 1;
     runner.layers[1].link.note_preview = true;
+    runner.refresh_all_layer_links();
     runner.test_set_midi_enabled(true);
 
     let layer_zero_press = press_note(&mut runner, 2, 3);
@@ -213,6 +214,7 @@ fn configure_shared_route(runner: &mut NativeRunner, route: SharedRoute) {
     runner.layers[1].link = runner.layers[0].link.clone();
     runner.layers[1].link.activate.slot = 0;
     runner.layers[1].link.note_preview = true;
+    runner.refresh_all_layer_links();
     if matches!(route, SharedRoute::Midi) {
         runner.test_set_midi_enabled(true);
     }

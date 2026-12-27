@@ -92,6 +92,7 @@ fn a_finger_up_after_a_switch_to_a_looper_records_nothing() {
         .replace_layer_engine_with_config(1, NativeBehavior::Keys, Value::Null, None)
         .unwrap();
     runner.layers[1].link.live_slot = 0;
+    runner.refresh_all_layer_links();
     fn_grid_tap(&mut runner, 0, display_layer_index_from_y(1));
     let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     let on = words(&press, false);
@@ -130,6 +131,7 @@ fn a_switch_lets_the_looper_pad_up_without_a_live_key() {
         let mut runner = hold_looper(4);
         if !drained {
             runner.layers[0].link.live_slot = INSTRUMENT_COUNT;
+            runner.refresh_all_layer_links();
         }
         device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
         if drained {
@@ -166,6 +168,7 @@ fn a_pad_let_go_after_the_loops_release_ends_the_loop_note() {
         .unwrap();
     runner.instruments[1].note_behavior = NoteBehavior::Hold;
     runner.layers[0].link.live_slot = 1;
+    runner.refresh_all_layer_links();
     internal_pulses(&mut runner, 12 * 2);
     assert!(runner.held_keys.held(0).is_empty());
 

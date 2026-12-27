@@ -23,7 +23,7 @@ fn tile_runner(kind: &str) -> NativeRunner {
     }
     runner.apply_config_payload(payload).unwrap();
     runner.layers[0].link.deactivate.action = TriggerAction::NoteOff;
-    runner.refresh_active_mapping_config();
+    runner.refresh_all_layer_links();
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.rebuild_menu();
     runner

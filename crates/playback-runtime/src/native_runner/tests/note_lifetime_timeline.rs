@@ -240,7 +240,7 @@ fn mixed_arp() -> String {
     script.turn("instruments.1.noteBehavior", 1);
     hold_trig(&mut script);
     script.runner.layers[0].link.stable.slot = 1;
-    script.runner.refresh_active_mapping_config();
+    script.runner.refresh_all_layer_links();
     script.set("layers.0.link.arp.mode", "direct");
     script.pulses(16 * STEP);
     script.finish("life arp direct on a one-shot On and a hold Stays On")

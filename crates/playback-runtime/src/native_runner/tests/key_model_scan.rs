@@ -17,8 +17,7 @@ pub(super) fn melody(rows: &[usize], lanes: ScanLanes) -> NativeRunner {
     let mut runner = scan_runner("hold", &[]);
     runner.layers[0].link.scan_axis = ScanAxis::Rows;
     runner.layers[0].link.scan_lanes = lanes;
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     for y in rows {
         grid_tap(&mut runner, 3, *y);
     }
@@ -92,7 +91,7 @@ fn a_mono_lane_is_one_position_along_the_bar_in_every_section() {
     let mut runner = scan_runner("hold", &[7]);
     runner.layers[0].link.scan_lanes = ScanLanes::Mono;
     runner.layers[0].link.scan_sections = 2;
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     set_actions(&mut runner, 0, ON_HOLD_OFF);
     grid_tap(&mut runner, 0, 6);
     let played = (0..10).map(|_| step(&mut runner)).collect::<Vec<_>>();
@@ -139,7 +138,7 @@ fn a_build_edit_after_a_scan_dir_flip_keeps_the_line_where_it_was() {
     let mut runner = melody(&[0], ScanLanes::Poly);
     runner.layers[0].link.change_at = ChangeAt::Step;
     runner.layers[0].link.scan_axis = ScanAxis::Columns;
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     for _ in 0..3 {
         step(&mut runner);
     }
@@ -280,7 +279,7 @@ fn delayed_poly_scan(lit: &[(usize, usize)]) -> NativeRunner {
             TriggerAction::NoteOff,
         ],
     );
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     for (x, y) in lit {
         grid_tap(&mut runner, *x, *y);
     }
@@ -342,8 +341,7 @@ fn a_quantized_keys_preview_on_a_scan_ends_on_its_finger_up() {
         link.scan_axis = ScanAxis::Rows;
         link.scan_lanes = lanes;
         link.note_preview = true;
-        runner.refresh_active_mapping_config();
-        runner.refresh_active_interpretation_profile();
+        runner.refresh_all_layer_links();
         let tap = |runner: &mut NativeRunner| {
             for input in [
                 platform_core::DeviceInput::GridPress { x: 5, y: 6 },
@@ -389,8 +387,7 @@ fn a_preview_pressed_as_its_layer_drains_ends_on_its_finger_up() {
         options: vec!["poly".into(), "mono".into()],
         invert: false,
     });
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     let tap = |runner: &mut NativeRunner| {
         for input in [
             platform_core::DeviceInput::GridPress { x: 2, y: 5 },

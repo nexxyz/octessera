@@ -30,21 +30,10 @@ impl NativeRunner {
         input: DeviceInput,
     ) -> Result<platform_core::NativeInputResult, String> {
         let phase = self.layer_step_phase(layer_index);
-        // Another layer's engine takes its Link at its own steps; a press on it takes it now.
-        let link_setup = (layer_index != self.active_layer_index).then(|| {
-            (
-                self.interpretation_profile_for_layer(layer_index),
-                self.mapping_config_for_layer(layer_index),
-            )
-        });
         let layer = self
             .layers
             .get_mut(layer_index)
             .ok_or_else(|| format!("layer {} has no engine", layer_index + 1))?;
-        if let Some((profile, mapping)) = link_setup {
-            layer.engine.set_interpretation_profile(profile);
-            layer.engine.set_mapping_config(mapping);
-        }
         layer.engine.set_step_phase(phase);
         layer.engine.on_input_result(input)
     }

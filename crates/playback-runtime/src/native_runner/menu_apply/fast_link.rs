@@ -83,10 +83,7 @@ impl NativeRunner {
             }
             self.settle_scan(index, playing);
             self.apply_link_change(index, before);
-            if index == self.active_layer_index {
-                self.refresh_active_mapping_config();
-                self.refresh_active_interpretation_profile();
-            }
+            self.refresh_layer_link(index);
             self.rebase_and_recompose_modulation_key(key);
             self.mark_fast_autosave_dirty();
         }

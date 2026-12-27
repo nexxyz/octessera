@@ -250,8 +250,7 @@ fn stop_ends_another_layers_note_on_a_key_an_arp_layer_holds() {
     layer.stable.slot = 0;
     scan_every_lit_step(layer);
     layer.note_preview = false;
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     runner.select_active_layer(0).unwrap();
 
@@ -360,8 +359,7 @@ fn pause_keeps_a_keyboard_note_a_transposed_step_shares() {
     layer.stable.slot = 0;
     scan_every_lit_step(layer);
     layer.note_preview = false;
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     device_input(
         &mut runner,

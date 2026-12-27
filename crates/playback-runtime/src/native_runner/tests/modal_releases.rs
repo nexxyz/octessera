@@ -82,7 +82,7 @@ fn a_grid_release_consumes_a_modifier_held_since_the_press() {
 fn a_release_under_a_modal_ends_a_scan_preview() {
     let mut runner = super::scan_events::scan_runner("hold", &[]);
     runner.layers[0].link.note_preview = true;
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 3, "y": 2 }));
     let on = words(&press, false);
     assert_eq!(on.len(), 1, "{on:?}");

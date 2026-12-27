@@ -43,8 +43,7 @@ pub(crate) fn per_layer_step_rates_round_trip_and_drive_non_scanning_layers() {
     runner.layers[1].link.scan_mode = ScanMode::None;
     runner.layers[0].link.stable.action = TriggerAction::NoteOn;
     runner.layers[1].link.stable.action = TriggerAction::NoteOn;
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     runner.select_active_layer(1).unwrap();
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));

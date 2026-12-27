@@ -6,6 +6,7 @@ use super::menu_edits::{
 };
 use super::setup::{instrument, pinned, random_note_stamp, stamps_notes, Rng, KEYS_LAYERS, PLAIN};
 use super::Run;
+use crate::native_runner::modulation::keys::parse_link_binding_key;
 use std::collections::BTreeMap;
 
 /// The layers a change, a schedule or a patch load reaches: all but the plain Keys layer, Life
@@ -15,11 +16,10 @@ pub(super) const CHANGED: [usize; 5] = [0, 1, 2, 4, 5];
 /// Sets `key` as a CC, Aux or Fader binding does.
 fn bind(runner: &mut NativeRunner, key: &str, value: Value) {
     let mut deltas = BTreeMap::new();
-    if runner.apply_param_binding_value(key, value, &mut deltas)
-        && key.starts_with(&format!("layers.{}.", runner.active_layer_index))
-    {
-        runner.refresh_active_mapping_config();
-        runner.refresh_active_interpretation_profile();
+    if runner.apply_param_binding_value(key, value, &mut deltas) {
+        if let Some((layer, _)) = parse_link_binding_key(key) {
+            runner.refresh_layer_link(layer);
+        }
     }
 }
 

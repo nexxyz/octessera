@@ -13,8 +13,7 @@ pub(crate) fn combined_modifier_layer_toggle_preserves_sequencer_tiles() {
     runner.layers[0].link.activate.slot = 0;
     runner.layers[0].link.stable.slot = 0;
     scan_every_lit_step(&mut runner.layers[0].link);
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     runner.transport.transport = RuntimeTransportState::Playing;
 
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));

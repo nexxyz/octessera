@@ -26,8 +26,7 @@ fn repeat_sections(runner: &mut NativeRunner, axis: ScanAxis, sections: u8) {
     link.scan_axis = axis;
     link.scan_sections = sections;
     link.scan_mapping = ScanMapping::Repeat;
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
 }
 
 /// What `count` clock pulses play, sent one by one as the clock does.
@@ -211,7 +210,7 @@ fn an_overdubbing_looper_records_pitched_and_stamped_keys_in_the_first_section()
     stamps.mode = NoteMode::Stamp;
     stamps.tiles[index((5, 1))] = Some(50);
     stamps.tiles[index((1, 3))] = Some(50);
-    runner.refresh_active_mapping_config();
+    runner.refresh_all_layer_links();
     send_note(&mut runner, [0x90, 50, 100]);
     assert_eq!(recorded_tiles(&runner), [index((1, 3))]);
 }
@@ -247,7 +246,7 @@ fn a_repeated_tile_keeps_its_own_intensity() {
 
     runner.send(HostMessage::TransportStop).unwrap();
     runner.layers[0].link.note_preview = true;
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     assert_eq!(press(&mut runner, second), [127]);
 }
 

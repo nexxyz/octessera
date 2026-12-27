@@ -28,6 +28,7 @@ fn two_keys_layers() -> NativeRunner {
         link.activate.action = TriggerAction::NoteOn;
         link.deactivate.action = TriggerAction::NoteOff;
     }
+    runner.refresh_all_layer_links();
     runner.transport.transport = RuntimeTransportState::Playing;
     runner
 }
@@ -154,7 +155,7 @@ fn switching_scanning_on_or_off_ends_the_layers_notes() {
         runner.layers[0].link.change_at = ChangeAt::Step;
         if delta < 0 {
             runner.layers[0].link.scan_mode = ScanMode::Scanning;
-            runner.refresh_active_interpretation_profile();
+            runner.refresh_all_layer_links();
         }
         let on = tile(&mut runner, 0, "grid_press", false);
         runner.rebuild_menu();

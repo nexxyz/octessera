@@ -177,11 +177,11 @@ fn the_delay_queue_is_empty_at_the_next_step() {
 fn a_root_change_drops_a_delayed_press_of_the_old_pitch() {
     let mut runner = keys_layers(true);
     runner.layers[0].link.stamp_every_tile("1/2", 0);
-    runner.refresh_active_mapping_config();
+    runner.refresh_all_layer_links();
     let step = runner.step_pulses_for_layer(0);
     play(&mut runner, 60, 96, false);
     runner.layers[0].link.root = "G#".into();
-    runner.refresh_active_mapping_config();
+    runner.refresh_all_layer_links();
     for _ in 0..3 {
         pulse(&mut runner, step);
     }
@@ -228,8 +228,7 @@ fn a_root_moved_by_the_selected_layers_x_binding_leaves_no_note_behind() {
     runner.layers[0].link.stamp_every_tile("1/2", 0);
     runner.layers[0].link.scale = "major".into();
     root_on_x(&mut runner, 0);
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     let step = runner.step_pulses_for_layer(0);
     tile(&mut runner, 0, "grid_press", 0, 2);
     pulse(&mut runner, step);
@@ -262,8 +261,7 @@ fn another_tiles_off_never_drops_a_lit_tiles_delayed_on() {
         .unwrap();
     runner.layers[0].link.set_stamp(1, "1/2", 0);
     runner.layers[0].link.paint_tile(1, 2, 1);
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     let step = runner.step_pulses_for_layer(0);
     tile(&mut runner, 0, "grid_press", 5, 2);
     pulse(&mut runner, step);

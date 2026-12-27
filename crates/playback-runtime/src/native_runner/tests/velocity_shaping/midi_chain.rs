@@ -32,6 +32,7 @@ fn tap(runner: &mut NativeRunner) -> Vec<u8> {
 fn midi_inst_runner() -> NativeRunner {
     let mut runner = keyboard_runner("keys");
     runner.layers[0].link.live_slot = MIDI_SLOT;
+    runner.refresh_all_layer_links();
     runner.rebuild_menu();
     runner
 }
@@ -81,6 +82,7 @@ fn a_notes_in_key_plays_its_own_velocity_under_vel_scale_on_every_slot() {
     for (slot, midi_out) in [(0, false), (MIDI_SLOT, true)] {
         let mut runner = keyboard_runner("keys");
         runner.layers[0].link.live_slot = slot;
+        runner.refresh_all_layer_links();
         runner.rebuild_menu();
         let played = |messages: &[RunnerMessage]| -> Vec<u8> {
             routed_events(messages, midi_out)

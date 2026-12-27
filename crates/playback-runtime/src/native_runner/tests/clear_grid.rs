@@ -94,7 +94,7 @@ fn clear_grid_leaves_no_note_of_a_retrigged_tile_sounding() {
         set(&mut runner, 0, "autoDropInterval", 0);
         runner.layers[0].link.stamp_every_tile("1/4", 3);
         runner.layers[0].link.note_preview = false;
-        runner.refresh_active_interpretation_profile();
+        runner.refresh_all_layer_links();
         runner.transport.transport = RuntimeTransportState::Playing;
         grid_tap(&mut runner, 3, 6);
         let step = runner.layer_step_rate_pulses(0);

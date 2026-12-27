@@ -38,6 +38,7 @@ fn live_inst_alone_makes_a_layer_eligible_for_play_transpose() {
     for row in [&mut link.activate, &mut link.stable, &mut link.deactivate] {
         row.action = TriggerAction::None;
     }
+    runner.refresh_all_layer_links();
     let plain = tapped_note(&mut runner, 2, 3);
     transpose_up_a_fifth(&mut runner);
     assert_eq!(runner.play_transpose_offset_for_layer(0), 7);

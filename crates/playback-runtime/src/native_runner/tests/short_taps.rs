@@ -96,7 +96,7 @@ fn a_short_note_preview_tap_plays_its_real_length_at_once() {
         set_actions(&mut runner, 0, [TriggerAction::NoteOn; 3]);
         runner.layers[0].link.note_preview = true;
         set_delays(&mut runner, delay);
-        runner.refresh_active_interpretation_profile();
+        runner.refresh_all_layer_links();
         let played = tap_inside_a_step(&mut runner, (7, 2));
         assert_plays_its_real_length(&runner, &played, &format!("delay {delay}"));
     }
@@ -292,7 +292,7 @@ fn a_press_plays_its_live_inst() {
     runner.instruments[1].kind = InstrumentType::Synth;
     runner.layers[0].link.activate.slot = 2;
     runner.layers[0].link.live_slot = 1;
-    runner.refresh_active_mapping_config();
+    runner.refresh_all_layer_links();
     let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     let channels = routed_events(&press, false)
         .into_iter()

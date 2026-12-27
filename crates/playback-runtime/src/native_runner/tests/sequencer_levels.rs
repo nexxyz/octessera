@@ -78,6 +78,7 @@ fn a_held_tile_turned_by_main_plays_its_new_level_and_stays_on() {
     release(&mut runner, tile);
 
     runner.layers[0].link.intensity.amount_pct = 50;
+    runner.refresh_all_layer_links();
     assert_eq!(
         press(&mut runner, tile),
         [32],

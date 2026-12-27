@@ -41,6 +41,7 @@ impl Run {
             let remembered = remembered_voices(&self.runner);
             self.sinks.forget_one_shots(&remembered);
         }
+        engine_link_setup::assert_engines_follow(&self.runner, at);
         let shown = (0..LAYER_COUNT)
             .map(|layer| self.shown(layer))
             .collect::<Vec<_>>();

@@ -38,6 +38,7 @@ fn a_pair_shapes_only_its_own_instrument() {
     set_menu(&mut runner, "instruments.1.velocityCurve", json!("hard"));
     for (live_slot, expected) in [(0, 48), (1, 73)] {
         runner.layers[0].link.live_slot = live_slot;
+        runner.refresh_all_layer_links();
         assert_eq!(tapped_velocity(&mut runner, 2, 3), expected, "{live_slot}");
     }
 }
@@ -150,6 +151,7 @@ fn delay_and_retrig_copies_play_under_the_pair_of_their_instrument() {
 fn a_notes_thru_key_goes_out_under_the_pair_of_the_midi_slot() {
     let mut runner = keyboard_runner("keys");
     runner.layers[0].link.live_slot = MIDI_SLOT;
+    runner.refresh_all_layer_links();
     runner.rebuild_menu();
     let sent = |runner: &mut NativeRunner| {
         let messages = send_note(runner, [0x90, 60, 80]);

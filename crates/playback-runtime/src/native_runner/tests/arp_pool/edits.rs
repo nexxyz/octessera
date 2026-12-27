@@ -239,11 +239,13 @@ fn a_drain_at_a_shared_step_takes_the_turn_struck_there() {
         link.deactivate.slot,
         link.live_slot,
     ) = (0, 0, 0, 0);
+    runner.refresh_all_layer_links();
     pulse_by_pulse(&mut runner, 24);
     device_input(&mut runner, json!({ "type": "grid_press", "x": 1, "y": 0 }));
     let mut events = pad_events(&pulse_by_pulse(&mut runner, 6));
     let mut deltas = std::collections::BTreeMap::new();
     assert!(runner.apply_param_binding_value("layers.1.link.pitch.root", json!("F#"), &mut deltas));
+    runner.refresh_all_layer_links();
     events.extend(pad_events(&pulse_by_pulse(&mut runner, 12)));
     device_input(
         &mut runner,

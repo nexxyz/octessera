@@ -159,16 +159,8 @@ impl NativeRunner {
         let Some((slot, kind, sound, pad, cuts)) = sounding else {
             return Ok(None);
         };
-        // Another layer takes its Link at its own steps; a key takes it now, and a drain waiting
-        // for the layer's step lands first, as at a grid press, so it ends the keys before this
-        // one instead of this one at the step.
-        if layer != self.active_layer_index {
-            let profile = self.interpretation_profile_for_layer(layer);
-            let mapping = self.mapping_config_for_layer(layer);
-            let engine = &mut self.layers[layer].engine;
-            engine.set_interpretation_profile(profile);
-            engine.set_mapping_config(mapping);
-        }
+        // A drain waiting for the layer's step lands first, as at a grid press, so it ends the keys
+        // before this one instead of this one at the step.
         let tile = self.keyboard_tile(layer, heard, pad);
         let (recorded_tile, waiting) = self.record_keyboard_press(layer, tile, note.velocity)?;
         let mut played = self.take_layer_drain(layer);

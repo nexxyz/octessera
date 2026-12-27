@@ -77,6 +77,7 @@ fn an_off_on_another_instrument_keeps_the_ons_retrig_copies() {
         let mut runner = quantized_keys();
         runner.layers[0].link.stamp_every_tile("0", 3);
         runner.layers[0].link.deactivate.slot = 1;
+        runner.refresh_all_layer_links();
         press(&mut runner);
         let mut times = note_on_times(&mut runner, 16);
         runner.layers[0].link.stamp_every_tile(off_delay, 0);

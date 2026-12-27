@@ -95,7 +95,7 @@ fn an_off_routed_to_another_instrument_leaves_the_key_in_its_pool() {
     let [_, b, ..] = row_notes();
     let mut runner = arp_keys(ArpMode::Up, "1/16");
     runner.layers[0].link.deactivate.slot = 1;
-    runner.refresh_active_mapping_config();
+    runner.refresh_all_layer_links();
     press(&mut runner, 2);
     let mut played = turns(&mut runner, 13);
     release(&mut runner, 2);

@@ -90,7 +90,7 @@ fn a_midi_drum_gets_each_filter_cc_at_64_when_its_lane_goes_off_or_leaves() {
             runner.instruments[1].kind = InstrumentType::Synth;
             set_filter_lane(&mut runner.layers[0].link, controller, true);
             runner.rebuild_menu();
-            runner.refresh_active_mapping_config();
+            runner.refresh_all_layer_links();
             let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
             runner.messages_without_snapshot().unwrap();
             assert!(midi_filter_ccs(&press)

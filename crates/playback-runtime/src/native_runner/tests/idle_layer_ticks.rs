@@ -36,6 +36,7 @@ fn mixed_patch_runner() -> NativeRunner {
     scanning_none.trigger_probability_mode = TriggerProbabilityMode::Custom;
     scanning_none.trigger_probability_low_pct = 50;
     runner.layers[6].trigger_probability_map = [TileProbability::Low; GRID_WIDTH * GRID_HEIGHT];
+    runner.refresh_all_layer_links();
     runner
 }
 
@@ -54,6 +55,7 @@ fn scan_none_layers_silently(runner: &mut NativeRunner) {
         layer.stable.action = TriggerAction::None;
         assert_eq!(layer.trigger_probability_mode, TriggerProbabilityMode::Full);
         assert_eq!(runner.step_pulses_for_layer(index), step_pulses);
+        runner.refresh_all_layer_links();
     }
 }
 
@@ -103,6 +105,7 @@ fn eight_bar_trace(mut runner: NativeRunner) -> String {
             late_scanner.scan_unit = "1/16".into();
             late_scanner.scan_axis = ScanAxis::Columns;
             late_scanner.x.pitch_steps = 1;
+            runner.refresh_all_layer_links();
         }
         if pulse >= 6 * 96 && runner.active_layer_index == 0 {
             runner.select_active_layer(5).unwrap();

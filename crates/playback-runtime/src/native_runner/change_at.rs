@@ -178,10 +178,7 @@ impl NativeRunner {
         let before = LinkRouting::of(&layer.link);
         layer.open_link();
         self.apply_link_change(index, before);
-        let profile = self.interpretation_profile_for_layer(index);
-        self.layers[index]
-            .engine
-            .set_interpretation_profile(profile);
+        self.refresh_layer_link(index);
     }
 
     /// The swung pulse layer `index` starts over on next: its own beat or bar when a change waits,

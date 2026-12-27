@@ -57,7 +57,7 @@ pub(super) fn scan_with_stamps(lanes: ScanLanes, lit_stamp: u8, dark_stamp: u8) 
     link.set_stamp(2, "2/3", 0);
     link.paint_tile(1, 2, lit_stamp);
     link.paint_tile(2, 2, dark_stamp);
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     runner
 }
 
@@ -106,8 +106,7 @@ fn a_mono_lanes_replacing_off_waits_with_the_new_note_on() {
             link.paint_tile(2, 2, 1);
             link.paint_tile(3, 2, 1);
         }
-        runner.refresh_active_mapping_config();
-        runner.refresh_active_interpretation_profile();
+        runner.refresh_all_layer_links();
         event_times(&mut runner, 32)
     };
     let plain = run(false);

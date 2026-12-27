@@ -21,7 +21,7 @@ fn a_root_change_mid_run_restrikes_the_run_on_the_next_step() {
     set_actions(&mut runner, 0, ON_OFF);
     let mut played: Vec<Vec<String>> = (0..3).map(|_| step(&mut runner)).collect();
     runner.layers[0].link.root = "G#".into();
-    runner.refresh_active_mapping_config();
+    runner.refresh_all_layer_links();
     played.extend((0..4).map(|_| step(&mut runner)));
     let old = played[1][0].trim_start_matches('+').to_string();
     let new = played[3]
@@ -95,7 +95,7 @@ fn an_instrument_type_change_mid_run_restrikes_the_run_and_drops_queued_presses(
 fn hold_row_on_instrument_two(runner: &mut NativeRunner) {
     runner.instruments[1].note_behavior = NoteBehavior::Hold;
     runner.layers[0].link.stable.slot = 1;
-    runner.refresh_active_mapping_config();
+    runner.refresh_all_layer_links();
 }
 
 fn change_instrument_two_type(runner: &mut NativeRunner) {

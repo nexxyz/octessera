@@ -86,7 +86,7 @@ impl NativeRunner {
     }
 
     /// The drain a step's modulation left for the layer, which lands before its queue does; a
-    /// pitch move waits for the layer's step or press, where its engine takes the new mapping.
+    /// pitch move waits for the layer's step or press.
     pub(super) fn take_pending_layer_drain(&mut self, layer_index: usize) -> RoutedMusicalEvents {
         let pending = self
             .layers

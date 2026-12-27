@@ -30,7 +30,7 @@ fn midi_drum_runner() -> NativeRunner {
     link.deactivate.slot = MIDI_SLOT;
     link.live_slot = MIDI_SLOT;
     runner.rebuild_menu();
-    runner.refresh_active_mapping_config();
+    runner.refresh_all_layer_links();
     runner
 }
 

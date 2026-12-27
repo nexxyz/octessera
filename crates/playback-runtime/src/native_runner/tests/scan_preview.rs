@@ -13,7 +13,7 @@ fn a_previewed_press_on_a_scan_ends_on_finger_up() {
         let mut runner = scan_runner("hold", &[]);
         set_actions(&mut runner, 0, [TriggerAction::NoteOn; 3]);
         runner.layers[0].link.note_preview = true;
-        runner.refresh_active_interpretation_profile();
+        runner.refresh_all_layer_links();
         if !playing {
             runner.transport.transport = RuntimeTransportState::Stopped;
         }
@@ -47,7 +47,7 @@ fn a_finger_up_ends_a_key_the_line_struck_in_between() {
     let mut runner = scan_runner("hold", &[5, 6]);
     set_actions(&mut runner, 0, ON_OFF);
     runner.layers[0].link.note_preview = true;
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     for _ in 0..4 {
         step(&mut runner);
     }
@@ -87,7 +87,7 @@ fn stamped_pad_scan(kind: InstrumentType) -> NativeRunner {
             .collect::<Vec<_>>()),
     );
     runner.layers[0].link.note_preview = true;
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     runner
 }
 
@@ -144,7 +144,7 @@ fn held_preview() -> (NativeRunner, String) {
     runner.transport.transport = RuntimeTransportState::Stopped;
     set_actions(&mut runner, 0, ON_OFF);
     runner.layers[0].link.note_preview = true;
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 3, "y": 2 }));
     let on = words(&press, false);
     assert_eq!(on.len(), 1, "{on:?}");
@@ -235,7 +235,7 @@ fn a_mono_finger_up_ends_the_preview_while_the_line_plays_another_lane() {
     set_actions(&mut runner, 0, ON_OFF);
     runner.layers[0].link.scan_lanes = ScanLanes::Mono;
     runner.layers[0].link.note_preview = true;
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     for _ in 0..4 {
         step(&mut runner);
     }
@@ -264,7 +264,7 @@ fn a_finger_up_after_note_preview_turned_off_ends_the_preview() {
     let mut runner = scan_runner("hold", &[]);
     set_actions(&mut runner, 0, ON_OFF);
     runner.layers[0].link.note_preview = true;
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 3, "y": 2 }));
     let on = words(&press, false);
     runner.rebuild_menu();
@@ -289,7 +289,7 @@ fn a_keys_finger_up_on_a_scan_ends_its_note_once() {
         .unwrap();
     set_actions(&mut runner, 0, ON_OFF);
     runner.layers[0].link.note_preview = true;
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 3, "y": 2 }));
     let on = words(&press, false);
     assert_eq!(on.len(), 1, "{on:?}");
@@ -311,7 +311,7 @@ fn a_finger_up_takes_its_preview_even_when_its_release_no_longer_maps() {
         let mut runner = scan_runner("hold", &[]);
         set_actions(&mut runner, 0, ON_OFF);
         runner.layers[0].link.note_preview = true;
-        runner.refresh_active_interpretation_profile();
+        runner.refresh_all_layer_links();
         device_input(&mut runner, json!({ "type": "grid_press", "x": 3, "y": 2 }));
         runner.rebuild_menu();
         runner.edit_menu_key(key, delta).unwrap();

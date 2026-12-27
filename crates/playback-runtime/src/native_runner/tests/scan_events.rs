@@ -40,8 +40,7 @@ pub(super) fn scan_layer(runner: &mut NativeRunner, layer: usize) {
     ] {
         *slot = 0;
     }
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
 }
 
 pub(super) fn set_actions(runner: &mut NativeRunner, layer: usize, actions: [TriggerAction; 3]) {
@@ -51,7 +50,7 @@ pub(super) fn set_actions(runner: &mut NativeRunner, layer: usize, actions: [Tri
         link.stable.action,
         link.deactivate.action,
     ] = actions;
-    runner.refresh_active_mapping_config();
+    runner.refresh_all_layer_links();
 }
 
 /// What one scan step plays on the internal lane: `+note` for a note-on, `-note` for a note-off.
@@ -134,8 +133,7 @@ fn a_sectioned_scan_walks_its_sections_one_after_another() {
     let mut runner = scan_runner("hold", &[0, 7]);
     runner.layers[0].link.y.pitch_steps = 0;
     runner.layers[0].link.scan_sections = 2;
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     set_actions(&mut runner, 0, ON_OFF);
     let played = sounding(&steps(&mut runner, 18));
     let note = played[0].1.trim_start_matches('+').to_string();
@@ -160,8 +158,7 @@ fn a_lit_position_after_a_lit_one_holds_in_any_section() {
     grid_tap(&mut runner, 0, 6);
     runner.layers[0].link.y.pitch_steps = 0;
     runner.layers[0].link.scan_sections = 2;
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     set_actions(&mut runner, 0, ON_OFF);
     let played = sounding(&steps(&mut runner, 10));
     let note = played[0].1.trim_start_matches('+').to_string();
@@ -176,7 +173,7 @@ fn note_preview_never_gates_the_scan() {
         let mut runner = scan_runner("oneshot", &[1, 2]);
         set_actions(&mut runner, 0, all_on);
         runner.layers[0].link.note_preview = preview;
-        runner.refresh_active_interpretation_profile();
+        runner.refresh_all_layer_links();
         assert_eq!(
             sounding(&steps(&mut runner, 4))
                 .iter()
@@ -281,6 +278,7 @@ fn another_layers_direct_off_ends_a_scanned_hold_note() {
     let link = &mut runner.layers[1].link;
     link.deactivate.action = TriggerAction::NoteOff;
     link.deactivate.slot = 0;
+    runner.refresh_all_layer_links();
     let first = step(&mut runner);
     assert_eq!(first.len(), 1, "{first:?}");
 
@@ -335,8 +333,7 @@ fn a_row_scan_holds_down_a_column_and_a_reverse_scan_runs_it_backwards() {
     let mut rows = scan_runner("hold", &[]);
     rows.layers[0].link.scan_axis = ScanAxis::Rows;
     rows.layers[0].link.y.pitch_steps = 0;
-    rows.refresh_active_mapping_config();
-    rows.refresh_active_interpretation_profile();
+    rows.refresh_all_layer_links();
     grid_tap(&mut rows, 3, 1);
     grid_tap(&mut rows, 3, 2);
     set_actions(&mut rows, 0, ON_OFF);
@@ -349,7 +346,7 @@ fn a_row_scan_holds_down_a_column_and_a_reverse_scan_runs_it_backwards() {
 
     let mut reverse = scan_runner("hold", &[1, 2]);
     reverse.layers[0].link.scan_direction = ScanDirection::Reverse;
-    reverse.refresh_active_interpretation_profile();
+    reverse.refresh_all_layer_links();
     set_actions(&mut reverse, 0, ON_OFF);
     let played = sounding(&steps(&mut reverse, 8));
     assert_eq!(
@@ -367,8 +364,7 @@ fn pitch_steps_move_the_pitch_along_both_scan_axes() {
         let mut runner = scan_runner("oneshot", &[]);
         runner.layers[0].link.scan_axis = axis;
         runner.layers[0].link.x.pitch_steps = 1;
-        runner.refresh_active_mapping_config();
-        runner.refresh_active_interpretation_profile();
+        runner.refresh_all_layer_links();
         let lit: &[(usize, usize)] = match axis {
             ScanAxis::Rows => &[(3, 0), (3, 1)],
             ScanAxis::Columns => &[(0, 3), (1, 3)],
@@ -377,7 +373,7 @@ fn pitch_steps_move_the_pitch_along_both_scan_axes() {
             grid_tap(&mut runner, *x, *y);
         }
         scan_every_lit_step(&mut runner.layers[0].link);
-        runner.refresh_active_mapping_config();
+        runner.refresh_all_layer_links();
         let first = step(&mut runner);
         let second = step(&mut runner);
         let on = |words: &[String]| words.iter().find(|word| word.starts_with('+')).cloned();

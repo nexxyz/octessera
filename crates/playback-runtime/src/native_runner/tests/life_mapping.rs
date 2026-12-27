@@ -21,7 +21,7 @@ pub(crate) fn active_life_notes_stay_in_mapping_after_menu_changes_and_navigatio
     runner.layers[0].link.starting_note = 57;
     runner.layers[0].link.highest_note = 74;
     runner.layers[0].link.out_of_range = RangeMode::Clamp;
-    runner.refresh_active_mapping_config();
+    runner.refresh_all_layer_links();
 
     let tick_messages = pulse(&mut runner);
     assert_notes_in_active_mapping(&runner, &tick_messages);
@@ -47,8 +47,7 @@ fn configured_life_runner() -> NativeRunner {
     runner.layers[0].link.note_preview = true;
     runner.layers[0].link.scale = "natural_minor".into();
     runner.layers[0].link.root = "D".into();
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     runner.transport.transport = RuntimeTransportState::Playing;
     runner
 }

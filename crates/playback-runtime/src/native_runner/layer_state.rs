@@ -5,30 +5,8 @@ impl NativeRunner {
         &self,
         layer_index: usize,
     ) -> platform_core::MappingConfig {
-        self.mapping_config_for_sense(
-            layer_index,
-            self.layers.get(layer_index).map(|layer| &layer.link),
-        )
-    }
-
-    pub(super) fn interpretation_profile_for_layer(
-        &self,
-        layer_index: usize,
-    ) -> InterpretationProfile {
-        self.interpretation_profile_for_sense(
-            layer_index,
-            self.layers.get(layer_index).map(|layer| &layer.link),
-        )
-    }
-
-    pub(super) fn mapping_config_for_sense(
-        &self,
-        layer_index: usize,
-        sense: Option<&NativeLinkLayer>,
-    ) -> platform_core::MappingConfig {
-        let Some(sense) = sense else {
-            return platform_core::default_mapping_config();
-        };
+        let layer = &self.layers[layer_index];
+        let sense = &layer.link;
         let mut mapping = platform_core::default_mapping_config();
         mapping.base_midi_note = i32::from(sense.lowest_note.min(sense.highest_note));
         mapping.starting_midi_note = i32::from(sense.starting_note);
@@ -43,22 +21,16 @@ impl NativeRunner {
         mapping.stable = trigger_target(sense.stable.slot, sense.stable.action);
         mapping.deactivate = trigger_target(sense.deactivate.slot, sense.deactivate.action);
         mapping.live_channel = sense.live_target().map(|slot| slot as u8);
-        let engine_stamps = self
-            .layers
-            .get(layer_index)
-            .and_then(|layer| layer.engine.mapping_config().note_stamps.as_ref());
+        let engine_stamps = layer.engine.mapping_config().note_stamps.as_ref();
         mapping.note_stamps = sense.note_stamps.stamped_notes(engine_stamps);
         mapping
     }
 
-    pub(super) fn interpretation_profile_for_sense(
+    pub(super) fn interpretation_profile_for_layer(
         &self,
-        _layer_index: usize,
-        sense: Option<&NativeLinkLayer>,
+        layer_index: usize,
     ) -> InterpretationProfile {
-        let Some(sense) = sense else {
-            return self.base_interpretation_profile.clone();
-        };
+        let sense = &self.layers[layer_index].link;
         let mut profile = self.base_interpretation_profile.clone();
         profile.event.enabled = sense.note_preview;
         profile.state.enabled = sense.scan_mode == ScanMode::Scanning;
@@ -81,16 +53,32 @@ impl NativeRunner {
         profile
     }
 
+    /// Hands layer `index`'s engine the setup its Link makes: every change of a Link its engine
+    /// reads ends here, and nothing asks again at a step, a press or a key.
+    pub(super) fn refresh_layer_link(&mut self, index: usize) {
+        #[cfg(test)]
+        {
+            self.layer_link_refreshes += 1;
+        }
+        let profile = self.interpretation_profile_for_layer(index);
+        let mapping = self.mapping_config_for_layer(index);
+        let engine = &mut self.layers[index].engine;
+        engine.set_interpretation_profile(profile);
+        engine.set_mapping_config(mapping);
+    }
+
+    pub(super) fn refresh_all_layer_links(&mut self) {
+        for index in 0..self.layers.len() {
+            self.refresh_layer_link(index);
+        }
+    }
+
     pub(super) fn active_layer(&self) -> &NativeLayer {
         &self.layers[self.active_layer_index]
     }
 
     pub(super) fn active_engine(&self) -> &NativeLayerEngine {
         &self.active_layer().engine
-    }
-
-    pub(super) fn active_engine_mut(&mut self) -> &mut NativeLayerEngine {
-        &mut self.layers[self.active_layer_index].engine
     }
 
     /// The root menu's breadcrumb: the active layer, as `L3: raindrops`.
@@ -115,13 +103,8 @@ impl NativeRunner {
         let behavior_id = self.layers[next_index].behavior_id.clone();
         platform_core::get_native_behavior(&behavior_id)
             .ok_or_else(|| format!("unsupported native behavior `{behavior_id}`"))?;
-        let profile = self.interpretation_profile_for_layer(next_index);
-        let mapping = self.mapping_config_for_layer(next_index);
         let random_seed = self.layer_random_seed(next_index);
-        let next = &mut self.layers[next_index];
-        next.engine.set_interpretation_profile(profile);
-        next.engine.set_mapping_config(mapping);
-        next.engine.set_random_seed(random_seed);
+        self.layers[next_index].engine.set_random_seed(random_seed);
 
         self.active_layer_index = next_index;
         self.display.hdmi.source_layer_index = next_index;

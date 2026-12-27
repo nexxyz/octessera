@@ -17,8 +17,7 @@ pub(crate) fn transport_tick_advances_multiple_configured_layers() {
     runner.layers[1].link.activate.slot = 1;
     runner.layers[1].link.stable.slot = 1;
     runner.layers[1].link.note_preview = true;
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     runner.select_active_layer(1).unwrap();
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
@@ -44,7 +43,7 @@ pub(crate) fn inactive_layer_transport_tick_applies_param_modulation() {
     runner.layers[0].link.activate.slot = 0;
     runner.layers[0].link.stable.slot = 0;
     runner.layers[0].link.note_preview = false;
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     runner.layers[0].param_mods.x[0] = Some(NativeParamBinding {
         key: "instruments.0.mixer.volume".into(),
         label: Some("Volume".into()),
@@ -113,8 +112,7 @@ pub(crate) fn scan_unit_advances_scanning_before_full_note_step_rate() {
     runner.layers[0].link.scan_mode = ScanMode::Scanning;
     runner.layers[0].link.scan_axis = ScanAxis::Rows;
     runner.layers[0].link.scan_unit = "1/4".into();
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 1 }));
 

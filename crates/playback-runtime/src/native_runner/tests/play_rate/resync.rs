@@ -16,8 +16,7 @@ fn scanning_rows_runner() -> NativeRunner {
     link.stable.slot = 0;
     scan_every_lit_step(link);
     link.y.pitch_steps = 1;
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     runner.transport.transport = RuntimeTransportState::Playing;
     runner
 }
@@ -104,8 +103,7 @@ fn a_resync_jump_ends_the_note_of_a_lane_it_leaves_dark() {
     link.scan_unit = "1/8T".into();
     link.activate.slot = 0;
     link.deactivate.slot = 0;
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
     runner.transport.transport = RuntimeTransportState::Playing;
 
@@ -158,8 +156,7 @@ fn a_resync_back_to_page_one_strikes_its_first_lit_column() {
     link.scan_unit = "1/8T".into();
     link.activate.slot = 0;
     link.deactivate.slot = 0;
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
     runner.transport.transport = RuntimeTransportState::Playing;
 
@@ -192,8 +189,7 @@ fn direct_hold_runner(
     link.scan_mode = ScanMode::None;
     link.activate.slot = 0;
     link.deactivate.slot = 0;
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
     runner.transport.transport = RuntimeTransportState::Playing;
     runner

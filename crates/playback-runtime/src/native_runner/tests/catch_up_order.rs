@@ -44,6 +44,7 @@ fn steps_of_two_layers_in_one_pulse_step_play_as_one_pulse_at_a_time() {
         let mut runner = two_scans(&[3, 5, 6, 7], &[2, 4, 5, 6], ON_OFF);
         let link = &mut runner.layers[1].link;
         (link.activate.slot, link.stable.slot, link.deactivate.slot) = (1, 1, 1);
+        runner.refresh_all_layer_links();
         let roots = ["C", "D", "E", "F", "G", "A", "B", "C#"];
         layer_link_on_x(&mut runner, 0, 1, "pitch.root", &roots);
         layer_link_on_x(&mut runner, 1, 0, "pitch.root", &roots);

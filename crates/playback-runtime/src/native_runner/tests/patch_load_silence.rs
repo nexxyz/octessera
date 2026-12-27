@@ -174,8 +174,7 @@ fn a_single_step_sounds_after_a_waiting_silence_and_panic() {
     runner.layers[0].link.scan_mode = ScanMode::Scanning;
     runner.layers[0].link.scan_axis = ScanAxis::Rows;
     scan_every_lit_step(&mut runner.layers[0].link);
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     for tile in 0..8 {
         device_input(
             &mut runner,

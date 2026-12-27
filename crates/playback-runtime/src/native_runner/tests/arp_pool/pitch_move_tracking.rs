@@ -58,8 +58,7 @@ fn collapsed_pitches_splitting_let_each_mono_lane_go_of_its_own_key() {
     link.arp.mode = ArpMode::Up;
     link.arp.speed = ArpSpeed::from_wire_name("1/16").unwrap();
     runner.rebuild_menu();
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     grid_tap(&mut runner, 1, 0);
     grid_tap(&mut runner, 2, 0);
     for _ in 0..96 {
@@ -97,6 +96,7 @@ fn a_release_waiting_at_a_moved_keys_new_pitch_lets_only_its_own_key_go() {
         .map(|tile| tile_pitch(&runner, *tile))
         .collect::<Vec<_>>();
     runner.layers[0].link.root = "C".into();
+    runner.refresh_all_layer_links();
     let (a, b) = (0..tiles.len())
         .flat_map(|a| (0..tiles.len()).map(move |b| (a, b)))
         .find(|(a, b)| before[*a] == after[*b] && before[*b] != after[*b])
@@ -130,6 +130,7 @@ fn a_retrig_key_between_its_windows_comes_back_at_its_new_pitch() {
     let mut runner = arp_keys(ArpMode::Up, "1/32");
     runner.layers[0].link.scale = "major".into();
     runner.layers[0].link.stamp_every_tile("0", 1);
+    runner.refresh_all_layer_links();
     runner.layers[0].link.arp.gate_pct = 30;
     runner.rebuild_menu();
     press(&mut runner, 2);

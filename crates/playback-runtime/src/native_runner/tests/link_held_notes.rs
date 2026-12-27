@@ -143,8 +143,7 @@ pub(crate) fn a_scanned_hold_note_lasts_while_its_pitch_stays_lit() {
     link.scan_axis = ScanAxis::Columns;
     link.scan_unit = "1/16".into();
     link.note_preview = false;
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     for x in [0, 1, 3] {
         grid_tap(&mut runner, x, 2);
     }

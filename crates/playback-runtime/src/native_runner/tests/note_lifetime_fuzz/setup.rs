@@ -316,14 +316,7 @@ pub(super) fn fuzz_runner(seed: u64) -> (NativeRunner, Vec<RunnerMessage>) {
         stamp_notes(&mut runner, seed);
     }
     // Every engine takes the Link set above, as a menu edit would hand it over.
-    for layer in 0..LAYER_COUNT {
-        let profile = runner.interpretation_profile_for_layer(layer);
-        let mapping = runner.mapping_config_for_layer(layer);
-        runner.layers[layer]
-            .engine
-            .set_interpretation_profile(profile);
-        runner.layers[layer].engine.set_mapping_config(mapping);
-    }
+    runner.refresh_all_layer_links();
     runner.skip_startup_splash();
     let mut messages = runner.send(HostMessage::TransportStop).unwrap();
     // The wanderer bends its slot by each tile's row, so Stop has a lane bend to take back.

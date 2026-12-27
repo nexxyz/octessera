@@ -70,6 +70,7 @@ fn a_looper_that_is_not_selected_records_its_channels_keys() {
     runner.layers[0].link.activate.slot = 1;
     runner.layers[0].link.stable.slot = 1;
     runner.layers[0].link.deactivate.slot = 1;
+    runner.refresh_all_layer_links();
 
     send_note(&mut runner, [0x90, note, 100]);
 

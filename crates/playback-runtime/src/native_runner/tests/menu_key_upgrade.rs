@@ -252,9 +252,8 @@ fn a_0815_patch_plays_its_pitch_steps_as_before() {
                 0
             }
         };
-        let link = &runner.layers[layer].link;
-        let mapping = runner.mapping_config_for_sense(layer, Some(link));
-        let profile = runner.interpretation_profile_for_sense(layer, Some(link));
+        let mapping = runner.mapping_config_for_layer(layer);
+        let profile = runner.interpretation_profile_for_layer(layer);
         let (x, y) = (steps("x"), steps("y"));
         assert_eq!(
             (mapping.column_step_degrees, mapping.row_step_degrees),
@@ -267,11 +266,7 @@ fn a_0815_patch_plays_its_pitch_steps_as_before() {
             layer + 1
         );
     }
-    let link = &runner.layers[1].link;
-    let restart = runner
-        .interpretation_profile_for_sense(1, Some(link))
-        .state
-        .tick;
+    let restart = runner.interpretation_profile_for_layer(1).state.tick;
     assert!(matches!(
         restart,
         platform_core::TickStrategy::ScanColumnActive {

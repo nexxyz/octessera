@@ -13,8 +13,7 @@ fn scanning_runner(behavior_id: &str) -> NativeRunner {
     runner.layers[0].link.stable.slot = 0;
     scan_every_lit_step(&mut runner.layers[0].link);
     runner.layers[0].link.y.pitch_steps = 1;
-    runner.refresh_active_mapping_config();
-    runner.refresh_active_interpretation_profile();
+    runner.refresh_all_layer_links();
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.transport.layer_ticks[runner.active_layer_index] = 3;
     runner.transport.layer_ticks[0] = 3;

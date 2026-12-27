@@ -32,6 +32,7 @@ fn a_key_plays_its_layers_live_inst_at_its_own_note_and_velocity() {
     runner.instruments[3].kind = InstrumentType::Synth;
     runner.instruments[3].note_behavior = NoteBehavior::Hold;
     runner.layers[0].link.live_slot = 3;
+    runner.refresh_all_layer_links();
     let played = ons(&send_note(&mut runner, [0x90, 61, 77]));
     assert_eq!(played, [(3, 61, 77)]);
     let up = audio(&send_note(&mut runner, [0x80, 61, 0]));
@@ -52,6 +53,7 @@ fn channels_nine_to_sixteen_and_live_inst_none_play_nothing() {
     let mut runner = keyboard_runner("life");
     assert!(ons(&send_note(&mut runner, [0x98, 60, 90])).is_empty());
     runner.layers[0].link.live_slot = usize::MAX;
+    runner.refresh_all_layer_links();
     assert!(ons(&send_note(&mut runner, [0x90, 60, 90])).is_empty());
 }
 
@@ -158,6 +160,7 @@ fn a_key_on_a_midi_drum_with_the_arp_on_strikes_for_its_duration() {
     runner.instruments[MIDI_SLOT].midi_drum.settings.enabled = true;
     runner.instruments[MIDI_SLOT].midi_drum.settings.channel = 10;
     runner.layers[0].link.live_slot = MIDI_SLOT;
+    runner.refresh_all_layer_links();
     runner.layers[0].link.arp.mode = ArpMode::Up;
     let duration = u32::from(runner.instruments[MIDI_SLOT].midi_drum.settings.gate.ms);
     let down = midi(&send_note(&mut runner, [0x90, 38, 90]));
@@ -185,6 +188,7 @@ fn the_arp_plays_a_sampler_key_on_its_own_sample_whatever_the_octaves() {
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.instruments[3].kind = InstrumentType::Sampler;
     runner.layers[0].link.live_slot = 3;
+    runner.refresh_all_layer_links();
     runner.layers[0].link.arp.mode = ArpMode::Up;
     runner.layers[0].link.arp.octave_spread = 1;
     let mut played = ons(&send_note(&mut runner, [0x90, 36, 90]));
@@ -208,6 +212,7 @@ fn a_live_inst_change_under_a_held_key_leaves_no_note_hanging() {
     runner.instruments[1].kind = InstrumentType::Synth;
     runner.layers[0].link.activate.slot = 1;
     runner.layers[0].link.deactivate.slot = 1;
+    runner.refresh_all_layer_links();
     runner.rebuild_menu();
     send_note(&mut runner, [0x90, 61, 77]);
     runner.edit_menu_key("layers.0.link.liveInst", 1).unwrap();
@@ -238,6 +243,7 @@ fn all_sound_or_notes_off_lets_up_the_keyboard_keys_on_its_channel() {
 fn all_off_lets_up_the_keyboard_keys_on_its_channel(controller: u8) {
     let mut runner = keyboard_runner("keys");
     runner.layers[1].link.live_slot = 1;
+    runner.refresh_all_layer_links();
     runner.instruments[1].kind = InstrumentType::Synth;
     runner.instruments[1].note_behavior = NoteBehavior::Hold;
     for bytes in [[0x90, 60, 90], [0x90, 64, 90], [0x91, 67, 90]] {
@@ -280,6 +286,7 @@ fn a_drain_forgets_every_key_it_releases_whichever_layer_holds_it() {
     let mut runner = keyboard_runner("keys");
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.layers[1].link.live_slot = 0;
+    runner.refresh_all_layer_links();
     runner.layers[1].link.stamp_every_tile("0", 2);
     send_note(&mut runner, [0x91, 62, 77]);
     assert!(!runner.delayed_link_events[1].is_empty());
@@ -314,7 +321,7 @@ fn a_key_pressed_after_a_root_change_takes_the_drain_and_holds_through_the_step(
     runner.transport.transport = RuntimeTransportState::Playing;
     step(&mut runner);
     runner.layers[0].link.root = "G#".into();
-    runner.refresh_active_mapping_config();
+    runner.refresh_all_layer_links();
     assert_eq!(ons(&send_note(&mut runner, [0x90, 62, 77])), [(0, 62, 77)]);
     let stepped = audio(&step(&mut runner));
     assert!(stepped.is_empty(), "{stepped:?}");
