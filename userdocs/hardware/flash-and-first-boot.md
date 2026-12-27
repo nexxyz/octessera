@@ -96,7 +96,7 @@ On a phone or computer:
 5. Choose how you want SSH:
    - **SSH password** (the default): SSH accepts the local device password
      from step 4.
-   - **No SSH setup:** remote access stays off.
+   - **No SSH setup:** remote access stays off, or is switched off if it was on.
    - **SSH key**, under **Advanced:** paste your public key; password login
      stays off.
 6. Optionally enter a device name (hostname). Leave it blank to keep the current

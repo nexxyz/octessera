@@ -22,7 +22,7 @@ pub use analysis::set_signal_analysis_worker_start;
 pub(super) use full_screen::NativeFullScreenSignal;
 pub(super) use tuning::VisualTuning;
 
-/// The most tapped samples a live step reads: the whole ring, about 93 ms at 44.1 kHz.
+/// The most tapped samples a live step reads: half the ring, about 93 ms at 44.1 kHz.
 const READ: usize = 4096;
 /// One FFT block, the newest samples of a read, about 46 ms at 44.1 kHz.
 const WINDOW: usize = 2048;

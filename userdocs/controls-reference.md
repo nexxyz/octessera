@@ -76,6 +76,7 @@ shows your grid. `System > Display > HDMI Video > Mode` picks the view:
 |---|---|
 | `Live Grid` | The grid as you see it on the instrument. This is the factory setting. |
 | `Plain Grid` | Only the world of the layer you're on, without scan lines or Play pages. |
+| `Behavior` | The same picture as `Plain Grid`. |
 | `Cycle` | One layer's world after the other. **Bars per Cycle** sets how long each one stays. |
 | `Terminal` | The Linux login instead of the grid. |
 

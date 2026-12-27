@@ -19,8 +19,9 @@ field.
    password; type it exactly as shown, capitals and dash included.
 3. The setup page often opens by itself. If it doesn't, browse to
    `http://192.168.42.1`.
-4. Fill in the country and Wi-Fi network, set the local device password, choose
-   the SSH mode, and optionally enter a hostname.
+4. Type your two-letter country code and press **Scan for networks**, then pick
+   your network and enter its password. Set the local device password (you type
+   it twice), choose the SSH access, and enter a device name if you like.
 5. Press **Apply setup**. The browser may disconnect now. Leave the instrument
    powered and wait for the result on the OLED, which wakes up by itself
    whenever setup moves on.
@@ -38,8 +39,12 @@ field.
 |---|---|
 | Wi-Fi | Country code, then a network from the scanned list and its password (open networks need none). For a hidden network, pick **Other network…** and type its name; tick **This network is open** if it has no password. |
 | Local device password | For `pi` on the Raspberry Pi or `octessera` on the Orange Pi. At least 8 characters. Required even with SSH off. |
-| SSH | **SSH password** (the default; uses the local device password), **No SSH setup** (SSH stays off), or, under **Advanced**, **SSH key**. Root login is never allowed. |
-| Hostname | Optional: letters, digits and hyphens, up to 63 characters, not starting or ending with a hyphen. Leave blank to keep the current name; a fresh card uses `octessera-rpi` or `octessera-opi`. |
+| SSH access | **SSH password** (the default; uses the local device password), **No SSH setup** (switches SSH off, also if it was on), or, under **Advanced**, **SSH key**. Root login is never allowed. |
+| Device name (hostname) | Optional: letters, digits and hyphens, up to 63 characters, not starting or ending with a hyphen. Leave blank to keep the current name; a fresh card uses `octessera-rpi` or `octessera-opi`. |
+
+Only here to change the Wi-Fi? The page starts on **SSH password** every time, so
+pick your SSH access again. A key you saved earlier is removed unless you choose
+**SSH key** and paste it again.
 
 ## If it doesn't work
 

@@ -245,7 +245,7 @@ The routing tree keeps one `OwnerEnvelope` per worker (the logical `BusChainCarr
 
 ### Signal tap
 
-The process-wide `SignalTap` (`realtime_engine::synth::master_signal_tap`) is the one display tap, with one selected source: after each refill `EngineSource` copies the final master block; the mix stage copies an instrument slot's block or that bus chain's output, inline on the audio thread or, in Capacity mode, on the worker that owns the instrument or bus. Each copy is mono and pair-averaged into a preallocated lock-free ring, and costs a few relaxed atomic loads per block while nothing is selected. `playback-runtime` selects the source and reads the ring when it captures the home band or a Shape signal view; analysis and drawing stay on the runtime and render threads.
+The process-wide `SignalTap` (`realtime_engine::synth::master_signal_tap`) is the one display tap, with one selected source: after each refill `EngineSource` copies the final master block; the mix stage copies an instrument slot's block or that bus chain's output, inline on the audio thread or, in Capacity mode, on the worker that owns the instrument or bus. Each copy is mono (the master as the mean of left and right), at the full output rate, into a preallocated lock-free ring, and costs a few relaxed atomic loads per block while nothing is selected. `playback-runtime` selects the source and reads the ring when it captures the home band or a Shape signal view; analysis and drawing stay on the runtime and render threads.
 
 ### Timed events
 

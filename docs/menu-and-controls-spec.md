@@ -793,14 +793,14 @@ change; only the distance per detent does.
     the update rate drops. The history keeps its length in time: bars and peaks fall for every
     step since the previous analysis, and a waterfall repeats the newest column once for every
     column it missed. A step reads only the samples its picture needs (the scope its trace plus
-    about 35 ms of trigger room, an FFT picture one block, the 4 s waterfall the whole ring). The
+    about 35 ms of trigger room, an FFT picture one block, the 4 s waterfall the newest 4096 samples, about 93 ms). The
     band steps every 66 ms (about 15 fps); each step is one new scene generation and one timed
     display deadline, so the boards and the desktop redraw the band at most at that rate. The
     4 s waterfall runs two FFTs a step, the 16 s and 32 s ones one FFT every second or fourth
     step. Implementation notes are in
     [runtime-boundaries.md](runtime-boundaries.md#signal-analysis-worker).
-  - The audio engine copies one selected mono signal into a 4096-sample lock-free ring once per
-    block at the full output rate (the master as the mean of left and right; 93 ms at 44.1 kHz),
+  - The audio engine copies one selected mono signal into an 8192-sample lock-free ring once per
+    block at the full output rate (the master as the mean of left and right; about 186 ms at 44.1 kHz),
     and only while a live view is on screen; otherwise it costs a few relaxed atomic loads per block. The analysis
     worker reads the ring; nothing is drawn or analyzed on the audio thread. A source
     that stopped writing (an idle routing-tree worker) reads as silence.
