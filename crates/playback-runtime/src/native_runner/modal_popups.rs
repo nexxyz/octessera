@@ -18,6 +18,7 @@ impl NativeRunner {
                 "Back: up one level",
                 "Sh+Fn+click Main: help",
                 "Fn+turn: fine steps",
+                "Fn+turn, paused: step",
                 "Play: play or pause",
                 "Sh+Play: stop/resync",
                 "Fn+Play: always stop",

@@ -193,7 +193,7 @@ pub(super) fn user_data_transfer_display(
             (
                 "Backup / Restore".into(),
                 vec![
-                    "Use local client".into(),
+                    "From your computer:".into(),
                     format!("IP {host}"),
                     format!("PORT {port}"),
                     format!("CODE {}", state.status.code.as_deref().unwrap_or_default()),

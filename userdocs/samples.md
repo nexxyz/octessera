@@ -8,10 +8,15 @@ saying "Excuse me". About 300 come with Octessera, and you can add your own.
 1. Pick an instrument slot in `Shape` and set its **Type** to `Sampler`.
 2. Under `Sampler`, choose a **Sample Slot**. A Sampler has eight, so it can
    hold a whole kit.
-3. Open **Edit** and then **Browse**. Turn *Main* to look around, press *Play*
-   to hear the highlighted sample, and click to load it.
+3. Open **Edit** and then **S1 Browse** (the number is your Sample Slot). Turn
+   *Main* to look around, press *Play* to hear the highlighted sample, and click
+   to load it.
 4. Go back, click **Assign** and press the grid tiles that should play it.
    *Back* finishes.
+
+Keep going back to the same folder? Open it in the browser and choose **Set
+Favorite**. From then on the main samples folder, at the top of the browser, has a
+shortcut to it, marked with a star.
 
 Tuning, accents, loops and the rest are in [Changing the
 sound](sound.md#drum-and-sampler-tiles-are-stamps).

@@ -113,7 +113,7 @@ All of these are [pattern worlds](#pattern-worlds).
 
 | Behavior | What it's good for |
 |---|---|
-| `breaks` | A broken beat scrolling across the grid, with ghost hits scattered over the top. |
+| `breaks` | A broken beat scrolling across the grid, with extra hits scattered over the top. |
 | `clave` | A compact clave-style figure, rotated and shared across lanes. |
 | `euclid` | Evenly spread hits across uneven lane lengths. Simple controls, surprisingly useful loops. |
 | `fills` | A base groove that opens up into denser fills near phrase ends. |
@@ -138,7 +138,7 @@ These are [pattern worlds](#pattern-worlds) too.
 
 | Behavior | What it's good for |
 |---|---|
-| `ant` | A tiny agent walks the grid and flips cells as it goes. Walk off one edge and you're back on the other. |
+| `ant` | A tiny ant walks the grid and flips tiles as it goes. Walk off one edge and you're back on the other. |
 | `brain` | Leaves trails and pulses rather than plain living and dying. Ripples leaving one side come back on the other. |
 | `cyclic` | Wave fronts chasing each other round the grid. |
 | `forest fire` | Trees grow, catch from burning neighbors and occasionally get zapped by lightning. Presses set tiles burning. |
@@ -163,7 +163,7 @@ These are [pattern worlds](#pattern-worlds) too.
 
 | Behavior | What it's good for |
 |---|---|
-| `fractal explorer` | Drifts through a Mandelbrot or Julia fractal and turns new detail into accents. |
+| `fractal explorer` | Drifts through a Mandelbrot or Julia fractal and turns new detail into notes. |
 | `maze growth` | Corridors carve, walkers wander them, and old passages crumble back to wall. |
 | `shapes` | Rings, disks, diamonds, crosses or x's grow out from a tile. Crossing outlines cancel out; disks just light up again. |
 
@@ -251,8 +251,10 @@ pages you hid by making the canvas smaller.
 The Looper catches what you play on the grid, or on a [MIDI
 keyboard](midi.md#recording-a-keyboard-into-a-looper), and plays it back.
 
-- **Punch In/Out** starts and stops recording. You keep hearing the loop, and
-  what you play is added to it.
+- **Punch In/Out** starts and stops recording. A new Looper is already
+  recording, so the first click stops it. The toast tells you: `Looper: Overdub`
+  means recording, `Looper: Play` means it only plays the loop. You keep hearing
+  the loop, and what you play while recording is added to it.
 - **Length** sets how many steps the loop has. Making it shorter only hides the
   rest; make it longer again and your notes are back.
 - **Clear Loop** empties it.

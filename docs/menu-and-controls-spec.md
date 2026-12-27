@@ -63,8 +63,8 @@ Data sources the spec relies on:
 | Combined modifier + rightmost grid column | Select musical Play page | The same for the musical bank. |
 | Combined modifier held | Musical navigation LEDs | Shows the layer column, with the same colors as Fn held, and the musical page column. |
 | Fn or combined modifier + other tile, Play page active | Nothing | The navigation overlay hides the page, so the press neither edits the page nor reaches the behavior. Without a Play page, Fn + tile still goes to the behavior. |
-| Sample/Drum/MIDI Drum assign + Shift + tile | Grid row stamp | Stamps the current selection on the whole world-space grid row. |
-| Sample/Drum/MIDI Drum assign + combined modifier + tile | Column stamp | Stamps the current selection on the whole column. |
+| Any Assign + Shift + tile | Grid row stamp | Stamps the current selection on the whole world-space grid row. |
+| Any Assign + combined modifier + tile | Column stamp | Stamps the current selection on the whole column. Arp Pattern has no column fill; its Shift press sets all eight steps. The Tile Map fills only the action columns. |
 | Back on the root menu | Performance view | With `View on Back` on and no popup, help or assignment mode open, opens the full-screen [performance view](#performance-view). Back closes it onto the same root menu row. |
 | Fn + Back | Back without the view | Goes back as Back does but never opens the performance view, so on the root menu it leaves an open Play page. |
 | Fn + Aux press | Alternate aux binding | Binds the focused bindable value as that aux Turn target, or the focused action as its `!` press target; a System setting or action is refused. |
@@ -100,8 +100,8 @@ map, so they work on any layout.
 | Fn + rightmost grid column | Ctrl + rightmost grid column | Select/activate a technical Play page; hold Fn to see page indicators |
 | Shift + Fn + rightmost grid column | Shift+Ctrl + rightmost grid column | Select/activate a musical Play page; hold Shift+Fn to see page indicators |
 | Shift + Fn + leftmost grid column | Shift+Ctrl + leftmost grid column | Toggle that layer's trigger gate without changing the active layer (see the Cheat Sheet for note release) |
-| Sample/Drum/MIDI Drum assign + Shift + tile press | Shift + tile | Stamp the entire grid row |
-| Sample/Drum/MIDI Drum assign + combined modifier + tile press | Shift+Ctrl + tile | Stamp the entire column |
+| Any Assign + Shift + tile press | Shift + tile | Stamp the entire grid row |
+| Any Assign + combined modifier + tile press | Shift+Ctrl + tile | Stamp the entire column |
 
 ### USB-host keyboard
 

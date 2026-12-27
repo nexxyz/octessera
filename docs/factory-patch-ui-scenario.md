@@ -48,7 +48,7 @@ The pre-push hook runs it too. The recipe lives in
    `Scan Unit 1/8`.
 5. `L2 > Events`: `Note Preview On`; check `Tile On Inst I2`.
 6. `L3 > Events`: `Note Preview On`; check `Tile On Inst I3`, `Tile On note on`,
-   and `Tile Off Inst I3`; set the deactivation trigger to `note off`.
+   and `Tile Off Inst I3`; set `Tile Off` to `note off`.
 7. `L3 > Note Mapping`: same scale, root, and `1st Note` steps as L1.
 
 ### 4. Shape and samples

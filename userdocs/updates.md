@@ -7,7 +7,7 @@ samples or recordings. If the new version misbehaves, you can go back.
 
 The board needs Wi-Fi for this.
 
-1. [Save your patch](saving.md), since the instrument restarts.
+1. Octessera restarts. [Save your patch](saving.md) first.
 2. Choose `System > Maintenance > Updates > Check` to see if there's something
    new.
 3. Choose **Apply** and confirm. The board downloads the update, checks that it
@@ -37,7 +37,8 @@ patch the instrument starts with are kept separately for each version:
 | **Rollback** | Go back to how they were on the old version |
 | **Rollback** again | Go back to how they were on the new version. But if you changed any setting or saved your patch on the old one, you keep the old version's settings and patch instead |
 
-**Save your patch as a preset before you switch.** Presets always stay.
+**Octessera restarts. Save your patch first.** Make it a preset, because presets
+always stay.
 
 A preset or a saved copy (Recovery Copy or Bak) from the newer version may not
 load in the older one. Your presets stay on the card, and work again once you go

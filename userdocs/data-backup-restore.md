@@ -61,9 +61,9 @@ or Command Prompt on Windows, Terminal on macOS or Linux.
 
    **To include your samples and recordings**, write `/export?media=1` instead
    of `/export`.
-4. If music is playing, the board asks `Stop playback and export?`. Click *Main*
-   within a minute. The music has to stop while the board packs, and *Play*
-   waits until the download is done.
+4. If music is playing, the board shows `Export backup?` and asks to stop
+   playback. Click *Main* within a minute. The music has to stop while the board
+   packs, and *Play* waits until the download is done.
 5. When the download has finished, choose **> Stop service** on the board.
 
 Check the board's screen for a message like `Export: 2 items skipped`. It means

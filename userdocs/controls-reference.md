@@ -67,6 +67,20 @@ steady. See [troubleshooting](troubleshooting.md#the-grid-flickers-or-stops-answ
   `Global FX` while playing. Click *Main* to change the picture, turn it to
   zoom, and press *Back* to leave.
 
+### On a big screen
+
+Playing for other people? Plug a monitor or TV into the mini-HDMI port and it
+shows your grid. `System > Display > HDMI Video > Mode` picks the view:
+
+| Mode | What it shows |
+|---|---|
+| `Live Grid` | The grid as you see it on the instrument. This is the factory setting. |
+| `Plain Grid` | Only the world of the layer you're on, without scan lines or Play pages. |
+| `Cycle` | One layer's world after the other. **Bars per Cycle** sets how long each one stays. |
+| `Terminal` | The Linux login instead of the grid. |
+
+**Grid Lines** draws lines between the tiles.
+
 ## Context help
 
 Every menu row has its own explanation. Highlight one, hold *Shift* and *Fn*,
@@ -180,6 +194,8 @@ This is where you pick a sound for a Sampler slot. A slot's menu row under
 | `..` | Go up a folder. |
 | `[folder]` | Open this folder. |
 | A name | A sample. Press *Play* to hear it before you choose; a small triangle shows while it sounds. |
+| `[* folder]` | A favorite: a shortcut in the main samples folder. |
+| `Set Favorite`, `Remove Favorite` | Adds the folder you're in to the favorites, or takes it off again. |
 | `(loading...)` | The list is on its way. |
 | `(empty)` | Nothing here. |
 

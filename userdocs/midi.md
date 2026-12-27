@@ -71,8 +71,8 @@ Set a layer to `looper`, click its **Punch In/Out** until the toast says
 
 The Looper records which tile matches your note, how long you held it and how
 hard you hit it, but not the note itself. So if you change the layer's scale
-later, the loop follows. Add an Arp or a chord note set and one key becomes a
-whole phrase. Handy, or a happy accident, depending on the day.
+later, the loop follows. Add an Arp and one key becomes a whole phrase. Handy,
+or a happy accident, depending on the day.
 
 A key that matches no tile still sounds, but isn't recorded. On Drum, Sampler
 and MIDI Drum, that means you need a tile stamped with the sound you want to
@@ -86,8 +86,9 @@ slots, **CC1** to **CC8**, in `Link > Mappings > MIDI CC In`.
 1. In a slot, press **Learn** and wiggle the knob. The slot picks up its number
    and channel. *Back* cancels, and so do ten seconds without a wiggle.
 2. Pick a **Target**: the setting you want to control.
-3. Narrow it with **Range Min** and **Range Max** if the full sweep is too much.
-   **Invert** turns the knob around.
+3. If the full sweep is too much, open **Target** again and narrow it with
+   **Range Min** and **Range Max**. **Invert**, back in the slot, turns the knob
+   around.
 
 You can also set **CC** and **Channel** by hand. **CC** has two extras at the
 end of the list: **PB** is the pitch wheel and **AT** is key pressure, so those

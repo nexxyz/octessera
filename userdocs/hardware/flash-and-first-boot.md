@@ -72,8 +72,7 @@ hotspot or SSH on its own; you ask for it.
 
 On the instrument, open `System > Connections > Wi-Fi > Setup Portal` and
 confirm **Open Portal**. This stops the music. The OLED then shows the hotspot
-name, its password, the address to open, and a 10-minute countdown for the
-portal.
+name, its password and the address to open. The portal stays open for 10 minutes.
 
 > **Heads-up:** Until setup finishes, anyone who can read the OLED can join the
 > setup hotspot and configure the instrument. Open it while you are there and

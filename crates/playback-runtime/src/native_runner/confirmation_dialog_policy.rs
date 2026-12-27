@@ -91,7 +91,7 @@ impl NativeRunner {
                 PlatformAction::UsbSdTransferStart => (
                     "Confirm SD2 Transfer",
                     format!(
-                        "Playback stops while your computer has SD2. First turn USB Audio off and set MIDI To: {}.",
+                        "Playback stops while your computer has SD2. First stop recording, turn USB Audio off and set MIDI To: {}.",
                         if self.menu.help_board == HelpBoard::Raspberry { "Off" } else { "MIDI Gear" }
                     ),
                 ),
@@ -100,7 +100,7 @@ impl NativeRunner {
                     "Eject the SD2 card on your computer first, then stop the transfer.".into(),
                 ),
                 PlatformAction::SystemHardwareTest => {
-                    ("Confirm Hardware Test", "Run the hardware test?".into())
+                    ("Confirm Hardware Test", "Run the hardware test? Playback stops.".into())
                 }
                 PlatformAction::SystemConfigureWifi => {
                     return Some(NativeConfirmDialog {
@@ -137,11 +137,11 @@ impl NativeRunner {
                     })
                 }
                 PlatformAction::SystemUpdateApply => {
-                    ("Confirm Update", "Apply the update now?".into())
+                    ("Confirm Update", "Apply the update now? Octessera restarts. Save your patch first.".into())
                 }
                 PlatformAction::SystemRollback => (
                     "Confirm Roll Back",
-                    "Roll back to the previous release?".into(),
+                    "Roll back to the previous release? Octessera restarts. Save your patch first.".into(),
                 ),
                 PlatformAction::FactoryInstrumentLoad { kind, slot, id } => {
                     let (title, collection) = match kind {

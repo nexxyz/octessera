@@ -135,6 +135,60 @@ fn a_notes_in_pad_key_no_tile_plays_sounds_and_is_not_recorded() {
     }
 }
 
+/// The pad a key found may move while the key is down, to the other tile at Continue or off the
+/// restamped one: the key-up still ends its note and the tile the Looper records.
+#[test]
+fn a_notes_in_pad_key_lets_go_after_its_tile_was_remapped() {
+    for (kind, assign) in [
+        (InstrumentType::Drum, "drum.assign.0.0"),
+        (InstrumentType::Sampler, "sample.assign.0.0"),
+        (InstrumentType::MidiDrum, "midiDrum.assign.0"),
+    ] {
+        for restamp in [false, true] {
+            let case = format!("{kind:?} restamp {restamp}");
+            let mut runner = repeating_looper();
+            let key = assign_one_voice(&mut runner, kind, &[(5, 1), (1, 3)]);
+            runner.rebuild_menu();
+            let held = runner.held_keys.held_count();
+            let down = send_note(&mut runner, [0x90, key, 100]);
+            if kind == InstrumentType::Drum {
+                assert_eq!(pad_hits(&down).len(), 1, "{case}");
+            } else {
+                assert_eq!(runner.held_keys.held_count(), held + 1, "{case}");
+            }
+            if restamp {
+                assert!(runner.menu.focus_item_key(assign), "{case}");
+                device_input(
+                    &mut runner,
+                    json!({ "type": "encoder_press", "id": "main" }),
+                );
+                assert!(runner.grid_assign.is_some(), "{case}");
+                grid_tap(&mut runner, 1, 3);
+                device_input(&mut runner, json!({ "type": "button_a", "pressed": true }));
+            } else {
+                runner
+                    .edit_menu_key("layers.0.link.scanMapping", -1)
+                    .unwrap();
+                assert_eq!(runner.layers[0].link.scan_mapping, ScanMapping::Continue);
+            }
+            send_note(&mut runner, [0x80, key, 0]);
+            assert_eq!(runner.held_keys.held_count(), 0, "{case}");
+            let events = recorded_events(&runner, 0);
+            let tiles = events.iter().map(|event| event["tile"].as_u64().unwrap());
+            assert_eq!(tiles.collect::<Vec<_>>(), [25, 25], "{case}: {events:?}");
+            let kinds = events.iter().map(|event| event["kind"].clone());
+            assert_eq!(
+                kinds.collect::<Vec<_>>(),
+                ["press", "release"],
+                "{case}: {events:?}"
+            );
+            pulses(&mut runner, 16 * 6);
+            runner.send(HostMessage::TransportStop).unwrap();
+            assert_eq!(runner.held_keys.held_count(), 0, "{case}");
+        }
+    }
+}
+
 /// A pitched key and a stamped one record the tile whose own mapping plays the note, never a
 /// later section's.
 #[test]

@@ -50,7 +50,7 @@ pub(crate) fn ready_transfer_card_has_semantic_lines_and_bounded_oled_frame() {
     assert_eq!(
         snapshot["display"]["lines"],
         json!([
-            "Use local client",
+            "From your computer:",
             "IP 192.168.42.1",
             "PORT 8081",
             "CODE Ab2Cd3Ef4H",

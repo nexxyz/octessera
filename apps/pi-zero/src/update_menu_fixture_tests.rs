@@ -288,7 +288,13 @@ fn native_update_menu_fixture_exercises_pi_update_flow() {
     fixture.focus_and_press("system.updateApply", "Apply");
     fixture.assert_dialog(
         "Confirm Update",
-        json!(["Apply the update now?", "Cancel", "Confirm"]),
+        json!([
+            "Apply the update now?",
+            "Octessera restarts.",
+            "Save your patch first.",
+            "Cancel",
+            "Confirm"
+        ]),
     );
     fixture.default_current_dialog();
     fixture.wait_for_service_barrier();
@@ -297,7 +303,13 @@ fn native_update_menu_fixture_exercises_pi_update_flow() {
     fixture.focus_and_press("system.updateApply", "Apply");
     fixture.assert_dialog(
         "Confirm Update",
-        json!(["Apply the update now?", "Cancel", "Confirm"]),
+        json!([
+            "Apply the update now?",
+            "Octessera restarts.",
+            "Save your patch first.",
+            "Cancel",
+            "Confirm"
+        ]),
     );
     fixture.cancel_current_dialog();
     fixture.wait_for_service_barrier();
@@ -306,7 +318,13 @@ fn native_update_menu_fixture_exercises_pi_update_flow() {
     fixture.focus_and_press("system.updateApply", "Apply");
     fixture.assert_dialog(
         "Confirm Update",
-        json!(["Apply the update now?", "Cancel", "Confirm"]),
+        json!([
+            "Apply the update now?",
+            "Octessera restarts.",
+            "Save your patch first.",
+            "Cancel",
+            "Confirm"
+        ]),
     );
     fixture.confirm_current_dialog();
     fixture.assert_playing();
@@ -321,7 +339,14 @@ fn native_update_menu_fixture_exercises_pi_update_flow() {
     fixture.focus_and_press("system.rollback", "Rollback");
     fixture.assert_dialog(
         "Confirm Roll Back",
-        json!(["Roll back to the", "previous release?", "Cancel", "Confirm"]),
+        json!([
+            "Roll back to the",
+            "previous release?",
+            "Octessera restarts.",
+            "Save your patch first.",
+            "Cancel",
+            "Confirm"
+        ]),
     );
     fixture.default_current_dialog();
     fixture.wait_for_service_barrier();
@@ -333,7 +358,14 @@ fn native_update_menu_fixture_exercises_pi_update_flow() {
     fixture.focus_and_press("system.rollback", "Rollback");
     fixture.assert_dialog(
         "Confirm Roll Back",
-        json!(["Roll back to the", "previous release?", "Cancel", "Confirm"]),
+        json!([
+            "Roll back to the",
+            "previous release?",
+            "Octessera restarts.",
+            "Save your patch first.",
+            "Cancel",
+            "Confirm"
+        ]),
     );
     fixture.cancel_current_dialog();
     fixture.wait_for_service_barrier();
@@ -345,7 +377,14 @@ fn native_update_menu_fixture_exercises_pi_update_flow() {
     fixture.focus_and_press("system.rollback", "Rollback");
     fixture.assert_dialog(
         "Confirm Roll Back",
-        json!(["Roll back to the", "previous release?", "Cancel", "Confirm"]),
+        json!([
+            "Roll back to the",
+            "previous release?",
+            "Octessera restarts.",
+            "Save your patch first.",
+            "Cancel",
+            "Confirm"
+        ]),
     );
     fixture.confirm_current_dialog();
     fixture.assert_last_platform_effect(RuntimePlatformEffect::Rollback);

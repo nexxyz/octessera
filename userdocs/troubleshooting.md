@@ -27,8 +27,8 @@ tile, the four keys, the encoders and a test tone, then tells you what it saw.
    into.
 2. Open the Mix page under `Play`. The instrument needs some level there, and a
    red bottom tile means it's muted.
-3. Check that the layer's **Inst** under `Link` points at an instrument, not at
-   `none`.
+3. Check that **Tile On Inst** under `Link > Lx > Events` points at an
+   instrument, not at `None`.
 4. Hold *Fn*. A magenta tile in the left column is a layer whose gate is
    closed; *Shift* + *Fn* + that tile opens it again.
 5. Still quiet? Load a patch that's known to work:
@@ -47,7 +47,7 @@ Run `System > Maintenance > Hardware Test`. It ends with a test tone.
   manual](hardware/assembly-manual.md#4-open-assembly) shows how it goes in.
 - **A tone, but no music:** it's the patch. Load
   `System > Maintenance > Reset > Factory Patch` and press *Play*.
-- **`No internal synth`:** the patch has no Synth, FM or Pluck instrument to
+- **`No internal synth`:** the patch has no Synth, FM or Plucked instrument to
   play the tone with. Load the Factory Patch and run the test again.
 
 ### Crackles or short dropouts
@@ -110,7 +110,7 @@ Then press **Space** with the shipped patch loaded. See [your first minute](desk
 
 OLED Sleep has probably switched it off so the menu doesn't burn in. Turn or
 press any knob. That first press only wakes the screen, so press again to do
-something. To keep it on longer, raise `System > Display > OLED Sleep`; `0`
+something. To keep it on longer, raise `System > Display > OLED Sleep`; `Off`
 keeps the screen on.
 
 If it stays dark, see the next entry.
@@ -127,7 +127,8 @@ If it stays dark, see the next entry.
 
 That's the Dim Timer, after a while without a touch. Touch anything and the
 lights come back at once. That touch still counts, so there's no need to press
-twice. To change the wait, use `System > Display > Dim Timer`; `0` turns it off.
+twice. To change the wait, use `System > Display > Dim Timer`; `Off` keeps
+them bright.
 
 ### A setting is missing from the menu
 
@@ -494,7 +495,7 @@ procedure.
 |---|---|---|
 | `SD card repaired` | The SD2 card was pulled, powered off or unplugged from a computer mid-write, and has been tidied up. Your [samples](samples.md) are back, but a file being written at that moment may be missing. | Nothing. Press *Main* to close it. |
 | `SAMPLE TROUBLE` | The [sample](samples.md) is gone, can't be read or is too long (about two minutes), or the folder couldn't be read. | Check that the SD2 card is in and shows up. Put the file back, pick another, or trim it on your computer. |
-| `MIDI TROUBLE` | The [MIDI](midi.md) device or cable went away, or the list of outputs couldn't be read. | Check the cable and the device's power, reconnect, and pick the port again under `System > MIDI`. Send `System > Panic` if notes hang. |
+| `MIDI TROUBLE` | The [MIDI](midi.md) device or cable went away, or the list of outputs couldn't be read. | Check the cable and the device's power, reconnect, and pick the device again under `System > MIDI > MIDI Gear`. Send `System > Panic` if notes hang. |
 | `CAN'T RECORD` | The take couldn't be written, most often because [the card is full](#the-card-is-full). | Make room and record again. See [interrupted takes](recording.md#interrupted-takes). |
 | `CAN'T DELETE` | The [preset](saving.md) couldn't be removed. The card is probably full, locked or failing. | Try again. If it keeps failing, back up with `System > Maintenance > Backup / Restore` and check the card on a computer. |
 | `CAN'T RENAME` | Another [preset](saving.md) has that name, or the card refused the write. | Pick another name or delete the other preset. For the card, see [the card is full](#the-card-is-full). |

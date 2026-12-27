@@ -22,6 +22,13 @@ else that makes the music.
 > copy or the factory patch replaces your saved patch. If you want to keep what
 > you have, use **Save As** first.
 
+**Typing a name:** **Save As** suggests the date and time. To call the
+preset something else, open **Name** under **Save As** and click *Main* to start.
+*Shift* + *Back* deletes the letter before the cursor. Turn *Main* to pick a
+letter and click for the next one. *Back* finishes, and then you choose **Save**.
+Layers, instruments and FX buses have a **Name** too, and typing works the same
+way there.
+
 ## Load
 
 `System > Presets > Load` opens a named patch, and `System > Saves > Load

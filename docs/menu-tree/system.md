@@ -178,13 +178,13 @@ nothing changes until Confirm.
 | Rename > Apply | `Confirm Rename` | `Rename <old> to <new>?`, or `Overwrite preset <new> with <old>?` when another preset already has the new name |
 | Save Default / Load Default | `Confirm Save` / `Confirm Load` | `Save current patch?` / `Load saved patch? Unsaved changes are lost.` (with Auto Save on: `Load saved patch? Auto Save is on, so there's nothing older to go back to.`) |
 | Save System / Load System | `Confirm Save` / `Confirm Load` | `Save System settings?` / `Load System settings?` |
-| SD Card 2 Start Transfer | `Confirm SD2 Transfer` | `Playback stops while your computer has SD2. First turn USB Audio off and set MIDI To: MIDI Gear.` (Raspberry: `MIDI To: Off.`) |
+| SD Card 2 Start Transfer | `Confirm SD2 Transfer` | `Playback stops while your computer has SD2. First stop recording, turn USB Audio off and set MIDI To: MIDI Gear.` (Raspberry: `MIDI To: Off.`) |
 | SD Card 2 Stop Transfer | `Confirm SD2 Transfer` | `Eject the SD2 card on your computer first, then stop the transfer.` |
 | Setup Portal | `Open Wi-Fi Setup` | see [Setup Portal](#setup-portal); options `Cancel` / `Open Portal` |
 | Live Show Mode > Start 48h | `Live Show Mode` | options `Cancel` / `Start` |
-| Updates > Apply | `Confirm Update` | `Apply the update now?` |
-| Updates > Rollback | `Confirm Roll Back` | `Roll back to the previous release?` |
-| Hardware Test | `Confirm Hardware Test` | `Run the hardware test?` |
+| Updates > Apply | `Confirm Update` | `Apply the update now? Octessera restarts. Save your patch first.` |
+| Updates > Rollback | `Confirm Roll Back` | `Roll back to the previous release? Octessera restarts. Save your patch first.` |
+| Hardware Test | `Confirm Hardware Test` | `Run the hardware test? Playback stops.` |
 | Reset > Empty Patch | `Confirm Load` | `Load an empty patch? Unsaved changes are lost. Device settings stay.` (with Auto Save on: `It replaces your saved patch. Save As first to keep it.`) |
 | Reset > Factory System | `Confirm Reset` | `Put device settings back to factory? Patches and presets stay. Then it asks to restart.` |
 | Reset > Factory Patch | `Confirm Load` | `Load the factory patch? Unsaved changes are lost. Device settings stay.` (with Auto Save on: `It replaces your saved patch. Save As first to keep it.`) |
@@ -387,8 +387,8 @@ Live Show Mode > End, MIDI port and Bluetooth menu rows run without confirmation
   playhead's step while stopped, and a release in its press's step moves one step later.
   A note no tile plays still sounds but is not recorded. The Looper keeps the tile and
   the key's velocity, as the tile's intensity, not the note: replay plays it through the layer's
-  mapping and [Intensity](link.md#intensity) at that moment, so a chord
-  note set or Arp on the layer replays one key as its chord or arpeggio, and a later scale or
+  mapping and [Intensity](link.md#intensity) at that moment, so an Arp on the
+  layer replays one key as its arpeggio, and a later scale or
   mapping change re-pitches the recording. Off ignores incoming notes. It is a System setting, not saved with patches.
 - `In Transp.` (saved as `runtimeConfig.midi.notesInTranspose`, default off): on, a Notes In
   key plays through its layer's Play Transpose as a finger on the grid does (the Looper still

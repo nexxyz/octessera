@@ -225,7 +225,9 @@ Only tiles that start a note move anything.
 There's a quick way to fill the slots. Highlight the setting you want to move
 and hold *Shift*: the lanes light up on the grid. The bottom two grid rows are X
 Slot 1 and 2, the left two grid columns Y Slot 1 and 2. Press a lane to connect
-it, again to invert it, a third time to clear it.
+it, again to invert it, a third time to clear it. A lane in use is green, or
+magenta when inverted. It's bright for the setting you highlighted and dim for
+any other.
 
 ## Trigger probability: not every time
 

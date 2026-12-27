@@ -384,17 +384,20 @@ everything at once here, so go gently.
 The ideas from this page in one small patch: a beat, a melody
 that wanders, and echoes that stay out of the kick's way.
 
-1. **The beat.** Set Layer 1 to `sequencer` and Inst 1 to `Drum`. Stamp a kick,
-   snare and hat onto a few tiles.
+1. **The beat.** Save what you have, then start clean with
+   `System > Maintenance > Reset > Empty Patch`. Set Layer 1 to `sequencer` and
+   Inst 1 to `Drum`. Stamp a kick, snare and hat onto a few tiles, press *Back*,
+   then press those tiles to light them: stamps pick the sound, lit tiles play
+   it.
 2. **The melody.** Set Layer 2 to `boids` and Inst 2 to `Synth`, with Route
    `B1`. In Layer 2's Link settings, pick the Note Mapping Scale
    `Minor Pentatonic` and switch on **Filter Cutoff** under X Axis, so the flock
    opens the filter as it flies across.
 3. **The echoes.** On Bus 1, set Slot 1 to `Delay` with a note length and Slot 2
    to `Duck` with `I1` as Source.
-4. **The drift.** In `Link > Mappings > LFOs > LFO1`, target Bus 1's delay mix,
-   set Period `1/1` and Depth around 30%, and switch it on. Now the echoes never
-   sit still.
+4. **The drift.** In `Link > Mappings > LFOs > LFO1`, target Bus 1's delay mix
+   and switch on **Enabled**. **Period** and **Depth** appear: set them to `1/1`
+   and around 30%. Now the echoes never sit still.
 5. Press *Play*, and nudge it from there.
 
 [Link: going deeper](link.md) explains Note Mapping, the X Axis and the LFOs.
