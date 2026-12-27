@@ -272,7 +272,8 @@ pub(crate) fn grid_state_edit_emits_deferred_auto_save_when_enabled() {
     .unwrap();
     runner.auto_save_default = true;
 
-    let messages = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+    let messages = runner.flush_pending_deferred_work_now().unwrap();
 
     assert!(messages.iter().any(|message| matches!(
         message,

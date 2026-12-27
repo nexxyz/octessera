@@ -285,7 +285,8 @@ pub(crate) fn deferred_autosave_payload_restores_active_sequencer_grid_on_startu
     .unwrap();
     runner.auto_save_default = true;
 
-    let messages = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+    let messages = runner.flush_pending_deferred_work_now().unwrap();
     let payload = messages
         .iter()
         .find_map(|message| match message {

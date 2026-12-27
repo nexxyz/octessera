@@ -291,3 +291,57 @@ pub(crate) fn deferred_bus_name_edit_survives_leaving_row() {
     assert_eq!(runner.fx_buses[0].name, "eelay+Duck");
     assert!(!runner.fx_buses[0].auto_name);
 }
+
+/// Tapping tiles builds no save on the press or the release, whatever the layer plays; the save
+/// follows once, with the taps in it.
+#[test]
+pub(crate) fn a_run_of_tile_taps_saves_once_after_it_on_every_behavior() {
+    for behavior in ["sequencer", "looper", "life", "keys"] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        runner.select_behavior(behavior).unwrap();
+        runner.auto_save_default = true;
+        runner.rolling_backups = false;
+        runner.mark_config_clean();
+        let before = runner.patch_payload().unwrap();
+        let built = runner.behavior_state_serialization_calls.get();
+        let mut messages = Vec::new();
+        for kind in ["grid_press", "grid_release"].repeat(3) {
+            messages.extend(device_input(
+                &mut runner,
+                json!({ "type": kind, "x": 2, "y": 5 }),
+            ));
+        }
+        assert_eq!(saved_defaults(&messages), Vec::<Value>::new(), "{behavior}");
+        assert_eq!(
+            runner.behavior_state_serialization_calls.get(),
+            built,
+            "{behavior}"
+        );
+
+        let messages = runner.flush_pending_deferred_work_now().unwrap();
+
+        let now = runner.patch_payload().unwrap();
+        assert_eq!(
+            saved_defaults(&messages),
+            std::slice::from_ref(&now),
+            "{behavior}"
+        );
+        if behavior == "sequencer" {
+            assert_ne!(now, before);
+        }
+    }
+}
+
+fn saved_defaults(messages: &[RunnerMessage]) -> Vec<Value> {
+    let effects = messages.iter().filter_map(|message| match message {
+        RunnerMessage::PlatformEffects { effects } => Some(effects),
+        _ => None,
+    });
+    effects
+        .flatten()
+        .filter_map(|effect| match effect {
+            RuntimePlatformEffect::StoreSaveDefault { payload, .. } => Some(payload.clone()),
+            _ => None,
+        })
+        .collect()
+}

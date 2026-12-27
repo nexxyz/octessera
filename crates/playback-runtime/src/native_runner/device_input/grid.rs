@@ -49,7 +49,7 @@ impl NativeRunner {
             && self.active_play_mode == ActivePlayMode::None
         {
             if !self.handle_param_mod_grid_press(x, y) {
-                self.mark_grid_input_dirty(self.active_layer_index);
+                self.mark_fast_autosave_dirty();
                 self.take_grid_tile(x, y);
                 let result = self.active_engine_input_result(DeviceInput::GridPress { x, y })?;
                 return self.messages_with_input_result(result);
@@ -66,7 +66,7 @@ impl NativeRunner {
                 return self.messages_with_effects(effects);
             }
         } else {
-            self.mark_grid_input_dirty(self.active_layer_index);
+            self.mark_fast_autosave_dirty();
             self.take_grid_tile(x, y);
             let result = self.active_engine_input_result(DeviceInput::GridPress { x, y })?;
             return self.messages_with_input_result(result);
@@ -169,7 +169,7 @@ impl NativeRunner {
         let mut messages = Vec::new();
         for &(layer, tile) in held {
             let (x, y) = (tile % GRID_WIDTH, tile / GRID_WIDTH);
-            self.mark_grid_input_dirty(layer);
+            self.mark_fast_autosave_dirty();
             let result =
                 self.layer_engine_input_result(layer, DeviceInput::GridAdjust { x, y, delta })?;
             messages.extend(self.layer_input_result_messages(layer, result)?);
@@ -230,7 +230,7 @@ impl NativeRunner {
         self.let_up_live_tile(x, y, &layers);
         let mut messages = Vec::new();
         for layer in layers {
-            self.mark_grid_input_dirty(layer);
+            self.mark_fast_autosave_dirty();
             let result =
                 self.layer_engine_input_result(layer, DeviceInput::GridRelease { x, y })?;
             messages.extend(self.layer_input_result_messages(layer, result)?);
@@ -262,14 +262,6 @@ impl NativeRunner {
     fn take_grid_tile(&mut self, x: usize, y: usize) {
         if let Some(tile) = grid_tile(x, y) {
             self.display.ui.grid_taken[self.active_layer_index][tile] = true;
-        }
-    }
-
-    fn mark_grid_input_dirty(&mut self, layer: usize) {
-        if self.layers[layer].engine.behavior().records_presses() {
-            self.mark_fast_autosave_dirty();
-        } else {
-            self.mark_config_dirty();
         }
     }
 }

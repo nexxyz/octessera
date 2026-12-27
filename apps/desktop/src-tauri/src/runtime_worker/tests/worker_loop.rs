@@ -12,9 +12,10 @@ use playback_runtime::scenario::{grid, ScenarioBuilder, SetupStep};
 use playback_runtime::HostMessage;
 use rodio_engine_source::{event_queue, EngineEvent, EngineEventReceiver};
 use serde_json::Value;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
+use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 struct ChannelEmitter(Sender<RuntimeMessagesPayload>);
@@ -115,75 +116,133 @@ fn device_input(input: Value) -> WorkerCommand {
     )
 }
 
+struct RunningWorker {
+    root: PathBuf,
+    commands: Sender<WorkerCommand>,
+    payloads: Receiver<RuntimeMessagesPayload>,
+    engine: EngineEventReceiver,
+    thread: JoinHandle<()>,
+}
+
+impl RunningWorker {
+    /// Starts the worker over a store that holds `config`.
+    fn start(config: &Value) -> Self {
+        let root = std::env::temp_dir().join(format!(
+            "octessera-worker-loop-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let store = root.join("store");
+        write_store(&store, config);
+        let (engine_tx, engine) = event_queue();
+        let (audio_control, audio_prep_result_rx) = spawn_desktop_audio_control(engine_tx.clone());
+        let platform_service = spawn_desktop_platform_service();
+        let adapter = DesktopPlaybackHostAdapter::new(
+            DesktopHostAudioState {
+                engine_tx,
+                audio_control,
+                recording: DesktopRecording::with_screen_directory(
+                    root.join("recordings"),
+                    root.join("screen-recordings"),
+                ),
+                output_request_tx: mpsc::channel().0,
+            },
+            Arc::new(Mutex::new(None)),
+            Arc::new(|_| {}),
+            store,
+            platform_service.request_tx,
+        );
+        let (payload_tx, payloads) = mpsc::channel();
+        let (_audio_failure_tx, audio_failure_rx) = mpsc::channel();
+        let (_output_report_tx, output_report_rx) = mpsc::channel();
+        let (commands, command_rx) = mpsc::channel();
+        let platform_service_result_rx = platform_service.result_rx;
+        let thread = std::thread::spawn(move || {
+            RuntimeWorker::new(
+                Arc::new(ChannelEmitter(payload_tx)),
+                audio_failure_rx,
+                output_report_rx,
+                audio_prep_result_rx,
+                adapter,
+                platform_service_result_rx,
+            )
+            .run(command_rx);
+        });
+        Self {
+            root,
+            commands,
+            payloads,
+            engine,
+            thread,
+        }
+    }
+
+    /// Closes the worker's commands, as quitting does, and reads the patch it left in the store.
+    fn quit(self) -> Value {
+        drop(self.commands);
+        self.thread.join().unwrap();
+        let path = self.root.join("store").join("default.patch.json");
+        let saved = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        let _ = std::fs::remove_dir_all(self.root);
+        saved
+    }
+}
+
 #[test]
 fn the_worker_loop_shows_a_frame_turns_a_stopped_arp_and_saves_on_exit() {
-    let root = std::env::temp_dir().join(format!(
-        "octessera-worker-loop-{}-{}",
-        std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos()
-    ));
-    let store = root.join("store");
     let config = arp_keys_patch();
-    write_store(&store, &config);
-    let (engine_tx, mut engine_rx) = event_queue();
-    let (audio_control, audio_prep_result_rx) = spawn_desktop_audio_control(engine_tx.clone());
-    let platform_service = spawn_desktop_platform_service();
-    let adapter = DesktopPlaybackHostAdapter::new(
-        DesktopHostAudioState {
-            engine_tx,
-            audio_control,
-            recording: DesktopRecording::with_screen_directory(
-                root.join("recordings"),
-                root.join("screen-recordings"),
-            ),
-            output_request_tx: mpsc::channel().0,
-        },
-        Arc::new(Mutex::new(None)),
-        Arc::new(|_| {}),
-        store.clone(),
-        platform_service.request_tx,
-    );
-    let (payload_tx, payload_rx) = mpsc::channel();
-    let (_audio_failure_tx, audio_failure_rx) = mpsc::channel();
-    let (_output_report_tx, output_report_rx) = mpsc::channel();
-    let (command_tx, command_rx) = mpsc::channel();
-    let platform_service_result_rx = platform_service.result_rx;
-    let worker = std::thread::spawn(move || {
-        RuntimeWorker::new(
-            Arc::new(ChannelEmitter(payload_tx)),
-            audio_failure_rx,
-            output_report_rx,
-            audio_prep_result_rx,
-            adapter,
-            platform_service_result_rx,
-        )
-        .run(command_rx);
-    });
+    let mut worker = RunningWorker::start(&config);
 
-    let first_frame = next_snapshot(&payload_rx, |_| true);
+    let first_frame = next_snapshot(&worker.payloads, |_| true);
     assert!(first_frame["display"].is_object(), "{first_frame}");
-    next_snapshot(&payload_rx, |snapshot| {
+    next_snapshot(&worker.payloads, |snapshot| {
         snapshot["activeBehavior"] == "keys" && snapshot["display"]["splash"] == ""
     });
 
-    command_tx.send(device_input(grid(3, 3, true))).unwrap();
-    let turns = held_key_turns(&mut engine_rx, 5);
+    worker
+        .commands
+        .send(device_input(grid(3, 3, true)))
+        .unwrap();
+    let turns = held_key_turns(&mut worker.engine, 5);
     assert!(turns.iter().all(|note| *note == turns[0]), "{turns:?}");
 
     for input in arp_down_inputs(config) {
-        command_tx.send(device_input(input)).unwrap();
+        worker.commands.send(device_input(input)).unwrap();
     }
-    drop(command_tx);
-    worker.join().unwrap();
 
-    let saved: Value =
-        serde_json::from_slice(&std::fs::read(store.join("default.patch.json")).unwrap()).unwrap();
+    let saved = worker.quit();
     assert_eq!(
         saved["runtimeConfig"]["layers"][0]["link"]["arp"]["mode"],
         "down"
     );
-    let _ = std::fs::remove_dir_all(root);
+}
+
+#[test]
+fn quitting_right_after_a_tile_press_saves_the_press() {
+    let mut patch = ScenarioBuilder::from_payload(
+        desktop_native_runner_config(),
+        playback_runtime::desktop_default_config(),
+    )
+    .unwrap();
+    patch.open(&["Build", "L1:", "Beh.", "[Human]", "sequencer"]);
+    let mut config = patch.runner().test_config_payload();
+    config["runtimeConfig"]["autoSaveDefault"] = true.into();
+    let tile = |patch: &Value| {
+        let build = &patch["runtimeConfig"]["layers"][0]["build"];
+        build["savedState"]["tiles"][3 * 8 + 3].clone()
+    };
+    let documents = playback_runtime::split_system_patch_documents(&config).unwrap();
+    assert_eq!(tile(&documents.patch), false);
+    let worker = RunningWorker::start(&config);
+    next_snapshot(&worker.payloads, |snapshot| {
+        snapshot["activeBehavior"] == "sequencer" && snapshot["display"]["splash"] == ""
+    });
+
+    let press = device_input(grid(3, 3, true));
+    worker.commands.send(press).unwrap();
+
+    assert_eq!(tile(&worker.quit()), true);
 }

@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 mod deferred_menu_edits;
 mod system_saves;
+mod tile_presses;
 
 struct InterruptedBoard;
 

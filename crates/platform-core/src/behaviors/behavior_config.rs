@@ -74,11 +74,6 @@ impl NativeBehavior {
         matches!(self, NativeBehavior::Looper)
     }
 
-    /// Whether presses are recorded as they are played: a run of edits to save together.
-    pub const fn records_presses(self) -> bool {
-        matches!(self, NativeBehavior::Looper)
-    }
-
     /// Whether it draws random numbers, which Build's Seeded repeats.
     pub fn draws_random_numbers(self) -> bool {
         !matches!(
