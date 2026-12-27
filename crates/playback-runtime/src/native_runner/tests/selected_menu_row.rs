@@ -26,6 +26,7 @@ fn selected_item_snapshot_presents_the_same_selected_line_as_the_full_menu() {
                 runner.menu.state.stack = path[..path.len() - 1].to_vec();
                 runner.menu.state.cursor = path[path.len() - 1];
                 runner.menu.state.editing = editing;
+                runner.menu.leave_hidden_row();
                 let full = runner.menu.snapshot();
                 let selected = runner.menu.selected_item_snapshot();
                 assert_eq!(

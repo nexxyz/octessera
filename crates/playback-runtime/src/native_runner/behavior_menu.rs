@@ -29,7 +29,8 @@ impl NativeRunner {
         if self
             .layers
             .get(layer_index)
-            .is_some_and(|layer| layer.behavior_id != "none")
+            .and_then(|layer| platform_core::get_native_behavior(&layer.behavior_id))
+            .is_some_and(platform_core::NativeBehavior::draws_random_numbers)
         {
             items.push(self.seeded_menu_item(layer_index));
         }
@@ -114,7 +115,9 @@ impl NativeRunner {
                 behavior_target_menu_item(layer_index, behavior, config, &state, item)
             }));
         }
-        items.push(self.seeded_menu_item(layer_index));
+        if behavior.draws_random_numbers() {
+            items.push(self.seeded_menu_item(layer_index));
+        }
         items.extend(self.layer_name_menu_items(layer_index));
         items.push(crate::native_menu::NativeMenuItem {
             label: crate::native_menu::RESTART_LAYER_LABEL.into(),

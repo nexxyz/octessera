@@ -1,9 +1,10 @@
 use super::{
     action_item, bool_item, enum_item, enum_item_from_strings, group, number_item, selected_index,
-    NativeMenuAction, NativeMenuConfig, NativeMenuItem, PlatformAction,
+    shown_while, NativeMenuAction, NativeMenuConfig, NativeMenuItem, PlatformAction,
 };
 use crate::native_runner::system_scalars::MASTER_VOLUME_PCT;
 use crate::native_runner::{MidiSendInstruments, UsbDataRole};
+use platform_core::ShownWhile;
 use realtime_engine::synth::VoiceStealingMode;
 
 pub(super) const MIDI_GEAR_LABEL: &str = "MIDI Gear";
@@ -96,11 +97,17 @@ pub(super) fn midi_group(
             ),
         ),
         bool_item("Notes In", "midi.notesIn", config.midi_notes_in),
-        bool_item("Notes Thru", "midi.notesThru", config.midi_notes_thru),
-        bool_item(
-            "In Transp.",
-            "midi.notesInTranspose",
-            config.midi_notes_in_transpose,
+        shown_while(
+            ShownWhile::On("notesIn"),
+            bool_item("Notes Thru", "midi.notesThru", config.midi_notes_thru),
+        ),
+        shown_while(
+            ShownWhile::On("notesIn"),
+            bool_item(
+                "In Transp.",
+                "midi.notesInTranspose",
+                config.midi_notes_in_transpose,
+            ),
         ),
     ];
     if config.board && !host_role {
@@ -263,10 +270,16 @@ pub(super) fn hdmi_video_group(config: &NativeMenuConfig) -> NativeMenuItem {
     if config.hdmi_mode == crate::NativeHdmiMode::CycleBehaviors {
         children.push(hdmi_cycle_measures_item(config.hdmi_cycle_measures));
     }
-    children.push(bool_item(
-        "Grid Lines",
-        "hdmi.showGridlines",
-        config.hdmi_show_gridlines,
+    children.push(shown_while(
+        ShownWhile::PickedOther {
+            field: "mode",
+            option: "terminal",
+        },
+        bool_item(
+            "Grid Lines",
+            "hdmi.showGridlines",
+            config.hdmi_show_gridlines,
+        ),
     ));
     group("HDMI Video", children)
 }

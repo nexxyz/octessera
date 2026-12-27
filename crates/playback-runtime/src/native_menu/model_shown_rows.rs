@@ -2,6 +2,7 @@
 //! hidden while they do not. A binding finds and moves it like any other row, and the row it
 //! depends on changes without the tree changing.
 
+use super::binding_picker_rows::shown_binding;
 use super::{NativeMenuItem, NativeMenuModel, NativeMenuPick, NativeMenuValue};
 use platform_core::ShownWhile;
 
@@ -62,12 +63,25 @@ pub(super) fn is_hidden(item: &NativeMenuItem, siblings: &[NativeMenuItem]) -> b
         matches!(value_of(field), Some(NativeMenuValue::Enum { options, selected })
             if options.get(*selected).is_some_and(|picked| picked == option))
     };
+    let number_of = |field: &str| match value_of(field) {
+        Some(NativeMenuValue::Number { value, .. }) => Some(*value),
+        _ => None,
+    };
     let shown = match shown_while {
         ShownWhile::Picked { field, option } => picks(field, option),
         ShownWhile::PickedOther { field, option } => !picks(field, option),
-        ShownWhile::AnyAboveOne(fields) => fields.iter().any(|field| {
-            matches!(value_of(field), Some(NativeMenuValue::Number { value, .. }) if *value > 1)
+        ShownWhile::On(field) => {
+            matches!(value_of(field), Some(NativeMenuValue::Bool { value: true }))
+        }
+        ShownWhile::AnyAbove { limit, groups } => groups.iter().any(|fields| {
+            let mut numbers = fields.iter().map(|field| number_of(field));
+            numbers.all(|number| number.is_some_and(|number| number > limit))
         }),
+        ShownWhile::Below { field, limit } => number_of(field).is_some_and(|number| number < limit),
+        ShownWhile::TargetPicked => siblings
+            .windows(2)
+            .find(|rows| std::ptr::eq(&rows[1], item))
+            .is_some_and(|rows| shown_binding(&rows[0]).is_some()),
     };
     !shown
 }

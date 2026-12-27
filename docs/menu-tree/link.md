@@ -26,8 +26,8 @@ Link
 │   │       (Inst: [none | I1: <name> .. I8: <name>]; the other: [none | note on | note off]; Tile On and Tile Off hide while their own Inst is none)
 │   ├── Trigger Prob. (group)
 │   │   ├── Mode: [0% | custom | 100%]           default 100%; stored as zero, custom, full
-│   │   ├── Low Prob: [0..100] step 1             default 25
-│   │   ├── High Prob: [0..100] step 1            default 75
+│   │   ├── Low Prob: [0..100] step 1             ← while Mode is custom; default 25
+│   │   ├── High Prob: [0..100] step 1            ← while Mode is custom; default 75
 │   │   ├── Always Note Off: [on | off]           default on: note-offs pass probability and the Trigger Gate; off, they roll like any other trigger, on every instrument, so a Hold note or an Arp key can play on
 │   │   └── Assign (action)
 │   ├── Delay Stamps (group)
@@ -37,7 +37,7 @@ Link
 │   │   ├── Stamp 2 .. Stamp 4 (group)
 │   │   └── Assign (action)
 │   ├── Note Mapping (group)
-│   │   ├── Mode: [Scale | Stamp]                 default Scale; stored as scale, stamp; not bindable; Scale shows Scale..Out of Range, Stamp Tile Note..Assign
+│   │   ├── Mode: [Scale | Stamp]                 default Scale; stored as scale, stamp; not bindable; Scale shows Scale..Out of Range, Stamp Tile Note..Assign, then Scale and Root while a Custom Arp reads them (Degrees layer key both, note key Scale)
 │   │   ├── Scale: <compact> (picker, bindable enum) default Major Pentatonic; Main opens the foldered selector
 │   │   │   ├── Scales (group)                    ← `..` first, then: Chromatic | Major | Natural Minor | Harmonic Minor | Dorian | Mixolydian
 │   │   │   ├── Chord Tones (group)               ← `..` first, then: Major Triad | Minor Triad | Diminished Triad | Sus 2 | Sus 4 | Major 7 | Dominant 7 | Minor 7 | Major 9 | Dominant 9
@@ -59,9 +59,9 @@ Link
 │   │   ├── Bend (group)                          ← default From 32, To 96 (64 is no bend)
 │   │   │   (each lane: Enabled [on | off] default off; while enabled: From [0..127], To [0..127], Grid Offs [-7..7], Curve [linear | curve])
 │   │   ├── Slot 1: <target | (none)> (picker)    ← parameter picker with Range Min/Range Max for numeric bindings
-│   │   ├── Slot 1 Invert: [on | off]
+│   │   ├── Slot 1 Invert: [on | off]             ← while Slot 1 has a target
 │   │   ├── Slot 2: <target | (none)> (picker)
-│   │   └── Slot 2 Invert: [on | off]
+│   │   └── Slot 2 Invert: [on | off]             ← while Slot 2 has a target
 │   ├── Y Axis (group)                            ← same structure; picker targets param:N:y:slot, config keys y.*
 │   ├── Intensity (group)                         ← config keys intensity.*
 │   │   ├── Amount: [0..200] step 1 %             default 100; scales each event's intensity
@@ -72,12 +72,12 @@ Link
 │   │   ├── Bend (group)                          ← default From 32, To 96 (64 is no bend)
 │   │   │   (each lane: Enabled [on | off], default off but Velocity's; while enabled: From [0..127], To [0..127], Curve [linear | curve])
 │   │   ├── Slot 1: <target | (none)> (picker)    ← picker target param:N:intensity:slot
-│   │   ├── Slot 1 Invert: [on | off]
+│   │   ├── Slot 1 Invert: [on | off]             ← while Slot 1 has a target
 │   │   ├── Slot 2: <target | (none)> (picker)
-│   │   └── Slot 2 Invert: [on | off]
+│   │   └── Slot 2 Invert: [on | off]             ← while Slot 2 has a target
 │   ├── Arp (group)
 │   │   ├── Mode: [none | direct | up | down | bounce | outside in | rotating | random | octave spread | chord strike | strum | custom]  default none; stored with `_`
-│   │   ├── Speed: [1/64 | 1/32T | 1/32 | 1/16T | 1/16 | 1/8T | 1/8 | 1/4T | 1/4 | 1/2T | 1/2 | 1/1T | 1/1]  default 1/16
+│   │   ├── Speed: [1/64 | 1/32T | 1/32 | 1/16T | 1/16 | 1/8T | 1/8 | 1/4T | 1/4 | 1/2T | 1/2 | 1/1T | 1/1]  ← this and the arp menu rows below hide while Mode is none; default 1/16
 │   │   ├── Timing: [synced | free]               default synced
 │   │   ├── Gate: [1..100] step 1               default 80
 │   │   ├── Octaves: [0..3] step 1                ← while Mode is not custom; default 0
@@ -105,8 +105,8 @@ Link
     │   ├── LFO1 (group)
     │   │   ├── Target: <target | (none)> (picker)    ← numeric, live-safe targets only
     │   │   ├── Enabled: [on | off]                   default off
-    │   │   ├── Period: [1/32T | 1/32 | 1/16T | 1/16 | 1/8T | 1/8 | 1/4T | 1/4 | 1/2T | 1/2 | 1/1T | 1/1 | 2/1T | 2/1 | 4/1T | 4/1 | 8/1T | 8/1]  default 1/1
-    │   │   └── Depth: [0..100] step 1              default 100
+    │   │   ├── Period: [1/32T | 1/32 | 1/16T | 1/16 | 1/8T | 1/8 | 1/4T | 1/4 | 1/2T | 1/2 | 1/1T | 1/1 | 2/1T | 2/1 | 4/1T | 4/1 | 8/1T | 8/1]  ← while Enabled; default 1/1
+    │   │   └── Depth: [0..100] step 1              ← while Enabled; default 100
     │   └── LFO2 .. LFO8 (group)
     └── MIDI CC In (group)                            ← exactly eight slots, saved with the patch
         ├── CC1 (group)
@@ -114,7 +114,7 @@ Link
         │   ├── Channel: [any | 1 .. 16]              default any
         │   ├── Learn !                               ← next incoming CC sets CC and Channel
         │   ├── Target: <target | (none)> (picker)    ← parameter picker with Range Min/Range Max
-        │   └── Invert: [on | off]                    default off; needs a Target
+        │   └── Invert: [on | off]                    ← while Target is set; default off
         └── CC2 .. CC8 (group)
 ```
 

@@ -167,6 +167,7 @@ fn a_vibrato_saved_before_the_note_rate_loads_in_hz_with_its_rate() {
 fn rate_mode_note_shows_rate_note_and_phase_lock_under_it_and_sends_the_engine_pulses() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].kind = InstrumentType::Synth;
+    runner.instruments[0].vibrato.enabled = true;
     runner.rebuild_menu();
     let _ = runner.messages_with_snapshot().unwrap();
     let labels = |runner: &mut NativeRunner| {

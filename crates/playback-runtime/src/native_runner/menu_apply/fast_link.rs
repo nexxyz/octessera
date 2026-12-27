@@ -67,7 +67,8 @@ impl NativeRunner {
             {
                 self.menu.show_link_axis_rows(index, layer);
             }
-            if suffix == "link.pitch.mode" {
+            // A Custom Arp's Degrees decide which scale rows Stamp mode shows.
+            if ["link.pitch.mode", "link.arp.mode", "link.arp.degrees"].contains(&suffix) {
                 self.menu.show_note_mapping_rows(index, layer);
             }
             if suffix.starts_with("link.delayStamps.") {

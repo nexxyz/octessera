@@ -75,6 +75,7 @@ pub(crate) fn global_lfo_menu_uses_keyed_slots_and_target_only_fast_paths() {
         100.0,
         1.0,
     ));
+    runner.link_lfos[0].enabled = true;
     runner.rebuild_menu();
     for index in 0..8 {
         assert!(runner

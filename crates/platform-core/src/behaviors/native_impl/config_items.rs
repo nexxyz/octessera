@@ -1,4 +1,4 @@
-use crate::behavior::{BehaviorConfigItem, BehaviorConfigItemType};
+use crate::behavior::{BehaviorConfigItem, BehaviorConfigItemType, ShownWhile};
 
 pub(crate) fn number_item(
     key: &str,
@@ -17,6 +17,21 @@ pub(crate) fn number_item(
         options: None,
         shown_while: None,
         asks_first: None,
+    }
+}
+
+/// The step of its interval an automatic spawn falls on, shown while every number setting of one
+/// of `intervals` is above 0.
+pub(crate) fn spawn_step_item(
+    key: &str,
+    intervals: &'static [&'static [&'static str]],
+) -> BehaviorConfigItem {
+    BehaviorConfigItem {
+        shown_while: Some(ShownWhile::AnyAbove {
+            limit: 0,
+            groups: intervals,
+        }),
+        ..number_item(key, "Step", 0, 63, 1)
     }
 }
 

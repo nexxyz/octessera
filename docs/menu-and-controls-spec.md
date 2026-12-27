@@ -408,6 +408,11 @@ Aux mappings modal:
   at once, also while the menu is open in Build, so every menu row acts on the layer it is listed under.
   The cursor stays on its menu row; on an action the switch takes away, it moves to `Beh.`. Entering a
   layer's group makes that layer active.
+- A menu row that does nothing with what a menu row of the same section holds is hidden until it
+  does something again: Arp settings without a Mode, `Invert` without a target, Vibrato settings
+  while it is off, faders that `Action Cols` covers. It keeps its value, saves it, stays in the
+  binding pickers, and a binding to it still moves it. What Build picks never hides a Link menu
+  row, and so on between sections. The [menu trees](menu-tree-spec.md) say when each one shows.
 - A change from outside the menu (an Aux turn, a Faders press, MIDI CC In, modulation) never moves
   the cursor or takes edit mode, also when it adds or removes menu rows, such as an instrument Type
   change: the cursor stays on its own menu row and page. When its menu row goes away, the cursor stays at
@@ -497,11 +502,11 @@ Faders slider targets share one menu-mirrored picker.
 - The tree mirrors the root order (`Build`, `Link`, `Shape`, `Play`). Under Build, layers
   with behavior `none` expose no behavior targets; other layers expose their own Step Rate as
   `layers.N.algorithmStep` and their config fields/actions as `layers.N.build.<behavior>.*`
-  (the Sequencer's level menu rows also while `Levels` hides them),
+  (also the ones hidden right now, such as the Sequencer's level menu rows by `Levels`),
   and `Seed` (`randomSeed`) follows the layers. Fn + Aux on the active layer's Step Rate binds
   that layer's `layers.N.algorithmStep`, so the binding stays with the layer.
   Under Link, each layer lists its Link menu's settings with the same labels and groups, including
-  the menu rows the menu shows only while Scan Mode, X or Y Steps or a lane is on, and each axis's
+  the menu rows the menu shows only while Scan Mode, an Arp Mode or a lane is on, and each axis's
   `Slot 1 Invert` and `Slot 2 Invert`; `BPM`, `Swing A` and `Swing B`
   follow the layers, then a `Mappings` group with each LFO's `Enabled`, `Period` and
   `Depth` and each MIDI CC In slot's `Invert`. Under Play, the FX page's menu rows come first, then

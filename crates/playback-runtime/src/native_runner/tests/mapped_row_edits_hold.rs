@@ -97,6 +97,7 @@ fn held_at_top(setup: fn(&mut NativeRunner), key: &str) -> (NativeRunner, String
     let mut runner = midi_runner();
     setup(&mut runner);
     runner.rebuild_menu();
+    super::rows_in_effect::bring_into_effect(&mut runner, key);
     let ends = row_ends(&runner, key);
     press_key(&mut runner, &format!("midiCc.0.target.{key}"));
     runner.midi_cc_mappings[0].cc = 1;

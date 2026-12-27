@@ -154,6 +154,8 @@ Sometimes you want exactly this note on exactly that tile: a bass riff where a
 
 Only stamped tiles sound. The world keeps bubbling over the whole grid, it just
 keeps quiet elsewhere. Set Mode back to `Scale` and your old settings return.
+A [custom arp](#custom-draw-your-own-arpeggio) still walks up a scale from each
+stamped note, so **Scale** and **Root** stay in the menu while it needs them.
 
 If the layer scans with `poly` Lanes, use one note for the whole lane, or held
 notes can ring on.

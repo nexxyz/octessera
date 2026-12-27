@@ -3,7 +3,7 @@ use super::super::voice_shaping_groups::{
     config_row_value, filter_group, shaping_group, shaping_item,
 };
 use super::{
-    enum_item, factory_load_group, factory_preset_choices, group, selected_index,
+    enum_item, factory_load_group, factory_preset_choices, group, selected_index, shown_while,
     InstrumentMenuConfig, NativeMenuItem,
 };
 use crate::native_menu::FactoryLoadKind;
@@ -11,6 +11,7 @@ use crate::native_runner::voice_param_rows::{OSC1_ROWS, OSC2_ROWS};
 use crate::native_runner::voice_shaping_rows::{
     ShapingRow, AMP_ENV_ROWS, AMP_ROWS, FILTER_ENV_ROWS,
 };
+use platform_core::ShownWhile;
 
 pub(super) fn synth_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> NativeMenuItem {
     let voice_key = format!("{prefix}.synth");
@@ -71,8 +72,18 @@ fn oscillator_group(
         vec!["sine", "triangle", "saw", "square", "pulse"],
         selected_index(&["sine", "triangle", "saw", "square", "pulse"], waveform),
     );
-    let numbers = rows
-        .iter()
-        .map(|row| shaping_item(voice_key, row, config_number(synth, row.path, row.default)));
+    let numbers = rows.iter().map(|row| {
+        let item = shaping_item(voice_key, row, config_number(synth, row.path, row.default));
+        match row.path {
+            [_, "pulseWidthPct"] => shown_while(
+                ShownWhile::Picked {
+                    field: "waveform",
+                    option: "pulse",
+                },
+                item,
+            ),
+            _ => item,
+        }
+    });
     group(label, [wave].into_iter().chain(numbers).collect())
 }

@@ -2,7 +2,9 @@ use crate::behavior::{
     BehaviorActionInput, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput,
     TileTriggerType,
 };
-use crate::behaviors::native_impl::config_items::{action_item, clear_grid_item, number_item};
+use crate::behaviors::native_impl::config_items::{
+    action_item, clear_grid_item, number_item, spawn_step_item,
+};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
 use crate::behaviors::native_impl::state_codec::{
     number_field, present_array_items, restore_trigger_values,
@@ -159,7 +161,7 @@ impl BehaviorWorld for AntState {
         vec![
             number_item("maxAnts", "Max Ants", 1, 100, 1),
             number_item("autoSpawnInterval", "Interval", 0, 20, 1),
-            number_item("spawnStep", "Step", 0, 63, 1),
+            spawn_step_item("spawnStep", &[&["autoSpawnInterval"]]),
             action_item("spawnAnt", "Add Ant"),
             clear_grid_item(),
         ]

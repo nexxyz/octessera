@@ -108,7 +108,8 @@ You can trade sliders for buttons, say one that reseeds a world, or one that
 nudges a setting up a step:
 
 1. Turn up `Play > Faders > Action Cols`. That many grid columns, counted from
-   the right, become buttons.
+   the right, become buttons, and the `Fader` entries they cover leave the menu
+   until you turn it down again.
 2. In `Play > Faders > Tile Map`, pick a **Type**: `action` runs one of the
    actions an Aux click can run, `param` moves a setting up one step per press
    (*Shift* + press: down).

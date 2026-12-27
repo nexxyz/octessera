@@ -59,6 +59,23 @@ pub struct SequencerState {
     pending_offs: Vec<usize>,
 }
 
+/// The page counts of a canvas with more than one page.
+const SEVERAL_PAGES: &[&[&str]] = &[&["pagesX"], &["pagesY"]];
+
+/// `item`, shown while one of the `counts` of pages is above 1.
+fn while_paged(
+    counts: &'static [&'static [&'static str]],
+    item: BehaviorConfigItem,
+) -> BehaviorConfigItem {
+    BehaviorConfigItem {
+        shown_while: Some(ShownWhile::AnyAbove {
+            limit: 1,
+            groups: counts,
+        }),
+        ..item
+    }
+}
+
 impl BehaviorWorld for SequencerState {
     fn init(config: Value) -> Result<SequencerState, String> {
         let empty = serde_json::json!({
@@ -196,21 +213,26 @@ impl BehaviorWorld for SequencerState {
         vec![
             number_item("pagesX", "Pages X", 1, max, 1),
             number_item("pagesY", "Pages Y", 1, max, 1),
-            number_item("pageX", "Page X", 1, max, 1),
-            number_item("pageY", "Page Y", 1, max, 1),
-            number_item("advanceSteps", "Advance", 0, MAX_ADVANCE_STEPS as i32, 1),
+            while_paged(&[&["pagesX"]], number_item("pageX", "Page X", 1, max, 1)),
+            while_paged(&[&["pagesY"]], number_item("pageY", "Page Y", 1, max, 1)),
+            while_paged(
+                SEVERAL_PAGES,
+                number_item("advanceSteps", "Advance", 0, MAX_ADVANCE_STEPS as i32, 1),
+            ),
         ]
         .into_iter()
         .chain(LevelRows::config_items())
         .chain([
             clear_grid_item(),
-            BehaviorConfigItem {
-                shown_while: Some(ShownWhile::AnyAboveOne(&["pagesX", "pagesY"])),
-                asks_first: Some(
-                    "Clear every page? Pages outside the current Pages X and Pages Y go too.",
-                ),
-                ..action_item(CLEAR_ALL_PAGES, "Clear All Pages")
-            },
+            while_paged(
+                SEVERAL_PAGES,
+                BehaviorConfigItem {
+                    asks_first: Some(
+                        "Clear every page? Pages outside the current Pages X and Pages Y go too.",
+                    ),
+                    ..action_item(CLEAR_ALL_PAGES, "Clear All Pages")
+                },
+            ),
         ])
         .collect()
     }

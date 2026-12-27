@@ -1,6 +1,6 @@
 use super::{
     action_item, bool_item, enum_item, enum_item_from_strings, group, number_item, pick_list,
-    selected_index, signal_item, text_item, NativeMenuAction, NativeMenuItem,
+    selected_index, shown_while, signal_item, text_item, NativeMenuAction, NativeMenuItem,
     NativeSampleAvailability,
 };
 
@@ -24,7 +24,7 @@ use midi::midi_group;
 pub(super) use midi_drum::gm_percussion_name;
 use midi_drum::midi_drum_group;
 use mixer::mixer_group;
-use platform_core::NoteBehavior;
+use platform_core::{NoteBehavior, ShownWhile};
 use pluck::pluck_group;
 use realtime_engine::synth::SignalSource;
 pub(crate) use sampler::sample_slot_playback_item;
@@ -162,7 +162,13 @@ fn vibrato_group(
     let children = fields
         .into_iter()
         .filter(|field| !vibrato.hides(field))
-        .filter_map(|field| vibrato_item(&voice_key, vibrato, field))
+        .filter_map(|field| {
+            let item = vibrato_item(&voice_key, vibrato, field)?;
+            Some(match field {
+                "enabled" => item,
+                _ => shown_while(ShownWhile::On("enabled"), item),
+            })
+        })
         .collect();
     group("Vibrato", children)
 }
@@ -206,11 +212,17 @@ fn glide_group(
                 &GLIDE_UNISON_ROWS[GLIDE_TIME],
                 settings.values[GLIDE_TIME],
             ),
-            enum_item(
-                "Mode",
-                format!("{prefix}.glide.mode"),
-                GLIDE_MODES.to_vec(),
-                usize::from(settings.legato),
+            shown_while(
+                ShownWhile::AnyAbove {
+                    limit: 0,
+                    groups: &[&["glide.timeMs"]],
+                },
+                enum_item(
+                    "Mode",
+                    format!("{prefix}.glide.mode"),
+                    GLIDE_MODES.to_vec(),
+                    usize::from(settings.legato),
+                ),
             ),
         ],
     )
@@ -222,15 +234,18 @@ fn unison_group(
     settings: &crate::native_runner::glide_unison::NativeGlideUnison,
 ) -> NativeMenuItem {
     use crate::native_runner::glide_unison::{GLIDE_UNISON_ROWS, UNISON_DETUNE, UNISON_VOICES};
-    super::voice_shaping_groups::shaping_group(
-        "Unison",
-        prefix,
-        GLIDE_UNISON_ROWS[UNISON_VOICES..=UNISON_DETUNE].iter().zip(
-            settings.values[UNISON_VOICES..=UNISON_DETUNE]
-                .iter()
-                .copied(),
-        ),
-    )
+    let [voices, detune] = [UNISON_VOICES, UNISON_DETUNE].map(|row| {
+        super::voice_shaping_groups::shaping_item(
+            prefix,
+            &GLIDE_UNISON_ROWS[row],
+            settings.values[row],
+        )
+    });
+    let several = ShownWhile::AnyAbove {
+        limit: 1,
+        groups: &[&["unison.voices"]],
+    };
+    group("Unison", vec![voices, shown_while(several, detune)])
 }
 
 /// The factory presets of an instrument family as menu `(id, label)` choices.

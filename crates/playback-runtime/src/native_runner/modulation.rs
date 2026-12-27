@@ -263,9 +263,11 @@ impl NativeRunner {
         let before = super::link_retarget::LinkRouting::of(link);
         let changed = apply_link_binding_value(link, field, value);
         let scanning = link.scan_mode == super::ScanMode::Scanning;
+        let custom_arp = link.arp.mode == super::ArpMode::Custom;
         if changed {
             match field {
                 "arp.mode" => self.show_rows(StaleRows::Arp(index)),
+                "arp.degrees" if custom_arp => self.show_rows(StaleRows::Arp(index)),
                 "scanMode" => self.show_rows(StaleRows::Scanning(index)),
                 "scanSections" if scanning => self.show_rows(StaleRows::Scanning(index)),
                 _ if field.ends_with(".enabled") => self.show_rows(StaleRows::Lanes(index)),

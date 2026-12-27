@@ -117,6 +117,7 @@ fn mapped_runner(row: &MappableRow) -> NativeRunner {
     let mut runner = midi_runner();
     (row.setup)(&mut runner);
     runner.rebuild_menu();
+    super::rows_in_effect::bring_into_effect(&mut runner, row.row);
     runner
 }
 

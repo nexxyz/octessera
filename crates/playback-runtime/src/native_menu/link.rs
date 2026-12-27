@@ -7,7 +7,10 @@ use super::link_sections::{
     events_group, global_link_lfos_group, scanning_group, trigger_probability_group,
 };
 use super::note_mapping::note_mapping_group;
-use super::{bool_item, group, parameter_picker_group, NativeMenuConfig, NativeMenuItem};
+use super::{
+    bool_item, group, parameter_picker_group, shown_while, NativeMenuConfig, NativeMenuItem,
+};
+use platform_core::ShownWhile;
 
 pub(super) const MAPPINGS_LABEL: &str = "Mappings";
 
@@ -120,16 +123,22 @@ fn param_mod_axis_children(
     let (slot1, slot2) = (slots[0].as_ref(), slots[1].as_ref());
     vec![
         parameter_picker_group("Slot 1", format!("param:{layer_index}:{axis}:0"), slot1),
-        bool_item(
-            "Slot 1 Invert",
-            format!("{prefix}.0.invert"),
-            slot1.map(|binding| binding.invert).unwrap_or(false),
+        shown_while(
+            ShownWhile::TargetPicked,
+            bool_item(
+                "Slot 1 Invert",
+                format!("{prefix}.0.invert"),
+                slot1.map(|binding| binding.invert).unwrap_or(false),
+            ),
         ),
         parameter_picker_group("Slot 2", format!("param:{layer_index}:{axis}:1"), slot2),
-        bool_item(
-            "Slot 2 Invert",
-            format!("{prefix}.1.invert"),
-            slot2.map(|binding| binding.invert).unwrap_or(false),
+        shown_while(
+            ShownWhile::TargetPicked,
+            bool_item(
+                "Slot 2 Invert",
+                format!("{prefix}.1.invert"),
+                slot2.map(|binding| binding.invert).unwrap_or(false),
+            ),
         ),
     ]
 }

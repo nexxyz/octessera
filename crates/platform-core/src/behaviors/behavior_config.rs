@@ -79,6 +79,17 @@ impl NativeBehavior {
         matches!(self, NativeBehavior::Looper)
     }
 
+    /// Whether it draws random numbers, which Build's Seeded repeats.
+    pub fn draws_random_numbers(self) -> bool {
+        !matches!(
+            self,
+            NativeBehavior::None
+                | NativeBehavior::Keys
+                | NativeBehavior::Looper
+                | NativeBehavior::Sequencer
+        )
+    }
+
     /// Whether the step it is on at Play sounds at Play, as a loop's or a pattern's downbeat,
     /// instead of one step later.
     pub fn plays_a_downbeat(self) -> bool {

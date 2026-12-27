@@ -1,8 +1,8 @@
 use super::{
     action_item, bool_item, enum_item, enum_item_from_strings, group, number_item,
-    parameter_picker_group_numeric, selected_index, slot_option_selected, wire_enum_item,
-    NativeLinkLfoConfig, NativeMenuAction, NativeMenuConfig, NativeMenuItem, NativeMenuPick,
-    PlatformAction,
+    parameter_picker_group_numeric, selected_index, shown_while, slot_option_selected,
+    wire_enum_item, NativeLinkLfoConfig, NativeMenuAction, NativeMenuConfig, NativeMenuItem,
+    NativeMenuPick, PlatformAction,
 };
 use crate::native_runner::{
     NativeLinkLayer, ScanAxis, ScanDirection, ScanLanes, ScanMapping, ScanMode,
@@ -24,22 +24,30 @@ pub(super) fn link_lfo_group(
                 lfo.target.as_ref(),
             ),
             bool_item("Enabled", format!("{prefix}.enabled"), lfo.enabled),
-            enum_item(
-                "Period",
-                format!("{prefix}.period"),
-                crate::timing_units::LFO_PERIOD_OPTIONS.to_vec(),
-                crate::timing_units::LFO_PERIOD_OPTIONS
-                    .iter()
-                    .position(|period| *period == lfo.period)
-                    .unwrap_or_else(|| crate::timing_units::note_unit_selection_index(&lfo.period)),
+            shown_while(
+                ShownWhile::On("enabled"),
+                enum_item(
+                    "Period",
+                    format!("{prefix}.period"),
+                    crate::timing_units::LFO_PERIOD_OPTIONS.to_vec(),
+                    crate::timing_units::LFO_PERIOD_OPTIONS
+                        .iter()
+                        .position(|period| *period == lfo.period)
+                        .unwrap_or_else(|| {
+                            crate::timing_units::note_unit_selection_index(&lfo.period)
+                        }),
+                ),
             ),
-            number_item(
-                "Depth",
-                format!("{prefix}.depthPct"),
-                i32::from(lfo.depth_pct),
-                0,
-                100,
-                1,
+            shown_while(
+                ShownWhile::On("enabled"),
+                number_item(
+                    "Depth",
+                    format!("{prefix}.depthPct"),
+                    i32::from(lfo.depth_pct),
+                    0,
+                    100,
+                    1,
+                ),
             ),
         ],
     )
@@ -181,6 +189,12 @@ pub(super) fn events_group(
     group("Events", children)
 }
 
+/// Trigger Prob. plays each tile's own probability, not all or none.
+const BY_TILE: ShownWhile = ShownWhile::Picked {
+    field: "triggerProbabilityMode",
+    option: "custom",
+};
+
 pub(super) fn trigger_probability_group(
     index: usize,
     prefix: &str,
@@ -196,21 +210,27 @@ pub(super) fn trigger_probability_group(
                 TriggerProbabilityMode::wire_name,
                 sense.trigger_probability_mode,
             ),
-            number_item(
-                "Low Prob",
-                format!("{prefix}.triggerProbabilityLowPct"),
-                i32::from(sense.trigger_probability_low_pct),
-                0,
-                100,
-                1,
+            shown_while(
+                BY_TILE,
+                number_item(
+                    "Low Prob",
+                    format!("{prefix}.triggerProbabilityLowPct"),
+                    i32::from(sense.trigger_probability_low_pct),
+                    0,
+                    100,
+                    1,
+                ),
             ),
-            number_item(
-                "High Prob",
-                format!("{prefix}.triggerProbabilityHighPct"),
-                i32::from(sense.trigger_probability_high_pct),
-                0,
-                100,
-                1,
+            shown_while(
+                BY_TILE,
+                number_item(
+                    "High Prob",
+                    format!("{prefix}.triggerProbabilityHighPct"),
+                    i32::from(sense.trigger_probability_high_pct),
+                    0,
+                    100,
+                    1,
+                ),
             ),
             bool_item(
                 "Always Note Off",

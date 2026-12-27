@@ -3,7 +3,7 @@ use crate::behavior::{
     TileTriggerType,
 };
 use crate::behaviors::geometry::shapes::random_point_for_dla;
-use crate::behaviors::native_impl::config_items::{action_item, number_item};
+use crate::behaviors::native_impl::config_items::{action_item, number_item, spawn_step_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
 use crate::behaviors::native_impl::state_codec::{
     array_items, number_field, restore_trigger_values,
@@ -185,7 +185,7 @@ impl BehaviorWorld for DlaState {
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             number_item("spawnInterval", "Interval", 0, 20, 1),
-            number_item("spawnStep", "Step", 0, 63, 1),
+            spawn_step_item("spawnStep", &[&["spawnInterval"]]),
             number_item("cellLife", "Cell Life", 0, 256, 1),
             action_item("seedCluster", "Plant"),
         ]

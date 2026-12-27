@@ -2,7 +2,7 @@ use super::device_config_apply::{board_runner, commit_setting};
 use super::*;
 use crate::native_menu::NativeMenuValue;
 
-fn hdmi_runner() -> NativeRunner {
+pub(super) fn hdmi_runner() -> NativeRunner {
     NativeRunner::new(NativeRunnerConfig {
         jack_audio_required: true,
         ..NativeRunnerConfig::default()

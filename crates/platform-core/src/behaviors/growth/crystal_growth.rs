@@ -3,7 +3,9 @@ use crate::behavior::{
     TileTriggerType,
 };
 use crate::behavior_random::tile_hash as hash;
-use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
+use crate::behaviors::native_impl::config_items::{
+    action_item, enum_item, number_item, spawn_step_item,
+};
 use crate::behaviors::native_impl::grid_transitions::trigger_types_from_tiles;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::{array_items, capped_field, field, text_field};
@@ -133,7 +135,7 @@ impl BehaviorWorld for CrystalGrowthState {
         vec![
             number_item("growthChancePct", "Growth Chance", 0, 100, 1),
             number_item("seedInterval", "Interval", 0, 64, 1),
-            number_item("seedStep", "Step", 0, 63, 1),
+            spawn_step_item("seedStep", &[&["seedInterval"]]),
             number_item("cellLife", "Cell Life", 0, 256, 1),
             enum_item("symmetry", "Symmetry", SYMMETRIES),
             action_item("seedCrystal", "Plant"),

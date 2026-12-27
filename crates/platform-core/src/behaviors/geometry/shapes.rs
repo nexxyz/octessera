@@ -3,7 +3,7 @@ use crate::behavior::{
     TileTriggerType,
 };
 use crate::behaviors::native_impl::config_items::{
-    action_item, clear_grid_item, enum_item, number_item,
+    action_item, clear_grid_item, enum_item, number_item, spawn_step_item,
 };
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
 use crate::behaviors::native_impl::state_codec::{
@@ -214,7 +214,7 @@ impl BehaviorWorld for ShapesState {
                 1,
             ),
             number_item("autoPulseInterval", "Interval", 0, 20, 1),
-            number_item("spawnStep", "Step", 0, 63, 1),
+            spawn_step_item("spawnStep", &[&["autoPulseInterval"]]),
             action_item("spawnPulse", "Add Pulse"),
             clear_grid_item(),
         ]

@@ -46,8 +46,8 @@ System
 │   ├── MIDI Active: [on | off]
 │   ├── Send MIDI: [midi | all]          ← shown as MIDI | All; default midi
 │   ├── Notes In: [on | off]             default on
-│   ├── Notes Thru: [on | off]           default off
-│   ├── In Transp.: [on | off]     default off; saved as midi.notesInTranspose
+│   ├── Notes Thru: [on | off]           ← while Notes In is on; default off
+│   ├── In Transp.: [on | off]           ← while Notes In is on; default off; saved as midi.notesInTranspose
 │   ├── MIDI To: [Computer | MIDI Gear] ← Orange; Raspberry at USB To Computer reads [Computer | Off]; one side owns both MIDI directions; applies live
 │   ├── MIDI Gear (group)                ← desktop, Orange at MIDI To MIDI Gear, and Raspberry at USB To USB Gear
 │   │   ├── MIDI Out (group)             ← Disconnect, then one action per detected output port
@@ -86,7 +86,7 @@ System
 │   └── HDMI Video (group)               ← Raspberry and Orange
 │       ├── Mode: [Terminal | Live Grid | Plain Grid | Behavior | Cycle]   ← stored as terminal, live-grid, plain-grid, active-behavior, cycle-behaviors
 │       ├── Bars per Cycle: [1..64]      ← Cycle only
-│       └── Grid Lines: [on | off]
+│       └── Grid Lines: [on | off]       ← every Mode but Terminal
 ├── Live Show Mode (group)               ← Raspberry and Orange
 │   ├── Start 48h: (action)              ← confirm, then Wi-Fi off and housekeeping postponed for 48 h
 │   └── End: (action)
@@ -138,7 +138,7 @@ Orange
   Audio: Master Vol; USB Audio; HDMI Audio; Perf. Mode; CPU Guard; Engine (CPU Warn, Bus Idle)
   MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; In Transp.; MIDI To (Computer, MIDI Gear); MIDI Gear (MIDI Out, MIDI In) while MIDI To is MIDI Gear; Sync / Clock
   Connections: Wi-Fi (Wi-Fi, Setup Portal); Bluetooth; SD Card 2 (Start Transfer, Stop Transfer)
-  Display: Ghost Tiles … Button Bright; HDMI Video (Mode; Bars per Cycle when cycle-behaviors; Grid Lines)
+  Display: Ghost Tiles … Button Bright; HDMI Video (Mode; Bars per Cycle when cycle-behaviors; Grid Lines except in terminal)
 
 Raspberry, USB To: Computer
   Audio: Master Vol; USB Audio; HDMI Audio; Perf. Mode; CPU Guard; Engine (CPU Warn, Bus Idle)

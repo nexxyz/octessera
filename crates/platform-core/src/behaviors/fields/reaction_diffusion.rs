@@ -2,7 +2,9 @@ use crate::behavior::{
     BehaviorActionInput, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput,
     TileTriggerType,
 };
-use crate::behaviors::native_impl::config_items::{action_item, clear_grid_item, number_item};
+use crate::behaviors::native_impl::config_items::{
+    action_item, clear_grid_item, number_item, spawn_step_item,
+};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::grid_transitions::{
     activate_tiles, level_trigger_types, PlayedTiles,
@@ -169,7 +171,7 @@ impl BehaviorWorld for ReactionDiffusionState {
             number_item("diffusionPct", "Diffusion", 0, 100, 1),
             number_item("reactionPct", "Reaction", 0, 100, 1),
             number_item("seedInterval", "Interval", 0, 64, 1),
-            number_item("spawnStep", "Step", 0, 63, 1),
+            spawn_step_item("spawnStep", &[&["seedInterval"]]),
             action_item("seedChemicals", "Plant"),
             clear_grid_item(),
         ]

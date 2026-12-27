@@ -16,17 +16,17 @@ Play
 ├── LFO                                  ← page-select menu row
 ├── Faders (group)
 │   ├── Action Cols: [0..8]              ← columns from the right that hold tiles, not sliders
-│   ├── Tile Map (group)                 ← live only; Assign stores it on a tile
+│   ├── Tile Map (group)                 ← while Action Cols is above 0; live only, Assign stores it on a tile
 │   │   ├── Type: [none | action | param]
 │   │   ├── Action: <action | (none)> (picker)     ← action: plain press; the Aux click actions
 │   │   ├── S+Action: <action | (none)> (picker)   ← action: Shift + press
 │   │   ├── Target: <target | (none)> (picker)     ← param: the menu row a press steps
 │   │   └── Assign (action)
-│   └── Fader 1..8 (group)              ← one per grid column
+│   └── Fader 1..8 (group)              ← one per grid column that Action Cols leaves a slider
 │       ├── Target: <target | (none)> (picker)     ← plain press; Range Min/Max inside
-│       ├── Invert: [on | off]
+│       ├── Invert: [on | off]                     ← while Target is set
 │       ├── S+Target: <target | (none)> (picker)   ← Shift + press; its own Range Min/Max
-│       └── S+Invert: [on | off]
+│       └── S+Invert: [on | off]                   ← while S+Target is set
 ├── FX (group)
 │   ├── FX Type: [none | stutter | freeze | filter sweep | pitch | tape stop | reverse | gate | dub |
 │   │             wash | HP riser | crush]   ← stored as filter_sweep, pitch_shift, tape_stop, trance_gate, dub_throw, hp_riser
@@ -247,7 +247,8 @@ The menu lists the technical bank, then the musical bank, then Recording.
 ### Action columns
 
 - `Action Cols: 0..8` turns that many columns, counted from the right, from sliders into tiles.
-  A slider in such a column keeps its target, but presses no longer set it. Each of the column's
+  A slider in such a column keeps its target, but presses no longer set it and its Fader menu
+  row hides. Each of the column's
   tiles holds one mapping:
   - `action`: a plain press runs `Action`, Shift + press runs `S+Action`, from the same list as an
     Aux click (the active layer's behavior actions and Restart Layer, Sample, Drum and MIDI Drum Assign
@@ -268,7 +269,7 @@ The menu lists the technical bank, then the musical bank, then Recording.
   as the menu rows hold it then (`Assigned`), pressing a tile that already holds exactly that clears it
   (`Cleared`), and Type `none` clears whatever it presses. Shift + press does the grid row's action
   columns (`row Assigned`), Shift+Fn + press the grid column. A press outside the action columns only toasts
-  `Not an action column`. The mode stays until Back, like the other assignment modes. With `Action Cols` at 0, `Assign` only toasts `Action Cols is 0`.
+  `Not an action column`. The mode stays until Back, like the other assignment modes. With `Action Cols` at 0 the Tile Map menu row hides.
   The Tile Map menu rows themselves are live only.
 - Tiles and `Action Cols` are saved with the patch. Lowering `Action Cols` keeps the tiles of the
   freed columns, so they return when the columns do.

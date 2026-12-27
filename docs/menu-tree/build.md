@@ -81,7 +81,7 @@ Build
 │   │       └── pong
 │   ├── Step Rate: [1/32T | 1/32 | 1/16T | 1/16 | 1/8T | 1/8 | 1/4T | 1/4 | 1/2T | 1/2 | 1/1T | 1/1]  ← how often the behavior ticks, unless Link scanning is on (then Scan Unit sets it); hidden for none
 │   ├── ... behavior config menu rows from configMenu() ← hidden for none
-│   ├── Seeded: [on | off]                       ← default off; hidden for none
+│   ├── Seeded: [on | off]                       ← default off; hidden for none, keys, looper and sequencer, which draw no random numbers
 │   ├── Auto Label: [on | off]                   ← on: label follows the behavior ID; off: manual text
 │   ├── Name: (text, max 32)                     ← editing sets Auto Label off
 │   ├── Restart Layer (action)                   ← starts the world over with the settings the menu shows and keeps what the player made; Shift + Back does the same; hidden for none
@@ -122,6 +122,10 @@ Build
   has `Clear Loop`, Gravity `Clear Bottom` and Cracks `New Pane` instead. A world that refills an empty grid
   at its next step, holds a fixed number of creatures, gives every tile a state, or is a game or a pattern
   has none.
+- A setting that does nothing with what the ones beside it hold hides and keeps its value, its place
+  in the binding pickers and every binding to it: `Step` while nothing spawns on its own (its
+  `Interval` at 0; for Life also while `Interval` runs with `Count` 0 and `Glider Interval` is 0),
+  and the Sequencer's page menu rows on a single page.
 - For behavior `none` the layer group shows only Beh., Auto Label, and Name. Step Rate,
   config menu rows, Seeded, Restart Layer and Load Defaults are hidden; stored values are kept.
 - `Seed` sits after the layer groups so the Build cursor still lands on the active layer. It is
@@ -180,7 +184,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 |---|---|---|
 | none | *(none)* | — |
 | life | Interval: [0..20] | number, step 1 (default 1; 0 disables the automatic bursts, as Count 0 does) |
-| life | Step: [0..63] | number, step 1 (default 0) |
+| life | Step: [0..63] | number, step 1 (default 0); shown while Glider Interval, or Interval and Count, are above 0 |
 | life | Count: [0..20] | number, step 1 (default 0; 0 stops the automatic bursts, while Seed Random then adds 6 cells) |
 | life | Glider Interval: [0..20] | number, step 1 (default 0; 0 disables automatic glider injection); each automatic glider flies in from a random corner |
 | life | !Seed Random | action |
@@ -188,9 +192,9 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | life | !Clear Grid | action |
 | sequencer | Pages X: [1..4] | number, step 1 (default 1): pages side by side on the canvas |
 | sequencer | Pages Y: [1..4] | number, step 1 (default 1): pages stacked up |
-| sequencer | Page X: [1..4] | number, step 1 (default 1): the column of pages in view, clamped to Pages X |
-| sequencer | Page Y: [1..4] | number, step 1 (default 1): the row of pages in view, clamped to Pages Y |
-| sequencer | Advance: [0..64] | number, step 1 (default 0 = off): turn to the next page every this many steps |
+| sequencer | Page X: [1..4] | number, step 1 (default 1): the column of pages in view, clamped to Pages X; shown while Pages X is above 1 |
+| sequencer | Page Y: [1..4] | number, step 1 (default 1): the row of pages in view, clamped to Pages Y; shown while Pages Y is above 1 |
+| sequencer | Advance: [0..64] | number, step 1 (default 0 = off): turn to the next page every this many steps; shown while there is more than one page |
 | sequencer | Levels: [on/off, low/med/high] | enum (default on/off): every lit tile plays `Intensity`, or each lit tile its own level |
 | sequencer | Intensity: [0..127] | number, step 1 (default 96): what every lit tile plays; shown only in on/off |
 | sequencer | Low: [0..127] | number, step 1 (default 64): the intensity of tiles at Low; shown only in low/med/high |
@@ -208,7 +212,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | weave, Rhythm, Musical | Pattern: [1..9999] | number, step 1 (default set per behavior) |
 | brain | Fire Threshold: [1..4] | number, step 1 (default 2) |
 | brain | Interval: [0..30] | number, step 1 (default 2; 0 disables scheduled seeding) |
-| brain | Step: [0..63] | number, step 1 (default 0) |
+| brain | Step: [0..63] | number, step 1 (default 0); shown while Interval is above 0 |
 | brain | Count: [0..20] | number, step 1 (default 2); a scheduled seed and Seed Random light Count plus Fire Threshold minus 1 cells at a random spot: Fire Threshold of them around one resting cell, so it fires on the next step at any Fire Threshold, the rest on the nearest tiles that do not touch it; Seed Random at Count 0 seeds as Count 1 |
 | brain | !Seed Random | action |
 | brain | !Clear Grid | action |
@@ -237,17 +241,17 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | twinkle | !Clear Grid | action; clears the constellation |
 | ant | Max Ants: [1..100] | number, step 1 (default 50) |
 | ant | Interval: [0..20] | number, step 1 (default 16; 0 disables scheduled ants) |
-| ant | Step: [0..63] | number, step 1 (default 5) |
+| ant | Step: [0..63] | number, step 1 (default 5); shown while Interval is above 0 |
 | ant | !Add Ant | action |
 | ant | !Clear Grid | action; the ants go too |
 | bounce | Interval: [0..30] | number, step 1 (default 16; 0 disables automatic balls) |
-| bounce | Step: [0..63] | number, step 1 (default 7) |
+| bounce | Step: [0..63] | number, step 1 (default 7); shown while Interval is above 0 |
 | bounce | Max Balls: [1..100] | number, step 1 (default 60) |
 | bounce | !Add Ball | action |
 | bounce | !Clear Grid | action; the balls go |
 | bounce | *(tile intensity)* | the speed of the fastest ball on the tile |
 | bubbles | Interval: [0..30] | number, step 1 (default 3; 0 disables automatic bubbles) |
-| bubbles | Step: [0..63] | number, step 1 (default 0) |
+| bubbles | Step: [0..63] | number, step 1 (default 0); shown while Interval is above 0 |
 | bubbles | Count: [1..8] | number, step 1 (default 2) |
 | bubbles | Min Radius: [1..4] | number, step 1 (default 1) |
 | bubbles | Max Radius: [1..4] | number, step 1 (default 3); set below Min Radius, the two swap roles, so bubbles span the radii between them and both menu rows keep what you set |
@@ -294,7 +298,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | shapes | Lifespan: [1..12] | number, step 1 (default 3) |
 | shapes | Max Radius: [4..12] | number, step 1 (default 4) |
 | shapes | Interval: [0..20] | number, step 1 (default 4; 0 disables scheduled pulses, so shapes start only from presses and Add Pulse); scheduled pulses start at random dark tiles |
-| shapes | Step: [0..63] | number, step 1 (default 2) |
+| shapes | Step: [0..63] | number, step 1 (default 2); shown while Interval is above 0 |
 | shapes | !Add Pulse | action |
 | shapes | !Clear Grid | action |
 | fractal_explorer | Zoom Rate: [0..100] | number, step 1 (default 8) |
@@ -311,7 +315,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | ink | Fade: [0..100] | number, step 1 (default 5) |
 | ink | Drop Strength: [1..255] | number, step 1 (default 180) |
 | ink | Interval: [0..64] | number, step 1 (default 16; 0 disables automatic drops) |
-| ink | Step: [0..63] | number, step 1 (default 5) |
+| ink | Step: [0..63] | number, step 1 (default 5); shown while Interval is above 0 |
 | ink | !Drop Ink | action |
 | ink | !Clear Grid | action |
 | ink | *(tile intensity)* | how much pigment is on the tile |
@@ -326,7 +330,7 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | reaction_diffusion | Diffusion: [0..100] | number, step 1 (default 75) |
 | reaction_diffusion | Reaction: [0..100] | number, step 1 (default 50) |
 | reaction_diffusion | Interval: [0..64] | number, step 1 (default 8; 0 disables scheduled seeding) |
-| reaction_diffusion | Step: [0..63] | number, step 1 (default 2) |
+| reaction_diffusion | Step: [0..63] | number, step 1 (default 2); shown while Interval is above 0 |
 | reaction_diffusion | !Plant | action |
 | reaction_diffusion | !Clear Grid | action |
 | reaction_diffusion | *(tile intensity)* | how much of the visible chemical is on the tile |
@@ -352,12 +356,12 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | wave | Tension: [0..100] | number, step 1 (default 25) |
 | wave | Impulse Strength: [1..127] | number, step 1 (default 80) |
 | wave | Interval: [0..64] | number, step 1 (default 4; 0 disables scheduled impulses) |
-| wave | Step: [0..63] | number, step 1 (default 3) |
+| wave | Step: [0..63] | number, step 1 (default 3); shown while Interval is above 0 |
 | wave | !Drop Impulse | action |
 | wave | !Clear Grid | action |
 | wave | *(tile intensity)* | how far the membrane swings there, up or down |
 | raindrops | Interval: [0..20] | number, step 1 (default 3; 0 disables automatic drops) |
-| raindrops | Step: [0..63] | number, step 1 (default 0) |
+| raindrops | Step: [0..63] | number, step 1 (default 0); shown while Interval is above 0 |
 | raindrops | Splash Radius: [0..12] | number, step 1 (default 6) |
 | raindrops | !Drop Now | action |
 | raindrops | !Clear Grid | action; drops still falling go too |
@@ -376,12 +380,12 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | cracks | *(tile intensity)* | the stress the tile broke under; haze and the first crack of a fresh world 96. A patch does not save it: cracks in a loaded patch are at 96, on a Hold or a scan, until the pane clears |
 | crystal_growth | Growth Chance: [0..100] | number, step 1 (default 45) |
 | crystal_growth | Interval: [0..64] | number, step 1 (default 16; 0 disables scheduled seeding) |
-| crystal_growth | Step: [0..63] | number, step 1 (default 0) |
+| crystal_growth | Step: [0..63] | number, step 1 (default 0); shown while Interval is above 0 |
 | crystal_growth | Cell Life: [0..256] | number, step 1 (default 128); `0` disables aging/removal |
 | crystal_growth | Symmetry: [cross, diagonal, snowflake] | enum (default cross) |
 | crystal_growth | !Plant | action |
 | dla | Interval: [0..20] | number, step 1 (default 2; 0 disables automatic walkers) |
-| dla | Step: [0..63] | number, step 1 (default 0) |
+| dla | Step: [0..63] | number, step 1 (default 0); shown while Interval is above 0 |
 | dla | Cell Life: [0..256] | number, step 1 (default 96); a cell breaks off with a 1-in-this chance each step; `0` disables it, and the cluster starts over once it reaches the rim |
 | dla | !Plant | action |
 | physarum | Agent Count: [1..32] | number, step 1 (default 20); a change while it runs adds agents beside the others or drops the newest on the next step |

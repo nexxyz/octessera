@@ -2,7 +2,9 @@ use crate::behavior::{
     BehaviorActionInput, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput,
     TileTriggerType,
 };
-use crate::behaviors::native_impl::config_items::{action_item, clear_grid_item, number_item};
+use crate::behaviors::native_impl::config_items::{
+    action_item, clear_grid_item, number_item, spawn_step_item,
+};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::grid_transitions::{
     activate_tiles, level_trigger_types, PlayedTiles,
@@ -153,7 +155,7 @@ impl BehaviorWorld for InkState {
             number_item("fadePct", "Fade", 0, 100, 1),
             number_item("dropStrength", "Drop Strength", 1, 255, 1),
             number_item("autoDropInterval", "Interval", 0, 64, 1),
-            number_item("spawnStep", "Step", 0, 63, 1),
+            spawn_step_item("spawnStep", &[&["autoDropInterval"]]),
             action_item("dropInk", "Drop Ink"),
             clear_grid_item(),
         ]

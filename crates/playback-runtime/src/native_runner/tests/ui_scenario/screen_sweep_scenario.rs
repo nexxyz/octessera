@@ -8,13 +8,12 @@ use std::collections::BTreeSet;
 
 impl Sweep {
     fn select_row(&mut self, prefix: &str) {
-        let count = self.runner.menu.current_siblings().len();
-        let index = self
-            .runner
-            .menu
-            .current_siblings()
+        let siblings = self.runner.menu.current_siblings();
+        let shown = self.shown_places();
+        let count = shown.len();
+        let index = shown
             .iter()
-            .position(|item| item.label.starts_with(prefix))
+            .position(|place| siblings[*place].label.starts_with(prefix))
             .unwrap_or_else(|| {
                 panic!(
                     "no row `{prefix}` in {:?}",

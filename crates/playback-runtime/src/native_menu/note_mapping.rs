@@ -3,11 +3,11 @@ use super::{
     NativeMenuItem, PlatformAction,
 };
 use crate::native_menu::{NativeMenuAction, NativeMenuPick, NativeMenuValue};
-use crate::native_runner::{NativeLinkLayer, NoteMode};
+use crate::native_runner::{ArpDegrees, ArpMode, NativeLinkLayer, NoteMode};
 use platform_core::RangeMode;
 
 /// Link > Lx > Note Mapping: its Mode, then in Scale mode the scale rows and in Stamp mode the
-/// stamp rows; the layer keeps both sets of values.
+/// stamp rows and what a Custom Arp takes from the scale; the layer keeps both sets of values.
 pub(super) fn note_mapping_group(
     layer_index: usize,
     prefix: &str,
@@ -22,7 +22,11 @@ pub(super) fn note_mapping_group(
     );
     let rows = match sense.note_stamps.mode {
         NoteMode::Scale => scale_rows(layer_index, prefix, sense),
-        NoteMode::Stamp => stamp_rows(layer_index, prefix, sense),
+        NoteMode::Stamp => {
+            let mut rows = stamp_rows(layer_index, prefix, sense);
+            rows.extend(custom_arp_rows(layer_index, prefix, sense));
+            rows
+        }
     };
     group("Note Mapping", std::iter::once(mode).chain(rows).collect())
 }
@@ -54,16 +58,37 @@ fn stamp_rows(layer_index: usize, prefix: &str, sense: &NativeLinkLayer) -> Vec<
     ]
 }
 
+/// The scale rows a Custom Arp's degrees read, whatever the tiles play.
+fn custom_arp_rows(
+    layer_index: usize,
+    prefix: &str,
+    sense: &NativeLinkLayer,
+) -> Vec<NativeMenuItem> {
+    let degrees = (sense.arp.mode == ArpMode::Custom).then_some(sense.arp.pattern.degrees);
+    match degrees {
+        Some(ArpDegrees::LayerKey) => vec![
+            note_set_item(layer_index, prefix, &sense.scale),
+            root_item(prefix, sense),
+        ],
+        Some(ArpDegrees::NoteKey) => vec![note_set_item(layer_index, prefix, &sense.scale)],
+        Some(ArpDegrees::Chromatic) | None => vec![],
+    }
+}
+
+fn root_item(prefix: &str, sense: &NativeLinkLayer) -> NativeMenuItem {
+    enum_item(
+        "Root",
+        format!("{prefix}.pitch.root"),
+        platform_core::NOTE_SET_ROOTS.to_vec(),
+        selected_index(platform_core::NOTE_SET_ROOTS, &sense.root),
+    )
+}
+
 /// The Scale mode rows, most used first.
 fn scale_rows(layer_index: usize, prefix: &str, sense: &NativeLinkLayer) -> Vec<NativeMenuItem> {
     let mut rows = vec![
         note_set_item(layer_index, prefix, &sense.scale),
-        enum_item(
-            "Root",
-            format!("{prefix}.pitch.root"),
-            platform_core::NOTE_SET_ROOTS.to_vec(),
-            selected_index(platform_core::NOTE_SET_ROOTS, &sense.root),
-        ),
+        root_item(prefix, sense),
         number_item(
             "1st Note",
             format!("{prefix}.pitch.startingNote"),

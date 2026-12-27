@@ -3,24 +3,18 @@
 
 use super::model_search::replace_group_children_containing_direct_key;
 use super::{
-    action_item, group, number_item, wire_enum_item, NativeMenuAction, NativeMenuItem,
+    action_item, group, number_item, shown_while, wire_enum_item, NativeMenuAction, NativeMenuItem,
     NativeMenuModel, PlatformAction,
 };
 use crate::native_runner::{ArpDegrees, ArpDirection, ArpMode, ArpSpeed, ArpTiming, NativeLinkArp};
+use platform_core::ShownWhile;
 
-/// The layer's Arp rows as its Mode shows them; `every_row` shows Octaves and Pattern both, for
-/// the binding pickers.
+/// The layer's Arp rows as its Mode shows them, Mode alone while it is None; `every_row` holds
+/// Octaves and Pattern both, for the binding pickers.
 pub(super) fn arp_group(index: usize, arp: &NativeLinkArp, every_row: bool) -> NativeMenuItem {
     let prefix = format!("layers.{index}.link.arp");
     let custom = arp.mode == ArpMode::Custom;
-    let mut children = vec![
-        wire_enum_item(
-            "Mode",
-            format!("{prefix}.mode"),
-            ArpMode::ALL,
-            ArpMode::wire_name,
-            arp.mode,
-        ),
+    let mut rows = vec![
         wire_enum_item(
             "Speed",
             format!("{prefix}.speed"),
@@ -45,7 +39,7 @@ pub(super) fn arp_group(index: usize, arp: &NativeLinkArp, every_row: bool) -> N
         ),
     ];
     if every_row || !custom {
-        children.push(number_item(
+        rows.push(number_item(
             "Octaves",
             format!("{prefix}.octaveSpread"),
             i32::from(arp.octave_spread),
@@ -54,6 +48,19 @@ pub(super) fn arp_group(index: usize, arp: &NativeLinkArp, every_row: bool) -> N
             1,
         ));
     }
+    let mode = wire_enum_item(
+        "Mode",
+        format!("{prefix}.mode"),
+        ArpMode::ALL,
+        ArpMode::wire_name,
+        arp.mode,
+    );
+    let playing = ShownWhile::PickedOther {
+        field: "mode",
+        option: "none",
+    };
+    let rows = rows.into_iter().map(|row| shown_while(playing, row));
+    let mut children = std::iter::once(mode).chain(rows).collect::<Vec<_>>();
     if every_row || custom {
         children.push(pattern_group(index, &prefix, arp));
     }

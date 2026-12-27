@@ -105,6 +105,7 @@ fn saved_edit((config, configure): &Context, key: &str) -> Edit {
     let mut lost = format!("{key}: neither step changes the value the rebuilt menu shows");
     for delta in [1, -1] {
         let mut runner = configured_runner(config, &**configure);
+        super::rows_in_effect::bring_into_effect(&mut runner, key);
         let before = shown(&runner, key);
         let config_before = runner.config_payload();
         if let Err(error) = device_edit(&mut runner, key, delta) {

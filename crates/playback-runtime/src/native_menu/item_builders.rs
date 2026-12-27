@@ -1,6 +1,7 @@
 use super::{
     NativeMenuAction, NativeMenuItem, NativeMenuPick, NativeMenuValue, NumberCurve, PlatformAction,
 };
+use platform_core::ShownWhile;
 use realtime_engine::synth::SignalSource;
 
 pub(in crate::native_menu) fn group(
@@ -90,6 +91,17 @@ pub(in crate::native_menu) fn number_item(
         },
         children: vec![],
         pick: NativeMenuPick::None,
+    }
+}
+
+/// `item`, shown while the rows beside it hold what `condition` names.
+pub(in crate::native_menu) fn shown_while(
+    condition: ShownWhile,
+    item: NativeMenuItem,
+) -> NativeMenuItem {
+    NativeMenuItem {
+        pick: NativeMenuPick::ShownWhile(condition),
+        ..item
     }
 }
 

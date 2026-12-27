@@ -8,9 +8,11 @@ use super::model_search::{find_item_by_key_mut, find_item_path_by_key};
 use super::section_labels::PLAY_LABEL;
 use super::{
     action_item, bool_item, enum_item, group, keyed_group, number_item, selected_index,
-    NativeMenuAction, NativeMenuConfig, NativeMenuItem, NativeMenuModel, PlatformAction,
+    shown_while, NativeMenuAction, NativeMenuConfig, NativeMenuItem, NativeMenuModel,
+    PlatformAction,
 };
-use crate::native_runner::play_pages::faders::FADER_SIDE_FIELDS;
+use crate::native_runner::play_pages::faders::{FADER_COUNT, FADER_SIDE_FIELDS};
+use platform_core::ShownWhile;
 
 /// The Tile Map's parameter picker; a param tile steps its key like an Aux turn.
 pub(crate) const FADER_TILE_TARGET: &str = "play.faders.tile.target";
@@ -21,6 +23,8 @@ pub(crate) const FADERS_PAGE_KEY: &str = "play.page.faders";
 /// The row labels of a Faders column's two sides: the plain press and the Shift + press target.
 const SIDE_LABELS: [(&str, &str); 2] = [("Target", "Invert"), ("S+Target", "S+Invert")];
 
+/// Action Cols, then what it leaves in effect: Tile Map with any action column, and the faders its
+/// columns, counted from the right, do not cover.
 pub(super) fn faders_page_children(config: &NativeMenuConfig) -> Vec<NativeMenuItem> {
     let mut children = config
         .faders
@@ -39,17 +43,26 @@ pub(super) fn faders_page_children(config: &NativeMenuConfig) -> Vec<NativeMenuI
                             format!("play.faders.{column}.{}", fields.target),
                             target.as_ref(),
                         ),
-                        bool_item(
-                            *invert_label,
-                            format!("play.faders.{column}.{}", fields.invert),
-                            target.as_ref().is_some_and(|binding| binding.invert),
+                        shown_while(
+                            ShownWhile::TargetPicked,
+                            bool_item(
+                                *invert_label,
+                                format!("play.faders.{column}.{}", fields.invert),
+                                target.as_ref().is_some_and(|binding| binding.invert),
+                            ),
                         ),
                     ]
                 })
                 .collect();
             let mut fader = group(format!("Fader {}", column + 1), rows);
             fader.breadcrumb = Some(format!("F{}", column + 1));
-            fader
+            shown_while(
+                ShownWhile::Below {
+                    field: "actionCols",
+                    limit: (FADER_COUNT - column) as i32,
+                },
+                fader,
+            )
         })
         .collect::<Vec<_>>();
     children.insert(
@@ -65,7 +78,13 @@ pub(super) fn faders_page_children(config: &NativeMenuConfig) -> Vec<NativeMenuI
     );
     children.insert(
         1,
-        keyed_group("Tile Map", TILE_MAP_KEY, tile_map_children(config)),
+        shown_while(
+            ShownWhile::AnyAbove {
+                limit: 0,
+                groups: &[&["actionCols"]],
+            },
+            keyed_group("Tile Map", TILE_MAP_KEY, tile_map_children(config)),
+        ),
     );
     children
 }

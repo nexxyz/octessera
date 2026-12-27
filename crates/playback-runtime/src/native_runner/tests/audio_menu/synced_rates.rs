@@ -212,6 +212,7 @@ pub(crate) fn phase_edits_save_send_and_reload() {
     assert!(runner.instruments[0]
         .vibrato
         .set_number("vibrato.phaseDeg", 270.0));
+    runner.instruments[0].vibrato.enabled = true;
     runner.rebuild_menu();
     assert!(runner.menu.focus_item_key(vibrato_phase));
     runner.menu.state.editing = true;

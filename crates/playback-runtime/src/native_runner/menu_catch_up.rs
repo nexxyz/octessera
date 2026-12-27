@@ -222,6 +222,7 @@ impl NativeRunner {
             StaleRows::Arp(layer) => {
                 let link = &self.layers[layer].link;
                 self.menu.show_link_arp_rows(layer, &link.arp);
+                self.menu.show_note_mapping_rows(layer, link);
             }
             StaleRows::Scanning(layer) => {
                 let link = &self.layers[layer].link;

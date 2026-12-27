@@ -1,8 +1,9 @@
 use super::binding_picker::parameter_picker_group;
 use super::{
-    action_item, bool_item, enum_item_from_strings, group, number_item, NativeMenuAction,
-    NativeMenuConfig, NativeMenuItem, NativeMidiCcConfig, PlatformAction,
+    action_item, bool_item, enum_item_from_strings, group, number_item, shown_while,
+    NativeMenuAction, NativeMenuConfig, NativeMenuItem, NativeMidiCcConfig, PlatformAction,
 };
+use platform_core::ShownWhile;
 
 pub(super) fn midi_cc_in_group(config: &NativeMenuConfig) -> NativeMenuItem {
     group(
@@ -48,13 +49,16 @@ fn midi_cc_slot_group(slot: usize, mapping: &NativeMidiCcConfig) -> NativeMenuIt
                 format!("{prefix}.target"),
                 mapping.target.as_ref(),
             ),
-            bool_item(
-                "Invert",
-                format!("{prefix}.invert"),
-                mapping
-                    .target
-                    .as_ref()
-                    .is_some_and(|binding| binding.invert),
+            shown_while(
+                ShownWhile::TargetPicked,
+                bool_item(
+                    "Invert",
+                    format!("{prefix}.invert"),
+                    mapping
+                        .target
+                        .as_ref()
+                        .is_some_and(|binding| binding.invert),
+                ),
             ),
         ],
     )

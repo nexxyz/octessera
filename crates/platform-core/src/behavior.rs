@@ -209,8 +209,17 @@ pub enum ShownWhile {
         field: &'static str,
         option: &'static str,
     },
-    /// Any of these number settings is above 1.
-    AnyAboveOne(&'static [&'static str]),
+    /// The switch `0` is on.
+    On(&'static str),
+    /// Every number setting of one of these `groups` is above `limit`.
+    AnyAbove {
+        limit: i32,
+        groups: &'static [&'static [&'static str]],
+    },
+    /// The number setting `field` is below `limit`.
+    Below { field: &'static str, limit: i32 },
+    /// The target picker right above holds a target.
+    TargetPicked,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

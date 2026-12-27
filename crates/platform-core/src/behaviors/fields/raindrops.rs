@@ -2,7 +2,9 @@ use crate::behavior::{
     BehaviorActionInput, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput,
     TileTriggerType,
 };
-use crate::behaviors::native_impl::config_items::{action_item, clear_grid_item, number_item};
+use crate::behaviors::native_impl::config_items::{
+    action_item, clear_grid_item, number_item, spawn_step_item,
+};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
 use crate::behaviors::native_impl::state_codec::{
     array_items, number_field, restore_trigger_values,
@@ -200,7 +202,7 @@ impl BehaviorWorld for RaindropsState {
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             number_item("autoDropInterval", "Interval", 0, 20, 1),
-            number_item("spawnStep", "Step", 0, 63, 1),
+            spawn_step_item("spawnStep", &[&["autoDropInterval"]]),
             number_item(
                 "splashRadius",
                 "Splash Radius",

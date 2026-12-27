@@ -128,6 +128,13 @@ That's the Dim Timer, after a while without a touch. Touch anything and the
 lights come back at once. That touch still counts, so there's no need to press
 twice. To change the wait, use `System > Display > Dim Timer`; `0` turns it off.
 
+### A setting is missing from the menu
+
+Settings that do nothing right now stay out of the way. Nothing arpeggiates
+while the Arp's **Mode** is `none`, so its **Speed** waits until you pick a mode,
+and a mapping shows **Invert** once it has a target. Your values are kept, and
+they come back with the setting.
+
 ### Controls or grid respond oddly
 
 You may be on a Play page or in an assignment mode, where the grid does another

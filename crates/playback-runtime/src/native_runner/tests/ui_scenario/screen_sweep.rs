@@ -188,6 +188,14 @@ impl Sweep {
         siblings[self.runner.menu.state.cursor.min(siblings.len() - 1)].clone()
     }
 
+    /// The places of the open page's menu rows that show.
+    pub(super) fn shown_places(&self) -> Vec<usize> {
+        let menu = &self.runner.menu;
+        menu.shown_rows()
+            .map(Iterator::collect)
+            .unwrap_or_else(|| (0..menu.current_siblings().len()).collect())
+    }
+
     fn presentation(&self) -> OledPresentationInput {
         let mut input = self
             .runner
@@ -208,10 +216,15 @@ impl Sweep {
             .as_ref()
             .map_or(0, |scroll| scroll.offset);
         let siblings = self.runner.menu.current_siblings();
+        let shown = self.shown_places();
         (0..input.display.rows.len())
             .map(|row| {
                 (!overlay)
-                    .then(|| siblings.get(offset + row).cloned())
+                    .then(|| {
+                        shown
+                            .get(offset + row)
+                            .map(|place| siblings[*place].clone())
+                    })
                     .flatten()
             })
             .collect()
@@ -321,11 +334,11 @@ impl Sweep {
     }
 
     fn page_signature(&self) -> String {
+        let siblings = self.runner.menu.current_siblings();
         let labels = self
-            .runner
-            .menu
-            .current_siblings()
-            .iter()
+            .shown_places()
+            .into_iter()
+            .map(|place| &siblings[place])
             .map(|item| format!("{}~{}", item.label, item.value == NativeMenuValue::Group))
             .collect::<Vec<_>>();
         format!(
@@ -339,10 +352,10 @@ impl Sweep {
         if !self.seen_pages.insert(self.page_signature()) {
             return;
         }
-        let count = self.runner.menu.current_siblings().len();
-        self.turn(-(count as i32) - 4);
+        let shown = self.shown_places();
+        self.turn(-(shown.len() as i32) - 4);
         let stack = self.runner.menu.state.stack.clone();
-        for index in 0..count {
+        for index in shown {
             self.runner.menu.state.cursor = index;
             self.dev(json!({ "type": "other" }));
             let item = self.cursor_item();
