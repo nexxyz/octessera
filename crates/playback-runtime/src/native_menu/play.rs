@@ -1,8 +1,8 @@
 use super::play_faders::FADERS_PAGE_KEY;
 use super::{
-    action_item, enum_item, enum_item_from_strings, group, keyed_group, number_item,
-    selected_index, transpose_settings_items, xy_pad_items, NativeMenuAction, NativeMenuConfig,
-    NativeMenuItem, NativeMenuValue, PlatformAction,
+    action_item, enum_item, enum_item_from_strings, group, keyed_group, launch_at_item,
+    number_item, selected_index, transpose_settings_items, xy_pad_items, NativeMenuAction,
+    NativeMenuConfig, NativeMenuItem, NativeMenuValue, PlatformAction,
 };
 use crate::native_menu::section_labels::PLAY_LABEL;
 use crate::native_runner::play_fx::config::{
@@ -17,6 +17,7 @@ pub(super) fn play_group(config: &NativeMenuConfig) -> NativeMenuItem {
             PlayMode::Fx => play_fx_page_children(config),
             PlayMode::Xy => xy_pad_items(config),
             PlayMode::Transpose => transpose_settings_items(config.bend_glide_ms).into(),
+            PlayMode::Launch => vec![launch_at_item(config.launch_at)],
             PlayMode::Faders => super::play_faders::faders_page_children(config),
             PlayMode::Mix
             | PlayMode::Pan

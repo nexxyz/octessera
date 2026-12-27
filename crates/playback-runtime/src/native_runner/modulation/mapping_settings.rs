@@ -1,13 +1,14 @@
 //! Patch settings outside the layers, instruments and FX that a mapping may still move because
 //! they shape the music: an LFO's Enabled, Period and Depth, the Invert of a
 //! MIDI CC In slot, a layer X/Y slot or a Faders side, the XY pad's Inverts, Glide and
-//! Release, and the Transpose page's Bend Glide. A mapped value applies like a menu edit,
+//! Release, the Transpose page's Bend Glide and the Launch page's Launch At. A mapped value applies like a menu edit,
 //! without restarting a source: an LFO takes its new settings at its next step, a mapping's
 //! Invert and the XY pad theirs at the source's next value.
 
+use super::super::launch::LAUNCH_AT_KEY;
 use super::super::play_pages::faders::FADER_COUNT;
 use super::super::slot_bend::{BEND_GLIDE_KEY, MAX_BEND_GLIDE_MS};
-use super::super::{normalize_xy_smoothing_ms, NativeParamBinding, NativeRunner, Value};
+use super::super::{normalize_xy_smoothing_ms, ChangeAt, NativeParamBinding, NativeRunner, Value};
 use super::source::{ModulationAxis, ModulationSourceId};
 use super::target::TargetValueKind;
 use super::value::{apply_bool_value, apply_string_value, apply_u8_value};
@@ -34,6 +35,7 @@ enum Setting {
     XyGlide,
     XyRelease,
     BendGlide,
+    LaunchAt,
 }
 
 impl Setting {
@@ -58,6 +60,7 @@ impl Setting {
             "play.xy.smoothingMs" => return Some(Self::XyGlide),
             "play.xy.release" => return Some(Self::XyRelease),
             BEND_GLIDE_KEY => return Some(Self::BendGlide),
+            LAUNCH_AT_KEY => return Some(Self::LaunchAt),
             _ => {}
         }
         if let Some((column, field)) = indexed(key, "play.faders.") {
@@ -78,7 +81,7 @@ impl Setting {
 
     fn kind(&self) -> TargetValueKind {
         match self {
-            Self::LfoPeriod(_) | Self::XyRelease => TargetValueKind::Enum,
+            Self::LfoPeriod(_) | Self::XyRelease | Self::LaunchAt => TargetValueKind::Enum,
             Self::LfoDepth(_) | Self::XyGlide | Self::BendGlide => TargetValueKind::Numeric,
             Self::LfoEnabled(_)
             | Self::MidiCcInvert(_)
@@ -167,6 +170,10 @@ impl NativeRunner {
                 self.slot_bends.glide_ms = ms;
                 changed
             }),
+            Setting::LaunchAt => {
+                let at = value.as_str().and_then(ChangeAt::from_wire_name);
+                at.is_some_and(|at| std::mem::replace(&mut self.launch_at, at) != at)
+            }
             Setting::XyRelease => apply_string_value(
                 &mut self.xy.release,
                 value,

@@ -13,6 +13,16 @@ pub enum PlayStyle {
     Game,
 }
 
+/// What of a running world the player made by hand and a restart keeps.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum KeptAtRestart {
+    Nothing,
+    /// The edits pressed onto what the behavior draws.
+    Edits,
+    /// The whole world, drawn or recorded: it goes on from its saved state.
+    World,
+}
+
 impl NativeBehavior {
     /// Saved settings that a behavior action turns but that have no settings row of their own; a
     /// settings change keeps them like the rows.
@@ -83,12 +93,6 @@ impl NativeBehavior {
                 | NativeBehavior::Looper
                 | NativeBehavior::Sequencer
         )
-    }
-
-    /// Whether a Rate resync starts it over with the new bar, because it counts its steps through
-    /// a cycle. A world that grows from step to step keeps going instead of jumping back.
-    pub fn restarts_on_resync(self) -> bool {
-        matches!(self, NativeBehavior::Looper | NativeBehavior::Sequencer) || self.is_pattern()
     }
 
     pub fn grid_interaction(self) -> Option<GridInteraction> {

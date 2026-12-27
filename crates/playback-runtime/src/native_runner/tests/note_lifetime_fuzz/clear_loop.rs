@@ -35,8 +35,7 @@ const LOOPER_ROWS: [&str; 16] = [
     "pitch.mode",
 ];
 
-/// The Looper's Build Step Rate row, put on a Rate page column so the page can resync it; the
-/// selected layer's shows without its layer.
+/// The Looper's Build Step Rate row; the selected layer's shows without its layer.
 fn looper_rate_key(runner: &NativeRunner) -> String {
     match runner.active_layer_index {
         LOOPER => "algorithmStep".into(),
@@ -158,7 +157,7 @@ impl Run {
 
     /// The Looper's rows and Live Inst on the Hold Sampler of slot 3, each press on at once and
     /// its release a plain Off, mapped by scale, with nothing that moves, drops or delays them,
-    /// and its Step Rate 1/8, a Rate page column. Returns what `loop_back_home` puts back.
+    /// and its Step Rate 1/8. Returns what `loop_back_home` puts back.
     pub(super) fn loop_on_the_sampler(&mut self, at: &str) -> LooperSetup {
         let rate_key = looper_rate_key(&self.runner);
         let link = &self.runner.layers[LOOPER].link;

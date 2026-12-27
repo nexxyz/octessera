@@ -48,6 +48,23 @@ pub(crate) trait BehaviorWorld: Sized + Serialize + DeserializeOwned {
     /// the transport runs and counts the song's steps.
     fn join_song(_state: &mut Self, _steps: usize) {}
 
+    /// The step the behavior plays next in the cycle it counts its layer's steps through, and that
+    /// cycle's length; None for a world that counts none.
+    fn step_in_cycle(_state: &Self) -> Option<(usize, usize)> {
+        None
+    }
+
+    /// Lets what the behavior counts go on with step `step` of a layer that ran since Play. The
+    /// next step ends the notes of the tiles that leaves dark.
+    fn stand_at(_state: &mut Self, _step: usize) {}
+
+    /// Counts `steps` steps the behavior did not get, so it goes on where it would be with them.
+    fn pass_steps(state: &mut Self, steps: usize) {
+        if let Some((step, _)) = Self::step_in_cycle(state) {
+            Self::stand_at(state, step + steps);
+        }
+    }
+
     /// Forgets the presses kept for the step to come, as Stop does: those that already sounded
     /// live ahead of it, so it does not play them again, and those still waiting to play on it. A
     /// restart keeps them; only Stop forgets them.

@@ -47,7 +47,7 @@ impl NativeRunner {
         if self.should_ignore_external_start_stop() || self.playback_start_refused() {
             return self.messages_with_snapshot();
         }
-        self.rewind_keeping_live_keys();
+        self.rewind_keeping_live_keys()?;
         self.transport.transport = RuntimeTransportState::Playing;
         self.prime_layer_origins();
         let now = self.display.transients.now();
@@ -215,7 +215,7 @@ impl NativeRunner {
 
                 remaining -= 1;
                 let at = self.observe_next_external_clock().unwrap_or(0);
-                self.rewind_keeping_live_keys();
+                self.rewind_keeping_live_keys()?;
                 self.prime_layer_origins();
                 let events = self.advance_due_layer_ticks()?;
                 let anchor = self.pulse_tempo_anchor();

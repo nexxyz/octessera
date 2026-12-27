@@ -1,4 +1,5 @@
 use super::{FactoryLoadKind, PlatformAction};
+use crate::native_runner::launch::LaunchAction;
 use realtime_engine::synth::SignalSource;
 use std::collections::HashSet;
 use std::mem::discriminant;
@@ -62,6 +63,8 @@ fn one_of_each() -> Vec<PlatformAction> {
         DelayStampAssign(5),
         NoteStampAssign(6),
         ArpPatternAssign(3),
+        Launch(LaunchAction::Pause, 0),
+        Launch(LaunchAction::RestartScan, 7),
         Signal(SignalSource::Master),
         Signal(SignalSource::Instrument(4)),
         Signal(SignalSource::Bus(1)),
@@ -183,6 +186,7 @@ fn variant_count_guard(action: &PlatformAction) -> usize {
         | DelayStampAssign(_)
         | NoteStampAssign(_)
         | ArpPatternAssign(_)
+        | Launch(..)
         | Signal(_)
         | SampleAssign { .. }
         | SampleOpen { .. }
@@ -194,7 +198,7 @@ fn variant_count_guard(action: &PlatformAction) -> usize {
         | DrumAssign { .. }
         | DrumPreview { .. }
         | MidiDrumAssign(_)
-        | FactoryInstrumentLoad { .. } => 64,
+        | FactoryInstrumentLoad { .. } => 65,
     }
 }
 

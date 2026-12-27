@@ -325,6 +325,7 @@ pub(crate) fn config() -> NativeMenuConfig<'static> {
         xy_release: "sample-hold".into(),
         xy_smoothing_ms: 80,
         bend_glide_ms: 80,
+        launch_at: crate::native_runner::ChangeAt::Bar,
         xy_invert_x: false,
         xy_invert_y: false,
         bpm: 120,

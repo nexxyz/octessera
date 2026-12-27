@@ -43,6 +43,10 @@ impl NativeRunner {
         if let Some(ms) = runtime.bend_glide_ms {
             self.slot_bends.glide_ms = ms;
         }
+        if let Some(launch_at) = runtime.launch_at.as_deref() {
+            self.launch_at =
+                super::super::ChangeAt::from_wire_name(launch_at).unwrap_or(self.launch_at);
+        }
         apply_global_link_lfos_payload(self, runtime);
         apply_global_xy_binding_payload(self, runtime);
         self.apply_midi_cc_payload(runtime_value);

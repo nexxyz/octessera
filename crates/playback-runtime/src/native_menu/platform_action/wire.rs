@@ -1,6 +1,7 @@
 use realtime_engine::synth::SignalSource;
 
 use super::{FactoryLoadKind, PlatformAction};
+use crate::native_runner::launch::LaunchAction;
 
 /// The saved form of a platform action: Aux, Shift-Aux and fader-tile bindings store it, and
 /// help keys build on it, so these strings must not change.
@@ -59,6 +60,7 @@ impl PlatformAction {
             Self::DelayStampAssign(layer) => format!("delay.stamp.assign:{layer}"),
             Self::NoteStampAssign(layer) => format!("note.stamp.assign:{layer}"),
             Self::ArpPatternAssign(layer) => format!("arp.pattern.assign:{layer}"),
+            Self::Launch(action, layer) => format!("launch.{}:{layer}", action.wire_name()),
             Self::Signal(SignalSource::Master) => "signal.global".into(),
             Self::Signal(SignalSource::Instrument(slot)) => format!("signal.instrument.{slot}"),
             Self::Signal(SignalSource::Bus(bus)) => format!("signal.bus.{bus}"),
@@ -135,6 +137,10 @@ impl PlatformAction {
                 } else {
                     Self::DrumPreview { slot, voice }
                 }
+            }
+            family if family.starts_with("launch.") => {
+                let action = LaunchAction::from_wire_name(&family["launch.".len()..])?;
+                Self::Launch(action, rest.parse().ok()?)
             }
             family => match FactoryLoadKind::from_wire_name(family) {
                 Some(kind) => {

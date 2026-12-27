@@ -4,7 +4,7 @@ use super::pattern_music::{
     pattern_render_model, pattern_restore, pattern_save,
 };
 use super::{cellular, fields, games, geometry, growth, motion};
-use super::{play, BehaviorWorld, PatternBehaviorState};
+use super::{play, BehaviorWorld, KeptAtRestart, PatternBehaviorState};
 use crate::behavior::{
     ActionAnswer, BehaviorConfigItem, BehaviorConfigItemType, BehaviorContext, BehaviorRenderModel,
     DeviceInput, StepPhase,
@@ -157,6 +157,29 @@ macro_rules! native_behaviors {
                 }
             }
 
+            /// The step it plays next in the cycle it counts steps through, and that cycle's
+            /// length; None for a world that counts none.
+            pub(crate) fn step_in_cycle(&self) -> Option<(usize, usize)> {
+                match self {
+                    $(Self::$world(state) => <$state>::step_in_cycle(state),)*
+                    Self::Pattern(state) => Some(pattern_music::step_in_cycle(state)),
+                }
+            }
+
+            pub(crate) fn stand_at(&mut self, step: usize) {
+                match self {
+                    $(Self::$world(state) => <$state>::stand_at(state, step),)*
+                    Self::Pattern(state) => state.phase = step as u64,
+                }
+            }
+
+            pub(crate) fn pass_steps(&mut self, steps: usize) {
+                match self {
+                    $(Self::$world(state) => <$state>::pass_steps(state, steps),)*
+                    Self::Pattern(state) => state.phase += steps as u64,
+                }
+            }
+
             pub(crate) fn forget_presses_ahead(&mut self) {
                 match self {
                     $(Self::$world(state) => <$state>::forget_presses_ahead(state),)*
@@ -270,12 +293,6 @@ const NATIVE_BEHAVIOR_IDS: [&str; NativeBehavior::ALL.len()] = {
 };
 
 impl NativeBehavior {
-    /// Whether the world is drawn or recorded by hand (the Sequencer's pages, the Looper's
-    /// recording), so a restart for a setting it can't take in place keeps it.
-    pub fn is_hand_made(self) -> bool {
-        matches!(self, NativeBehavior::Sequencer | NativeBehavior::Looper)
-    }
-
     pub fn on_input(
         self,
         state: NativeBehaviorState,
@@ -348,21 +365,17 @@ impl NativeBehaviorState {
         matches!(self, NativeBehaviorState::Sequencer(state) if state.levels_turn())
     }
 
-    /// `config` with what the running world keeps when it starts over with it: a pattern its place
-    /// in its cycle, which follows the transport, and its pressed edits, as
-    /// `restart_keeps_edits` says.
-    pub fn restart_config(&self, config: &Value) -> Value {
+    /// What the running world keeps when it starts over with `config`, and the config it starts
+    /// with: the Sequencer's pages and the Looper's recording as they are, a pattern its place in
+    /// its cycle and its pressed edits.
+    pub fn restart_with(&self, config: Value) -> (KeptAtRestart, Value) {
         match self {
-            NativeBehaviorState::Pattern(state) => pattern_music::restart_config(state, config),
-            _ => config.clone(),
+            NativeBehaviorState::Sequencer(_) | NativeBehaviorState::Looper(_) => {
+                (KeptAtRestart::World, config)
+            }
+            NativeBehaviorState::Pattern(state) => pattern_music::restart_with(state, config),
+            _ => (KeptAtRestart::Nothing, config),
         }
-    }
-
-    /// Whether the world holds edits pressed onto what it draws and keeps them when it starts over
-    /// with `config`.
-    pub fn restart_keeps_edits(&self, config: &Value) -> bool {
-        matches!(self, NativeBehaviorState::Pattern(state)
-            if pattern_music::restart_keeps_edits(state, config))
     }
 
     /// Whether the running world can take `value`, fitted with `fit_setting`, for the settings

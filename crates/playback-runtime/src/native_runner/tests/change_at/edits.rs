@@ -170,12 +170,12 @@ fn a_change_while_paused_waits_and_while_stopped_acts_at_once() {
     assert_eq!(runner.layers[0].link.scan_direction, Reverse);
 }
 
-/// A Rate resync starts the layer over once, with what waited; a patch load drops it.
+/// Restart Scan starts the layer over once, with what waited; a patch load drops it.
 #[test]
-fn a_resync_and_a_patch_load_leave_nothing_waiting() {
+fn a_restart_scan_and_a_patch_load_leave_nothing_waiting() {
     let mut runner = playing();
     set_direction(&mut runner, Reverse);
-    runner.play_live.rate_resyncs[0] = true;
+    runner.play_live.launch[0].waiting.restart_scan = true;
     internal_pulses(&mut runner, 6 * STEP);
     assert!(!waits(&runner));
     assert_eq!(column(&runner, 0), 7);

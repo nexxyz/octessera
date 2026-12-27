@@ -25,12 +25,13 @@
 //! MIDI note on the wire is longer or shorter than its Gate, and nothing is left sounding there.
 //! Every run stops, MIDI Stop included, pauses with a change and a Keys tile press at rest, takes
 //! a MIDI Start and a Continue while playing, as a DAW restarting its transport sends them, and
-//! a resync, by Shift + Play on an external clock or the Rate page, at least once: right after
+//! a resync, by Shift + Play on an external clock or one layer's Launch, at least once, and presses
+//! the Launch page's actions at random: right after
 //! an external Start the keys held are exactly those live keys hold; right after Stop and Panic
 //! no key is held, Stop silences the internal audio and sends All Notes Off on each MIDI channel
 //! that sounded, on the wire too, and Panic hands the host its Panic; Stop takes the wanderer's
 //! Bend lane bend back to its slot's own bend but leaves a MIDI Inst. at its lane bend, sending it
-//! no bend; a Rate resync of the Looper lets go, by its next step, every key it held that the
+//! no bend; a Launch of the Looper lets go, by its next step, every key it held that the
 //! restart leaves dark; Pause keeps exactly the keys a live key down on a
 //! layer without an Arp holds, also while time passes, and a key let up then ends them, and what
 //! goes out agrees: nothing starts while paused, those keys' notes sound on and the others' end. Clear Loop under a keyboard key for the replayed pad ends the Sampler's sample. An
@@ -59,6 +60,7 @@ mod changes;
 mod clear_loop;
 mod clock;
 mod fingers;
+mod launches;
 mod live;
 mod menu_edits;
 mod pools;

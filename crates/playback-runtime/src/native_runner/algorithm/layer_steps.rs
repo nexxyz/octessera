@@ -11,7 +11,7 @@ pub(in crate::native_runner) type ModulationUpdates = Vec<(usize, Vec<TileTrigge
 
 impl NativeRunner {
     /// Steps every due layer into `layer_ticks` one step time at a time, earliest first. Before
-    /// the steps on a beat or bar the layers waiting for it start over. Before each step time, on
+    /// the steps at a place layers wait for, what waits lands there. Before each step time, on
     /// the internal clock, every layer lands what its queue holds before it, each place in its
     /// own round between the step times; on an external one the pulse before a step landed that
     /// already, and what a step moved earlier leaves goes with its flush. Then the
@@ -39,7 +39,7 @@ impl NativeRunner {
             }
             let before_next = |at: &u64| next.is_none_or(|rest| *at <= self.step_time(rest));
             if let Some(at) = self.waited_pulse_reached().filter(before_next) {
-                self.start_layers_waiting_for(at);
+                self.land_what_waits(at, earlier, layer_ticks)?;
                 continue;
             }
             let Some(rest) = next else {
@@ -132,8 +132,9 @@ impl NativeRunner {
         self.transport.layer_pulse_accumulators[index] -= self.step_pulses_for_layer(index);
         let rest = self.transport.layer_pulse_accumulators[index];
         let offset = self.swing_offset_nanos(rest);
+        let paused = self.play_live.launch[index].paused;
         let (events, intents) =
-            if index != self.active_layer_index && self.inactive_layer_is_idle(index) {
+            if paused || index != self.active_layer_index && self.inactive_layer_is_idle(index) {
                 (self.idle_layer_step(index), Vec::new())
             } else {
                 let transpose_offset = self.play_transpose_offset_for_layer(index);
@@ -162,9 +163,15 @@ impl NativeRunner {
         let layer = &mut self.layers[index];
         let (link, probability_map) = (&layer.link, &layer.trigger_probability_map);
         crate::pulse_stage_profile::lap(PulseStage::Link);
-        let tick = layer.engine.tick_filtered(|intent| {
+        let plays = |intent: &TileTriggerIntent| {
             trigger_probability_allows(Some(link), Some(probability_map), &mut rng, intent)
-        })?;
+        };
+        let tick = if self.play_live.launch[index].frozen {
+            layer.engine.miss_step(false, true);
+            layer.engine.tick_over_still_world(plays)?
+        } else {
+            layer.engine.tick_filtered(plays)?
+        };
         crate::pulse_stage_profile::lap(PulseStage::Engine);
         self.store_probability_rng(index, rng);
         self.sync_page_rows(index);
@@ -201,13 +208,20 @@ impl NativeRunner {
         })
     }
 
+    /// A step of an idle layer, or of a paused one, which counts the step it does not play unless
+    /// it goes on where it stopped: a scan with Change At at `step`.
     fn idle_layer_step(&mut self, index: usize) -> RoutedMusicalEvents {
         let landed = RoutedMusicalEvents {
             keys: self.flush_link_events(index),
             ..RoutedMusicalEvents::default()
         };
         crate::pulse_stage_profile::lap(PulseStage::Link);
-        self.layers[index].engine.advance_interpretation_tick();
+        let layer = &mut self.layers[index];
+        if !self.play_live.launch[index].paused {
+            layer.engine.advance_interpretation_tick();
+        } else if layer.link.keeps_time() {
+            layer.engine.miss_step(true, true);
+        }
         crate::pulse_stage_profile::lap(PulseStage::Engine);
         self.count_layer_step(index);
         let at = self.layer_step_span(index).map(StepSpan::start);

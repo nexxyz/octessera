@@ -166,11 +166,11 @@ fn a_pattern_keeps_its_place_in_the_cycle_when_a_setting_turns() {
 }
 
 #[test]
-fn a_rate_resync_restarts_the_pattern_cycle_on_the_bar() {
+fn a_launch_restarts_the_pattern_cycle_on_the_bar() {
     let mut runner = pattern_runner();
     runner.send(HostMessage::MidiRealtimeStart).unwrap();
     pulse(&mut runner, 48);
-    runner.play_live.rate_resyncs[1] = true;
+    runner.play_live.launch[1].waiting.launch = true;
     pulse(&mut runner, 48);
 
     assert!(pattern_phase(&runner, 0) > 2);

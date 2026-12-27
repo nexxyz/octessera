@@ -9,7 +9,7 @@ mod intensity_zero_tests;
 mod live_press_tests;
 mod live_settings_tests;
 mod persistence_tests;
-mod resync_restart_tests;
+mod place_tests;
 mod scan_sections_tests;
 mod seeded_random_tests;
 mod stable_hold_tests;

@@ -47,6 +47,8 @@ Play
 │   └── Bend Glide: [0..1000] ms (time steps)  ← default 80; 0 shows Off; stored as bendGlideMs
 ├── Rate                                 ← page-select menu row
 ├── Trigger Gate                         ← page-select menu row
+├── Launch (group)
+│   └── Launch At: [step | beat | bar]   ← default bar; stored as launchAt
 └── Recording (group)
     ├── Rec Audio: (action)              ← final internal stereo output
     ├── Rec A+V: (action)                ← synchronized audio, OLED, NeoKeys and grid
@@ -66,7 +68,7 @@ The menu lists the technical bank, then the musical bank, then Recording.
   | 2 | `route` | `transpose` |
   | 3 | `tempo` | `rate` |
   | 4 | `lfo` | `trigger-gate` |
-  | 5 | `faders` | |
+  | 5 | `faders` | `launch` |
 
   Other grid rows are free and do nothing. Fn or Shift+Fn + right column always selects and activates
   that bank's page, moves the menu to its Play menu row, and toasts the page's menu name
@@ -76,8 +78,8 @@ The menu lists the technical bank, then the musical bank, then Recording.
   nothing.
 - In the Play menu, `Mix`, `Pan`, `Route`, `Tempo`, `LFO`, `Rate`, and `Trigger Gate` are page-select
   menu rows: they show `!` like an action, and Main press selects and activates the page without
-  entering an empty submenu. `Faders`, `FX`, `XY` and `Transpose` (its
-  `Bend Glide` menu row) are enterable groups and activate their page too.
+  entering an empty submenu. `Faders`, `FX`, `XY`, `Transpose` (its
+  `Bend Glide` menu row) and `Launch` (its `Launch At` menu row) are enterable groups and activate their page too.
 - Entering `Play` activates the saved page. Back, Fn + left column (layer select), and entering
   Build, Link, Shape, or System leave the Play overlay without changing the saved page. Layer
   selection does not move the menu. A Back that only finishes a menu row edit (any menu row, with or without a
@@ -253,7 +255,7 @@ The menu lists the technical bank, then the musical bank, then Recording.
   - `action`: a plain press runs `Action`, Shift + press runs `S+Action`, from the same list as an
     Aux click (the active layer's behavior actions and Restart Layer, Sample, Drum and MIDI Drum Assign
     per instrument, Assign FX, Drum Preview, CC Learn, the trigger probability, Delay
-    Stamp, Note Mapping and Arp Pattern Assign, Rec Audio, Rec A+V, Stop) and through the same menu action. A behavior action or Restart Layer keeps the layer it was
+    Stamp, Note Mapping and Arp Pattern Assign, the [Launch](#launch) page's five actions per layer, Rec Audio, Rec A+V, Stop) and through the same menu action. A behavior action or Restart Layer keeps the layer it was
     picked on and runs there whichever layer is active (`Tile: L5 Restart`). If that layer's
     behavior does not offer it now (for Restart Layer: the layer has no behavior), or Sample Assign is on a non-sampler, the press only toasts
     `Tile: L5 Restart not active` (`S+Tile: ...` for Shift); an empty side, or an action-column
@@ -398,6 +400,75 @@ The `ms` menu rows use the curved time steps from
 - `Link > Lx > Delay Stamps > Assign` paints Delay Stamps the same way (see
   [Link](link.md)); LEDs blue, magenta, yellow and green for stamps 1 to 4, black for none.
 
+## Launch
+
+Starts, holds and realigns single layers against the others. `Pause Layer`, `Launch Layer`,
+`Freeze Grid`, `Restart Scan` and `Sync Layer` are actions of this page; `Scan Dir` is Link's own setting.
+
+- Grid rows are layers in Fn-navigation orientation: bottom grid row is layer 1. `none` layers are
+  dark and ignore presses. The columns, with the actions' toasts:
+
+  | Column | Tile | Color | Toast |
+  |---|---|---|---|
+  | 0 | `Pause Layer` | green, red while paused | `L3 paused` / `L3 playing` |
+  | 1 | `Launch Layer` | dim white | `L3 launched` |
+  | 2 | `Freeze Grid` | dim blue, bright while frozen | `L3 frozen` / `L3 unfrozen` |
+  | 3 | `Restart Scan` | dim white; dark on a layer that does not scan | `L3 scan restart` |
+  | 4 | `Sync Layer` | bright yellow while the layer is out of time, dim while in time | `L3 in time` |
+  | 5..7 | Link `Scan Dir`: `forward`, `reverse`, `ping-pong` | white, the current one bright; dark on a layer that does not scan | `L3 dir reverse` |
+
+- `Launch At` (`play.launch.launchAt`, saved with the patch as `runtimeConfig.launchAt`, default
+  `bar`, a mapping target) says when a press comes while the transport plays: `beat` and `bar` on the
+  song's next beat or bar, `step` on the layer's next step. `Sync Layer` at `step` comes on the next
+  step of the song's grid instead. A layer's Link `Change At` has no say in it. Stopped, or
+  while Play waits for an external clock's first pulse, a press acts at once.
+- A press that waits toasts `L3 waits for bar` and its tile blinks. Another press of the same action
+  takes it back (`L3 canceled`), from any control. While paused it goes on waiting. When `Launch At`
+  changes, it follows the new value. Stop, Play from Stopped and a patch load drop it. An external
+  resync or an accepted MIDI Start counts as a bar: what waits comes there, and every layer is back on
+  the song. What comes at one moment comes in this order, before the step there plays: pause and
+  freeze, then launch and restart of the scan, then sync.
+- Shift + press does the tile's action on every layer it applies to (`All wait for bar`, then
+  `3 layers paused`). `Pause Layer` and `Freeze Grid` bring every layer to the state the pressed one
+  gets.
+- `Pause Layer`: the layer does by itself what every layer does while the transport is paused. Its own
+  notes end, while pressed tiles and Notes In keys, and the Arp on them, play on. Its steps are counted
+  on, so when it goes on, its line, page turns, loop and pattern are where they would be without the
+  pause; a world that counts nothing, such as Life, goes on from the tiles it had. Only a scan with
+  `Change At` at `step` goes on where it stopped.
+- `Launch Layer`: the world and the line start over from their first step, as at Play, whatever `Change At`
+  says; what the player made stays, as at `Restart Layer`. The layer's beats and bars count from
+  there. A Link change that still waits comes with it. A paused or frozen layer starts over but stays
+  paused or frozen.
+- `Freeze Grid`: the behavior gets no steps and its page turns stand still, while presses reach it as
+  usual and the line and its notes go on. A frozen layer that does not scan plays only what is
+  pressed, and `Stays On` for the tiles that are lit. Unfrozen, a loop, a pattern and page turns are where they would be; a world that
+  counts nothing goes on from its tiles.
+- `Restart Scan`: the line starts a fresh pass and the layer's beats and bars count from there, as
+  at a launch, but the world stays.
+- `Sync Layer`: the layer goes to where it would be had it run as it is now since Play, and its beats
+  and bars are the song's again. The Sequencer page in view stays. A loop put past a recorded press
+  plays it on its next pass. In time is judged by the place of
+  the line, the page count, the loop and the pattern, each within its own cycle, not by when the layer
+  started: a layer launched eight bars late can be in time.
+- `Pause Layer`, `Freeze Grid` and `Sync Layer` leave a Link change that waits waiting.
+- `Scan Dir` edits `Link > Lx > Scanning > Scan Dir` as its menu row does, so it is saved and both show the
+  same at once, but it is heard at `Launch At`, not at `Change At`: at `step` the line turns where it is, at
+  `beat` and `bar` a fresh pass starts on the layer's own next beat or bar, so an offset from a launch
+  stays. The pressed tile blinks until then; pressing it or the direction that still plays takes it
+  back. Shift + press sets every scanning layer. An Aux or fader binding of Scan Dir follows
+  `Change At`.
+- The five actions are click actions too (`Launch` group in the pickers of Aux clicks and Faders tiles,
+  one group per action listing `L1`..`L8`), and work the same there. On a layer it does nothing on, a
+  bound one only toasts `L2 Restart Scan not active`.
+- Pause, freeze and what waits are live only, never saved: they last over Stop and Play and over
+  a behavior pick, and every patch load clears them.
+- The Arp's `synced` timing stays on Play's grid and the global LFOs run on, whatever a layer does here.
+- While Fn or Shift+Fn is held, a paused layer shows red in the layer column, bright where it would be
+  blue, dim where it would be green, before the magenta of a closed gate.
+- Fn + Main turn (single step) steps a paused layer as any other; on a frozen one it toasts
+  `L3 is frozen`.
+
 ## Transpose
 
 - The left column turns transpose on or off per eligible layer; Shift + left column turns it on or
@@ -435,26 +506,20 @@ The `ms` menu rows use the curved time steps from
   playing, a press in either view takes effect when the layer's Link
   [`Change At`](link.md#events-and-scanning) says; the page shows the new value at once. At `beat` or
   `bar` the new rate steps first on that beat or bar. At `step` the layer's next step lands on the
-  next multiple of the new rate, counted from Play or where a change last started the layer's steps,
-  so a switch to a slower rate stays on the beat. Toast `L3 rate 1/8`.
+  next multiple of the new rate, counted from Play or where a change or a launch last started the layer's
+  steps, so a switch to a slower rate stays on the beat unless the layer was launched off it. Toast `L3 rate 1/8`.
 - Scanning layers step at their `Link > Lx > Scanning > Scan Unit`, not at Step Rate, so Step Rate
   tiles on a scanning layer change the saved Step Rate without changing when it steps.
 - Shift view: while Shift is held the same columns show and set each layer's Scan Unit instead,
   through the same menu edit path, so it is saved and autosaved with the patch. Toast
   `L3 scan 1/8`. Layers whose Scan Mode is `none` are dim; a press on one toasts `L3: not scanning`
   and changes nothing (the page never turns scanning on). Releasing Shift returns to Step Rate.
-- Pressing the lit tile of a layer, in either view, arms a resync for it (`L3 resync`) instead of
-  changing a value: at the next bar line its steps and scan follow the bar grid again, as at Play;
-  only a Looper's position, a Sequencer's Advance count and page, and a pattern's cycle start over
-  with it, and every other behavior keeps its own phase. The layer plays its first step on the bar,
-  a scan its first position. The bar is the song's, whatever `Change At` says, and what still waits
-  for a beat or bar of the layer takes effect with it. A resync cuts no note: a scan compares its first position with the tiles it saw
-  last, so a lane it leaves dark plays its Off there, and a layer that does not scan plays at its
-  first step each tile's change since before the resync, as it plays a press: a tile it leaves
-  dark plays its Off, and one lit before the resync and at its first step is not struck again
-  unless that step strikes it, as a Looper step that recorded a press on it does. A resync that
-  takes a Sequencer back to page 1 turns the page as Advance does, so page 1's first lit column
-  strikes as a downbeat. Stop and every patch load drop a resync that has not landed yet.
+- Pressing the lit tile of a layer, in either view, does what [`Sync Layer`](#launch) does: the layer
+  goes to where it would be had it run as it is now since Play. Only the moment differs: it comes when
+  the layer's `Change At` says, at `beat` and `bar` on the song's next beat or bar, at `step` on the
+  layer's next step. On a layer that is in time it only toasts `L3 in time`.
+- What waits blinks, a new rate or the lit tile, and pressing the blinking tile again takes it back
+  (`L3 canceled`). A new rate picked while the lit tile's sync waits replaces it.
 - LEDs: the current value bright, the others dim; straight values green (Step Rate) or white
   (Scan Unit), triplets blue in both views. A layer on a value outside these eight (`1/32T`, `1/2T`,
   `1/1T`, `1/1`) shows no bright tile. `none` layers are dark and ignore presses.
@@ -543,11 +608,12 @@ The `ms` menu rows use the curved time steps from
   assignments, instrument volumes and pans, per-layer trigger mode, `Low Prob`/`High Prob`, the
   probability map, the global X/Y bindings, X/Y glide, invert flags, and release behavior, and the
   Faders slider targets, `Action Cols` and the action-column tiles.
-- Not saved: the active Play overlay on load/startup, the XY latch, Mix instrument and bus mutes, Route FX bypass, Tap history, Transpose
+- Not saved: the active Play overlay on load/startup, the XY latch, Mix instrument and bus mutes, Route FX bypass, paused and frozen layers and presses that wait for
+  Launch At, Tap history, Transpose
   selections/enabled state/offsets, the
   live X/Y touch (`playXyTouch`), active momentary FX, assign modes, held modifiers, and other temporary
   overlays, and the Faders Tile Map menu rows.
 - Every patch load, Empty Patch included and whether or not it changes the patch, stops playback
   as Stop does and ends all live-only Play state at once: held Play FX, held tiles and their
-  notes, Mix instrument and bus mutes, Route FX bypass, the XY touch and latch, Transpose, pending
-  Rate resyncs and the Tap history.
+  notes, Mix instrument and bus mutes, Route FX bypass, the XY touch and latch, Transpose, paused
+  and frozen layers, what waits on the Launch and Rate pages, and the Tap history.

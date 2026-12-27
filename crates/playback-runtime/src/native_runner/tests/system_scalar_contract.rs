@@ -42,6 +42,7 @@ const PORTABLE_RUNTIME_KEYS: &[&str] = &[
     "playMode",
     "randomSeed",
     "bendGlideMs",
+    "launchAt",
     "shiftAuxBindings",
     "transport",
     "xy",

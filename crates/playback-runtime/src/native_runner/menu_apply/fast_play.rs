@@ -1,6 +1,7 @@
+use super::super::launch::LAUNCH_AT_KEY;
 use super::super::play_pages::{ActivePlayMode, PlayMode};
 use super::super::slot_bend::{BEND_GLIDE_KEY, MAX_BEND_GLIDE_MS};
-use super::super::NativeRunner;
+use super::super::{ChangeAt, NativeRunner};
 use super::fast::value_changed;
 
 impl NativeRunner {
@@ -42,6 +43,18 @@ impl NativeRunner {
         let value = value.clamp(0, MAX_BEND_GLIDE_MS) as u16;
         if value_changed(&mut self.slot_bends.glide_ms, value) {
             self.rebase_and_recompose_modulation_key(BEND_GLIDE_KEY);
+            self.mark_fast_autosave_dirty();
+        }
+        true
+    }
+
+    pub(super) fn fast_launch_at_menu_key(&mut self) -> bool {
+        let value = self.menu.value_for_key(LAUNCH_AT_KEY);
+        let Some(value) = value.as_deref().and_then(ChangeAt::from_wire_name) else {
+            return false;
+        };
+        if value_changed(&mut self.launch_at, value) {
+            self.rebase_and_recompose_modulation_key(LAUNCH_AT_KEY);
             self.mark_fast_autosave_dirty();
         }
         true

@@ -206,11 +206,16 @@ impl NativeRunner {
                 .is_some_and(|layer| {
                     layer.trigger_probability_mode == TriggerProbabilityMode::Zero
                 });
+            let silent = if self.play_live.launch[row].paused {
+                Some(LedColor::RED)
+            } else {
+                gated.then_some(LedColor::MAGENTA)
+            };
             let color = fn_layer_color(
                 configured,
                 row == self.active_layer_index,
                 self.active_play_mode != ActivePlayMode::None,
-                gated,
+                silent,
             );
             self.set_display_led(leds, 0, row, color);
         }
@@ -230,13 +235,17 @@ impl NativeRunner {
     }
 }
 
-fn fn_layer_color(configured: bool, active: bool, play_active: bool, gated: bool) -> LedColor {
+/// A layer's tile, in `silent`'s color when it is paused or gated.
+fn fn_layer_color(
+    configured: bool,
+    active: bool,
+    play_active: bool,
+    silent: Option<LedColor>,
+) -> LedColor {
     let lit = if play_active { configured } else { active };
-    match (lit, configured, gated) {
-        (true, _, true) => LedColor::MAGENTA,
-        (true, _, false) => LedColor::BLUE,
-        (false, true, true) => LedColor::MAGENTA.dim(4),
-        (false, true, false) => LedColor::GREEN.dim(4),
+    match (lit, configured, silent) {
+        (true, _, silent) => silent.unwrap_or(LedColor::BLUE),
+        (false, true, silent) => silent.unwrap_or(LedColor::GREEN).dim(4),
         (false, false, _) => LedColor::SYSTEM.dim(8),
     }
 }

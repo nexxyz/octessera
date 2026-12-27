@@ -4,7 +4,7 @@ use super::binding_picker_rows::show_picker_binding;
 use super::binding_picker_voice::instrument_binding_groups;
 use super::binding_tree::binding_action;
 use super::binding_tree::{binding_group_from_items, binding_tree_from_menu_item};
-use super::bindings::{transpose_settings_items, xy_settings_items};
+use super::bindings::{launch_at_item, transpose_settings_items, xy_settings_items};
 use super::fx::{fx_buses_group, global_fx_group};
 use super::play::play_fx_page_items;
 use super::section_labels::{LINK_LABEL, PLAY_LABEL, SHAPE_LABEL};
@@ -14,6 +14,7 @@ use super::{
 };
 use super::{NativeMenuPick, NativeMenuValue, NativeParamBindingSpec};
 use crate::native_runner::play_pages::faders::FADER_COUNT;
+use crate::native_runner::ChangeAt;
 
 pub(super) const PLAY_FX_BINDING_GROUP: &str = "binding.group.play_fx";
 
@@ -258,7 +259,8 @@ pub(super) fn parameter_tree_groups(
     groups
 }
 
-/// Play's picker group: the FX page's rows, then each Fader's Inverts and the XY pad's settings.
+/// Play's picker group: the FX page's rows, then each Fader's Inverts and the XY pad's settings,
+/// Bend Glide and Launch At.
 pub(super) fn play_fx_binding_group(
     items: &[NativeMenuItem],
     target: &str,
@@ -289,11 +291,13 @@ pub(super) fn play_fx_binding_group(
         .collect();
     let xy = binding_group_from_items("XY", &xy_settings_items([false; 2], 0, ""), target);
     let transpose = binding_group_from_items("Transpose", &transpose_settings_items(0), target);
+    let launch = binding_group_from_items("Launch", &[launch_at_item(ChangeAt::Bar)], target);
     let children = binding_group_from_items("Play FX", items, target)
         .into_iter()
         .chain([group("Faders", faders)])
         .chain(xy)
         .chain(transpose)
+        .chain(launch)
         .collect();
     Some(keyed_group(PLAY_LABEL, PLAY_FX_BINDING_GROUP, children))
 }

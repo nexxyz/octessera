@@ -261,9 +261,9 @@ fn an_external_clock_keeps_both_settings() {
 }
 
 /// Pause keeps a shifted line where it is, also one restarted while paused; Play from Stop and a
-/// Rate resync start it in time again.
+/// Restart Scan start it in time again.
 #[test]
-fn a_shifted_line_lasts_through_pause_and_goes_at_play_or_a_resync() {
+fn a_shifted_line_lasts_through_pause_and_goes_at_play_or_a_restart_scan() {
     let play = |runner: &mut NativeRunner| {
         device_input(runner, json!({ "type": "button_s", "pressed": true }));
     };
@@ -286,7 +286,9 @@ fn a_shifted_line_lasts_through_pause_and_goes_at_play_or_a_resync() {
     shift_back(&mut runner);
     assert_eq!(columns(&mut runner, 0, 1), [0]);
 
-    runner.play_live.rate_resyncs = [true; GRID_HEIGHT];
+    for layer in 0..2 {
+        runner.play_live.launch[layer].waiting.restart_scan = true;
+    }
     internal_pulses(&mut runner, 6 * STEP);
     assert_eq!([column(&runner, 0), column(&runner, 1)], [0, 0]);
 

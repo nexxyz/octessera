@@ -100,7 +100,7 @@ fn a_release_of_all_slots_ends_every_key_once() {
             &mut keys,
             vec![KeyEvent::ReleaseAll {
                 slots: 1,
-                spares_keyboard: false
+                spares: Spares::Nothing
             }]
         ),
         ["-60", "-64"]
@@ -183,7 +183,7 @@ fn a_drain_of_a_remembered_key_leaves_a_shared_voice_held_by_another_slot() {
     keys.play(
         vec![KeyEvent::ReleaseAll {
             slots: 1,
-            spares_keyboard: false,
+            spares: Spares::Nothing,
         }],
         &mut drained,
     );
@@ -193,7 +193,7 @@ fn a_drain_of_a_remembered_key_leaves_a_shared_voice_held_by_another_slot() {
     keys.play(
         vec![KeyEvent::ReleaseAll {
             slots: 2,
-            spares_keyboard: false,
+            spares: Spares::Nothing,
         }],
         &mut drained,
     );
@@ -222,7 +222,7 @@ fn an_ignored_release_keeps_the_one_shot_sound_for_a_drain() {
             &mut keys,
             vec![KeyEvent::ReleaseAll {
                 slots: 1,
-                spares_keyboard: false
+                spares: Spares::Nothing
             }]
         ),
         ["-60"]

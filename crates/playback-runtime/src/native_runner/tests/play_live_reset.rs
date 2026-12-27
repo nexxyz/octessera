@@ -1,5 +1,5 @@
-//! Every config load ends the live Play state (mutes, bypass, the XY latch, Rate resyncs, the Tap
-//! history): a full-config apply, which keeps the transport and held gestures, and a patch load,
+//! Every config load ends the live Play state (mutes, bypass, the XY latch, paused and frozen layers
+//! and waiting launches, the Tap history): a full-config apply, which keeps the transport and held gestures, and a patch load,
 //! Empty Patch included, which stops everything. Play from Stopped starts every layer afresh but
 //! leaves the keys still under the fingers sounding, and the notes it ends go out before the
 //! first step's own.
@@ -25,7 +25,8 @@ fn play_live(runner: &mut NativeRunner) {
     assert_ne!(runner.play_live.fx_overrides, Default::default());
     runner.play_live.xy_latched = true;
     runner.xy.touch.display_x = 0.9;
-    runner.play_live.rate_resyncs[2] = true;
+    let launch = &mut runner.play_live.launch[2];
+    (launch.paused, launch.frozen, launch.waiting.sync) = (true, true, true);
     runner.play_live.tempo_taps.push(Instant::now());
 }
 
@@ -36,7 +37,7 @@ fn assert_live_play_ended(runner: &NativeRunner, load: &str) {
     assert_eq!(live.fx_overrides, Default::default(), "{load}");
     assert!(!live.xy_latched, "{load}");
     assert_eq!(runner.xy.touch.display_x, 0.5, "{load}: the latch let go");
-    assert!(!live.rate_resyncs.contains(&true), "{load}");
+    assert_eq!(live.launch, <[_; GRID_HEIGHT]>::default(), "{load}");
     assert!(live.tempo_taps.is_empty(), "{load}");
 }
 

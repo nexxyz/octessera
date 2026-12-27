@@ -111,9 +111,13 @@ impl NativeRunner {
         transport.layer_counted_steps[index] = step;
     }
 
-    /// Where `index` is inside its current step: in which half while playing, else stopped.
+    /// Where `index` is inside its current step: in which half while its world moves, else stopped,
+    /// as it is on a paused layer and a frozen one too.
     pub(super) fn layer_step_phase(&self, index: usize) -> StepPhase {
-        if self.transport.transport != RuntimeTransportState::Playing {
+        let launch = self.play_live.launch.get(index);
+        if self.transport.transport != RuntimeTransportState::Playing
+            || launch.is_some_and(|state| state.paused || state.frozen)
+        {
             return StepPhase::Stopped;
         }
         let elapsed = self
@@ -231,7 +235,7 @@ impl NativeRunner {
 
     /// How long after this pulse step's stamp a layer step sounds whose accumulator now holds
     /// `accumulator` warped pulses.
-    fn swing_offset_nanos(&self, accumulator: u32) -> u64 {
+    pub(super) fn swing_offset_nanos(&self, accumulator: u32) -> u64 {
         let swing = self.transport.applied_swing;
         if swing.is_straight() {
             return 0;

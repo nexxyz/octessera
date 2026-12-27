@@ -4,6 +4,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::number_item;
 use crate::behaviors::native_impl::grid_transitions::trigger_types_from_tiles;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
+use crate::behaviors::KeptAtRestart;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -182,6 +183,12 @@ pub(crate) fn reset_transport_phase(state: &mut PatternBehaviorState) {
     state.trigger_types = trigger_types_from_tiles(&previous, &state.tiles);
 }
 
+/// The step the pattern plays next in its Cycle, and that Cycle.
+pub(crate) fn step_in_cycle(state: &PatternBehaviorState) -> (usize, usize) {
+    let cycle = usize::from(state.cycle_length);
+    (state.phase as usize, cycle)
+}
+
 /// Sets a settings row, keeping the pattern's place; the next step draws with it. A new Cycle
 /// changes where lane positions repeat, so it clears the pressed edits. Pattern picks the
 /// layout, so it starts the pattern over to show the new one at once.
@@ -204,19 +211,21 @@ pub(crate) fn set_setting(state: &mut PatternBehaviorState, key: &str, value: &V
 
 /// Pressed edits are made by hand, so new settings keep them, but a new Cycle moves where they
 /// repeat and clears them.
-pub(crate) fn restart_keeps_edits(state: &PatternBehaviorState, config: &Value) -> bool {
+pub(crate) fn restart_with(state: &PatternBehaviorState, config: Value) -> (KeptAtRestart, Value) {
     let cycle = config.get("cycleLength").and_then(Value::as_u64);
-    !state.edits.is_empty() && cycle.is_none_or(|cycle| cycle == u64::from(state.cycle_length))
-}
-
-pub(crate) fn restart_config(state: &PatternBehaviorState, config: &Value) -> Value {
-    let keeps_edits = restart_keeps_edits(state, config);
-    let mut config = config.as_object().cloned().unwrap_or_default();
+    let same_cycle = cycle.is_none_or(|cycle| cycle == u64::from(state.cycle_length));
+    let mut config = match config {
+        Value::Object(config) => config,
+        _ => serde_json::Map::new(),
+    };
     config.insert("phase".into(), state.phase.into());
-    if keeps_edits {
+    let kept = if same_cycle && !state.edits.is_empty() {
         config.insert("edits".into(), serde_json::json!(state.edits));
-    }
-    Value::Object(config)
+        KeptAtRestart::Edits
+    } else {
+        KeptAtRestart::Nothing
+    };
+    (kept, Value::Object(config))
 }
 
 pub fn pattern_render_model(state: &PatternBehaviorState) -> BehaviorRenderModel {

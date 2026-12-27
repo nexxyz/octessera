@@ -120,13 +120,36 @@ pub(in crate::native_runner) struct KeyPress {
     /// The layer whose Link routed it, for tests that trace a held key back to its tile.
     #[cfg(test)]
     pub(in crate::native_runner) layer: Option<usize>,
-    /// Whether it was pressed live, by a finger or a step's live tile, for tests that hold such a
-    /// key to its finger-up whatever the Off row plays.
-    #[cfg(test)]
+    /// Whether it was pressed live, by a finger or a step's live tile, so its layer pausing leaves
+    /// it down.
     pub(in crate::native_runner) live: bool,
 }
 
+/// The live keys a drain leaves down.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub(in crate::native_runner) enum Spares {
+    #[default]
+    Nothing,
+    /// The Notes In keys, as a closing Trigger Gate does.
+    Keyboard,
+    /// Those and the fingers' keys, as a pausing layer does.
+    Live,
+}
+
 impl KeyPress {
+    /// The smallest drain setting that leaves this key down; None for one no drain spares.
+    pub(in crate::native_runner) fn spared_from(&self) -> Option<Spares> {
+        match (self.keyboard, self.live) {
+            (Some(_), _) => Some(Spares::Keyboard),
+            (None, true) => Some(Spares::Live),
+            (None, false) => None,
+        }
+    }
+
+    pub(in crate::native_runner) fn spared_by(&self, spares: Spares) -> bool {
+        self.spared_from().is_some_and(|from| spares >= from)
+    }
+
     pub(in crate::native_runner) fn sound_into(&self, out: &mut RoutedMusicalEvents) {
         match &self.sound {
             Sound::Audio {
@@ -177,11 +200,10 @@ pub(in crate::native_runner) enum KeyEvent {
         /// The tile its Off came from, or on a scan the lane, as a press's origin.
         tile: Option<u8>,
     },
-    /// Releases every key the slots in this bit mask hold, but with `spares_keyboard` the keys
-    /// Notes In pressed, which a closing Trigger Gate leaves down.
+    /// Releases every key the slots in this bit mask hold, but for those `spares` leaves down.
     ReleaseAll {
         slots: u16,
-        spares_keyboard: bool,
+        spares: Spares,
     },
     /// A CC on the internal (`midi` false) or MIDI lane, in order with the notes around it; a
     /// `lane` one is a tile's X/Y lane value, which rides with the press right after it.

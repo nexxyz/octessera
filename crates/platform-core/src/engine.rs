@@ -14,7 +14,7 @@ use crate::MusicalEvent;
 use crate::{PlayStyle, TileTriggerKind};
 use serde_json::Value;
 use tile_notes::TileNotes;
-use transport_phase::SCAN_BAR_LEN;
+use transport_phase::{MissedSteps, SCAN_BAR_LEN};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct NativeLayerEngineConfig {
@@ -62,11 +62,10 @@ pub struct NativeLayerEngine {
     step_phase: StepPhase,
     /// The tiles under the scan bar at its last step, one per bar position.
     scan_bar: [bool; SCAN_BAR_LEN],
-    /// The grid before the first input or Rate resync since the last step that changed tiles it
-    /// did not play live, so the next step plays what they changed.
+    /// The grid before the first input since the last step that changed tiles it did not play
+    /// live, so the next step plays what they changed.
     unplayed_before: Option<GridSnapshot>,
-    /// The page in view before a Rate resync, so the next step still turns the page it jumped from.
-    page_before_resync: Option<Option<(usize, usize)>>,
+    missed: MissedSteps,
     tile_notes: TileNotes,
 }
 
@@ -106,7 +105,7 @@ impl NativeLayerEngine {
             step_phase: StepPhase::Stopped,
             scan_bar: [false; SCAN_BAR_LEN],
             unplayed_before: None,
-            page_before_resync: None,
+            missed: MissedSteps::default(),
             tile_notes: TileNotes::new(),
         })
     }
@@ -257,27 +256,43 @@ impl NativeLayerEngine {
         &mut self,
         filter_intent: impl FnMut(&TileTriggerIntent) -> bool,
     ) -> Result<NativeTickResult, String> {
-        self.tick_in(BehaviorContext::new(), filter_intent)
+        self.tick_in(Some(BehaviorContext::new()), filter_intent)
     }
 
-    /// Steps the behavior in `context`: what it plays live at the step comes back as live tiles,
-    /// as an input's do.
+    /// A step whose world stands still: the scan line moves on over the tiles as they are, and
+    /// without one only presses since the last step change any.
+    pub fn tick_over_still_world(
+        &mut self,
+        filter_intent: impl FnMut(&TileTriggerIntent) -> bool,
+    ) -> Result<NativeTickResult, String> {
+        self.tick_in(None, filter_intent)
+    }
+
+    /// Steps the behavior in `context`, or without one leaves it as it is: what it plays live at
+    /// the step comes back as live tiles, as an input's do.
     fn tick_in(
         &mut self,
-        mut context: BehaviorContext,
+        context: Option<BehaviorContext>,
         mut filter_intent: impl FnMut(&TileTriggerIntent) -> bool,
     ) -> Result<NativeTickResult, String> {
-        let before = self.behavior.render_model(&self.state)?;
-        let page_before = self
-            .page_before_resync
-            .take()
-            .unwrap_or_else(|| self.state.page_in_view());
-        let behavior = self.behavior;
-        let state = self.state.clone();
-        self.state = self
-            .random
-            .scope(|| behavior.on_tick(state, &mut context))?;
-        let after = self.behavior.render_model(&self.state)?;
+        let mut before = self.behavior.render_model(&self.state)?;
+        let page_before = self.state.page_in_view();
+        let steps = context.is_some();
+        let mut context = context.unwrap_or_default();
+        if steps {
+            let behavior = self.behavior;
+            let state = self.state.clone();
+            self.state = self
+                .random
+                .scope(|| behavior.on_tick(state, &mut context))?;
+        } else {
+            before.trigger_types = None;
+        }
+        let after = if steps {
+            self.behavior.render_model(&self.state)?
+        } else {
+            before.clone()
+        };
 
         let scanning = self.interpretation_profile.scans();
         // A new page's first lit column is a downbeat, not a Hold; the old page's Offs still go.

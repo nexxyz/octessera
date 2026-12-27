@@ -48,7 +48,7 @@ mod tile_intensity_tests;
 #[cfg(test)]
 mod unreadable_fields_tests;
 
-pub use behavior_config::PlayStyle;
+pub use behavior_config::{KeptAtRestart, PlayStyle};
 use behavior_world::BehaviorWorld;
 pub use catalog::{behavior_catalog, behavior_categories, BehaviorCatalogEntry, BehaviorCategory};
 pub use native_behavior::{

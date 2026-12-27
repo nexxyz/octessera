@@ -1,3 +1,4 @@
+use super::super::launch::LAUNCH_AT_KEY;
 use super::super::play_pages::PlayMode;
 use super::super::NativeHdmiMode;
 use crate::native_menu::FADERS_PAGE_KEY;
@@ -103,6 +104,7 @@ impl NativeRunner {
             "play.page.fx" => Some(self.fast_play_page_key(PlayMode::Fx)),
             "play.page.trigger-gate" => Some(self.fast_play_page_key(PlayMode::TriggerGate)),
             "play.page.transpose" => Some(self.fast_play_page_key(PlayMode::Transpose)),
+            "play.page.launch" => Some(self.fast_play_page_key(PlayMode::Launch)),
             "play.page.rate" => Some(self.fast_play_page_key(PlayMode::Rate)),
             "play.page.xy" => Some(self.fast_play_page_key(PlayMode::Xy)),
             "algorithmStep" => Some(self.fast_algorithm_step_menu_key()),
@@ -174,6 +176,7 @@ impl NativeRunner {
             "play.xy.smoothingMs" => Some(self.fast_xy_smoothing_menu_key()),
             "play.xy.release" => Some(self.fast_xy_release_menu_key()),
             "play.transpose.bendGlideMs" => Some(self.fast_bend_glide_menu_key()),
+            LAUNCH_AT_KEY => Some(self.fast_launch_at_menu_key()),
             "play.xy.invertX" => Some(self.fast_xy_invert_menu_key(true)),
             "play.xy.invertY" => Some(self.fast_xy_invert_menu_key(false)),
             "sound.optimizeFor" => Some(self.fast_audio_optimization_menu_key()),

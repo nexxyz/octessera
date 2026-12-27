@@ -1,10 +1,12 @@
 use std::time::Instant;
 
+use super::launch::LayerLaunch;
 use super::{NativeRunner, BUS_COUNT, GRID_HEIGHT, INSTRUMENT_COUNT};
 
 mod fader_tiles;
 pub(crate) mod faders;
 mod fx_tempo;
+mod launch;
 mod lfo;
 mod play_mode;
 mod rate;
@@ -38,7 +40,7 @@ const fn page(mode: PlayMode, label: &'static str, bank: PlayBank, row: usize) -
 }
 
 /// Every Play page in menu order: the technical bank, then the musical bank, bottom row first.
-pub(crate) const PLAY_PAGES: [PlayPage; 11] = [
+pub(crate) const PLAY_PAGES: [PlayPage; 12] = [
     page(PlayMode::Mix, "Mix", PlayBank::Technical, 0),
     page(PlayMode::Pan, "Pan", PlayBank::Technical, 1),
     page(PlayMode::Route, "Route", PlayBank::Technical, 2),
@@ -50,6 +52,7 @@ pub(crate) const PLAY_PAGES: [PlayPage; 11] = [
     page(PlayMode::Transpose, "Transpose", PlayBank::Musical, 2),
     page(PlayMode::Rate, "Rate", PlayBank::Musical, 3),
     page(PlayMode::TriggerGate, "Trigger Gate", PlayBank::Musical, 4),
+    page(PlayMode::Launch, "Launch", PlayBank::Musical, 5),
 ];
 
 pub(super) fn play_page_at(bank: PlayBank, row: usize) -> Option<PlayMode> {
@@ -63,8 +66,10 @@ pub(super) fn play_page_at(bank: PlayBank, row: usize) -> Option<PlayMode> {
 #[derive(Debug, Default)]
 pub(super) struct PlayLiveState {
     pub(super) tempo_taps: Vec<Instant>,
-    /// Layers the Rate page resyncs to the bar grid at the next bar line.
-    pub(super) rate_resyncs: [bool; GRID_HEIGHT],
+    /// The layers paused and frozen, and the presses of the Launch and Rate pages that wait.
+    pub(super) launch: [LayerLaunch; GRID_HEIGHT],
+    /// While the Launch page's Scan Dir tiles edit a Link: the edit waits for Launch At.
+    pub(super) scan_edits_at_launch: bool,
     pub(super) fx_overrides: route::LiveFxOverrides,
     /// Play Mix instrument mutes; the engine gets volume 0 for a muted slot.
     pub(super) instrument_mutes: [bool; INSTRUMENT_COUNT],

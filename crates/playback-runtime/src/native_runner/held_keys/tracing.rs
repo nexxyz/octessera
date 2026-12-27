@@ -39,16 +39,6 @@ pub(in crate::native_runner) fn tag_layer(
     routed
 }
 
-/// Marks each press in `routed` as pressed live.
-pub(in crate::native_runner) fn tag_live(mut routed: RoutedMusicalEvents) -> RoutedMusicalEvents {
-    for event in &mut routed.keys {
-        if let KeyEvent::Press(press) = event {
-            press.live = true;
-        }
-    }
-    routed
-}
-
 impl HeldKeys {
     /// Records `press` as struck, and what its key will record.
     pub(super) fn trace_strike(&mut self, press: &KeyPress) -> KeyTrace {

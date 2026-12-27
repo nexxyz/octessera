@@ -10,7 +10,7 @@ use platform_core::INSTRUMENT_COUNT;
 
 mod key_events;
 use key_events::Voice;
-pub(in crate::native_runner) use key_events::{KeyEvent, KeyPress, Sound};
+pub(in crate::native_runner) use key_events::{KeyEvent, KeyPress, Sound, Spares};
 
 const KEYS_PER_INSTRUMENT: usize = 64;
 
@@ -24,8 +24,8 @@ struct HeldKey {
     holds: bool,
     /// When it was pressed, in presses counted so far.
     pressed: u64,
-    /// Whether a Notes In key pressed it.
-    keyboard: bool,
+    /// The smallest drain setting that leaves it down, if any does.
+    spared_from: Option<Spares>,
     #[cfg(test)]
     trace: tracing::KeyTrace,
 }
@@ -71,10 +71,10 @@ impl HeldKeys {
                     pad_voice,
                     ..
                 } => self.release(slot, pitch, pad_voice, out),
-                KeyEvent::ReleaseAll {
-                    slots,
-                    spares_keyboard,
-                } => self.release_where(slots, |key| !(spares_keyboard && key.keyboard), out),
+                KeyEvent::ReleaseAll { slots, spares } => {
+                    let spared = |from| spares >= from;
+                    self.release_where(slots, |key| !key.spared_from.is_some_and(spared), out);
+                }
                 KeyEvent::Control {
                     midi: true, event, ..
                 } => out.midi.push(event),
@@ -154,13 +154,14 @@ impl HeldKeys {
         press.sound_into(out);
         // A key held down always ends at its release.
         let holds = hold && press.length_ms.is_none();
+        let spared_from = press.spared_from();
         let key = HeldKey {
             pitch: press.pitch,
             sound: press.sound,
             cuts: press.cuts || holds,
             holds,
             pressed: self.presses,
-            keyboard: press.keyboard.is_some(),
+            spared_from,
             #[cfg(test)]
             trace,
         };
@@ -318,6 +319,6 @@ impl HeldKeys {
 #[cfg(test)]
 mod tracing;
 #[cfg(test)]
-pub(in crate::native_runner) use tracing::{tag_layer, tag_live};
+pub(in crate::native_runner) use tracing::tag_layer;
 #[cfg(test)]
 mod tests;

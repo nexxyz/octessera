@@ -202,6 +202,10 @@ impl NativeRunner {
                 self.show_toast(format!("L{}: press tiles to assign", layer_index + 1));
                 Ok(None)
             }
+            PlatformAction::Launch(action, layer_index) => {
+                self.press_launch(action, layer_index.min(LAYER_COUNT - 1), false)?;
+                Ok(None)
+            }
             PlatformAction::NoteStampAssign(layer_index) => {
                 let layer_index = layer_index.min(LAYER_COUNT - 1);
                 self.grid_assign = Some(GridAssign::NoteStamp(layer_index));

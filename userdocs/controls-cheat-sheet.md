@@ -57,7 +57,7 @@ page](play.md) turns the grid into something else to perform with.
 | *Fn* + left column | Go to that layer, with Layer 1 at the bottom. This also closes an open Play page. |
 | *Shift* + *Fn* + left column | Silence that layer, or bring it back, without going to it. A silenced layer is magenta in the left column. Tiles you press yourself still sound. (This closes the layer's Trigger Gate and lets go of its held notes.) |
 | *Fn* + right column | Open a technical Play page. From the bottom: Mix, Pan, Route, Tempo, LFO, Faders. |
-| *Shift* + *Fn* + right column | Open a musical Play page. From the bottom: FX, XY, Transpose, Rate, Trigger Gate. |
+| *Shift* + *Fn* + right column | Open a musical Play page. From the bottom: FX, XY, Transpose, Rate, Trigger Gate, Launch. |
 
 ## Two handy grid moves
 

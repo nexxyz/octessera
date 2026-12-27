@@ -29,6 +29,7 @@ impl NativeRunner {
             PlayMode::Faders => self.apply_play_faders_overlay(leds),
             PlayMode::Fx => self.apply_play_fx_overlay(leds),
             PlayMode::TriggerGate => self.apply_play_trigger_gate_overlay(leds),
+            PlayMode::Launch => self.apply_play_launch_overlay(leds),
             PlayMode::Transpose => self.apply_play_transpose_overlay(leds),
             PlayMode::Rate => self.apply_play_rate_overlay(leds),
             PlayMode::Xy => self.apply_play_xy_overlay(leds),

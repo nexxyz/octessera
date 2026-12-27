@@ -180,6 +180,32 @@ impl BehaviorWorld for SequencerState {
         state.tick_counter = if due { state.advance_steps } else { steps };
     }
 
+    fn step_in_cycle(state: &SequencerState) -> Option<(usize, usize)> {
+        (state.advance_steps > 0 && state.pages_x * state.pages_y > 1)
+            .then_some((state.tick_counter, state.advance_steps))
+    }
+
+    /// The page in view stays; Advance goes on turning where the song turns.
+    fn stand_at(state: &mut SequencerState, step: usize) {
+        state.tick_counter = step;
+    }
+
+    /// Turns the pages the steps would have turned.
+    fn pass_steps(state: &mut SequencerState, steps: usize) {
+        let from = state.tick_counter;
+        state.tick_counter += steps;
+        let Some((to, advance)) = SequencerState::step_in_cycle(state).filter(|_| steps > 0) else {
+            return;
+        };
+        let turns = (to - 1) / advance - from.saturating_sub(1) / advance;
+        if turns > 0 {
+            let (x, y) = (state.page_x, state.page_y);
+            (state.page_x, state.page_y) =
+                next_page(x, y, state.pages_x, state.pages_y, turns as u64);
+            show_page(state);
+        }
+    }
+
     /// Lit tiles in the palette's stable color, in Low/Med/High in their level's color.
     fn render_model(state: &SequencerState) -> BehaviorRenderModel {
         let rows = &state.level_rows;

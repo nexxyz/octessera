@@ -85,6 +85,7 @@ fn every_keyed_row_is_reachable_by_encoder_turns_and_presses_from_the_menu_root(
     assert!(problems.is_empty(), "{problems:#?}");
     for key in [
         "play.transpose.bendGlideMs",
+        "play.launch.launchAt",
         "play.xy.smoothingMs",
         "play.faders.actionCols",
     ] {

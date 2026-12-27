@@ -183,6 +183,11 @@ const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
         default: || Value::from(super::slot_bend::DEFAULT_BEND_GLIDE_MS),
     },
     AddedKey {
+        kinds: PATCH_DOCUMENTS,
+        path: &["launchAt"],
+        default: || Value::from(super::launch::DEFAULT_LAUNCH_AT.wire_name()),
+    },
+    AddedKey {
         kinds: SYSTEM_DOCUMENTS,
         path: &["sound", "voiceStealingMode"],
         default: || Value::String("auto-balanced".into()),
@@ -418,6 +423,7 @@ mod tests {
                     "midi": {},
                     "randomSeed": 1,
                     "bendGlideMs": 80,
+                    "launchAt": "bar",
                     "layers": [{ "link": link }, { "link": link }]
                 }
             })

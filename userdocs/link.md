@@ -145,7 +145,8 @@ for your knob turns:
 
 It covers everything that sets the pace or the path: **Step Rate** in Build, and
 Scan Mode, Scan Axis, Scan Unit, Scan Dir, Sections and Mapping here. It doesn't
-matter where you turn them: menu, Rate page or an Aux knob.
+matter where you turn them: menu, Rate page or an Aux knob. Only the Scan Dir
+tiles on the [Launch page](play.md#launch) go by that page's own Launch At.
 
 Say a line runs forward and you flip Scan Dir to `reverse` on beat 2. At `bar`,
 it plays the bar to its end, then comes back from the other side right on the
@@ -156,11 +157,12 @@ At `step`, the line turns around on the spot, and **Restart Layer** sends it bac
 to its start. Good for fills, and for setting two patterns a few steps apart. At
 `beat` and `bar`, Restart Layer leaves the line where it is.
 
-Good to know: a beat or bar is the layer's own, counted from Play, or from the
-beat or bar where your last change came in. Flip something at `beat` in the
+Good to know: a beat or bar is the layer's own, counted from Play, from the
+beat or bar where your last change came in, or from where you
+[launched](play.md#launch) the layer. Flip something at `beat` in the
 middle of a bar, and the layer stays that far off from the others, which can be
-rather nice. To bring it home, press its lit tile on the [Rate
-page](play.md#rate). And the next bar isn't always the end of a pass: a
+rather nice. To bring it home, press **Sync Layer** on the [Launch
+page](play.md#launch), or its lit tile on the [Rate page](play.md#rate). And the next bar isn't always the end of a pass: a
 `ping-pong` at 1/8 takes two bars for the round trip, so a change may cut it
 short.
 

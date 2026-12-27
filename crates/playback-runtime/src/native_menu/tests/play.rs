@@ -31,6 +31,7 @@ pub(crate) fn play_spec_rows_show_only_selected_play_page_controls() {
             "Transpose",
             "Rate",
             "Trigger Gate",
+            "Launch",
             "Recording"
         ]
     );
@@ -89,6 +90,7 @@ pub(crate) fn play_spec_rows_show_only_selected_play_page_controls() {
             "Transpose",
             "Rate",
             "Trigger Gate",
+            "Launch",
             "Recording"
         ]
     );
@@ -121,6 +123,7 @@ pub(crate) fn play_spec_rows_show_only_selected_play_page_controls() {
             "Transpose",
             "Rate",
             "Trigger Gate",
+            "Launch",
             "Recording"
         ]
     );

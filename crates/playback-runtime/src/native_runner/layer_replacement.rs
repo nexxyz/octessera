@@ -1,4 +1,6 @@
-use platform_core::{NativeBehavior, NativeLayerEngine, NativeLayerEngineConfig, RandomSeed};
+use platform_core::{
+    KeptAtRestart, NativeBehavior, NativeLayerEngine, NativeLayerEngineConfig, RandomSeed,
+};
 use serde_json::{Map, Value};
 
 use super::NativeRunner;
@@ -94,40 +96,42 @@ impl NativeRunner {
 
     /// Starts layer `layer_index`'s world over with the settings the menu shows, keeping what the
     /// player made: a hand-made world its steps or recording, a pattern its pressed edits. The scan
-    /// line stays where it is.
+    /// line and the steps a pause or a freeze missed stay as they are.
     pub(super) fn restart_layer_world(
         &mut self,
         layer_index: usize,
         config: &Value,
     ) -> Result<(), String> {
-        let behavior = self.layers[layer_index].engine.behavior();
-        let saved_state = behavior
-            .is_hand_made()
+        let shown = self.config_with_shown_settings(layer_index, config)?;
+        let engine = &self.layers[layer_index].engine;
+        let (behavior, place) = (engine.behavior(), engine.place());
+        let (kept, config) = engine.state().restart_with(shown);
+        let saved_state = (kept == KeptAtRestart::World)
             .then(|| self.serialized_state_for_layer(layer_index).ok())
             .flatten()
             .filter(|state| !state.is_null());
-        let shown = self.config_with_shown_settings(layer_index, config)?;
-        let engine = &self.layers[layer_index].engine;
-        let config = engine.state().restart_config(&shown);
-        let line = engine.interpretation_tick();
         self.replace_layer_engine_with_config(layer_index, behavior, config, saved_state)?;
-        self.layers[layer_index]
-            .engine
-            .set_interpretation_tick(line);
+        self.layers[layer_index].engine.take_place(place);
+        Ok(())
+    }
+
+    /// Starts layer `layer_index`'s world over from its first step.
+    pub(super) fn start_world_over(&mut self, layer_index: usize) -> Result<(), String> {
+        let config = self.layer_behavior_config(layer_index);
+        self.end_recorded_presses(layer_index)?;
+        self.restart_layer_world(layer_index, &config)?;
+        self.layers[layer_index].engine.reset_transport_phase();
+        self.set_layer_behavior_config(layer_index, config);
+        self.clear_link_arp_state_for_layer(layer_index);
         Ok(())
     }
 
     /// Restart Layer and Shift + Back: the world starts over from its first step, in time with the
     /// other layers, or with Change At at `step` its scan line starts over with it.
     pub(super) fn restart_layer(&mut self, layer_index: usize) -> Result<(), String> {
-        let config = self.layer_behavior_config(layer_index);
-        self.end_recorded_presses(layer_index)?;
-        self.restart_layer_world(layer_index, &config)?;
-        self.layers[layer_index].engine.reset_transport_phase();
+        self.start_world_over(layer_index)?;
         self.start_layer_line(layer_index);
-        self.set_layer_behavior_config(layer_index, config);
         self.sync_page_rows(layer_index);
-        self.clear_link_arp_state_for_layer(layer_index);
         self.mark_fast_autosave_dirty();
         Ok(())
     }

@@ -58,7 +58,7 @@ Data sources the spec relies on:
 | Combined modifier + Space | Reserved | No-op. |
 | Fn + leftmost grid column | Select layer (1..8) | Makes that layer active and leaves any Play overlay. The menu position does not change. Tiles held on the old layer let go at once ([live presses](#trigger-types)). |
 | Combined modifier + leftmost grid column | Layer trigger gate toggle | Toggles that layer between `0%` and its previous trigger mode without changing the active layer. Turning a layer to `0%` releases every key held on the instruments its note-on menu rows and Live Inst play, whoever pressed it (other layers, Keys and the Looper too), lets go of its Arp's keys and stops its pattern, but never touches Notes In keys: a key held on a MIDI keyboard sounds, and arpeggiates, until its own key-up, and a new one plays while the gate is shut, as the gate never filters a live press; the key or tile that played a released note sends no second note-off when it lets go; a One-Shot sound still playing ends too, whatever its Note Off says. The Play Trigger Gate page and `Link > Trigger Prob. > Mode` do the same when they set a layer to `0%`. While the gate is closed, triggers mapped to `note off` still pass while the layer's `Link > Trigger Prob. > Always Note Off` is on (the default) and are blocked like the rest while it is off, on every instrument. Other layers are unaffected, and re-enabling does not resurrect released notes. |
-| Fn held | Navigation LEDs | Left column: blue = active layer (or, while a Play page is active, every configured layer), green = configured layer, dim gray = `none` layer. A layer whose trigger mode is `0%` shows magenta instead of blue and dim magenta instead of green. See [Grid overlays](#overlays-and-priority). |
+| Fn held | Navigation LEDs | Left column: blue = active layer (or, while a Play page is active, every configured layer), green = configured layer, dim gray = `none` layer. A layer whose trigger mode is `0%` shows magenta instead of blue and dim magenta instead of green; one paused on Play's Launch page shows red and dim red instead, gated or not. See [Grid overlays](#overlays-and-priority). |
 | Fn + rightmost grid column | Select technical Play page | Selects and activates the technical-bank page on that grid row and moves the menu to it ([banks](menu-tree/play.md#pages-and-navigation)); in the performance view the menu stays at root. Free grid rows do nothing. It never exits Play; Back (or Fn + Back, which never opens the performance view) or Fn + leftmost column leaves the Play overlay. |
 | Combined modifier + rightmost grid column | Select musical Play page | The same for the musical bank. |
 | Combined modifier held | Musical navigation LEDs | Shows the layer column, with the same colors as Fn held, and the musical page column. |
@@ -369,6 +369,7 @@ Aux mappings modal:
   but an audio-engine parameter an LFO moves reaches the engine at the read, so the sound follows
   the read's last pulse.
 - Pause and layer trigger-gate changes preserve phase, and Pause/Continue resumes the exact phase.
+  A layer paused by itself (Play's [Launch](menu-tree/play.md#launch) page) keeps its phase too: its steps are counted on.
   A true stop/reset returns to origin.
 
 ## Seeded Randomness
@@ -1055,8 +1056,8 @@ behavior primary red), so a mute never reads as a section color.
   patch still saves the behavior id as its name. Instrument menu rows, breadcrumbs and pickers use the
   type name (`I3: Plucked B1`, `/S/I3: Plucked`).
 - Play's page-select menu rows (`Mix`, `Pan`, `Route`, `Tempo`, `LFO`, `Rate`,
-  `Trigger Gate`) show `!`: a press selects the page. `Faders`, `FX`, `XY` and
-  `Transpose` are groups that select their page when entered. A bus-routed instrument's mixer shows a dim
+  `Trigger Gate`) show `!`: a press selects the page. `Faders`, `FX`, `XY`,
+  `Transpose` and `Launch` are groups that select their page when entered. A bus-routed instrument's mixer shows a dim
   `Pan: from bus` menu row, because its bus pans it.
 - Mini bars are 30×5 at `x=94..123`, `y=s+2..s+6`: a 1 px outline around a 28×3 inside. `fill`
   fills to the fraction; `marker` draws a center dot and a 2×3 position block. They draw at 70 %
@@ -1425,7 +1426,8 @@ The grid is composed in this order; each step paints over the previous one.
    layers are dim gray; with an active Play page every
    configured layer is blue. A layer whose trigger mode is `0%` (gated by Shift+Fn + left column, which ignores `none` layers as the Trigger Gate page does,
    the Trigger Gate page, or its saved `Trigger Prob.` mode) shows magenta where it would be blue
-   and dim magenta where it would be green; `none` layers stay dim gray. The right column lists the Play pages of the held bank by grid row
+   and dim magenta where it would be green; one paused on Play's [Launch](menu-tree/play.md#launch) page shows red
+   and dim red there instead, gated or not; `none` layers stay dim gray. The right column lists the Play pages of the held bank by grid row
    (Fn: technical, Shift+Fn: musical), dim yellow, with the active page green; free grid rows are dim
    gray.
 
@@ -1465,7 +1467,8 @@ is one of the keys under test.
   - `reverse` runs the same step sequence backwards. `ping-pong` runs each section forward, then
     back, before the next one, with both ends played twice: twice the total steps.
   - `Change At` decides when a changed scan setting takes effect while playing: at the layer's next
-    beat or bar (the default), where the line starts a fresh pass, or at once (`step`). Steps always
+    beat or bar (the default), where the line starts a fresh pass, or at once (`step`). A Scan Dir from
+    Play's Launch page follows that page's `Launch At` instead. Steps always
     land on the Scan Unit grid; see [link.md](menu-tree/link.md#events-and-scanning).
 - A sectioned scanner just walks through every section in turn, triggering events as the tile
   mapping defines them. Each step compares the tiles under the bar with the tiles the bar held one
@@ -1601,7 +1604,7 @@ is one of the keys under test.
   (also listed in [`Play > FX > Aux Map`](menu-tree/play.md)).
 - In the performance view the context is the active Play page's layout where it has one (Play
   FX), otherwise the active layer's behavior layout, also on Play pages without a layout (Mix,
-  Pan, Route, Tempo, LFO, Faders, XY, Transpose, Rate, Trigger Gate). Layer and page select
+  Pan, Route, Tempo, LFO, Faders, XY, Transpose, Rate, Trigger Gate, Launch). Layer and page select
   re-map the encoders and the footer hints follow. Manual bindings merge under `Aux Prio.`,
   except while the view shows its `aux` visual, where the picked bank applies strictly (see
   [Performance view](#performance-view)).

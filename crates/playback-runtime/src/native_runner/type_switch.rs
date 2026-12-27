@@ -7,6 +7,7 @@ use super::{fx_default_params, InstrumentType, NativeRunner, Value};
 use crate::native_menu::format_values::{format_display_value, fx_type_label, title_case};
 use crate::native_menu::{NativeMenuAction, TypedSlot};
 use crate::protocol::RuntimeAudioCommand;
+use platform_core::KeptAtRestart;
 
 /// An FX type's label, `None` for an empty slot.
 fn fx_label(fx_type: &str) -> Option<String> {
@@ -171,22 +172,14 @@ impl NativeRunner {
             TypedSlot::Behavior(layer) => {
                 let behavior_id = &self.layers.get(layer)?.behavior_id;
                 (behavior_id != "none").then(|| {
-                    let hand_made = platform_core::get_native_behavior(behavior_id)
-                        .is_some_and(platform_core::NativeBehavior::is_hand_made);
                     let (changes, in_place) = self.behavior_defaults_change(layer);
                     let defaults = Value::Object(changes.into_iter().collect());
-                    let world = if in_place {
-                        " The world stays."
-                    } else if hand_made {
-                        " The world restarts; the pattern stays."
-                    } else if self.layers[layer]
-                        .engine
-                        .state()
-                        .restart_keeps_edits(&defaults)
-                    {
-                        " The world restarts; your edits stay."
-                    } else {
-                        " The world restarts."
+                    let state = self.layers[layer].engine.state();
+                    let world = match state.restart_with(defaults).0 {
+                        _ if in_place => " The world stays.",
+                        KeptAtRestart::World => " The world restarts; the pattern stays.",
+                        KeptAtRestart::Edits => " The world restarts; your edits stay.",
+                        KeptAtRestart::Nothing => " The world restarts.",
                     };
                     (
                         format!("L{}", layer + 1),

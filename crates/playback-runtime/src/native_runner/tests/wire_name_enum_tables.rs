@@ -277,6 +277,7 @@ fn play_mode_keeps_its_wire_names() {
         (Transpose, "transpose"),
         (Rate, "rate"),
         (TriggerGate, "trigger-gate"),
+        (Launch, "launch"),
     ];
     assert_wire_names(
         &PlayMode::ALL,

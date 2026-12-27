@@ -1,5 +1,7 @@
 use realtime_engine::synth::SignalSource;
 
+use crate::native_runner::launch::LaunchAction;
+
 use super::section_labels::{LINK_LABEL, PLAY_LABEL, SHAPE_LABEL, SYSTEM_LABEL};
 
 mod wire;
@@ -68,6 +70,8 @@ pub enum PlatformAction {
     DelayStampAssign(usize),
     NoteStampAssign(usize),
     ArpPatternAssign(usize),
+    /// An action of the Launch page on one layer.
+    Launch(LaunchAction, usize),
     Signal(SignalSource),
     SampleAssign {
         instrument_slot: usize,
@@ -150,6 +154,7 @@ impl PlatformAction {
             | Self::ArpPatternAssign(_) => LINK_LABEL,
             Self::PlayFxMap
             | Self::FaderTileMap
+            | Self::Launch(..)
             | Self::RecordingStartAudio
             | Self::RecordingStartAudioOled
             | Self::RecordingStop => PLAY_LABEL,
@@ -222,6 +227,7 @@ impl PlatformAction {
             Self::TriggerProbabilityAssign(layer) => format!("L{} Prob. Assign", layer + 1),
             Self::DelayStampAssign(layer) => format!("L{} Delay Assign", layer + 1),
             Self::ArpPatternAssign(layer) => format!("L{} Arp Assign", layer + 1),
+            Self::Launch(action, layer) => format!("L{} {}", layer + 1, action.label()),
             _ => return None,
         })
     }

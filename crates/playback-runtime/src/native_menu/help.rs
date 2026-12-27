@@ -212,6 +212,9 @@ fn platform_action_help_key(action: &PlatformAction) -> String {
         PlatformAction::DelayStampAssign(_) => "delay_stamp_assign_enter",
         PlatformAction::NoteStampAssign(_) => "note_stamp_assign_enter",
         PlatformAction::ArpPatternAssign(_) => "arp_pattern_assign_enter",
+        PlatformAction::Launch(action, _) => {
+            return format!("action:launch_{}", action.wire_name());
+        }
         PlatformAction::SampleAssign { .. } => "sample_assign_enter",
         PlatformAction::SampleOpen { .. } => "sample.open",
         PlatformAction::SampleEnter { .. } => "sample.enter",

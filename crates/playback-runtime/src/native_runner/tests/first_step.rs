@@ -1,5 +1,5 @@
 //! Every step is the world's move and then what it plays, the first one on the downbeat: at Play,
-//! at an external Start's first clock and on the bar of a Rate resync, whatever the behavior.
+//! at an external Start's first clock and on the bar of a Launch, whatever the behavior.
 
 use super::midi_note_in::press_play;
 use super::*;
@@ -129,9 +129,9 @@ fn a_tile_pressed_while_stopped_is_heard_once() {
 }
 
 /// Every behavior, scanning or not, has played n + 1 steps n step lengths after Play and after
-/// the bar of a Rate resync, a scanning one on its first column there.
+/// the bar of a Launch Layer, a scanning one on its first column there.
 #[test]
-fn every_behavior_steps_first_on_the_downbeat_and_on_a_resyncs_bar() {
+fn every_behavior_steps_first_on_the_downbeat_and_on_a_launchs_bar() {
     for behavior in NativeBehavior::ALL {
         for scan_mode in [ScanMode::None, ScanMode::Scanning] {
             let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
@@ -145,8 +145,16 @@ fn every_behavior_steps_first_on_the_downbeat_and_on_a_resyncs_bar() {
             assert_eq!(steps(&runner), 1, "{case}");
             internal_pulses(&mut runner, 7 * STEP);
             assert_eq!(steps(&runner), 8, "{case}");
-            runner.play_live.rate_resyncs[0] = true;
+            runner.play_live.launch[0].waiting.launch = true;
             internal_pulses(&mut runner, STEP);
+            if behavior == NativeBehavior::None {
+                assert_eq!(
+                    steps(&runner),
+                    9,
+                    "a layer without a world starts nothing over"
+                );
+                continue;
+            }
             assert_eq!(steps(&runner), 1, "{case}");
             let line = runner.layers[0].engine.shown_scan_line().next();
             let first = (scan_mode == ScanMode::Scanning).then_some(0);

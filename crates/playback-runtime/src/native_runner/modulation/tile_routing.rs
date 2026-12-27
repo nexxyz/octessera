@@ -181,7 +181,6 @@ fn press_on_pad(
         arp_gap: None,
         #[cfg(test)]
         layer: None,
-        #[cfg(test)]
         live: false,
     })
 }

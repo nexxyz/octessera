@@ -231,7 +231,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   takes effect while the transport plays, like the quantize of a clip launcher. It covers Scan Mode,
   Scan Axis, Scan Unit, Scan Dir, Sections and Mapping here and `Step Rate` in Build, wherever they
   are set: a menu row, the Rate page, an Aux, CC, fader or XY binding, a layer's X, Y or Intensity
-  slot. `Lanes` never waits. A step always lands on the layer's step grid.
+  slot. Only the Scan Dir tiles of the Launch page follow that page's `Launch At` instead. `Lanes` never waits. A step always lands on the layer's step grid.
   - `beat` and `bar`: the menu shows and saves the new value at once, while the layer plays on as it
     was up to its next beat or bar. There everything that waits takes effect together. A changed scan
     starts a fresh pass, a new Step Rate takes its first step, and with either a Sequencer's `Advance`
@@ -249,16 +249,18 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
     pick sets its own Scan Mode and Scan Dir (a grid sequencer also Scan Axis), and whatever else was
     waiting takes effect with it, a new Step Rate included.
   - The beats and bars are the layer's own: they count from Play, or from the beat or bar where a
-    change last took effect. A `Restart Layer` or a turn of the line at `step` does not move them.
+    change last took effect, or from a `Launch Layer` or `Restart Scan` on Play's
+    [Launch](play.md#launch) page. A `Restart Layer` or a turn of the line at `step` does not move them.
     So a change at `beat` in the middle of a bar sets a layer off from the others, and a later one at
-    `bar` keeps that offset. A [Rate resync](play.md#rate) lines the layer up with the song again.
+    `bar` keeps that offset. `Sync Layer` on the Launch page, or the lit tile on the [Rate](play.md#rate)
+    page, lines the layer up with the song again.
   - The next bar is not always the end of the run: at Scan Unit 1/4 one pass takes two bars, and so
     does a `ping-pong` out and back at 1/8. A change cuts it short.
   - Going from `step` to `beat` or `bar` lines the scan up at that beat or bar, in a fresh pass; going
     back to `step` lets what waits act at once. Between `beat` and `bar` nothing moves.
-  - Stopped, every change acts at once. Paused, a waiting one lands after Play goes on. Stop,
-    an external Start or resync, a Rate resync and a patch load leave nothing waiting and start the
-    line in time; how far a line is out of time is never saved.
+  - Stopped, every change acts at once. Paused, a waiting one lands after Play goes on. A launch takes
+    a waiting change along, as does a restart of the scan. Stop, an external Start or resync and a
+    patch load leave nothing waiting and start the line in time; how far a line is out of time is never saved.
   - A scanning layer steps at its Scan Unit, so its Step Rate is only saved, at once.
 - `Lanes` (`layers.N.link.scanLanes`, saved with the patch, default `poly`). In `poly` every
   scanned tile plays its own mapped pitch: an Off releases the key of the tile it fires on, so
@@ -677,7 +679,8 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   (`L1 Prob. Assign`..), `Delay Stamps` (`L1 Delay Assign`..), `Note Mapping`
   (`L1 Note Assign`..) and `Arp Pattern`
   (`L1 Arp Assign`..), and a `Recording` group with
-  `Rec Audio`, `Rec A+V` and `Stop`. These run from a click as from their menu rows, wherever the
+  `Rec Audio`, `Rec A+V` and `Stop`, and after `Actions` a `Launch` group with a group each for `Pause Layer`,
+  `Launch Layer`, `Freeze Grid`, `Restart Scan` and `Sync Layer`, listing `L1`..`L8`. These run from a click as from their menu rows, wherever the
   menu is: a Drum Preview or Drum Assign on an instrument that is no Drum kit, or a MIDI Drum Assign on one that is no MIDI Drum, only toasts `not active`. A behavior action is bound to the layer it
   was picked on and keeps running there after you select another layer; its picker keeps that
   action's Build name (`Click: Restart Layer`).

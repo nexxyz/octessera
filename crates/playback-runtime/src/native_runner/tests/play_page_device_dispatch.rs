@@ -31,7 +31,7 @@ fn every_play_page_opens_from_its_bank_tile_and_saves_its_mode() {
     held(&mut runner, &["button_fn"], 0, 2);
     assert_eq!(runner.active_play_mode, ActivePlayMode::None);
     assert_eq!(runner.test_active_play_mode(), "none");
-    assert_eq!(runner.play_mode, PlayMode::TriggerGate);
+    assert_eq!(runner.play_mode, PlayMode::Launch);
 }
 
 #[test]

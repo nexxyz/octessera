@@ -2,14 +2,17 @@
 //! or a Step Rate is shown and saved at once, but with the layer's Change At at `beat` or `bar` it
 //! plays on as it was up to its next beat or bar. There all that waits takes effect together: the
 //! layer counts its steps from there, a scan line with a fresh pass and a Sequencer its page turns,
-//! while the world goes on. At `step`, or stopped, a change acts at once. A layer the Rate page
-//! resyncs starts over on a bar in the same way.
+//! while the world goes on. At `step`, or stopped, a change acts at once. What the Launch and Rate
+//! pages leave waiting lands here too, each at its own moment (see `launch`).
 
+use super::algorithm::{LandingRounds, LayerTick, LayerTicks, TickPhase};
+use super::launch::{DueLaunch, Landed, WaitingLaunch};
 use super::link_retarget::LinkRouting;
+use super::link_step_span::POSITIONS_PER_PULSE;
 use super::native_layer::NativeLayer;
 use super::{
     NativeLinkLayer, NativeRunner, RuntimeTransportState, ScanAxis, ScanDirection, ScanMapping,
-    ScanMode,
+    ScanMode, SyncSource,
 };
 use crate::timing_units::{note_unit_from_pulses, note_unit_to_pulses, BAR_PULSES, BEAT_PULSES};
 use std::borrow::Cow;
@@ -86,6 +89,13 @@ impl ScanSettings {
     }
 }
 
+/// A layer's scan as an edit of its Link found it: what the layer plays, and what the player set.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct OpenScan {
+    playing: ScanSettings,
+    set: ScanSettings,
+}
+
 impl NativeLayer {
     /// The Link as the player set it, with a scan that still waits.
     pub(super) fn link_as_set(&self) -> Cow<'_, NativeLinkLayer> {
@@ -100,17 +110,16 @@ impl NativeLayer {
     }
 
     /// Opens the Link for an edit: it holds what the player set, a waiting scan with it, until
-    /// `settle_scan` gets the returned scan the layer plays.
-    pub(super) fn open_link(&mut self) -> ScanSettings {
+    /// `settle_scan` gets the returned scans.
+    pub(super) fn open_link(&mut self) -> OpenScan {
         let playing = ScanSettings::of(&self.link);
-        if let Some(scan) = self.waiting_scan.take() {
-            scan.put_in(&mut self.link);
-        }
-        playing
+        let set = self.waiting_scan.take().unwrap_or(playing);
+        set.put_in(&mut self.link);
+        OpenScan { playing, set }
     }
 
     /// Change At as the player set it.
-    fn change_at_as_set(&self) -> ChangeAt {
+    pub(super) fn change_at_as_set(&self) -> ChangeAt {
         let waiting = self.waiting_scan.as_ref();
         waiting.map_or(self.link.change_at, |scan| scan.change_at)
     }
@@ -119,7 +128,7 @@ impl NativeLayer {
 impl NativeRunner {
     /// Whether a change can wait: not while stopped, where Play starts every layer over, nor
     /// before an external Start's first clock.
-    fn steps_are_running(&self) -> bool {
+    pub(super) fn steps_are_running(&self) -> bool {
         self.transport.transport != RuntimeTransportState::Stopped
             && !self.transport.awaiting_external_downbeat
     }
@@ -155,13 +164,26 @@ impl NativeRunner {
         }
     }
 
-    /// Closes an edit of layer `index`'s Link: a changed scan waits while the layer goes on
-    /// `playing`, or holds from now on. At `step` no Step Rate goes on waiting either.
-    pub(super) fn settle_scan(&mut self, index: usize, playing: ScanSettings) {
+    /// Closes an edit of layer `index`'s Link: a changed scan waits while the layer goes on as it
+    /// played, or holds from now on. At `step` no Step Rate goes on waiting either. An edit from
+    /// the Launch page waits for Launch At instead, and one that leaves the scan alone leaves what
+    /// waits alone.
+    pub(super) fn settle_scan(&mut self, index: usize, open: OpenScan) {
         let runs = self.steps_are_running();
+        let playing = open.playing;
         let layer = &mut self.layers[index];
         let set = ScanSettings::of(&layer.link);
-        if runs && set.waits_after(&playing) {
+        let at_launch = self.play_live.scan_edits_at_launch;
+        let edited = set != open.set;
+        let waits = match (edited, at_launch) {
+            (false, _) => set != playing,
+            (true, true) => runs && self.launch_at != ChangeAt::Step && set != playing,
+            (true, false) => runs && set.waits_after(&playing),
+        };
+        if edited {
+            self.play_live.launch[index].waiting.scan = waits && at_launch;
+        }
+        if waits {
             playing.put_in(&mut layer.link);
             layer.waiting_scan = Some(set);
         } else if set.change_at == ChangeAt::Step {
@@ -181,61 +203,147 @@ impl NativeRunner {
         self.refresh_layer_link(index);
     }
 
-    /// The swung pulse layer `index` starts over on next: its own beat or bar when a change waits,
-    /// or the song's bar when the Rate page resyncs it.
-    fn waited_pulse(&self, index: usize) -> Option<u64> {
-        let stepped = self
-            .transport
+    /// The swung pulse the layers' steps have played up to.
+    fn stepped_pulse(&self) -> u64 {
+        let transport = &self.transport;
+        transport
             .swung_ppqn_pulse
-            .saturating_sub(u64::from(self.transport.unstepped_pulses));
-        let origin = self.transport.layer_origins[index];
+            .saturating_sub(u64::from(transport.unstepped_pulses))
+    }
+
+    /// The swung pulse of layer `index`'s next step.
+    fn next_step_pulse(&self, index: usize) -> u64 {
+        let ahead = self.transport.swung_ppqn_pulse + u64::from(self.step_pulses_for_layer(index));
+        ahead.saturating_sub(u64::from(self.transport.layer_pulse_accumulators[index]))
+    }
+
+    /// The swung pulse layer `index`'s waiting Link change lands on: its own next beat or bar, by
+    /// its Change At, or by Launch At when the Launch page set it.
+    fn waited_change(&self, index: usize) -> Option<u64> {
         let layer = &self.layers[index];
-        let waits = layer.waiting_scan.is_some() || layer.waiting_step_rate.is_some();
-        let change = waits.then(|| layer.change_at_as_set());
-        let change = change.and_then(|at| at.next_after(stepped, origin));
-        let resync = self.play_live.rate_resyncs[index].then_some(ChangeAt::Bar);
-        let resync = resync.and_then(|bar| bar.next_after(stepped, 0));
-        change.into_iter().chain(resync).min()
+        let scans = layer.waiting_scan.is_some();
+        if !scans && layer.waiting_step_rate.is_none() {
+            return None;
+        }
+        let at = match scans && self.play_live.launch[index].waiting.scan {
+            true => self.launch_at,
+            false => layer.change_at_as_set(),
+        };
+        let own = at.next_after(self.stepped_pulse(), self.transport.layer_origins[index]);
+        Some(own.unwrap_or_else(|| self.next_step_pulse(index)))
+    }
+
+    /// The swung pulses layer `index`'s waiting presses land on, those that start or stop it, a
+    /// Sync Layer and the Rate page's: the song's next beat or bar, or at `step` the layer's next
+    /// step, which for Sync Layer is the next on the song's grid.
+    fn waited_launches(&self, index: usize) -> [Option<u64>; 3] {
+        let waiting = self.play_live.launch[index].waiting;
+        if waiting == WaitingLaunch::default() {
+            return [None; 3];
+        }
+        let stepped = self.stepped_pulse();
+        let starts_or_stops = waiting.starts_or_stops().then(|| {
+            let song = self.launch_at.next_after(stepped, 0);
+            song.unwrap_or_else(|| self.next_step_pulse(index))
+        });
+        let sync = waiting.sync.then(|| {
+            let step = u64::from(self.step_pulses_for_layer(index).max(1));
+            let song = self.launch_at.next_after(stepped, 0);
+            song.unwrap_or((stepped / step + 1) * step)
+        });
+        let rate_sync = waiting.rate_sync.then(|| {
+            let song = self.layers[index].change_at_as_set().next_after(stepped, 0);
+            song.unwrap_or_else(|| self.next_step_pulse(index))
+        });
+        [starts_or_stops, sync, rate_sync]
     }
 
     /// The earliest pulse a layer waits for, if the pulse step has reached it.
     pub(super) fn waited_pulse_reached(&self) -> Option<u64> {
         (0..self.layers.len())
-            .filter_map(|index| self.waited_pulse(index))
+            .flat_map(|index| {
+                let launches = self.waited_launches(index);
+                launches.into_iter().chain([self.waited_change(index)])
+            })
+            .flatten()
             .min()
             .filter(|pulse| *pulse <= self.transport.swung_ppqn_pulse)
     }
 
-    /// Starts the steps of every layer that waits for `pulse` over on it, before any step there
-    /// plays. What an old scan leaves sounding ends with the layer's first step.
-    pub(super) fn start_layers_waiting_for(&mut self, pulse: u64) {
-        self.transport.step_modulation = true;
-        for index in 0..self.layers.len() {
-            if self.waited_pulse(index) != Some(pulse) {
+    /// Lands what every layer waits for at `pulse`, before any step there plays: a Link change,
+    /// then the presses of the Launch and Rate pages. The notes that ends stop on `pulse`, after
+    /// what the layer still had to play before it; `earlier` is the round of the last step time.
+    pub(super) fn land_what_waits(
+        &mut self,
+        pulse: u64,
+        earlier: Option<u64>,
+        layer_ticks: &mut [LayerTicks],
+    ) -> Result<(), String> {
+        let round = (2 * pulse * POSITIONS_PER_PULSE).max(earlier.map_or(0, |e| e + 2));
+        let rest = (self.transport.swung_ppqn_pulse - pulse) as u32;
+        let mut landed = Landed::default();
+        for (index, ticks) in layer_ticks.iter_mut().enumerate() {
+            let changes = self.waited_change(index) == Some(pulse);
+            let [starts_or_stops, sync, rate_sync] =
+                self.waited_launches(index).map(|at| at == Some(pulse));
+            let due = DueLaunch {
+                starts_or_stops,
+                sync,
+                rate_sync,
+            };
+            if !changes && due == DueLaunch::default() {
                 continue;
             }
-            self.take_up_waiting_step_rate(index);
-            self.take_up_waiting_scan(index);
-            if self.play_live.rate_resyncs[index] && pulse.is_multiple_of(BAR_PULSES) {
-                self.play_live.rate_resyncs[index] = false;
-                self.resync_layer(index, pulse);
-            } else {
-                self.start_layer_steps(index, pulse);
-                self.layers[index].engine.join_song(0);
+            if self.transport.sync_source != SyncSource::External {
+                let landing = LandingRounds::Between {
+                    after: earlier,
+                    before: round,
+                };
+                self.land_link_events(index, Self::step_landing_limit(pulse), landing, ticks);
             }
+            self.transport.step_modulation = true;
+            if changes {
+                self.land_link_change(index, pulse);
+            }
+            let launched = self.land_launch(index, pulse, due, &mut landed);
+            self.transport.step_modulation = false;
+            launched?;
+            ticks.push(LayerTick {
+                offset: self.swing_offset_nanos(rest),
+                round,
+                phase: TickPhase::Drain,
+                events: self.take_pending_layer_drain(index),
+            });
         }
-        self.transport.step_modulation = false;
+        self.toast_landed(landed);
+        Ok(())
     }
 
-    /// Counts layer `index`'s steps from `pulse`, which this pulse step reached but not played,
-    /// with the first one on it.
-    pub(super) fn start_layer_steps(&mut self, index: usize, pulse: u64) {
+    /// A Scan Dir from the Launch page that comes to land at `step` turns the line where it is;
+    /// every other change starts the layer's steps and line over on `pulse`.
+    fn land_link_change(&mut self, index: usize, pulse: u64) {
+        let from_launch = std::mem::take(&mut self.play_live.launch[index].waiting.scan);
+        if from_launch && self.launch_at == ChangeAt::Step {
+            self.play_live.scan_edits_at_launch = true;
+            self.take_up_waiting_scan(index);
+            self.play_live.scan_edits_at_launch = false;
+        } else {
+            self.start_layer_over(index, pulse);
+        }
+    }
+
+    /// Counts layer `index`'s steps from `origin`, with the next one the first from `pulse` on,
+    /// which this pulse step reached but not played. Returns that step's number.
+    pub(super) fn start_layer_steps(&mut self, index: usize, origin: u64, pulse: u64) -> u64 {
         let step = self.step_pulses_for_layer(index).max(1);
         let transport = &mut self.transport;
-        transport.layer_origins[index] = pulse;
-        transport.layer_ticks[index] = 0;
+        let next = (pulse - origin).div_ceil(u64::from(step));
+        let next_pulse = origin + next * u64::from(step);
+        transport.layer_origins[index] = origin;
+        transport.layer_ticks[index] = next;
         transport.layer_counted_steps[index] = step;
         transport.layer_pulse_accumulators[index] =
-            step + (transport.swung_ppqn_pulse - pulse) as u32;
+            (u64::from(step) + transport.swung_ppqn_pulse - next_pulse) as u32;
+        next
     }
 }

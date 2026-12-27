@@ -56,10 +56,10 @@ fn page_rows_follow_advance_and_a_settings_edit_keeps_the_page_in_view() {
     assert_eq!(page_row(&runner), Some(2));
 }
 
-/// A Rate resync starts an advancing Sequencer over as Play does: the view goes back to page
+/// Launch Layer starts an advancing Sequencer over as Play does: the view goes back to page
 /// 1, 1 and Advance counts from the bar again.
 #[test]
-fn a_rate_resync_takes_an_advancing_sequencer_back_to_its_first_page() {
+fn a_launch_takes_an_advancing_sequencer_back_to_its_first_page() {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "sequencer".into(),
         ..NativeRunnerConfig::default()
@@ -77,8 +77,8 @@ fn a_rate_resync_takes_an_advancing_sequencer_back_to_its_first_page() {
     let page = |runner: &NativeRunner| runner.layers[0].engine.state().page_in_view();
     assert_eq!(page(&runner), Some((2, 1)));
 
-    runner.play_live.rate_resyncs[0] = true;
-    while runner.play_live.rate_resyncs[0] {
+    runner.play_live.launch[0].waiting.launch = true;
+    while runner.play_live.launch[0].waiting.launch {
         internal_pulses(&mut runner, 1);
     }
 
@@ -87,10 +87,10 @@ fn a_rate_resync_takes_an_advancing_sequencer_back_to_its_first_page() {
     assert_eq!(runner.menu.number_for_key(row), Some(1));
 }
 
-/// A Rate resync leaves a quantized Keys layer's tap waiting for its step, as a resync before
+/// Sync Layer leaves a quantized Keys layer's tap waiting for its step, as a sync before
 /// the step would otherwise drop the note.
 #[test]
-fn a_rate_resync_keeps_a_keys_tap_waiting_for_its_step() {
+fn a_sync_keeps_a_keys_tap_waiting_for_its_step() {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "keys".into(),
         behavior_config: serde_json::json!({ "quantize": "step" }),
@@ -106,13 +106,14 @@ fn a_rate_resync_keeps_a_keys_tap_waiting_for_its_step() {
         .on_input(platform_core::DeviceInput::GridPress { x: 0, y: 0 })
         .unwrap();
 
-    runner.play_live.rate_resyncs[0] = true;
+    runner.play_live.launch[0].waiting.sync = true;
     runner.transport.current_ppqn_pulse = 96;
     runner.transport.swung_ppqn_pulse = 96;
     runner.transport.unstepped_pulses = 1;
-    runner.start_layers_waiting_for(96);
+    let mut ticks = vec![Vec::new(); runner.layers.len()];
+    runner.land_what_waits(96, None, &mut ticks).unwrap();
 
-    assert!(!runner.play_live.rate_resyncs[0]);
+    assert!(!runner.play_live.launch[0].waiting.sync);
     let platform_core::NativeBehaviorState::Keys(keys) = runner.layers[0].engine.state() else {
         panic!("keys layer")
     };

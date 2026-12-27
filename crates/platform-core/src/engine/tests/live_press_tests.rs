@@ -81,7 +81,7 @@ fn a_tile_a_behavior_plays_live_at_its_step_comes_back_as_a_live_tile() {
         context.play_tile(4, 1, down);
         context.play_tile(GRID_WIDTH, 0, down);
         engine
-            .tick_in(context, |_| true)
+            .tick_in(Some(context), |_| true)
             .unwrap()
             .live_tiles
             .into_iter()

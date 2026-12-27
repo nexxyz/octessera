@@ -99,13 +99,18 @@ Each section hands the next one a finished answer and knows nothing further down
 - Build knows tiles and their intensity, no notes and no instruments.
 - Link turns them into events for its target instrument, and a tile into a pad, 1:1, in one place
   (`native_runner/pad.rs`). Its Change At also says when a new Build Step Rate takes effect
-  (`native_runner/change_at.rs`).
+  (`native_runner/change_at.rs`). What the Launch and Rate pages leave waiting
+  (`native_runner/launch.rs`) lands in the same place, before a step at its moment plays; when
+  nothing waits, a pulse only asks each layer whether something does.
 - Shape turns events and pads into sound. A Sampler, Drum or MIDI Drum assigns its pads
   (`pad_assignment.rs`, `drum_pads.rs`, `midi_drum.rs`) and plays them (`pad_hits.rs`) without
   knowing what tile, layer or behavior is behind one. A patch saves a pad by its tile's `x` and `y`,
   and the grid lights it there while you assign.
-- Play controls playback and changes the other sections' settings through the same modulation path
-  as LFOs, X/Y and CC. There are no other exceptions.
+- Play is a remote control over the other sections: it controls playback, shows their settings, and
+  changes them through their own edit path or the modulation path of LFOs, X/Y and CC, so a setting has
+  one owner and both places show the same. Only what is live belongs to Play, such as mutes, the
+  Transpose offset and a layer's pause, freeze and waiting presses (`PlayLiveState`), with the few
+  settings of its pages, such as Launch At. There are no other exceptions.
 
 ### Code layers
 
@@ -151,7 +156,7 @@ Each section hands the next one a finished answer and knows nothing further down
 - Core logic layer (`crates/platform-core`)
   - deterministic behavior execution, grid state, interpretation, mapping, transforms, and native layer engine logic
   - owns the typed 25-entry note-set registry, category tree metadata, canonical flat IDs, roots, intervals, and root-relative pitch-class expansion; unknown note-set IDs are not expanded
-  - answers what sets one behavior apart (`behaviors/behavior_config.rs`: does it strike each press, record presses, restart on a Rate resync, keep edits over a restart), so no shared core or runtime code asks which behavior it holds, other than `none`
+  - answers what sets one behavior apart (`behaviors/behavior_config.rs`: does it strike each press, record presses, which step of its own cycle it is on, what it keeps over a restart), so no shared core or runtime code asks which behavior it holds, other than `none`
   - generated platform capability constants from `resources/platform-capabilities.json`
   - checked-in generated display palette constants from `resources/display-palette.json`, copied into `OUT_DIR` by the `platform-core` build script, so runtime, Pi, and desktop adapters share color values without moving UI policy into the core
   - owns the fixed 8×8 logical row-major index and logical/display tile and index projection helpers; the lower-left world-space rule is pure native logic, not a runtime projection table

@@ -175,6 +175,7 @@ mod lane_bend_order;
 mod lane_bend_stop;
 mod lane_midi_reset;
 mod lane_values;
+mod launch;
 mod layer_replacement;
 mod layer_select_presentation;
 mod layer_trigger_gate_device_replay;

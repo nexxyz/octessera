@@ -21,12 +21,12 @@ impl Run {
     /// press that lands on a slot gone Hold, a MIDI Stop, Clear Loop under a keyboard key, a
     /// Pause, a MIDI Start and a Continue while playing and three resyncs, the second on the
     /// wanderer and the third on the Looper, on a Hold Sampler with a loop that lights a replayed
-    /// tile wherever the resync lands, where the Rate page shows them; and Always Note Off off with
+    /// tile wherever the resync lands; twice a round of the Launch page's actions; and Always Note Off off with
     /// every trigger dropped until the Off rows go back, another patch loaded, and the Drum turned
     /// MIDI Drum until the slots go home.
     pub(super) fn scheduled(&mut self, step: usize) {
         let at = format!("{step}#");
-        if [20, 40, 50, 60, 70, 90, 110, 130].contains(&step) {
+        if [20, 40, 50, 60, 70, 80, 90, 110, 120, 130].contains(&step) {
             self.check_keys(&at, true);
         }
         match step {
@@ -40,6 +40,7 @@ impl Run {
             // The wanderer plays its slot directly.
             130 => self.resync(&at, true, Some(WANDERER)),
             150 => self.resync_a_covering_loop(&at, step),
+            80 | 120 => self.launch_page(&at),
             90 => self.pause(&at),
             110 => self.midi_start_or_continue(&at, false),
             _ => {}

@@ -103,6 +103,7 @@ impl NativeRunner {
             aux_auto_map_enabled: seed.aux_auto_map_enabled,
             aux_priority: seed.aux_priority,
             play_live: Default::default(),
+            launch_at: super::launch::DEFAULT_LAUNCH_AT,
             transpose: Default::default(),
             held_keys: Default::default(),
             pending_note_offs: Default::default(),

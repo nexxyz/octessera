@@ -87,7 +87,8 @@ pub(crate) fn combined_modifier_overlay_shows_musical_page_column() {
     assert_eq!(*page(2), idle);
     assert_eq!(*page(3), idle);
     assert_eq!(*page(4), idle);
-    for row in 5..GRID_HEIGHT {
+    assert_eq!(*page(5), idle);
+    for row in 6..GRID_HEIGHT {
         assert_eq!(*page(row), free);
     }
 }

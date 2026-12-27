@@ -21,7 +21,7 @@ const VOICE_STEALING_MODES: [&str; 6] = [
     "auto-balanced",
     "auto-hard",
 ];
-const PLAY_MODES: [&str; 11] = [
+const PLAY_MODES: [&str; 12] = [
     "mix",
     "pan",
     "route",
@@ -33,6 +33,7 @@ const PLAY_MODES: [&str; 11] = [
     "transpose",
     "rate",
     "trigger-gate",
+    "launch",
 ];
 
 const AUX_PRIORITIES: [&str; 2] = ["manual", "auto"];

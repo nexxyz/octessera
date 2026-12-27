@@ -239,7 +239,9 @@ fn restart_layer_and_shift_back_keep_every_factory_layers_settings_and_handmade_
             assert!(runner.fast_autosave_marks > marks, "{label}");
             let restarted = runner.serialized_state_for_layer(layer).unwrap();
             for made in ["pages", "tiles", "levels", "steps"] {
-                if behavior.is_hand_made() && !(behavior.id() == "looper" && made == "tiles") {
+                if ["sequencer", "looper"].contains(&behavior.id())
+                    && !(behavior.id() == "looper" && made == "tiles")
+                {
                     assert_eq!(restarted.get(made), world.get(made), "{label} {made}");
                 }
             }

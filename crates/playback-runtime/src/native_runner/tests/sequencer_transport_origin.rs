@@ -408,14 +408,14 @@ fn scan_columns(runner: &NativeRunner) -> [usize; 2] {
     [0, 1].map(|layer| runner.layers[layer].engine.interpretation_tick() % GRID_WIDTH)
 }
 
-/// A Rate resync starts a layer on the bar as Play does, with its first step there, so a behavior
+/// Launch Layer starts a layer on the bar as Play does, with its first step there, so a behavior
 /// picked later scans in line, not one column ahead.
 #[test]
-fn a_behavior_picked_after_a_rate_resync_scans_in_line() {
+fn a_behavior_picked_after_a_launch_scans_in_line() {
     let mut runner = scanning_life_beside_a_sequencer();
     start(&mut runner);
     internal_pulses(&mut runner, 60);
-    runner.play_live.rate_resyncs[1] = true;
+    runner.play_live.launch[1].waiting.launch = true;
     internal_pulses(&mut runner, 42);
     runner.select_layer_behavior(1, "euclid").unwrap();
     internal_pulses(&mut runner, 18);

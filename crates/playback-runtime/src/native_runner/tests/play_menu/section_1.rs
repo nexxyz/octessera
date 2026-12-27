@@ -10,6 +10,7 @@ pub(crate) fn play_page_menu_edits_selected_and_active_mode() {
         ("fx", "play.page.fx"),
         ("trigger-gate", "play.page.trigger-gate"),
         ("transpose", "play.page.transpose"),
+        ("launch", "play.page.launch"),
         ("xy", "play.page.xy"),
     ] {
         assert!(runner.menu.focus_item_key(key));
@@ -83,6 +84,7 @@ pub(crate) fn parameterized_play_pages_remain_enterable() {
         ("play.page.fx", "FX Type"),
         ("play.page.xy", "X Axis: (none)"),
         ("play.page.transpose", "Bend Glide"),
+        ("play.page.launch", "Launch At"),
         ("play.page.faders", "Action Cols"),
     ] {
         let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();

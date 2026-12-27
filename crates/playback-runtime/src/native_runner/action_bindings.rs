@@ -339,6 +339,9 @@ impl NativeRunner {
                 .instruments
                 .get(*slot)
                 .is_some_and(|instrument| instrument.kind == InstrumentType::MidiDrum),
+            NativeMenuAction::PlatformEffect(PlatformAction::Launch(action, layer_index)) => {
+                self.launch_applies(*action, *layer_index)
+            }
             _ => true,
         }
     }

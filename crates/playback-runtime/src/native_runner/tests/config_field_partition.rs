@@ -44,6 +44,7 @@ const FULL_FIELDS: &[&str] = &[
     "playMode",
     "randomSeed",
     "bendGlideMs",
+    "launchAt",
     "auxBindings",
     "shiftAuxBindings",
     "midi",
@@ -68,6 +69,7 @@ const PATCH_FIELDS: &[&str] = &[
     "playMode",
     "randomSeed",
     "bendGlideMs",
+    "launchAt",
     "auxBindings",
     "shiftAuxBindings",
 ];
@@ -145,6 +147,7 @@ const PORTABLE_FIELDS: &[&str] = &[
     "playMode",
     "randomSeed",
     "bendGlideMs",
+    "launchAt",
     "auxBindings",
     "shiftAuxBindings",
 ];
@@ -256,6 +259,7 @@ pub(crate) fn config_field_partition_is_exact_against_a_distinct_canonical_base(
     source_runtime["masterVolume"] = alternate_unsigned(&canonical_runtime["masterVolume"], 0, 100);
     source_runtime["randomSeed"] = alternate_unsigned(&canonical_runtime["randomSeed"], 1, 9999);
     source_runtime["bendGlideMs"] = alternate_unsigned(&canonical_runtime["bendGlideMs"], 0, 1000);
+    source_runtime["launchAt"] = json!("beat");
     source_runtime["ghostTiles"] = alternate_bool(&canonical_runtime["ghostTiles"]);
     source_runtime["auxAutoHints"] = alternate_bool(&canonical_runtime["auxAutoHints"]);
     source_runtime["auxManualHints"] = alternate_bool(&canonical_runtime["auxManualHints"]);

@@ -15,6 +15,7 @@ platform_core::wire_name_enum! {
         Transpose => "transpose",
         Rate => "rate",
         TriggerGate => "trigger-gate",
+        Launch => "launch",
     }
 }
 

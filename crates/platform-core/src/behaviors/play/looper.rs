@@ -239,13 +239,15 @@ impl BehaviorWorld for LooperState {
     }
 
     fn reset_transport_phase(state: &mut LooperState) {
-        let previous = state.tiles.clone();
-        state.step_index = 0;
-        // A press that sounded live ahead of step 0 is not played again there.
-        state.skip_once.retain(|&(marked, _)| marked == 0);
-        state.playback_tiles.fill(false);
-        state.tiles = down_tiles(state);
-        state.trigger_types = trigger_types_from_tiles(&previous, &state.tiles);
+        place::start_over(state);
+    }
+
+    fn step_in_cycle(state: &LooperState) -> Option<(usize, usize)> {
+        Some((state.step_index, state.length_steps))
+    }
+
+    fn stand_at(state: &mut LooperState, step: usize) {
+        place::stand_at(state, step);
     }
 
     fn forget_presses_ahead(state: &mut LooperState) {
@@ -485,6 +487,7 @@ fn resize_steps(steps: &mut Vec<Vec<LooperEvent>>, length_steps: usize) {
     }
 }
 
+mod place;
 mod recording;
 
 #[cfg(test)]

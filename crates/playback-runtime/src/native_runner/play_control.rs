@@ -58,6 +58,7 @@ impl NativeRunner {
             PlayMode::Lfo => self.handle_play_lfo_press(x, y),
             PlayMode::Faders => self.handle_play_faders_press(x, y),
             PlayMode::Rate => self.handle_play_rate_press(x, y),
+            PlayMode::Launch => self.handle_play_launch_press(x, y),
             PlayMode::Xy => self.handle_play_xy_press(x, y),
             PlayMode::TriggerGate => self.handle_trigger_gate_grid_press(x, y),
             PlayMode::Transpose => self.handle_play_transpose_grid_press(x, y),

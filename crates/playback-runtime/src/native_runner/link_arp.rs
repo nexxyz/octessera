@@ -8,7 +8,7 @@
 //! a struck one (Drum, Sampler, MIDI Drum, or a MIDI Inst. on a MIDI Drum's channel) keeps its
 //! own length, and its key's release still ends its hit. Each turn presses its key again at the layer's X/Y lanes as they are then.
 
-use super::held_keys::{KeyEvent, KeyPress};
+use super::held_keys::{KeyEvent, KeyPress, Spares};
 use super::link_arp_clock::{first_turn, is_due, turn_after, turn_length, ArpTime};
 use super::link_arp_order::{shifted, Pattern, PatternNote};
 use super::link_arp_pool::{LinkArpState, PassNotes};
@@ -31,9 +31,14 @@ impl NativeRunner {
         }
     }
 
-    /// Empties the layer's Arp pools but for the Notes In keys, which go on arpeggiating, as a
-    /// closing Trigger Gate leaves them.
-    pub(super) fn clear_link_arp_state_but_keyboard(&mut self, layer_index: usize) {
+    /// Empties the layer's Arp pools but for the live keys `spares` leaves down, which go on
+    /// arpeggiating. The Retrig hits of a finger's key go with the layer's queue, so the key
+    /// stays until its finger-up.
+    pub(super) fn drain_link_arp_pools(&mut self, layer_index: usize, spares: Spares) {
+        if spares == Spares::Nothing {
+            self.clear_link_arp_state_for_layer(layer_index);
+            return;
+        }
         let arp = self.layers[layer_index].link.arp;
         let struck = self.struck_keys();
         let Some(pools) = self.link_arp.pools.get_mut(layer_index) else {
@@ -41,7 +46,10 @@ impl NativeRunner {
         };
         for pool in pools.iter_mut() {
             let pass = pool.pass_notes(&arp, struck);
-            pool.keys.retain(|key| key.press.keyboard.is_some());
+            pool.keys.retain(|key| key.press.spared_by(spares));
+            if spares == Spares::Live {
+                pool.keys.iter_mut().for_each(|key| key.until = None);
+            }
             match pass {
                 _ if pool.keys.is_empty() => *pool = Default::default(),
                 Some(pass) => pool.follow(pass, &arp, struck),
@@ -250,14 +258,10 @@ impl NativeRunner {
                         keys.push(event);
                     }
                 }
-                KeyEvent::ReleaseAll {
-                    slots,
-                    spares_keyboard,
-                } => {
+                KeyEvent::ReleaseAll { slots, spares } => {
                     for (slot, pool) in pools.iter_mut().enumerate() {
                         if slots >> slot & 1 == 1 {
-                            pool.keys
-                                .retain(|key| spares_keyboard && key.press.keyboard.is_some());
+                            pool.keys.retain(|key| key.press.spared_by(spares));
                         }
                     }
                     keys.push(event);

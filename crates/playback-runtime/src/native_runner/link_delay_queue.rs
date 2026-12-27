@@ -55,8 +55,12 @@ impl NativeRunner {
         (step_start < end).then(|| StepSpan::of_pulses(step_start, end))
     }
 
-    /// The rest of layer `index`'s step from now, while the transport plays.
+    /// The rest of layer `index`'s step from now, while the transport plays; none on a paused
+    /// layer, whose steps play nothing.
     pub(super) fn layer_rest_of_step(&self, index: usize) -> Option<StepSpan> {
+        if self.play_live.launch.get(index)?.paused {
+            return None;
+        }
         let (now, _, end) = self.layer_step_bounds(index)?;
         (now < end).then(|| StepSpan::of_pulses(now, end))
     }

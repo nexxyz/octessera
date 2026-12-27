@@ -116,6 +116,14 @@ fn scan_walk(
     }
 }
 
+/// How many steps the bar takes until it starts over; one for a layer that does not scan.
+pub(crate) fn scan_pass(width: usize, height: usize, strategy: &TickStrategy) -> usize {
+    scan_walk(width, height, strategy).map_or(1, |(span, sections, direction)| {
+        let ways = 1 + usize::from(direction == ScanDirection::PingPong);
+        span * sections * ways
+    })
+}
+
 /// The bar's place at `tick`, counted along the first section, then the next: `span` places in
 /// each of `sections`.
 fn scan_index(tick: usize, span: usize, sections: usize, direction: ScanDirection) -> usize {

@@ -138,7 +138,10 @@ fn performance(bar: impl Fn(u64) -> u64) -> ScenarioBuilder {
     page_at(&mut take, true, 3, bar(7));
     take.tap_at(4, 0, bar(7) + 12, true);
     shift_tap_at(&mut take, 3, 1, bar(7) + 36);
-    shift_tap_at(&mut take, 3, 1, bar(8) + 72);
+    shift_tap_at(&mut take, 3, 1, bar(8) + 24);
+
+    page_at(&mut take, true, 5, bar(8) + 48);
+    take.tap_at(3, 1, bar(8) + 72, true);
 
     page_at(&mut take, true, 4, bar(9));
     take.tap_at(0, 0, bar(9), true);
@@ -226,7 +229,9 @@ fn performance_across_both_banks_saves_and_restarts_clean() {
         "F1: I1 Volume 43",
         "L1 rate 1/8",
         "L2 scan 1/8T",
-        "L2 resync",
+        "L2 in time",
+        "L2 waits for bar",
+        "L2 scan restart",
         "Swing 7:4",
         "Transpose +2",
         "L1 triggers 0%",
@@ -257,24 +262,24 @@ fn performance_across_both_banks_saves_and_restarts_clean() {
     );
 
     let steps = sampler_steps(&first, abs(8) + 48, abs(9) + BAR);
-    let resync = steps
+    let restart = steps
         .iter()
         .position(|(pulse, _)| *pulse >= abs(9))
         .unwrap();
-    assert_eq!(steps[resync].0, abs(9), "the L2 resync lands on the bar");
+    assert_eq!(steps[restart].0, abs(9), "Restart Scan lands on the bar");
     assert_ne!(
-        steps[resync - 1].1,
+        steps[restart - 1].1,
         vec![23],
         "L2's scan must not reach its last column just before the bar by itself"
     );
-    let restarted: Vec<Vec<u8>> = steps[resync..resync + 3]
+    let restarted: Vec<Vec<u8>> = steps[restart..restart + 3]
         .iter()
         .map(|(_, tiles)| tiles.clone())
         .collect();
     assert_eq!(
         restarted,
         L2_FIRST_COLUMNS.map(<[u8]>::to_vec),
-        "the resync restarts L2's scan at its first column, audio in {wav:?}"
+        "Restart Scan puts L2's scan at its first column, audio in {wav:?}"
     );
 
     assert!(

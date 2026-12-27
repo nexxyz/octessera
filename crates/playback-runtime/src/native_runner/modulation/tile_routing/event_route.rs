@@ -78,7 +78,6 @@ pub(in crate::native_runner::modulation) fn route_event_without_intent(
                 arp_gap: None,
                 #[cfg(test)]
                 layer: None,
-                #[cfg(test)]
                 live: false,
             }));
             return;

@@ -112,6 +112,7 @@ mod instrument_type;
 mod json_path;
 pub(crate) mod json_voice_fields;
 mod keyboard_sustain;
+pub(crate) mod launch;
 mod layer_behavior_config;
 mod layer_replacement;
 mod layer_state;
@@ -391,6 +392,8 @@ pub struct NativeRunner {
     aux_auto_map_enabled: bool,
     aux_priority: AuxPriority,
     play_live: play_pages::PlayLiveState,
+    /// When what the Launch page does comes, saved with the patch.
+    launch_at: ChangeAt,
     transpose: play_transpose::PlayTranspose,
     held_keys: held_keys::HeldKeys,
     /// The note-offs drains, key-ups and releases outside a step leave to send with the next

@@ -3,10 +3,12 @@ use super::{
     action_item, group, NativeMenuAction, NativeMenuConfig, NativeMenuItem, PlatformAction,
 };
 use crate::native_runner::drum_config::DRUM_SOUNDS;
+use crate::native_runner::launch::LaunchAction;
 
 /// The menu actions a click picker offers after the active layer's behavior actions and Restart
 /// Layer: Sample, Drum and MIDI Drum Assign, Assign FX, Drum Preview, CC Learn, the trigger
-/// probability, Delay Stamp, Note Mapping and Arp Pattern Assign, and Recording. Each runs from a
+/// probability, Delay Stamp, Note Mapping and Arp Pattern Assign, the Launch page's actions, and
+/// Recording. Each runs from a
 /// click as from its menu row.
 pub(super) fn menu_action_groups(
     slot: ClickPickerSlot,
@@ -131,9 +133,23 @@ pub(super) fn menu_action_groups(
         group(
             "Arp Pattern",
             layers
+                .clone()
                 .map(|layer| {
                     let assign = PlatformAction::ArpPatternAssign(layer);
                     effect("", format!("arp_assign.{layer}"), assign)
+                })
+                .collect(),
+        ),
+        group(
+            "Launch",
+            LaunchAction::ALL
+                .into_iter()
+                .map(|action| {
+                    let rows = layers.clone().map(|layer| {
+                        let key = format!("launch.{}.{layer}", action.wire_name());
+                        effect("", key, PlatformAction::Launch(action, layer))
+                    });
+                    group(action.label(), rows.collect())
                 })
                 .collect(),
         ),

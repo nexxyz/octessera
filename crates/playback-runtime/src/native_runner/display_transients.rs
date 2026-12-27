@@ -7,6 +7,8 @@ const EVENT_DOT_HOLD: Duration = Duration::from_millis(200);
 const EVENT_DOT_STEP: Duration = Duration::from_millis(100);
 const TRANSPORT_FLASH_DURATION: Duration = Duration::from_millis(90);
 const RECORDING_PULSE_HALF: Duration = Duration::from_millis(500);
+/// How long a waiting tile of the Launch and Rate pages stays lit, then dark.
+const WAITING_BLINK_HALF: Duration = Duration::from_millis(250);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) enum TransportFlash {
@@ -62,6 +64,8 @@ pub(super) struct DisplayTransients {
     sample_preview: Option<SoundingPreview>,
     /// Captures take `&self`, so the animations compare each capture through a tile.
     animations: RefCell<DisplayAnimations>,
+    /// Where the waiting tiles' blink counts from.
+    blink_started: Instant,
     snapshot_pending: bool,
     generation: u64,
     #[cfg(any(test, feature = "test-support"))]
@@ -69,8 +73,9 @@ pub(super) struct DisplayTransients {
 }
 
 impl DisplayTransients {
-    pub(super) fn new(_now: Instant) -> Self {
+    pub(super) fn new(now: Instant) -> Self {
         Self {
+            blink_started: now,
             event_dot_started: None,
             event_dot_level: 0,
             transport_flash: TransportFlash::None,
@@ -93,6 +98,21 @@ impl DisplayTransients {
             return now;
         }
         Instant::now()
+    }
+
+    /// Whether a waiting tile's blink is in its lit half at `now`.
+    pub(super) fn blink_is_lit(&self, now: Instant) -> bool {
+        self.blinks_until(now).is_multiple_of(2)
+    }
+
+    /// When the blink shown at `shown` turns next.
+    pub(super) fn next_blink_after(&self, shown: Instant) -> Instant {
+        self.blink_started + WAITING_BLINK_HALF * (self.blinks_until(shown) + 1)
+    }
+
+    fn blinks_until(&self, now: Instant) -> u32 {
+        let run = now.saturating_duration_since(self.blink_started);
+        (run.as_millis() / WAITING_BLINK_HALF.as_millis()) as u32
     }
 
     pub(super) fn trigger_event_dot(&mut self, now: Instant) {

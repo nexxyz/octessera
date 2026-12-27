@@ -1,6 +1,6 @@
 //! Rewinds over live state while playing, as a DAW restarting its transport brings them: a MIDI
-//! Start or Continue, and a resync armed with Shift + Play on an external clock or on the Rate
-//! page, which lands at the next bar line.
+//! Start or Continue, a resync armed with Shift + Play on an external clock, or one layer's Launch
+//! Layer, which land at the next bar line.
 
 use super::super::*;
 use super::clear_loop::looper_action;
@@ -11,9 +11,8 @@ use crate::native_runner::held_keys::Sound;
 /// A held key as the slot's held keys list it.
 type LooperKey = (u8, Sound, bool, (Option<usize>, Option<u8>), u64, bool);
 
-/// The Rate page's columns, as the Play page spec gives them.
-const RATE_COLUMNS: [&str; GRID_WIDTH] =
-    ["1/32", "1/16T", "1/16", "1/8T", "1/8", "1/4T", "1/4", "1/2"];
+/// Launch Layer's column on the Launch page.
+const LAUNCH_COLUMN: usize = 1;
 
 impl Run {
     /// A MIDI Start, or a Continue, arriving while playing. Start rewinds, keeping only the keys
@@ -71,12 +70,12 @@ impl Run {
         self.unsettle(true);
     }
 
-    /// A resync while playing: Shift + Play on an external clock, else the lit Step Rate tile of
-    /// a random layer pressed on the Rate page, opened with Shift + Fn and left with Fn and the
+    /// A resync while playing: Shift + Play on an external clock, else Launch Layer on a random
+    /// layer, pressed on the Launch page, opened with Shift + Fn and left with Fn and the
     /// selected layer's tile. The clock then runs until it lands at the next bar line. A finger
     /// on a tile the page presses would be let up by its release: a scheduled resync (`lift`)
     /// lets it go first, so every seed resyncs, while a random one skips. A resync `on` a layer
-    /// takes that layer's tile when the page shows it lit; the Looper's is pressed on the Rate
+    /// takes that layer's tile when it has a behavior; the Looper's is pressed on the Launch
     /// page on an external clock too, so every seed restarts it there.
     pub(super) fn resync(&mut self, at: &str, lift: bool, on: Option<usize>) {
         self.ensure_playing(at);
@@ -89,15 +88,9 @@ impl Run {
                 json!({ "type": "button_shift", "pressed": false }),
             ]
         } else {
-            // A layer with a behavior whose Step Rate the page shows lit.
             let lit = (0..LAYER_COUNT)
                 .filter(|layer| self.runner.layers[*layer].behavior_id != "none")
-                .filter_map(|layer| {
-                    let pulses = self.runner.layer_step_rate_pulses(layer);
-                    let rate = crate::timing_units::note_unit_from_pulses(pulses);
-                    let x = RATE_COLUMNS.iter().position(|column| *column == rate)?;
-                    Some((x, layer))
-                })
+                .map(|layer| (LAUNCH_COLUMN, layer))
                 .collect::<Vec<_>>();
             if lit.is_empty() {
                 return;
@@ -109,7 +102,7 @@ impl Run {
                 .unwrap_or_else(|| lit[self.rng.below(lit.len() as u64) as usize]);
             restarted = Some(layer);
             // The left column is checked whole, so every selection does alike.
-            let mut page = vec![(GRID_WIDTH - 1, 3), (x, layer)];
+            let mut page = vec![(GRID_WIDTH - 1, 5), (x, layer)];
             page.extend((0..GRID_HEIGHT).map(|y| (0, y)));
             for (x, y) in page {
                 let index = y * GRID_WIDTH + x;
@@ -135,7 +128,7 @@ impl Run {
                 json!({ "type": "button_shift", "pressed": true }),
                 json!({ "type": "button_fn", "pressed": true }),
             ];
-            inputs.extend(tap(GRID_WIDTH - 1, 3));
+            inputs.extend(tap(GRID_WIDTH - 1, 5));
             inputs.extend([
                 json!({ "type": "button_fn", "pressed": false }),
                 json!({ "type": "button_shift", "pressed": false }),
@@ -152,18 +145,20 @@ impl Run {
         assert_eq!(
             self.runner.active_play_mode,
             crate::native_runner::play_pages::ActivePlayMode::None,
-            "{at}: the Rate page stays open"
+            "{at}: the Launch page stays open"
         );
         let armed = |run: &Run| {
-            run.runner.transport.pending_resync || run.runner.play_live.rate_resyncs.contains(&true)
+            let launches = &run.runner.play_live.launch;
+            run.runner.transport.pending_resync || launches.iter().any(|one| one.waiting.launch)
         };
-        assert!(armed(self), "{at}: no resync armed");
+        // Before a Start's first clock a Launch Layer lands at once.
+        let awaiting = self.runner.transport.awaiting_external_downbeat;
+        assert!(armed(self) || awaiting, "{at}: no resync armed");
         self.counts.resyncs += 1;
         // The resync drains every key but the live keys' when it lands.
         self.unsettle(true);
         let at = format!("{at}~");
         // At the next bar line, or on a Start's downbeat still waiting for its clock.
-        let awaiting = self.runner.transport.awaiting_external_downbeat;
         let pulses = if shift_play && awaiting {
             1
         } else {

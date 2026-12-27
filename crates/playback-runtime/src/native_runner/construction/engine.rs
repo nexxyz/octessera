@@ -1,3 +1,4 @@
+use super::super::launch::WaitingLaunch;
 use super::super::*;
 
 impl NativeRunner {
@@ -23,15 +24,21 @@ impl NativeRunner {
         for layer in &mut self.layers {
             layer.engine.forget_presses_ahead();
         }
+        for state in &mut self.play_live.launch {
+            state.waiting = WaitingLaunch::default();
+        }
     }
 
     /// Play from Stopped, an external Start and a resync rewind as a reset does, but the keys
     /// still under the fingers or down on a keyboard stay down, so the Arp goes on playing them,
     /// a Looper press that sounded live ahead of step 0 is not played again there, and a Keys
-    /// tap still waiting for its step plays on the first one.
-    pub(in crate::native_runner) fn rewind_keeping_live_keys(&mut self) {
+    /// tap still waiting for its step plays on the first one. What the Launch page left waiting
+    /// lands first: the new start is a bar.
+    pub(in crate::native_runner) fn rewind_keeping_live_keys(&mut self) -> Result<(), String> {
+        self.land_launches_before_rewind()?;
         self.drain_all_but_live_keys();
         self.rewind_transport();
+        Ok(())
     }
 
     fn rewind_transport(&mut self) {
@@ -42,7 +49,6 @@ impl NativeRunner {
         self.clear_lfo_audio();
         self.transport.pending_resync = false;
         self.transport.awaiting_external_downbeat = false;
-        self.play_live.rate_resyncs = [false; GRID_HEIGHT];
         self.transport.current_ppqn_pulse = 0;
         self.transport.tempo_snap_due = true;
         self.transport.swung_ppqn_pulse = 0;

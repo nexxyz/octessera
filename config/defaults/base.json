@@ -7143,7 +7143,8 @@
     },
     "xyRelease": "reset-center",
     "randomSeed": 1,
-    "bendGlideMs": 80
+    "bendGlideMs": 80,
+    "launchAt": "bar"
   },
   "schemaVersion": 2,
   "system": {

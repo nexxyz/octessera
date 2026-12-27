@@ -323,7 +323,7 @@ impl NativeRunner {
             } else {
                 let starting = self.transport.transport == RuntimeTransportState::Stopped;
                 if starting {
-                    self.rewind_keeping_live_keys();
+                    self.rewind_keeping_live_keys()?;
                     self.prime_layer_origins();
                 }
                 let was_playing = self.transport.transport == RuntimeTransportState::Playing;
@@ -390,6 +390,10 @@ impl NativeRunner {
             return self.messages_with_snapshot();
         }
         let index = self.active_layer_index;
+        if self.play_live.launch[index].frozen {
+            self.show_toast(format!("L{} is frozen", index + 1));
+            return self.messages_with_snapshot();
+        }
         let transpose_offset = self.play_transpose_offset_for_layer(index);
         let mut events = self.take_layer_drain(index);
         let (step, intents) = self.layer_step(index, transpose_offset)?;

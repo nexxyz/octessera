@@ -9,7 +9,7 @@
 //! copies. A tile also keeps the layer's pitch mapping, Play Transpose, velocity and modulation;
 //! a keyboard key plays its own note and velocity.
 
-use super::held_keys::KeyEvent;
+use super::held_keys::{KeyEvent, Spares};
 use super::instrument_runtime::trigger_target;
 use super::link_step_span::StepSpan;
 use super::modulation::{route_tile_events, RoutedMusicalEvents};
@@ -118,17 +118,15 @@ impl NativeRunner {
     /// since.
     /// Another layer's key forgotten also drops its Retrig copies still waiting in its queue and
     /// leaves that layer's Arp pool, as its finger-up would have.
-    pub(super) fn forget_live_keys(
-        &mut self,
-        layer_index: usize,
-        slots: u16,
-        spares_keyboard: bool,
-    ) {
+    pub(super) fn forget_live_keys(&mut self, layer_index: usize, slots: u16, spares: Spares) {
         let (forgotten, kept) = std::mem::take(&mut self.live_keys)
             .into_iter()
             .partition::<Vec<_>, _>(|key| {
-                let keyboard = matches!(key.finger, LiveFinger::Note(_));
-                !(spares_keyboard && keyboard)
+                let spared_from = match key.finger {
+                    LiveFinger::Note(_) => Spares::Keyboard,
+                    LiveFinger::Tile(_) => Spares::Live,
+                };
+                spares < spared_from
                     && (key.layer == layer_index
                         || key.releases.iter().any(|release| {
                             matches!(release, KeyEvent::Release { slot, .. } if slots >> slot & 1 == 1)
@@ -215,13 +213,17 @@ impl NativeRunner {
                 transpose_offset,
             );
             #[cfg(test)]
-            let routed =
-                super::held_keys::tag_live(super::held_keys::tag_layer(routed, layer_index));
+            let routed = super::held_keys::tag_layer(routed, layer_index);
             (routed, mapped.intents)
         };
         // A finger whose mapping starts no note, as at intensity 0, holds no key: it plays the
         // tile's note-off, which as a step's drops the tile's waiting copies and its Arp key.
-        let (down, started) = route(intent.clone());
+        let (mut down, started) = route(intent.clone());
+        for event in &mut down.keys {
+            if let KeyEvent::Press(press) = event {
+                press.live = true;
+            }
+        }
         if started.is_empty() {
             self.start_link_routing();
             self.drop_released_tiles(layer_index, &down.keys);

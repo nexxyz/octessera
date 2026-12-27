@@ -129,10 +129,7 @@ fn defaults_after_a_setting_the_world_cannot_take_says_what_restarts_and_does_so
             .unwrap();
         runner.rebuild_menu();
         press_key(&mut runner, "behavior.typeDefaults");
-        let restarts = if platform_core::get_native_behavior(behavior)
-            .unwrap()
-            .is_hand_made()
-        {
+        let restarts = if ["sequencer", "looper"].contains(behavior) {
             "The world restarts; the pattern stays."
         } else {
             "The world restarts."

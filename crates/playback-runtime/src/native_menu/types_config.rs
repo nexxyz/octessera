@@ -92,6 +92,7 @@ pub struct NativeMenuConfig<'a> {
     pub xy_release: String,
     pub xy_smoothing_ms: u16,
     pub bend_glide_ms: u16,
+    pub launch_at: crate::native_runner::ChangeAt,
     pub xy_invert_x: bool,
     pub xy_invert_y: bool,
     /// The set BPM, shown on the BPM row.

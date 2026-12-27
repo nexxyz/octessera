@@ -153,20 +153,20 @@ fn a_behavior_picked_mid_bar_runs_as_one_scanning_since_play() {
     }
 }
 
-/// After a Rate resync the layer's steps count from the bar it started over on.
+/// After Launch Layer the layer's steps count from the bar it started over on.
 #[test]
-fn a_pick_after_a_resync_counts_from_the_resync() {
+fn a_pick_after_a_launch_counts_from_the_launch() {
     let clock = Clock::Internal;
     let mut since_play = default_rates(clock, "sequencer", ScanMode::Scanning);
     let mut runner = default_rates(clock, "life", ScanMode::None);
     for runner in [&mut since_play, &mut runner] {
         play_to(runner, clock, Some(50));
-        runner.play_live.rate_resyncs[0] = true;
+        runner.play_live.launch[0].waiting.launch = true;
         pulses(runner, clock, 87);
     }
     assert_eq!(runner.transport.layer_origins[0], 96);
     select_behavior(&mut runner, "sequencer");
-    assert_stays_in_time(&mut runner, &mut since_play, clock, "resynced");
+    assert_stays_in_time(&mut runner, &mut since_play, clock, "launched");
 }
 
 /// L2's X turns L1's Scan Mode on inside a step, which swing can place between two clock pulses:

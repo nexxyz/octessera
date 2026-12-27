@@ -1,6 +1,11 @@
 use super::binding_picker::parameter_picker_group;
-use super::{bool_item, enum_item, number_item, selected_index, NativeMenuConfig, NativeMenuItem};
+use super::{
+    bool_item, enum_item, number_item, selected_index, wire_enum_item, NativeMenuConfig,
+    NativeMenuItem,
+};
+use crate::native_runner::launch::LAUNCH_AT_KEY;
 use crate::native_runner::slot_bend::{BEND_GLIDE_KEY, MAX_BEND_GLIDE_MS};
+use crate::native_runner::ChangeAt;
 
 pub(crate) const XY_GLIDE_MAX_MS: i32 = 5000;
 
@@ -14,6 +19,17 @@ pub(super) fn transpose_settings_items(bend_glide_ms: u16) -> [NativeMenuItem; 1
         MAX_BEND_GLIDE_MS,
         1,
     )]
+}
+
+/// The Launch page's own setting: Launch At.
+pub(super) fn launch_at_item(launch_at: ChangeAt) -> NativeMenuItem {
+    wire_enum_item(
+        "Launch At",
+        LAUNCH_AT_KEY,
+        ChangeAt::ALL,
+        ChangeAt::wire_name,
+        launch_at,
+    )
 }
 
 const XY_RELEASES: [&str; 2] = ["sample-hold", "reset-center"];

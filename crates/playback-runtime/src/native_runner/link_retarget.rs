@@ -130,7 +130,8 @@ impl NativeRunner {
         };
         let after = LinkRouting::of(&layer.link);
         let new_mode = before.scan_mode != after.scan_mode;
-        if !new_mode && !layer.link.keeps_time() && before.scan_direction != after.scan_direction {
+        let turns = !layer.link.keeps_time() || self.play_live.scan_edits_at_launch;
+        if !new_mode && turns && before.scan_direction != after.scan_direction {
             layer
                 .engine
                 .turn_scan_line_round(&before.scan_strategy(), &after.scan_strategy());

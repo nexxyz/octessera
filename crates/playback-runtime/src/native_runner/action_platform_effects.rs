@@ -216,6 +216,7 @@ impl NativeRunner {
             | PlatformAction::DelayStampAssign(_)
             | PlatformAction::NoteStampAssign(_)
             | PlatformAction::ArpPatternAssign(_)
+            | PlatformAction::Launch(..)
             | PlatformAction::Signal(_)
             | PlatformAction::SampleAssign { .. }
             | PlatformAction::SampleOpen { .. }

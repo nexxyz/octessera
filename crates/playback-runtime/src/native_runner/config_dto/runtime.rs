@@ -48,6 +48,8 @@ pub struct RuntimeConfigDto {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) bend_glide_ms: Option<u16>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) launch_at: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) sound: Option<SoundDto>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) ghost_tiles: Option<bool>,
