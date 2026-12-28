@@ -78,12 +78,17 @@ pub(super) fn record_event(state: &mut LooperState, event: LooperEvent, phase: S
             .is_some_and(|recorded| recorded.kind == LooperEventKind::Press)
     };
     if event.kind == LooperEventKind::Release && state.steps.get(step).is_some_and(pressed_here) {
-        // It moves with its press, should the loop jump before the press's step.
-        ahead = state
-            .skip_once
-            .iter()
-            .any(|&(marked, press)| usize::from(marked) == step && press.tile == event.tile);
-        step = (step + 1) % length;
+        // It moves with its press, should the loop jump before the press's step: a marked press
+        // whose release is not marked yet.
+        let marks = |step: usize, kind| {
+            let of_tile = state.skip_once.iter().filter(|(marked, one)| {
+                usize::from(*marked) == step && one.tile == event.tile && one.kind == kind
+            });
+            of_tile.count()
+        };
+        let after = (step + 1) % length;
+        ahead = marks(step, LooperEventKind::Press) > marks(after, LooperEventKind::Release);
+        step = after;
     }
     let Some(events) = state.steps.get_mut(step) else {
         return;

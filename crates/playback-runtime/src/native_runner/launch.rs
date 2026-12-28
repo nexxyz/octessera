@@ -172,10 +172,6 @@ impl NativeRunner {
         index: usize,
         all: bool,
     ) -> Result<(), String> {
-        if !self.launch_applies(action, index) {
-            self.show_toast(format!("L{} {} not active", index + 1, action.label()));
-            return Ok(());
-        }
         let pressed = self.play_live.launch[index];
         let takes_back = pressed.waiting.holds(action);
         let layers = (0..GRID_HEIGHT)

@@ -175,6 +175,22 @@ fn a_press_ahead_of_a_jump_is_recorded_where_it_sounded() {
     }
 }
 
+/// A second tap of the pad in the pause, behind one just ahead of the step, stays on its step, its
+/// release too, where the loop restarts and takes the first one along.
+#[test]
+fn a_second_tap_in_the_pause_keeps_its_own_release() {
+    let mut runner = recording(32);
+    runner.layers[LOOPER].link.change_at = Step;
+    run_to(&mut runner, 93);
+    touch(&mut runner, "grid_press");
+    touch(&mut runner, "grid_release");
+    play_key(&mut runner);
+    touch(&mut runner, "grid_press");
+    touch(&mut runner, "grid_release");
+    runner.restart_layer(LOOPER).unwrap();
+    assert_eq!(recorded(&runner), [vec![0, 16], vec![1, 17]]);
+}
+
 /// A tap just ahead of a step, let go only once the transport is paused, moves whole with a loop
 /// that restarts there and stays as short as it was; without a restart it stays on its step.
 #[test]

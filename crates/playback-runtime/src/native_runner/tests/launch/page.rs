@@ -340,15 +340,6 @@ fn another_scan_edit_leaves_a_waiting_scan_dir_its_moment() {
     assert_eq!(runner.layers[SCAN].link.scan_axis, ScanAxis::Rows);
 }
 
-/// A bound action that does nothing on its layer says so, as on the page.
-#[test]
-fn a_bound_action_that_does_nothing_says_so() {
-    let mut runner = playing();
-    runner.press_launch(RestartScan, WORLD, false).unwrap();
-    assert_eq!(toast(&runner), "L2 Restart Scan not active");
-    assert_eq!(runner.play_live.launch, NOTHING);
-}
-
 /// A Restart Scan that waits comes to nothing on a layer that no longer scans.
 #[test]
 fn a_waiting_restart_scan_drops_when_the_layer_stops_scanning() {

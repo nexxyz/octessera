@@ -100,7 +100,7 @@ pub(crate) const CADENCE: &[Row] = &[
     row(
         "crystal_growth",
         Within(18),
-        "a nearly full grid breaks off a crystal every 3 ticks and old crystals age out",
+        "a nearly full grid breaks off a crystal at 1-in-3 odds each tick and old crystals age out",
     ),
     row("dla", Within(8), "walkers keep sticking"),
     row("physarum", Within(8), "agents keep moving"),
