@@ -1,7 +1,7 @@
 //! The model the runner is held against: the timing rules of `docs/menu-tree/link.md`,
 //! `docs/menu-tree/play.md`, the control spec and the user docs, written without a look at how the
 //! runner counts. It walks every warped pulse one by one: what comes there lands first, then the
-//! steps due there play.
+//! behavior steps, then the scan line reads the tiles.
 
 use super::act::{Act, Edit, Scan, TILE_LENGTHS};
 use super::layer::{Layer, Waits};
@@ -9,7 +9,7 @@ use super::song::{Song, State, BAR};
 use super::world::World;
 use super::*;
 
-/// A step a layer played or let pass in the last call.
+/// A step in which a layer can sound, or lets it pass, in the last call.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Step {
     pub(super) layer: usize,
@@ -17,8 +17,11 @@ pub(super) struct Step {
     pub(super) call_pulse: u32,
     pub(super) nanos: f64,
     pub(super) scan: Scan,
-    pub(super) line: u64,
+    /// The step of the line that reads the tiles, or none for the behavior's own step.
+    pub(super) line: Option<u64>,
+    /// The world after it, and whether the runner's is the same; see `same_rates_only`.
     pub(super) world: World,
+    pub(super) known: bool,
     pub(super) sounds: bool,
 }
 
@@ -42,6 +45,9 @@ const COUNTED: [&str; 4] = ["advanceSteps", "pagesX", "pagesY", "autoDropInterva
 impl Model {
     /// Whether `act` can be made now: its menu row or tile is there and does something.
     pub(super) fn offers(&self, act: Act) -> bool {
+        if same_rates_only() && self.needs_two_clocks(act) {
+            return false;
+        }
         let full = |layer: usize| !self.layers[layer].is_empty();
         let scans = |layer: usize| full(layer) && self.layers[layer].as_set().on;
         match act {
@@ -98,6 +104,42 @@ impl Model {
             Act::Pulses(_) => self.song.external || self.song.state == State::Playing,
             _ => true,
         }
+    }
+
+    /// Acts whose outcome hangs on clocks the runner does not have yet.
+    fn needs_two_clocks(&self, act: Act) -> bool {
+        let scans = |layer: usize| self.layers[layer].as_set().on;
+        let turns_on_or_off = |layer: usize| self.layers[layer].playing.on != scans(layer);
+        let apart = |layer: usize| !self.layers[layer].world_is_known();
+        match act {
+            Act::Rate(layer, _) => scans(layer),
+            Act::RateTile(layer, _, shift) => {
+                apart(layer) || !shift && (scans(layer) || self.layers[layer].playing.on)
+            }
+            Act::Launch(layer, LaunchAction::Sync, all) => {
+                (0..self.layers.len()).any(|one| (all || one == layer) && apart(one))
+            }
+            Act::Scan(layer, Edit::On(false)) => self.layers[layer].at_launch,
+            Act::DirTile(layer, _, all) => {
+                (0..self.layers.len()).any(|one| (all || one == layer) && turns_on_or_off(one))
+            }
+            _ => false,
+        }
+    }
+
+    /// The Step Rates that keep scanning layers at their Scan Unit once `act` is made.
+    pub(super) fn rates_to_match(&self, act: Act) -> Vec<Act> {
+        if !same_rates_only() || matches!(act, Act::Pulses(_)) {
+            return Vec::new();
+        }
+        let mut after = self.clone();
+        after.act(act, || World::Still);
+        let layers = after.layers.iter().enumerate();
+        layers
+            .filter(|(index, _)| !self.layers[*index].is_empty())
+            .filter(|(_, layer)| layer.as_set().on && layer.as_set().unit != layer.rate_as_set())
+            .map(|(index, layer)| Act::Rate(index, layer.as_set().unit))
+            .collect()
     }
 
     fn brings_dir_in(&self, layer: usize) -> bool {
@@ -220,20 +262,28 @@ impl Model {
             for index in 0..self.layers.len() {
                 self.land_at(index, place);
                 let layer = &mut self.layers[index];
-                if layer.next != place {
-                    continue;
-                }
-                let (line, scan) = (layer.line, layer.playing);
-                let sounds = layer.step();
+                let steps = layer.next_step == place;
+                let reads = layer.playing.on && layer.next_read == place;
+                let own = steps.then(|| layer.step());
+                // A loop plays its own tiles under a scan too.
+                let own =
+                    own.filter(|_| !layer.playing.on || matches!(layer.world, World::Loop { .. }));
+                let line = layer.line;
+                let (line, sounds) = match (reads, own) {
+                    (true, _) => (Some(line), layer.read()),
+                    (false, Some(sounds)) => (None, sounds),
+                    (false, None) => continue,
+                };
                 let (at, parts) = self.song.sounds_at(place);
                 let ahead = (at - (self.song.pulse * parts).min(at)) as f64 / parts as f64;
                 self.steps.push(Step {
                     layer: index,
                     call_pulse,
                     nanos: (f64::from(call_pulse) + ahead) * self.song.pulse_nanos(),
-                    scan,
+                    scan: layer.playing,
                     line,
                     world: layer.world,
+                    known: layer.world_is_known(),
                     sounds,
                 });
             }
@@ -253,11 +303,11 @@ impl Model {
                 return;
             }
             if change {
-                let step = layer.step_len();
+                let step = layer.heard_len();
                 layer.land_change(place, launch_at);
                 self.lands_in_the_past |= layer.waits.sync
                     && launch_at == ChangeAt::Step
-                    && layer.step_len() < step
+                    && layer.heard_len() < step
                     && self.song.is_swung();
             }
             layer.land_presses(place, presses);

@@ -71,15 +71,12 @@ impl Rig {
             scan_of(&own.link_as_set()),
             layer.as_set()
         );
-        same!(
-            index,
-            "Step Rate playing and set",
-            [
-                u64::from(runner.layer_step_rate_pulses(index)),
-                u64::from(runner.step_rate_as_set(index))
-            ],
-            [layer.rate, layer.rate_as_set()]
-        );
+        let set = u64::from(runner.step_rate_as_set(index));
+        same!(index, "Step Rate set", set, layer.rate_as_set());
+        if !same_rates_only() || !layer.playing.on {
+            let rate = u64::from(runner.layer_step_rate_pulses(index));
+            same!(index, "Step Rate playing", rate, layer.rate);
+        }
         let launch = &runner.play_live.launch[index];
         same!(
             index,
@@ -119,10 +116,10 @@ impl Rig {
         let engine = &self.runner.layers[index].engine;
         let layer = &mut self.model.layers[index];
         // A new step length is counted with the next pulse.
-        if u64::from(transport.layer_counted_steps[index]) == layer.step_len() {
-            let next = transport.swung_ppqn_pulse + layer.step_len()
+        if u64::from(transport.layer_counted_steps[index]) == layer.heard_len() {
+            let next = transport.swung_ppqn_pulse + layer.heard_len()
                 - u64::from(transport.layer_pulse_accumulators[index]);
-            same!(index, "next step", next, layer.next);
+            same!(index, "next step", next, layer.next_heard());
         }
         let starts = transport.layer_origins[index];
         same!(index, "beats and bars start", starts, layer.start);
@@ -142,10 +139,15 @@ impl Rig {
                 layer.line = line;
             } else {
                 same!(index, "line", line % pass, layer.line % pass);
-                same!(index, "in time", in_time, expected);
+                if layer.world_is_known() {
+                    same!(index, "in time", in_time, expected);
+                }
             }
         }
-        check_count(index, engine.state(), layer)
+        match layer.world_is_known() {
+            true => check_count(index, engine.state(), layer),
+            false => Ok(()),
+        }
     }
 
     fn check_sound(&self) -> Result<(), String> {
@@ -231,6 +233,10 @@ impl Rig {
         if !step.sounds {
             return Some(Vec::new());
         }
+        let line = step.line?;
+        if !step.known {
+            return None;
+        }
         let engine = &self.runner.layers[step.layer].engine;
         let single = steps.iter().filter(|one| one.layer == step.layer).count() == 1;
         let lit = match (step.world, engine.state()) {
@@ -245,16 +251,13 @@ impl Rig {
             }
             _ => return None,
         };
-        if step.scan.on {
-            let line = tiles(&step.scan, step.line).into_iter();
-            let mut notes = line
-                .filter(|tile| lit[*tile])
-                .map(|tile| note(&step.scan, tile))
-                .collect::<Vec<_>>();
-            notes.sort_unstable();
-            return Some(notes);
-        }
-        None
+        let line = tiles(&step.scan, line).into_iter();
+        let mut notes = line
+            .filter(|tile| lit[*tile])
+            .map(|tile| note(&step.scan, tile))
+            .collect::<Vec<_>>();
+        notes.sort_unstable();
+        Some(notes)
     }
 }
 

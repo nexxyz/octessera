@@ -4,7 +4,7 @@ use super::super::tempo_modulation::{map_cc, send_cc, set_menu_enum};
 use super::act::{Act, Edit, TILE_LENGTHS};
 use super::script::{random_edit, random_script, Rng, UNTOUCHED};
 use super::*;
-use crate::timing_units::note_unit_from_pulses;
+use crate::timing_units::{note_unit_from_pulses, note_unit_to_pulses};
 
 /// Where every layer stands and what it plays, for comparing two runners.
 fn places(runner: &NativeRunner) -> Vec<String> {
@@ -234,6 +234,9 @@ fn an_edit_from_the_menu_and_a_play_page_ends_in_the_same_places() {
     let unit = format!("layers.{LAYER}.link.scanUnit");
     let rate = format!("layers.{LAYER}.algorithmStep");
     let dir = format!("layers.{LAYER}.link.scanDirection");
+    let band = Rig::new(false).runner;
+    let scans_at = band.layers[LAYER].link.scan_unit.clone();
+    let steps_at = band.layer_step_rate_pulses(LAYER);
     for at in ChangeAt::ALL {
         let same = |key: &str, value: &str, page: PlayMode, column: usize, shift: bool| {
             let setup = |runner: &mut NativeRunner| {
@@ -245,13 +248,13 @@ fn an_edit_from_the_menu_and_a_play_page_ends_in_the_same_places() {
             let tile = after_an_edit(at, setup, |runner| tap_page(runner, page, column, shift));
             assert_eq!(menu, tile, "{key} to {value} at {at:?}");
         };
-        // The band's layer scans at 8 and steps at 12, and a tile that is lit syncs instead.
+        // A tile that is lit syncs instead.
         for (column, length) in TILE_LENGTHS.into_iter().enumerate() {
             let value = note_unit_from_pulses(length as u32);
-            if length != 8 {
+            if length != u64::from(note_unit_to_pulses(&scans_at)) {
                 same(&unit, value, PlayMode::Rate, column, true);
             }
-            if length != 12 {
+            if length != u64::from(steps_at) {
                 same(&rate, value, PlayMode::Rate, column, false);
             }
         }

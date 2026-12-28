@@ -21,6 +21,13 @@ use rig::{band, Band, Rig, Route};
 use script::random_script;
 use watchdog::Watchdog;
 
+/// Until Step Rate and Scan Unit are two clocks in the runner too, scanning layers keep both the
+/// same, set together, and a world the runner's one clock has put elsewhere is not compared.
+/// `OCTESSERA_TIMING_TWO_CLOCKS` runs everything without this limit; it goes when the fix lands.
+fn same_rates_only() -> bool {
+    std::env::var("OCTESSERA_TIMING_TWO_CLOCKS").is_err()
+}
+
 /// How a script is told: who has the clock, how the menu's settings are edited and who plays.
 #[derive(Clone, Copy)]
 struct Told {

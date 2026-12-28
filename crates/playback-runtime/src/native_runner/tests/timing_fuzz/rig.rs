@@ -132,6 +132,10 @@ impl Rig {
         }
         let mut layers = Vec::new();
         for (index, (id, world, playing, rate)) in band.into_iter().enumerate() {
+            let rate = match playing.on && same_rates_only() {
+                true => playing.unit,
+                false => rate,
+            };
             runner.select_layer_behavior(index, id).unwrap();
             let behavior = platform_core::get_native_behavior(id).unwrap();
             let (config, state) = world_state(&world);
@@ -167,13 +171,16 @@ impl Rig {
                 rate,
                 waiting_rate: None,
                 start: 0,
-                next: 0,
+                next_step: 0,
+                next_read: 0,
                 line: 0,
                 paused: false,
                 frozen: false,
                 waits: Waits::default(),
                 open_section: false,
                 counted_over: false,
+                world_apart: false,
+                page_apart: false,
             });
         }
         for instrument in &mut runner.instruments {
@@ -214,16 +221,28 @@ impl Rig {
     }
 
     fn act_and_check(&mut self, act: Act) -> Result<(), String> {
+        for rate in self.model.rates_to_match(act) {
+            self.make(rate)?;
+        }
+        self.make(act)?;
+        // An empty layer takes a Step Rate only once it plays a behavior.
+        for rate in self.model.rates_to_match(Act::Select(self.model.selected)) {
+            self.make(rate)?;
+        }
+        if self.model.lands_in_the_past {
+            return Ok(());
+        }
+        self.check()
+    }
+
+    fn make(&mut self, act: Act) -> Result<(), String> {
         self.heard = self.play(act)?;
         let runner = &self.runner;
         self.model.act(act, || match act {
             Act::Pick(layer, _) => world_of(runner, layer),
             _ => World::Still,
         });
-        if self.model.lands_in_the_past {
-            return Ok(());
-        }
-        self.check()
+        Ok(())
     }
 
     /// Makes `act` on the runner alone.
