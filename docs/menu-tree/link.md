@@ -251,7 +251,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
       this way, as `Sync Layer` does. So a new Scan Dir, Scan Axis or Mapping leaves a loop that is in
       time where it is, however long it is, and a loop of 32 steps, set from 1/8 to 1/16 in its first bar, goes on
       from step 17 on the next bar. The world's tiles stay. With `Advance` on, the Sequencer's pages
-      are a sequence and it goes to the page due there; with `Advance` at 0 the page is the player's
+      are a sequence and it goes to the page due there; with `Advance` `Off` the page is the player's
       pick, which nothing here turns.
     - At `step` the count goes on, only faster or slower. Turning the line round or switching the scan
       on does not move it, so pages may then turn in the middle of a pass.

@@ -72,7 +72,7 @@ Shape
 │   │   │   ├── Loop: [off | forward | pingpong] ← default off; pingpong shows as Ping-Pong; loops only in Note Mode hold
 │   │   │   ├── Loop Start: [0..99] %            ← default 0; only while Loop is not off
 │   │   │   ├── Loop End: [1..100] %             ← default 100; only while Loop is not off
-│   │   │   └── Loop Fade: [0..100] ms           ← default 10; only while Loop is forward
+│   │   │   └── Loop Fade: [Off, 1..100] ms      ← default 10; only while Loop is forward
 │   │   ├── Pad Tune: [-24..24] st              ← stamp value
 │   │   ├── Pad Fine: [-100..100] cents         ← stamp value
 │   │   ├── Pad Level: [Base | High | Medium | Low]      ← stamp value; only while Vel Levels is on
@@ -314,10 +314,10 @@ Shape
 - Loop (default off) only acts in Note Mode `hold`: a held note keeps looping between Loop Start
   and Loop End until its note-off, then Amp Env's release fades it. In `oneshot` the sample plays
   once to its end whatever Loop says. `forward` runs to Loop End and starts again from Loop Start.
-  Over its last Loop Fade (`0..100` ms, default 10) it crossfades linearly into the loop's first
+  Over its last Loop Fade (`Off`, saved as 0, or `1..100` ms, default 10) it crossfades linearly into the loop's first
   Loop Fade, then carries on from there, so the seam does not click and every pass lasts the loop
   less the fade. Linear suits steady or periodic material; on noise or reverb tails the blend
-  dips about 3 dB mid-fade, a soft pulse at longer fades. Loop Fade 0 plays exactly the loop with
+  dips about 3 dB mid-fade, a soft pulse at longer fades. Loop Fade `Off` plays exactly the loop with
   a hard seam. The fade is at most half the loop, and a loop under 20 ms of the sample (a grain
   or a single cycle) never fades. `pingpong` (shown `Ping-Pong`) reverses at Loop End and again
   at Loop Start; the turn mirrors the read position, so the waveform stays continuous. A looping

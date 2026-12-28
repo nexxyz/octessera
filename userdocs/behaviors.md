@@ -257,7 +257,7 @@ leaves it where it is, or with [Change
 At](link.md#change-at-now-or-on-the-bar) at `step` sends it back to the first page.
 Turn to another page by hand, and the next sync, restart or new speed goes back
 to the page that's due.
-With Advance at 0, each page is a pattern of its own, and only you turn it.
+With Advance `Off`, each page is a pattern of its own, and only you turn it.
 
 **Clear Grid** empties the page you see. With more than one page there's also
 **Clear All Pages**. It asks first, because it really means all of them, also

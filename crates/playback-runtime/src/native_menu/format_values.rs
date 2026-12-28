@@ -199,7 +199,8 @@ fn format_vibrato_value(key: &str, raw: &str) -> Option<String> {
 }
 
 /// Rows whose 0 switches their job off: auto-spawn intervals and counts, retriggers, timers,
-/// Pitch Steps, the instrument and MIDI Drum Gates and Glide Time.
+/// Pitch Steps, the instrument and MIDI Drum Gates, Glide Time, Loop Fade, a Sequencer's Advance and
+/// Cell Life.
 fn zero_means_off(key: &str) -> bool {
     key.ends_with("Interval")
         || key.ends_with("randomCellsPerTick")
@@ -209,6 +210,9 @@ fn zero_means_off(key: &str) -> bool {
         || key.ends_with(".pitch.ySteps")
         || key.ends_with(".gateMs")
         || key.ends_with(".glide.timeMs")
+        || key.ends_with(".loopFadeMs")
+        || key.ends_with(".advanceSteps")
+        || key.ends_with(".cellLife")
         || matches!(
             key,
             "play.xy.smoothingMs"

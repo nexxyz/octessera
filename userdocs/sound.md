@@ -203,7 +203,7 @@ as recorded.
 - **Loop Start** and **Loop End** mark the part to repeat, in percent of the
   sample.
 - **Loop Fade** smooths the seam of a forward loop (10 ms to start). Set it to
-  0 if the loop has to be exactly its length.
+  `Off` if the loop has to be exactly its length.
 
 **Start** on the same page skips a sleepy beginning, loop or no loop.
 

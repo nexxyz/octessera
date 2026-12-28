@@ -454,10 +454,10 @@ Starts, holds and realigns single layers against the others. `Pause Layer`, `Lau
 - `Restart Scan`: the line starts a fresh pass and the layer's beats and bars count from there, as
   at a launch, and so does what the behavior counts: a loop plays from step 1, a pattern from its first page, a
   Sequencer with `Advance` on from page 1, 1, and an `Interval` counts from there. The world's tiles stay,
-  and so does a Sequencer page picked with `Advance` at 0.
+  and so does a Sequencer page picked with `Advance` `Off`.
 - `Sync Layer`: the layer goes to where it would be had it run as it is now since Play, and its beats
   and bars are the song's again. An `Interval` is put back too, so Raindrops drop with the song
-  again. The world's tiles stay, and so does a Sequencer page picked with `Advance` at 0; with `Advance` on the
+  again. The world's tiles stay, and so does a Sequencer page picked with `Advance` `Off`; with `Advance` on the
   Sequencer goes to the page due there. A loop put past a recorded press
   plays it on its next pass. In time is judged by the place of the line, the page and its count, the loop and
   the `Interval`, each within its own round, not by when the layer started: a layer launched eight
