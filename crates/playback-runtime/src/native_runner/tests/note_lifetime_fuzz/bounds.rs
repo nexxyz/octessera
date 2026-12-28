@@ -242,12 +242,23 @@ impl Run {
     /// How long a held key may go unbacked: until the next step of its own layer, at its Step
     /// Rate or Scan Unit, takes its tile's release or a scan's Off, and one more such step, plus
     /// a check's spacing; just before a drain, off the checks' grid, only the one step and two
-    /// spacings. A Delay or Retrig adds nothing, since a queued release backs its key until it
+    /// spacings. On a scan at another speed than its world those are steps of the world, which
+    /// lights a quantized tap at one and darkens it at the next, with one of the line to read it
+    /// on top. A Delay or Retrig adds nothing, since a queued release backs its key until it
     /// lands. A key no layer pressed takes the slowest layer on its slot. A Looper's key ends at
     /// its recorded release, which may come a whole loop later, and its tile shows only as the
     /// loop plays it, so it has a loop on top.
     pub(super) fn grace_pulses(&self, slot: usize, layer: Option<usize>, strict: bool) -> u64 {
-        let step = match layer {
+        let of = |layer: usize| {
+            let world = u64::from(self.runner.layer_step_rate_pulses(layer));
+            let line = u64::from(self.runner.step_pulses_for_layer(layer));
+            // Without a scan the notes go by the world's steps, so the two are the same.
+            match world == line {
+                true => (line, 2 * line),
+                false => (world + line, 2 * world + line),
+            }
+        };
+        let (one, two) = match layer {
             Some(LOOPER) => {
                 let step = u64::from(self.runner.step_pulses_for_layer(LOOPER));
                 let loop_steps = self.runner.layers[LOOPER].behavior_config["lengthSteps"]
@@ -255,17 +266,17 @@ impl Run {
                     .unwrap_or(8);
                 return step * (loop_steps + 2) + 2 * CHECK_PULSES;
             }
-            Some(layer) => u64::from(self.runner.step_pulses_for_layer(layer)),
+            Some(layer) => of(layer),
             None => (0..LAYER_COUNT)
                 .filter(|layer| self.plays(*layer, slot))
-                .map(|layer| u64::from(self.runner.step_pulses_for_layer(layer)))
+                .map(of)
                 .max()
-                .unwrap_or(12),
+                .unwrap_or((12, 24)),
         };
         if strict {
-            step + 2 * CHECK_PULSES
+            one + 2 * CHECK_PULSES
         } else {
-            2 * step + CHECK_PULSES
+            two + CHECK_PULSES
         }
     }
 
