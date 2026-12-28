@@ -9,7 +9,7 @@ use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, 
 use crate::behaviors::native_impl::state_codec::{
     number_field, present_array_items, restore_trigger_values,
 };
-use crate::behaviors::BehaviorWorld;
+use crate::behaviors::{interval_due, BehaviorWorld};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
@@ -110,10 +110,11 @@ impl BehaviorWorld for AntState {
         }
         let tick_counter = state.tick_counter.saturating_add(1);
         let mut ants = ants;
-        if state.auto_spawn_interval > 0
-            && state.tick_counter % state.auto_spawn_interval
-                == state.spawn_step % state.auto_spawn_interval
-            && ants.len() < state.max_ants
+        if interval_due(
+            state.tick_counter,
+            state.auto_spawn_interval,
+            state.spawn_step,
+        ) && ants.len() < state.max_ants
         {
             ants.push(random_ant());
         }
@@ -174,8 +175,12 @@ impl BehaviorWorld for AntState {
         state.trigger_types = trigger_types_from_tiles(&previous, &state.cells);
     }
 
-    fn reset_transport_phase(state: &mut Self) {
-        state.tick_counter = 0;
+    fn step_in_cycle(state: &Self) -> Option<(usize, usize)> {
+        Some((state.tick_counter, state.auto_spawn_interval))
+    }
+
+    fn stand_at(state: &mut Self, step: usize) {
+        state.tick_counter = step;
     }
 }
 

@@ -20,8 +20,10 @@ moves. Every world takes its first step right when you press Play.
 Many worlds that feed themselves have an **Interval** and a **Step**: how many
 steps from one spawn to the next, and which step of those it lands on. The count
 starts when you press Play, so Step 0 is the downbeat. With a Step Rate of 1/8
-and Interval 8, Step 0 spawns on every bar, and Step 2 one beat later. **Restart
-Layer** starts the count over on the spot.
+and Interval 8, Step 0 spawns on every bar, and Step 2 one beat later. A new
+Step Rate starts the count over on the bar where it comes in, so your drops stay
+on the beat. [The rule for all counts](link.md#what-happens-to-loops-and-page-turns)
+has the rest.
 
 These five make a good first tour:
 
@@ -50,9 +52,9 @@ Near the end of the layer's page are three ways to start over:
   grid makes sense. In a `sequencer` it empties the page you see.
 - **Restart Layer** starts the world afresh with the settings you see. *Shift* +
   *Back* does the same. What you made yourself stays: steps you drew, loops you
-  recorded, hits you pressed into a pattern. If the layer scans, its line keeps
-  its place. To send the line back to its start too, set [Change
-  At](link.md#change-at-now-or-on-the-bar) to `step`.
+  recorded, hits you pressed into a pattern. The new world joins in time, so a
+  loop or a scan line plays on from where it is. To send those back to their start
+  too, set [Change At](link.md#change-at-now-or-on-the-bar) to `step`.
 - **Load Defaults** puts the settings back and usually keeps the world. If the world
   has to restart, it says so before you confirm. Drawn steps and recordings stay
   either way.
@@ -251,7 +253,7 @@ size with **Pages X** and **Pages Y**, and pick the page you see and hear with
 steps: with steps of 1/8, Advance 8 turns once a bar. A restart shows the first
 page again, and the next turn still comes with the bar. With
 [Change At](link.md#change-at-now-or-on-the-bar) at `step`, the count starts
-over with the line.
+over with the restart.
 
 **Clear Grid** empties the page you see. With more than one page there's also
 **Clear All Pages**. It asks first, because it really means all of them, also
@@ -269,6 +271,14 @@ keyboard](midi.md#recording-a-keyboard-into-a-looper), and plays it back.
 - **Length** sets how many steps the loop has. Making it shorter only hides the
   rest; make it longer again and your notes are back.
 - **Clear Loop** empties it.
+
+The loop keeps time like a scan line. Give it a new Step Rate, and it starts from
+step 1 on the bar where the new speed comes in. **Restart Layer** leaves it
+playing where it is, unless [Change At](link.md#change-at-now-or-on-the-bar) is
+`step`. To start it from the top on the next bar, press **Launch Layer** on the
+[Launch page](play.md#launch). You can also pause or freeze the layer there and tap
+something new: it's recorded in time, and you hear it with the loop when you let it
+go on.
 
 Each press snaps to the nearest step, so a slightly late tap still sits on the
 beat. You can also record while stopped: a press goes to the step the playhead

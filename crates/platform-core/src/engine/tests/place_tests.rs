@@ -36,7 +36,7 @@ fn the_step_after_a_jump_plays_each_tiles_change_since_before_it() {
                 engine.tick().unwrap();
             }
             let before = engine.model().unwrap().tiles;
-            engine.stand_at(0);
+            engine.stand_at(1);
             let step = engine.tick().unwrap();
             let after = &step.model.tiles;
             let offs = played(&step, TileTriggerKind::Deactivate);
@@ -128,9 +128,11 @@ fn a_layer_that_missed_steps_catches_up_with_one_that_missed_none() {
                     }
                     for _ in 0..missed {
                         twin.tick().unwrap();
-                        engine.miss_step(!freezes, true);
                         if freezes {
+                            engine.pass_world_step();
                             engine.tick_over_still_world(|_| true).unwrap();
+                        } else {
+                            engine.pass_step();
                         }
                     }
                     let case = format!("{case}, {missed} after {before}, freezes {freezes}");
@@ -138,7 +140,7 @@ fn a_layer_that_missed_steps_catches_up_with_one_that_missed_none() {
                         engine.stands_at(before + missed),
                         "{case}: counts the missed"
                     );
-                    engine.catch_up(true);
+                    engine.catch_up();
                     assert!(engine.stands_at(before + missed), "{case}: caught up");
                     assert!(!engine.stands_at(before + missed + 1), "{case}");
                     assert_eq!(next_steps(&mut engine), next_steps(&mut twin), "{case}");
@@ -160,10 +162,10 @@ fn the_step_after_a_catch_up_plays_the_page_it_turned_to() {
         engine.tick().unwrap();
     }
     for _ in 0..4 {
-        engine.miss_step(false, true);
+        engine.pass_world_step();
         engine.tick_over_still_world(|_| true).unwrap();
     }
-    engine.catch_up(true);
+    engine.catch_up();
     let step = engine.tick().unwrap();
     assert_eq!(engine.state().page_in_view(), Some((3, 1)));
     assert_eq!(played(&step, TileTriggerKind::Deactivate), [17]);
@@ -206,6 +208,61 @@ fn a_layer_stood_at_a_step_goes_on_like_one_that_ran_there() {
             }
         }
     }
+}
+
+/// Every behavior with an Interval counts its steps through it: put at a step, or caught up over
+/// missed ones, it is where one that ran there is, with its tiles as they were.
+#[test]
+fn every_world_with_an_interval_counts_its_steps() {
+    let mut counted = Vec::new();
+    for id in crate::list_native_behavior_ids() {
+        let behavior = crate::get_native_behavior(id).unwrap();
+        let world = behavior.init(Value::Null).unwrap();
+        let mut config = serde_json::json!({ "randomCellsPerTick": 1 });
+        let rows = behavior.config_menu(&world).unwrap().unwrap_or_default();
+        let intervals = rows.iter().filter(|row| row.key.ends_with("Interval"));
+        let intervals = intervals.map(|row| row.key.clone()).collect::<Vec<_>>();
+        if intervals.is_empty() {
+            continue;
+        }
+        for (key, interval) in intervals.iter().zip([6, 9]) {
+            config[key] = interval.into();
+        }
+        let cycle = if intervals.len() > 1 { 18 } else { 6 };
+        let engine = || {
+            NativeLayerEngine::new(NativeLayerEngineConfig {
+                behavior,
+                behavior_config: config.clone(),
+                ..base_config()
+            })
+            .unwrap()
+        };
+        let mut engine = engine();
+        for _ in 0..4 {
+            engine.tick().unwrap();
+        }
+        assert_eq!(engine.state().step_in_cycle(), Some((4, cycle)), "{id}");
+        assert!(
+            engine.stands_at(4 + 2 * cycle) && !engine.stands_at(5),
+            "{id}"
+        );
+        let tiles = engine.model().unwrap().tiles;
+        for _ in 0..7 {
+            engine.pass_step();
+        }
+        assert!(engine.stands_at(11), "{id}");
+        engine.catch_up();
+        assert_eq!(engine.state().step_in_cycle(), Some((11, cycle)), "{id}");
+        engine.stand_at(40);
+        assert_eq!(engine.state().step_in_cycle(), Some((40, cycle)), "{id}");
+        // Its first step again, but not a count it had, from which it would draw the same dice.
+        engine.start_count_over();
+        let over = 40usize.next_multiple_of(cycle);
+        assert_eq!(engine.state().step_in_cycle(), Some((over, cycle)), "{id}");
+        assert_eq!(engine.model().unwrap().tiles, tiles, "{id}");
+        counted.push(*id);
+    }
+    assert_eq!(counted.len(), 12, "{counted:?}");
 }
 
 /// Over a still world the line moves on and plays the tiles as they are; a press still plays.

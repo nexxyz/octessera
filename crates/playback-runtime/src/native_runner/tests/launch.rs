@@ -10,9 +10,13 @@ use crate::native_runner::launch::{LaunchAction, LayerLaunch, WaitingLaunch};
 use ChangeAt::{Bar, Beat, Step};
 use LaunchAction::{Freeze, Launch, Pause, RestartScan, Sync};
 
+mod counts;
 mod held_notes;
 mod landing;
+mod link_changes;
+mod loop_recording;
 mod page;
+mod places;
 mod settings;
 mod still;
 mod together;
@@ -182,9 +186,20 @@ fn place(runner: &NativeRunner, layer: usize) -> (Vec<bool>, Vec<usize>, u32) {
     )
 }
 
-/// The pitches `layer`'s own slot holds.
+/// The pitches `layer`'s own slot holds, lowest first.
 fn held_on(runner: &NativeRunner, layer: usize) -> Vec<u8> {
-    runner.held_keys.held(layer as u8)
+    let mut held = runner.held_keys.held(layer as u8);
+    held.sort_unstable();
+    held
+}
+
+/// Taps `action` on `layer` and runs to where it comes, at the layer's next step.
+fn stop_at_once(runner: &mut NativeRunner, action: LaunchAction, layer: usize) {
+    set_launch_at(runner, Step);
+    tap(runner, action, layer);
+    while runner.play_live.launch[layer].waiting != Default::default() {
+        internal_pulses(runner, 1);
+    }
 }
 
 /// The note-ons of `layer`'s own slot.

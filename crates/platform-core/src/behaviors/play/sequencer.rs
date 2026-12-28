@@ -11,7 +11,7 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, clear_grid_item, number_item};
 use crate::behaviors::native_impl::state_codec::{array_items, number_field};
-use crate::behaviors::BehaviorWorld;
+use crate::behaviors::{BehaviorWorld, KeptAtRestart};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use levels::{all_default, fitted, LevelRows, MED, OFF};
 use pages::{next_page, store_page, stored_page, StoredPage, MAX_PAGES_PER_AXIS};
@@ -54,6 +54,9 @@ pub struct SequencerState {
     /// Steps played since Play; cleared when the transport restarts.
     #[serde(default, rename = "tickCounter")]
     pub tick_counter: usize,
+    /// Page turns that came due while the page stood still; the next step makes them.
+    #[serde(skip)]
+    turns_due: usize,
     /// The held lit tiles whose presses wait for their releases to switch them off.
     #[serde(skip)]
     pending_offs: Vec<usize>,
@@ -139,11 +142,16 @@ impl BehaviorWorld for SequencerState {
     /// and 1 step the view changes on each new bar.
     fn on_tick(state: SequencerState, _context: &mut BehaviorContext) -> SequencerState {
         let mut next = state;
-        let due = turn_is_due(&next);
-        next.tick_counter += 1;
-        if due && next.pages_x * next.pages_y > 1 {
-            (next.page_x, next.page_y) =
-                next_page(next.page_x, next.page_y, next.pages_x, next.pages_y, 1);
+        SequencerState::pass_step(&mut next);
+        let turns = std::mem::take(&mut next.turns_due);
+        if turns > 0 && next.pages_x * next.pages_y > 1 {
+            (next.page_x, next.page_y) = next_page(
+                next.page_x,
+                next.page_y,
+                next.pages_x,
+                next.pages_y,
+                turns as u64,
+            );
             show_page(&mut next);
         }
         next
@@ -167,17 +175,11 @@ impl BehaviorWorld for SequencerState {
     /// Stop or reset restarts the count and, while Advance turns pages, the song from page 1, 1.
     fn reset_transport_phase(state: &mut SequencerState) {
         state.tick_counter = 0;
+        state.turns_due = 0;
         if state.advance_steps > 0 {
             (state.page_x, state.page_y) = (1, 1);
             show_page(state);
         }
-    }
-
-    /// Advance goes on turning where the song turns. Starting over at step 0 just as a turn is
-    /// due keeps that turn: a whole round of steps, which every later turn counts on from alike.
-    fn join_song(state: &mut SequencerState, steps: usize) {
-        let due = steps == 0 && turn_is_due(state);
-        state.tick_counter = if due { state.advance_steps } else { steps };
     }
 
     fn step_in_cycle(state: &SequencerState) -> Option<(usize, usize)> {
@@ -185,25 +187,25 @@ impl BehaviorWorld for SequencerState {
             .then_some((state.tick_counter, state.advance_steps))
     }
 
-    /// The page in view stays; Advance goes on turning where the song turns.
     fn stand_at(state: &mut SequencerState, step: usize) {
         state.tick_counter = step;
     }
 
-    /// Turns the pages the steps would have turned.
-    fn pass_steps(state: &mut SequencerState, steps: usize) {
-        let from = state.tick_counter;
-        state.tick_counter += steps;
-        let Some((to, advance)) = SequencerState::step_in_cycle(state).filter(|_| steps > 0) else {
-            return;
-        };
-        let turns = (to - 1) / advance - from.saturating_sub(1) / advance;
-        if turns > 0 {
-            let (x, y) = (state.page_x, state.page_y);
-            (state.page_x, state.page_y) =
-                next_page(x, y, state.pages_x, state.pages_y, turns as u64);
-            show_page(state);
+    /// The page in view plays its steps from the first; a turn due on the step to come still comes.
+    fn start_count_over(state: &mut SequencerState) {
+        if !turn_is_due(state) {
+            state.tick_counter = 0;
         }
+    }
+
+    fn pass_step(state: &mut SequencerState) {
+        state.turns_due += usize::from(turn_is_due(state));
+        state.tick_counter += 1;
+    }
+
+    /// The drawn pages as it is.
+    fn restart_with(_state: &Self, config: Value) -> (KeptAtRestart, Value) {
+        (KeptAtRestart::World, config)
     }
 
     /// Lit tiles in the palette's stable color, in Low/Med/High in their level's color.
@@ -329,6 +331,7 @@ impl BehaviorWorld for SequencerState {
                     .collect()
             }),
             tick_counter: number_field(&data, "tickCounter", 0, 0, u64::from(u32::MAX)) as usize,
+            turns_due: 0,
             pending_offs: Vec::new(),
         }))
     }

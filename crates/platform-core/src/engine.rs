@@ -14,7 +14,7 @@ use crate::MusicalEvent;
 use crate::{PlayStyle, TileTriggerKind};
 use serde_json::Value;
 use tile_notes::TileNotes;
-use transport_phase::{MissedSteps, SCAN_BAR_LEN};
+use transport_phase::SCAN_BAR_LEN;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct NativeLayerEngineConfig {
@@ -65,7 +65,8 @@ pub struct NativeLayerEngine {
     /// The grid before the first input since the last step that changed tiles it did not play
     /// live, so the next step plays what they changed.
     unplayed_before: Option<GridSnapshot>,
-    missed: MissedSteps,
+    /// The steps the scan line stood still for and would have played.
+    missed_by_line: usize,
     tile_notes: TileNotes,
 }
 
@@ -105,7 +106,7 @@ impl NativeLayerEngine {
             step_phase: StepPhase::Stopped,
             scan_bar: [false; SCAN_BAR_LEN],
             unplayed_before: None,
-            missed: MissedSteps::default(),
+            missed_by_line: 0,
             tile_notes: TileNotes::new(),
         })
     }

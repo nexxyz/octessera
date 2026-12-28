@@ -34,7 +34,7 @@ fn scanning_engine() -> NativeLayerEngine {
 fn interpretation_tick_setter_preserves_phase_until_transport_reset() {
     let mut engine = scanning_engine();
 
-    engine.set_interpretation_tick(3);
+    engine.start_line_at(3);
     let continued = engine.tick().unwrap();
     assert!(continued.mapped_intents.iter().all(|intent| intent.y == 3));
 

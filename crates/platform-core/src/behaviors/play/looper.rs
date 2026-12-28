@@ -5,14 +5,14 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
-use crate::behaviors::native_impl::state_codec::{array_items, field, number_field, text_field};
-use crate::behaviors::BehaviorWorld;
+use crate::behaviors::{BehaviorWorld, KeptAtRestart};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 pub(crate) use recording::record_outside_tile;
 use recording::{punch, record_event, take_skip_once};
+use saved::{normalize_length, normalize_mode, resize_steps};
 
 const DEFAULT_LENGTH_STEPS: usize = 16;
 const MAX_LENGTH_STEPS: usize = 64;
@@ -98,43 +98,9 @@ pub enum LooperEventKind {
     Release,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-struct LooperConfig {
-    mode: Option<String>,
-    #[serde(rename = "lengthSteps")]
-    length_steps: Option<usize>,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-struct LooperSavedState {
-    mode: Option<String>,
-    #[serde(rename = "lengthSteps")]
-    length_steps: Option<usize>,
-    #[serde(rename = "stepIndex", skip_serializing_if = "Option::is_none")]
-    step_index: Option<usize>,
-    steps: Option<Vec<Vec<LooperEvent>>>,
-}
-
 impl BehaviorWorld for LooperState {
     fn init(config: Value) -> Result<LooperState, String> {
-        let config: LooperConfig = serde_json::from_value(config).unwrap_or_default();
-        let length_steps = normalize_length(config.length_steps.unwrap_or(DEFAULT_LENGTH_STEPS));
-        Ok(LooperState {
-            tiles: vec![false; TILE_COUNT],
-            trigger_types: vec![TileTriggerType::None; TILE_COUNT],
-            held_tiles: vec![false; TILE_COUNT],
-            playback_tiles: vec![false; TILE_COUNT],
-            steps: vec![Vec::new(); length_steps],
-            step_index: 0,
-            length_steps,
-            mode: normalize_mode(config.mode.as_deref()),
-            skip_once: Default::default(),
-            recorded_presses: no_tiles(),
-            recorded_press_steps: [0; TILE_COUNT],
-            released_after_press: no_tiles(),
-            keyboard_down: [0; TILE_COUNT],
-            tile_intensities: default_intensities(),
-        })
+        Ok(saved::fresh(config))
     }
 
     /// The Looper plays every press live, its key down until its release, and records it while
@@ -250,6 +216,21 @@ impl BehaviorWorld for LooperState {
         place::stand_at(state, step);
     }
 
+    fn pass_step(state: &mut LooperState) {
+        place::pass_step(state);
+    }
+
+    fn keep_presses_ahead(state: &mut LooperState, before: &LooperState) {
+        if state.step_index == before.step_index {
+            state.skip_once.clone_from(&before.skip_once);
+        }
+    }
+
+    /// The recording as it is.
+    fn restart_with(_state: &Self, config: Value) -> (KeptAtRestart, Value) {
+        (KeptAtRestart::World, config)
+    }
+
     fn forget_presses_ahead(state: &mut LooperState) {
         state.skip_once.clear();
     }
@@ -303,45 +284,11 @@ impl BehaviorWorld for LooperState {
     }
 
     fn save(state: &LooperState) -> Result<Value, String> {
-        serde_json::to_value(LooperSavedState {
-            mode: Some(state.mode.as_str().into()),
-            length_steps: Some(state.length_steps),
-            step_index: None,
-            steps: Some(state.steps.clone()),
-        })
-        .map_err(|error| error.to_string())
+        saved::save(state)
     }
 
     fn restore(data: Value) -> Result<LooperState, String> {
-        let length_steps = number_field(
-            &data,
-            "lengthSteps",
-            DEFAULT_LENGTH_STEPS as u64,
-            1,
-            MAX_LENGTH_STEPS as u64,
-        ) as usize;
-        let mut steps = array_items(&data, "steps").map_or_else(
-            || vec![Vec::new(); length_steps],
-            |steps| steps.iter().map(saved_step_events).collect(),
-        );
-        resize_steps(&mut steps, length_steps);
-        let step_index = field(&data, "stepIndex").and_then(Value::as_u64);
-        Ok(LooperState {
-            tiles: vec![false; TILE_COUNT],
-            trigger_types: vec![TileTriggerType::None; TILE_COUNT],
-            held_tiles: vec![false; TILE_COUNT],
-            playback_tiles: vec![false; TILE_COUNT],
-            steps,
-            step_index: (step_index.unwrap_or(0) % length_steps as u64) as usize,
-            length_steps,
-            mode: normalize_mode(text_field(&data, "mode")),
-            skip_once: Default::default(),
-            recorded_presses: no_tiles(),
-            recorded_press_steps: [0; TILE_COUNT],
-            released_after_press: no_tiles(),
-            keyboard_down: [0; TILE_COUNT],
-            tile_intensities: default_intensities(),
-        })
+        Ok(saved::restore(&data))
     }
 }
 
@@ -449,46 +396,9 @@ fn combined_tiles(held_tiles: &[bool], playback_tiles: &[bool]) -> Vec<bool> {
         .collect()
 }
 
-fn normalize_mode(mode: Option<&str>) -> LooperMode {
-    match mode {
-        Some("play") => LooperMode::Play,
-        _ => LooperMode::Overdub,
-    }
-}
-
-fn normalize_length(length: usize) -> usize {
-    length.clamp(1, MAX_LENGTH_STEPS)
-}
-
-/// A saved step's events; an unreadable event is left out, and a step that is no list is empty.
-fn saved_step_events(step: &Value) -> Vec<LooperEvent> {
-    step.as_array()
-        .map(|events| events.iter().filter_map(saved_event).collect())
-        .unwrap_or_default()
-}
-
-/// A saved event, its intensity read leniently so an unreadable one drops no press.
-fn saved_event(event: &Value) -> Option<LooperEvent> {
-    let default = u64::from(DEFAULT_TILE_INTENSITY);
-    Some(LooperEvent {
-        intensity: number_field(event, "intensity", default, 0, 127) as u8,
-        ..LooperEvent::deserialize(event).ok()?
-    })
-}
-
-fn resize_steps(steps: &mut Vec<Vec<LooperEvent>>, length_steps: usize) {
-    steps.truncate(MAX_LENGTH_STEPS);
-    while steps.len() < length_steps {
-        steps.push(Vec::new());
-    }
-    for events in steps {
-        events.retain(|event| event.tile < TILE_COUNT);
-        events.truncate(MAX_EVENTS_PER_STEP);
-    }
-}
-
 mod place;
 mod recording;
+mod saved;
 
 #[cfg(test)]
 mod tests;

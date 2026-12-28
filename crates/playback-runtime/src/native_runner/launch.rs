@@ -147,9 +147,14 @@ impl NativeRunner {
             .is_some_and(|layer| layer.link_as_set().scan_mode == ScanMode::Scanning)
     }
 
+    /// Whether Freeze Grid holds layer `index`'s world still.
+    pub(super) fn world_is_frozen(&self, index: usize) -> bool {
+        self.play_live.launch[index].frozen && self.layers[index].engine.state().moves_by_itself()
+    }
+
     /// Whether layer `index` is where it would be had it run as it is now since Play, judged by
-    /// its place and not by when it started: its steps, scan line, page count, loop and pattern,
-    /// each within its own cycle. Stopped, every layer is: Play starts them all together.
+    /// its place and not by when it started: its steps, scan line, and what its behavior counts of
+    /// them, each within its own cycle. Stopped, every layer is: Play starts them all together.
     pub(super) fn layer_is_in_time(&self, index: usize) -> bool {
         if !self.steps_are_running() {
             return true;
@@ -162,7 +167,7 @@ impl NativeRunner {
 
     /// A press of `action` on layer `index`, or with `all` on every layer it applies to: it waits
     /// for Launch At, or takes back the one that waits. Toggles all go to the state the pressed
-    /// layer gets.
+    /// layer gets. A Sync Layer of one in time only puts its beats and bars back on the song.
     pub(super) fn press_launch(
         &mut self,
         action: LaunchAction,
@@ -178,6 +183,9 @@ impl NativeRunner {
         let mut waits = false;
         for layer in (0..GRID_HEIGHT).filter(|layer| layers >> layer & 1 == 1) {
             let in_time = action == LaunchAction::Sync && self.layer_is_in_time(layer);
+            if in_time && !takes_back {
+                self.count_from_the_song(layer);
+            }
             let state = &mut self.play_live.launch[layer];
             state.waiting.take_back(action);
             if takes_back {
@@ -209,6 +217,12 @@ impl NativeRunner {
         let at = waits.then_some(self.launch_at);
         self.toast_waiting(index, all, takes_back, at);
         Ok(())
+    }
+
+    /// Puts the beats and bars of layer `index`, which is in time, back on the song's.
+    pub(super) fn count_from_the_song(&mut self, index: usize) {
+        self.transport.layer_origins[index] = 0;
+        self.count_layer_steps(index);
     }
 
     /// Says what a press came to on layer `index` or on `all`: taken back, waiting for `at`, or
@@ -268,13 +282,13 @@ impl NativeRunner {
                 landed.note(usize::from(!paused), index);
             }
             if let Some(frozen) = waiting.freeze {
-                self.set_layer_frozen(index, frozen);
+                self.play_live.launch[index].frozen = frozen;
                 landed.note(2 + usize::from(!frozen), index);
             }
             if waiting.launch {
                 self.launch_layer(index, pulse)?;
                 landed.note(4, index);
-            } else if waiting.restart_scan {
+            } else if waiting.restart_scan && self.layer_is_scanning(index) {
                 self.start_layer_over(index, pulse);
                 landed.note(5, index);
             }
@@ -307,18 +321,7 @@ impl NativeRunner {
         if paused {
             self.drain_layer_for_pause(index);
         } else {
-            let world = !self.play_live.launch[index].frozen;
-            self.layers[index].engine.catch_up(world);
-            self.sync_page_rows(index);
-        }
-    }
-
-    fn set_layer_frozen(&mut self, index: usize, frozen: bool) {
-        let state = &mut self.play_live.launch[index];
-        state.frozen = frozen;
-        if !frozen && !state.paused {
-            self.layers[index].engine.catch_up(true);
-            self.sync_page_rows(index);
+            self.layers[index].engine.catch_up();
         }
     }
 
@@ -337,6 +340,6 @@ impl NativeRunner {
         self.take_up_waiting_step_rate(index);
         self.take_up_waiting_scan(index);
         self.start_layer_steps(index, pulse, pulse);
-        self.layers[index].engine.join_song(0);
+        self.layers[index].engine.start_count_over();
     }
 }

@@ -8,7 +8,7 @@ use crate::behaviors::native_impl::config_items::{
 use crate::behaviors::native_impl::state_codec::{
     number_field, present_array_items, restore_trigger_values,
 };
-use crate::behaviors::BehaviorWorld;
+use crate::behaviors::{interval_due, BehaviorWorld};
 use crate::grid::{grid_index, offset_tile, GRID_HEIGHT, GRID_WIDTH};
 use rand::seq::SliceRandom;
 use rand::Rng;
@@ -115,9 +115,11 @@ impl BehaviorWorld for LifeState {
 
         let next_tick_counter = state.tick_counter.saturating_add(1);
         if state.random_cells_per_tick > 0
-            && state.random_tick_interval > 0
-            && state.tick_counter % state.random_tick_interval
-                == state.spawn_step % state.random_tick_interval
+            && interval_due(
+                state.tick_counter,
+                state.random_tick_interval,
+                state.spawn_step,
+            )
         {
             let previous = next_cells.clone();
             spawn_random_cells(&mut next_cells, state.random_cells_per_tick);
@@ -128,10 +130,11 @@ impl BehaviorWorld for LifeState {
             }
         }
 
-        if state.glider_spawn_interval > 0
-            && state.tick_counter % state.glider_spawn_interval
-                == state.spawn_step % state.glider_spawn_interval
-        {
+        if interval_due(
+            state.tick_counter,
+            state.glider_spawn_interval,
+            state.spawn_step,
+        ) {
             spawn_glider(&mut next_cells, &mut trigger_types, random_corner());
         }
 
@@ -203,9 +206,29 @@ impl BehaviorWorld for LifeState {
         Ok(from_value(&data))
     }
 
-    fn reset_transport_phase(state: &mut Self) {
-        state.tick_counter = 0;
+    fn step_in_cycle(state: &Self) -> Option<(usize, usize)> {
+        let spawns = state.random_cells_per_tick > 0;
+        let cells = if spawns {
+            state.random_tick_interval
+        } else {
+            0
+        };
+        let cycle = both_repeat_after(cells, state.glider_spawn_interval);
+        Some((state.tick_counter, cycle))
     }
+
+    fn stand_at(state: &mut Self, step: usize) {
+        state.tick_counter = step;
+    }
+}
+
+/// The steps after which two Intervals come round together; one that is off, at 0, does not count.
+fn both_repeat_after(one: usize, other: usize) -> usize {
+    let (one, other) = (one.max(1), other.max(1));
+    (1..=other)
+        .map(|rounds| one * rounds)
+        .find(|steps| steps.is_multiple_of(other))
+        .unwrap_or(one)
 }
 
 /// Stamps a glider into a corner, mirrored by `flip_x` and `flip_y` so it flies out of that corner.

@@ -143,9 +143,17 @@ impl BehaviorWorld for KeysState {
         }
     }
 
-    /// Stop drops taps still waiting for a step, so none sounds at the next Play; a restart that
-    /// keeps playing plays them on its first step.
+    fn moves_by_itself() -> bool {
+        false
+    }
+
+    /// Stop drops presses still waiting for a step, so none sounds at the next Play, and one still
+    /// held stays lit like one pressed while stopped; a restart that keeps playing plays them on its
+    /// first step.
     fn forget_presses_ahead(state: &mut KeysState) {
+        for (tile, held) in state.tiles.iter_mut().zip(&state.held_tiles) {
+            *tile |= *held;
+        }
         state.pressed_tiles = vec![false; TILE_COUNT];
     }
 
@@ -445,6 +453,16 @@ mod tests {
         assert!(
             !ticked.tiles[grid_index(4, 4)],
             "a tap still waiting at Stop does not sound at the next Play"
+        );
+        let press = DeviceInput::GridPress { x: 4, y: 4 };
+        let mut held = KeysState::on_input(ticked, press, &mut running);
+        KeysState::forget_presses_ahead(&mut held);
+        KeysState::reset_transport_phase(&mut held);
+        let ticked = KeysState::on_tick(held, &mut running);
+        assert_eq!(
+            ticked.trigger_types[grid_index(4, 4)],
+            TileTriggerType::Stable,
+            "nor does one still held, which stays lit"
         );
     }
 }

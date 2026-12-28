@@ -11,7 +11,7 @@ use crate::behaviors::native_impl::grid_transitions::{
 };
 use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
 use crate::behaviors::native_impl::tile_strength::lit_levels;
-use crate::behaviors::BehaviorWorld;
+use crate::behaviors::{interval_due, BehaviorWorld};
 use crate::grid::{cardinal_tiles, grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
@@ -104,10 +104,11 @@ impl BehaviorWorld for InkState {
             }
         }
         state.ink = next;
-        let forced = if state.auto_drop_interval > 0
-            && state.tick_counter % u64::from(state.auto_drop_interval)
-                == u64::from(state.spawn_step % state.auto_drop_interval)
-        {
+        let forced = if interval_due(
+            state.tick_counter as usize,
+            state.auto_drop_interval.into(),
+            state.spawn_step.into(),
+        ) {
             drop_on_dark_tile(&mut state, &lit_start)
         } else {
             vec![]
@@ -169,8 +170,15 @@ impl BehaviorWorld for InkState {
         state.played.note_input(&lit_before);
     }
 
-    fn reset_transport_phase(state: &mut Self) {
-        state.tick_counter = 0;
+    fn step_in_cycle(state: &Self) -> Option<(usize, usize)> {
+        Some((
+            state.tick_counter as usize,
+            usize::from(state.auto_drop_interval),
+        ))
+    }
+
+    fn stand_at(state: &mut Self, step: usize) {
+        state.tick_counter = step as u64;
     }
 }
 

@@ -250,3 +250,55 @@ fn every_toast_of_the_page_fits_the_screen() {
         assert!(text.chars().count() <= 17, "{text}");
     }
 }
+
+/// A Scan Dir tile takes a waiting Scan Unit along to Launch At; taken back, the unit gets its own
+/// bar again.
+#[test]
+fn a_scan_dir_taken_back_gives_a_waiting_scan_unit_its_moment_again() {
+    for (taken_back, due) in [(false, 72), (true, 96)] {
+        let mut runner = playing();
+        set_launch_at(&mut runner, Beat);
+        run_to(&mut runner, 50);
+        runner.catch_up_menu();
+        set_menu_enum(&mut runner, "layers.0.link.scanUnit", "1/16");
+        runner.catch_up_menu();
+        tap_column(&mut runner, 6, SCAN);
+        assert_eq!(toast(&runner), "L1 waits for beat");
+        if taken_back {
+            runner.catch_up_menu();
+            tap_column(&mut runner, 6, SCAN);
+            assert_eq!(toast(&runner), "L1 canceled");
+        }
+        run_to(&mut runner, due - 1);
+        assert_eq!(runner.layers[SCAN].link.scan_unit, "1/8");
+        run_to(&mut runner, due);
+        assert_eq!(runner.layers[SCAN].link.scan_unit, "1/16");
+        let direction = runner.layers[SCAN].link.scan_direction;
+        assert_eq!(direction == ScanDirection::Forward, taken_back);
+        assert_eq!(runner.play_live.launch[SCAN], LayerLaunch::default());
+    }
+}
+
+/// A Restart Scan that waits comes to nothing on a layer that no longer scans.
+#[test]
+fn a_waiting_restart_scan_drops_when_the_layer_stops_scanning() {
+    let mut runner = playing();
+    set_menu_enum(&mut runner, "layers.0.link.changeAt", "step");
+    run_to(&mut runner, 50);
+    tap(&mut runner, RestartScan, SCAN);
+    runner.active_play_mode = ActivePlayMode::Page(PlayMode::Launch);
+    assert!(runner.shows_blinking_tile());
+    set_menu_enum(&mut runner, "layers.0.link.scanMode", "none");
+    runner.active_play_mode = ActivePlayMode::Page(PlayMode::Launch);
+    assert!(!runner.shows_blinking_tile());
+    runner.display.toast = None;
+    run_to(&mut runner, 120);
+    assert_eq!(runner.transport.layer_origins[SCAN], 0);
+    assert_eq!(toast(&runner), "");
+    assert_eq!(runner.play_live.launch[SCAN], LayerLaunch::default());
+
+    tap(&mut runner, Launch, SCAN);
+    runner.select_layer_behavior(SCAN, "none").unwrap();
+    runner.active_play_mode = ActivePlayMode::Page(PlayMode::Launch);
+    assert!(!runner.shows_blinking_tile());
+}

@@ -24,7 +24,11 @@ pub struct PatternBehaviorState {
     pub tiles: Vec<bool>,
     #[serde(rename = "triggerTypes", skip_serializing, skip_deserializing)]
     pub trigger_types: Vec<TileTriggerType>,
+    /// The step it plays next.
     pub phase: u64,
+    /// The step the grid shows, which stands still while the pattern does.
+    #[serde(skip)]
+    pub shown: u64,
     #[serde(rename = "densityPct")]
     pub density_pct: u8,
     #[serde(rename = "variationPct")]
@@ -135,10 +139,9 @@ pub fn pattern_init(kind: &str, config: Value) -> Result<PatternBehaviorState, S
     }
     state.kind = kind.to_string();
     normalize(&mut state);
+    state.shown = state.phase.saturating_sub(1);
     if !restored_tiles {
-        // `phase` is the step to play next; the grid shows the one that played last.
-        let next = state.phase;
-        state.phase = next.saturating_sub(1);
+        let next = std::mem::replace(&mut state.phase, state.shown);
         recompute_tiles(&mut state);
         state.phase = next;
     }
@@ -171,6 +174,7 @@ pub fn pattern_on_tick(
 ) -> PatternBehaviorState {
     let previous = state.tiles.clone();
     recompute_tiles(&mut state);
+    state.shown = state.phase;
     state.phase = state.phase.wrapping_add(1);
     state.trigger_types = trigger_types_from_tiles(&previous, &state.tiles);
     state
@@ -179,14 +183,24 @@ pub fn pattern_on_tick(
 pub(crate) fn reset_transport_phase(state: &mut PatternBehaviorState) {
     let previous = state.tiles.clone();
     state.phase = 0;
+    state.shown = 0;
     recompute_tiles(state);
     state.trigger_types = trigger_types_from_tiles(&previous, &state.tiles);
 }
 
-/// The step the pattern plays next in its Cycle, and that Cycle.
+/// The step the pattern plays next. Its tiles follow the whole count, as they change from one Cycle
+/// to the next, so no shorter stretch repeats.
 pub(crate) fn step_in_cycle(state: &PatternBehaviorState) -> (usize, usize) {
-    let cycle = usize::from(state.cycle_length);
-    (state.phase as usize, cycle)
+    (state.phase as usize, usize::MAX)
+}
+
+pub(crate) fn stand_at(state: &mut PatternBehaviorState, step: usize) {
+    state.phase = step as u64;
+}
+
+/// Goes back to the first step of the page it is on.
+pub(crate) fn start_count_over(state: &mut PatternBehaviorState) {
+    state.phase -= state.phase % u64::from(state.cycle_length);
 }
 
 /// Sets a settings row, keeping the pattern's place; the next step draws with it. A new Cycle
@@ -253,6 +267,7 @@ fn seeded(spec: PatternBehaviorSpec) -> PatternBehaviorState {
         tiles: vec![false; TILE_COUNT],
         trigger_types: vec![TileTriggerType::None; TILE_COUNT],
         phase: 0,
+        shown: 0,
         density_pct: spec.density_pct,
         variation_pct: spec.variation_pct,
         cycle_length: spec.cycle_length,

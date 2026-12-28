@@ -40,7 +40,7 @@ impl Run {
             // The wanderer plays its slot directly.
             130 => self.resync(&at, true, Some(WANDERER)),
             150 => self.resync_a_covering_loop(&at, step),
-            80 | 120 => self.launch_page(&at),
+            80 | 120 => self.launch_page(&at, step),
             90 => self.pause(&at),
             110 => self.midi_start_or_continue(&at, false),
             _ => {}

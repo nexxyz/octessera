@@ -9,7 +9,7 @@ use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, 
 use crate::behaviors::native_impl::state_codec::{
     number_field, present_array_items, restore_trigger_values,
 };
-use crate::behaviors::BehaviorWorld;
+use crate::behaviors::{interval_due, BehaviorWorld};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
@@ -101,9 +101,8 @@ impl BehaviorWorld for BrainState {
             }
         }
         let tick_counter = state.tick_counter.saturating_add(1);
-        if state.seed_interval > 0
-            && state.random_seed_cells > 0
-            && state.tick_counter % state.seed_interval == state.spawn_step % state.seed_interval
+        if state.random_seed_cells > 0
+            && interval_due(state.tick_counter, state.seed_interval, state.spawn_step)
         {
             seed_clump(
                 &mut cells,
@@ -170,8 +169,14 @@ impl BehaviorWorld for BrainState {
         state.trigger_types = trigger_types_from_tiles(&previous, &[false; TILE_COUNT]);
     }
 
-    fn reset_transport_phase(state: &mut Self) {
-        state.tick_counter = 0;
+    fn step_in_cycle(state: &Self) -> Option<(usize, usize)> {
+        let seeds = state.random_seed_cells > 0;
+        let interval = if seeds { state.seed_interval } else { 0 };
+        Some((state.tick_counter, interval))
+    }
+
+    fn stand_at(state: &mut Self, step: usize) {
+        state.tick_counter = step;
     }
 }
 

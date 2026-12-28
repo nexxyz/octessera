@@ -130,3 +130,70 @@ fn a_pause_inside_a_step_ends_the_notes_there() {
         assert!(runner.layers[SCAN].pending_drain.is_none());
     }
 }
+
+/// L4 as a Keys layer at step quantize on a Hold instrument, playing, with Launch At at `beat`.
+fn quantized_keys() -> NativeRunner {
+    let mut runner = band();
+    runner.select_layer_behavior(PATTERN, "keys").unwrap();
+    runner.select_active_layer(PATTERN).unwrap();
+    set_menu_enum(&mut runner, "layers.3.build.keys.quantize", "step");
+    runner.layers[PATTERN].link.scan_mode = ScanMode::None;
+    runner.refresh_all_layer_links();
+    press_play(&mut runner);
+    set_launch_at(&mut runner, Beat);
+    runner
+}
+
+/// Keys has no world of its own, so on a frozen layer a quantized press and release go on landing
+/// at the layer's next step.
+#[test]
+fn quantized_keys_play_on_a_frozen_layer_and_let_go() {
+    for lift_at in [22, 62] {
+        let mut runner = quantized_keys();
+        run_to(&mut runner, 10);
+        finger(&mut runner, true);
+        run_to(&mut runner, 14);
+        let held = held_on(&runner, PATTERN);
+        assert_eq!(held.len(), 1);
+        tap(&mut runner, Freeze, PATTERN);
+        run_to(&mut runner, lift_at);
+        assert_eq!(runner.play_live.launch[PATTERN].frozen, lift_at > 24);
+        finger(&mut runner, false);
+        assert_eq!(held_on(&runner, PATTERN), held);
+        run_to(&mut runner, lift_at.next_multiple_of(12));
+        assert_eq!(held_on(&runner, PATTERN), Vec::<u8>::new(), "{lift_at}");
+        assert!(runner.play_live.launch[PATTERN].frozen);
+    }
+
+    for tap_at in [22, 64] {
+        let mut runner = quantized_keys();
+        run_to(&mut runner, 10);
+        tap(&mut runner, Freeze, PATTERN);
+        run_to(&mut runner, tap_at);
+        finger(&mut runner, true);
+        finger(&mut runner, false);
+        let step = tap_at.next_multiple_of(12);
+        let early = run_to(&mut runner, step - 1);
+        assert!(notes_of(&early, PATTERN).is_empty());
+        let heard = run_to(&mut runner, step);
+        assert_eq!(notes_of(&heard, PATTERN).len(), 1, "tapped at {tap_at}");
+        run_to(&mut runner, step + 12);
+        assert_eq!(held_on(&runner, PATTERN), Vec::<u8>::new());
+    }
+}
+
+/// A paused layer plays no step a quantized press could wait for, so it sounds at once, as while the
+/// transport is paused.
+#[test]
+fn quantized_keys_sound_at_once_on_a_paused_layer() {
+    let mut runner = quantized_keys();
+    run_to(&mut runner, 10);
+    stop_at_once(&mut runner, Pause, PATTERN);
+    run_to(&mut runner, 51);
+    finger(&mut runner, true);
+    assert_eq!(held_on(&runner, PATTERN).len(), 1);
+    run_to(&mut runner, 80);
+    assert_eq!(held_on(&runner, PATTERN).len(), 1);
+    finger(&mut runner, false);
+    assert_eq!(held_on(&runner, PATTERN), Vec::<u8>::new());
+}

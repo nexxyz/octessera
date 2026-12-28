@@ -4,13 +4,14 @@
 
 use super::super::*;
 use super::menu_edits::menu_pick_value;
-use super::Run;
+use super::setup::KEYS_LAYERS;
+use super::{Run, TILES};
 use crate::native_runner::launch::{LaunchAction, LAUNCH_AT_KEY};
 
 const PRESSES: usize = 10;
 
 impl Run {
-    pub(super) fn launch_page(&mut self, at: &str) {
+    pub(super) fn launch_page(&mut self, at: &str, step: usize) {
         self.ensure_playing(at);
         for press in 0..PRESSES {
             let at = format!("{at}press{press}");
@@ -27,6 +28,7 @@ impl Run {
             for offset in 0..self.rng.below(40) {
                 self.pulse(&format!("{at}+{offset}"));
             }
+            self.move_a_finger(&at, step);
         }
         self.check_keys(at, true);
         menu_pick_value(&mut self.runner, LAUNCH_AT_KEY, "beat");
@@ -53,6 +55,23 @@ impl Run {
             );
         }
         self.unsettle(true);
+    }
+
+    /// Lets go of a tile held on a Keys layer, or presses another one there, so quantized presses
+    /// and releases land on layers that pause, freeze and start over.
+    fn move_a_finger(&mut self, at: &str, step: usize) {
+        let layer = self.rng.below(KEYS_LAYERS as u64) as usize;
+        let held = (0..TILES).filter(|index| self.lit[layer][*index]);
+        let held = held.collect::<Vec<_>>();
+        if held.is_empty() || self.rng.chance(40) {
+            let index = self.rng.below(TILES as u64) as usize;
+            if !self.lit[layer][index] {
+                self.set_tile(at, layer, index, true, step);
+            }
+        } else {
+            let index = held[self.rng.below(held.len() as u64) as usize];
+            self.set_tile(at, layer, index, false, step);
+        }
     }
 
     fn press_launch_action(&mut self, at: &str, action: LaunchAction, layer: usize, all: bool) {

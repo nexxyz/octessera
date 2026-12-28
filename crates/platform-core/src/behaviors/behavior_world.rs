@@ -1,10 +1,17 @@
 use super::native_impl::state_codec;
+use super::KeptAtRestart;
 use crate::behavior::{
     ActionAnswer, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput,
 };
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::Value;
+
+/// Whether a world that spawns on step `step` of every `interval` steps does so on step `tick` of
+/// its count; never while `interval` is 0.
+pub(crate) fn interval_due(tick: usize, interval: usize, step: usize) -> bool {
+    interval > 0 && tick % interval == step % interval
+}
 
 /// The rules of one behavior's world: how its state is built, saved, restored, stepped, touched,
 /// drawn and offered as settings. A behavior registers its state type in `native_behavior.rs`.
@@ -42,33 +49,55 @@ pub(crate) trait BehaviorWorld: Sized + Serialize + DeserializeOwned {
     fn clear_grid(_state: &mut Self) {}
 
     /// Restarts whatever the behavior counts in steps, on a transport restart.
-    fn reset_transport_phase(_state: &mut Self) {}
-
-    /// Takes over `steps`, the steps the layer has played since Play, for a world that starts while
-    /// the transport runs and counts the song's steps.
-    fn join_song(_state: &mut Self, _steps: usize) {}
+    fn reset_transport_phase(state: &mut Self) {
+        Self::stand_at(state, 0);
+    }
 
     /// The step the behavior plays next in the cycle it counts its layer's steps through, and that
-    /// cycle's length; None for a world that counts none.
+    /// cycle's length, 0 while the count changes nothing; None for a world that counts none. A world
+    /// that spawns by an Interval counts through it.
     fn step_in_cycle(_state: &Self) -> Option<(usize, usize)> {
         None
     }
 
-    /// Lets what the behavior counts go on with step `step` of a layer that ran since Play. The
-    /// next step ends the notes of the tiles that leaves dark.
+    /// Lets the behavior play step `step` next, as on a layer that ran up to there. The tiles stay
+    /// until the next step, which ends the notes of those it leaves dark.
     fn stand_at(_state: &mut Self, _step: usize) {}
 
-    /// Counts `steps` steps the behavior did not get, so it goes on where it would be with them.
-    fn pass_steps(state: &mut Self, steps: usize) {
-        if let Some((step, _)) = Self::step_in_cycle(state) {
-            Self::stand_at(state, step + steps);
+    /// Starts the count over with the step to come. It goes on to where its next cycle starts, so
+    /// dice drawn from the count do not fall alike again.
+    fn start_count_over(state: &mut Self) {
+        if let Some((step, cycle)) = Self::step_in_cycle(state) {
+            Self::stand_at(state, step.next_multiple_of(cycle.max(1)));
         }
+    }
+
+    /// Counts a step for which the tiles stand still.
+    fn pass_step(state: &mut Self) {
+        if let Some((step, _)) = Self::step_in_cycle(state) {
+            Self::stand_at(state, step + 1);
+        }
+    }
+
+    /// Whether the behavior has a world that moves by itself, which Freeze Grid stops; one that only
+    /// plays what is pressed goes on stepping.
+    fn moves_by_itself() -> bool {
+        true
+    }
+
+    /// What a restart with `config` keeps of the running world, and the config it starts with.
+    fn restart_with(_state: &Self, config: Value) -> (KeptAtRestart, Value) {
+        (KeptAtRestart::Nothing, config)
     }
 
     /// Forgets the presses kept for the step to come, as Stop does: those that already sounded
     /// live ahead of it, so it does not play them again, and those still waiting to play on it. A
     /// restart keeps them; only Stop forgets them.
     fn forget_presses_ahead(_state: &mut Self) {}
+
+    /// Remembers which presses `before`, the world this one took over from in time, already played
+    /// live ahead of the step to come, so that step does not play them again.
+    fn keep_presses_ahead(_state: &mut Self, _before: &Self) {}
 
     /// Sets the settings row `key` to `value`, already fitted to the row, on the running world,
     /// keeping the world as it is; false, changing nothing, for a row the world must start over

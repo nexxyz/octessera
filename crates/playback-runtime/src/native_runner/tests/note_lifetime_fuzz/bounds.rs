@@ -8,7 +8,8 @@ use crate::native_runner::live_keys::LiveFinger;
 use platform_core::{TileTriggerIntent, TileTriggerKind};
 use std::collections::BTreeSet;
 
-/// What a held key's origin layer shows at one check.
+/// What a held key's origin layer shows at one check; on a Keys layer only the tiles the script
+/// holds, since one it let go stays lit only up to the next step.
 pub(super) struct Shown {
     tiles: [bool; TILES],
     scans: bool,
@@ -111,11 +112,18 @@ impl Run {
 
     pub(super) fn shown(&self, layer: usize) -> Shown {
         let engine = &self.runner.layers[layer].engine;
+        let keys = engine.behavior() == NativeBehavior::Keys;
+        let mut tiles: [bool; TILES] = engine.model().unwrap().tiles.try_into().unwrap();
+        if keys && layer < KEYS_LAYERS {
+            for (index, tile) in tiles.iter_mut().enumerate() {
+                *tile &= self.lit[layer][index] || self.fingers.get(&index) == Some(&layer);
+            }
+        }
         Shown {
-            tiles: engine.model().unwrap().tiles.try_into().unwrap(),
+            tiles,
             scans: engine.interpretation_profile().scans(),
             line: engine.shown_scan_line().collect(),
-            keys: engine.behavior() == NativeBehavior::Keys,
+            keys,
             poly: self.runner.layers[layer].link.scan_lanes == ScanLanes::Poly,
             strategy: engine.interpretation_profile().state.tick.clone(),
         }

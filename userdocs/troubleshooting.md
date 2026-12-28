@@ -30,7 +30,8 @@ tile, the four keys, the encoders and a test tone, then tells you what it saw.
 3. Check that **Tile On Inst** under `Link > Lx > Events` points at an
    instrument, not at `None`.
 4. Hold *Fn*. A magenta tile in the left column is a layer whose gate is
-   closed; *Shift* + *Fn* + that tile opens it again.
+   closed; *Shift* + *Fn* + that tile opens it again. A red one is paused: press
+   its first tile on the [Launch page](play.md#launch) to let it go on.
 5. Still quiet? Load a patch that's known to work:
    `System > Maintenance > Reset > Factory Patch`. It replaces what you're
    playing, so save that as a preset first if you like it.
@@ -142,6 +143,9 @@ they come back with the setting.
 You may be on a Play page or in an assignment mode, where the grid does another
 job. Look at the OLED, then press *Back*, or jump away with *Fn*. The [controls
 cheat sheet](controls-cheat-sheet.md) shows the combos.
+
+If one world stands still while the rest plays, look at the [Launch
+page](play.md#launch): a bright blue third tile means it's frozen.
 
 ### The grid flickers or stops answering
 

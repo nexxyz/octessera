@@ -49,7 +49,7 @@ mod tile_intensity_tests;
 mod unreadable_fields_tests;
 
 pub use behavior_config::{KeptAtRestart, PlayStyle};
-use behavior_world::BehaviorWorld;
+use behavior_world::{interval_due, BehaviorWorld};
 pub use catalog::{behavior_catalog, behavior_categories, BehaviorCatalogEntry, BehaviorCategory};
 pub use native_behavior::{
     get_native_behavior, list_native_behavior_ids, NativeBehavior, NativeBehaviorState,

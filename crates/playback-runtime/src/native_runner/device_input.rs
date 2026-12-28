@@ -390,7 +390,7 @@ impl NativeRunner {
             return self.messages_with_snapshot();
         }
         let index = self.active_layer_index;
-        if self.play_live.launch[index].frozen {
+        if self.world_is_frozen(index) {
             self.show_toast(format!("L{} is frozen", index + 1));
             return self.messages_with_snapshot();
         }

@@ -84,11 +84,11 @@ fn a_full_config_load_starts_the_loop_at_the_step_it_holds() {
 }
 
 #[test]
-fn a_behavior_change_and_back_starts_an_empty_loop_at_its_first_step() {
+fn a_behavior_change_and_back_joins_an_empty_loop_in_time() {
     let mut runner = recorded_loop();
     select_behavior(&mut runner, "life");
     pulse_step(&mut runner);
     select_behavior(&mut runner, "looper");
-    let silent = (0..6).map(|step| (step % 4, false)).collect::<Vec<_>>();
+    let silent = (3..9).map(|step| (step % 4, false)).collect::<Vec<_>>();
     assert_eq!(next_steps(&mut runner), silent);
 }

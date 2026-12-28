@@ -9,7 +9,7 @@ use crate::behaviors::native_impl::config_items::{
 use crate::behaviors::native_impl::grid_transitions::trigger_types_from_tiles;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::{array_items, capped_field, field, text_field};
-use crate::behaviors::BehaviorWorld;
+use crate::behaviors::{interval_due, BehaviorWorld};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -157,8 +157,15 @@ impl BehaviorWorld for CrystalGrowthState {
         Ok(state)
     }
 
-    fn reset_transport_phase(state: &mut Self) {
-        state.tick_counter = 0;
+    fn step_in_cycle(state: &Self) -> Option<(usize, usize)> {
+        Some((
+            state.tick_counter as usize,
+            usize::from(state.seed_interval),
+        ))
+    }
+
+    fn stand_at(state: &mut Self, step: usize) {
+        state.tick_counter = step as u64;
     }
 }
 
@@ -234,10 +241,11 @@ fn force_reseed_if_empty(state: &mut CrystalGrowthState, avoid: &[bool]) {
 }
 
 fn scheduled_seed(state: &mut CrystalGrowthState, previous: &[bool]) {
-    if state.seed_interval > 0
-        && state.tick_counter % u64::from(state.seed_interval)
-            == u64::from(state.seed_step % state.seed_interval)
-    {
+    if interval_due(
+        state.tick_counter as usize,
+        state.seed_interval.into(),
+        state.seed_step.into(),
+    ) {
         let crowded = (0..TILE_COUNT)
             .map(|index| {
                 previous[index]

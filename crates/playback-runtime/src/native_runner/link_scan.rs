@@ -39,10 +39,10 @@ platform_core::wire_name_enum! {
 }
 
 impl super::NativeLinkLayer {
-    /// Whether the layer keeps its place in time: always, but for a scan with Change At at `step`,
-    /// whose line may start and turn on any step.
+    /// Whether what the layer counts keeps its place in time, also when it starts over; at `step` it
+    /// may start on any step.
     pub(super) fn keeps_time(&self) -> bool {
-        self.scan_mode != ScanMode::Scanning || self.change_at != super::ChangeAt::Step
+        self.change_at != super::ChangeAt::Step
     }
 
     /// The tile whose mapping `tile` plays with under this Link's scan.

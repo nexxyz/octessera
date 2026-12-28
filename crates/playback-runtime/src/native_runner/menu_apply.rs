@@ -32,7 +32,7 @@ impl NativeRunner {
             layer.behavior_id = behavior_id.to_string();
         }
         self.apply_behavior_link_defaults(layer_index, behavior);
-        self.start_layer_line(layer_index);
+        self.join_in_time(layer_index);
         self.set_layer_behavior_config(layer_index, next_config);
         self.sync_layer_auto_name(layer_index, behavior_id);
         self.finish_type_switch(

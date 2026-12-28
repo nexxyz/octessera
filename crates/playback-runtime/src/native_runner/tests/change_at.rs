@@ -337,24 +337,22 @@ fn a_setting_that_restarts_the_world_keeps_a_shifted_line() {
     assert_eq!(columns(&mut runner, 0, 1), [3]);
 }
 
-/// A layer that stops scanning at `step` goes back in time, page count and all, and restarts in
-/// time.
+/// At `step` scanning switched off or on leaves the page count going, and a restart starts it over,
+/// scanning or not.
 #[test]
-fn a_layer_that_does_not_scan_keeps_time_at_step_too() {
+fn at_step_the_page_count_goes_on_until_a_restart() {
     let mut runner = two_scans();
     turn_two_pages(&mut runner);
     set_change_at(&mut runner, Step);
     press_play(&mut runner);
     internal_pulses(&mut runner, 3 * STEP);
-    shift_back(&mut runner);
     turn_row(&mut runner, "layers.0.link.scanMode", -1);
     let count = |runner: &NativeRunner| {
         runner.serialized_state_for_layer(0).unwrap()["tickCounter"].clone()
     };
     assert_eq!(count(&runner), 4);
-    assert_eq!(count(&runner), runner.transport.layer_ticks[0]);
     shift_back(&mut runner);
-    assert_eq!(count(&runner), runner.transport.layer_ticks[0]);
+    assert_eq!(count(&runner), 0);
     turn_row(&mut runner, "layers.0.link.scanMode", 1);
     assert_eq!(columns(&mut runner, 0, 2), [0, 1], "as a restart starts it");
 }

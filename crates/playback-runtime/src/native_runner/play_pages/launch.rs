@@ -79,14 +79,21 @@ impl NativeRunner {
 
     /// Whether the page in view shows a tile that waits.
     pub(in crate::native_runner) fn shows_blinking_tile(&self) -> bool {
-        (0..self.layers.len().min(GRID_HEIGHT)).any(|index| match self.active_play_mode {
-            ActivePlayMode::Page(PlayMode::Launch) => {
+        let ActivePlayMode::Page(page @ (PlayMode::Launch | PlayMode::Rate)) =
+            self.active_play_mode
+        else {
+            return false;
+        };
+        let mut layers = (0..GRID_HEIGHT).filter(|index| !self.layer_is_empty(*index));
+        layers.any(|index| match page {
+            PlayMode::Rate => self.rate_tile_waits(index),
+            _ => {
                 let waiting = self.play_live.launch[index].waiting;
-                LaunchAction::ALL.into_iter().any(|one| waiting.holds(one))
-                    || self.waiting_scan_direction(index).is_some()
+                LaunchAction::ALL
+                    .into_iter()
+                    .any(|one| waiting.holds(one) && self.launch_applies(one, index))
+                    || self.layer_is_scanning(index) && self.waiting_scan_direction(index).is_some()
             }
-            ActivePlayMode::Page(PlayMode::Rate) => self.rate_tile_waits(index),
-            _ => false,
         })
     }
 

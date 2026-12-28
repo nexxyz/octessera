@@ -101,9 +101,7 @@ impl EditMasks {
 /// Flips the pressed tile and keeps the flip as an edit at its lane position, dropping the edit
 /// instead when the flip puts the tile back to what the pattern draws there.
 pub(super) fn toggle_edit(state: &mut PatternBehaviorState, x: usize, y: usize) {
-    // The grid shows the step that played last, one behind `phase`.
-    let next = state.phase;
-    state.phase = next.saturating_sub(1);
+    let next = std::mem::replace(&mut state.phase, state.shown);
     let positions = EditPositions::new(state);
     let (row, step) = positions.of(x, y);
     let on = !state.tiles[grid_index(x, y)];

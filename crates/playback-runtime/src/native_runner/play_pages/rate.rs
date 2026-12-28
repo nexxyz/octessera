@@ -44,11 +44,12 @@ impl NativeRunner {
         if !self.dispatch_play_menu_key(&key) {
             return;
         }
-        self.show_toast(if takes_back {
-            format!("L{} canceled", layer + 1)
+        if takes_back || self.waiting_rate(layer, scan_view).is_some() {
+            let at = self.layers[layer].change_at_as_set();
+            self.toast_waiting(layer, false, takes_back, Some(at));
         } else {
-            format!("L{} {label} {rate}", layer + 1)
-        });
+            self.show_toast(format!("L{} {label} {rate}", layer + 1));
+        }
     }
 
     fn press_rate_sync(&mut self, layer: usize) {
@@ -56,6 +57,10 @@ impl NativeRunner {
         let waiting = &mut self.play_live.launch[layer].waiting;
         let takes_back = std::mem::take(&mut waiting.rate_sync);
         waiting.rate_sync = !takes_back && !in_time;
+        if in_time && !takes_back {
+            self.count_from_the_song(layer);
+        }
+        let waiting = self.play_live.launch[layer].waiting;
         let at = waiting
             .rate_sync
             .then(|| self.layers[layer].change_at_as_set());

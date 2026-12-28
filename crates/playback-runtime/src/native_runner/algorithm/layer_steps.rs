@@ -160,14 +160,15 @@ impl NativeRunner {
     ) -> Result<(RoutedMusicalEvents, Vec<TileTriggerIntent>), String> {
         let flushed = self.flush_link_events(index);
         let mut rng = self.probability_rng(index);
+        let stands_still = self.world_is_frozen(index);
         let layer = &mut self.layers[index];
         let (link, probability_map) = (&layer.link, &layer.trigger_probability_map);
         crate::pulse_stage_profile::lap(PulseStage::Link);
         let plays = |intent: &TileTriggerIntent| {
             trigger_probability_allows(Some(link), Some(probability_map), &mut rng, intent)
         };
-        let tick = if self.play_live.launch[index].frozen {
-            layer.engine.miss_step(false, true);
+        let tick = if stands_still {
+            layer.engine.pass_world_step();
             layer.engine.tick_over_still_world(plays)?
         } else {
             layer.engine.tick_filtered(plays)?
@@ -208,19 +209,17 @@ impl NativeRunner {
         })
     }
 
-    /// A step of an idle layer, or of a paused one, which counts the step it does not play unless
-    /// it goes on where it stopped: a scan with Change At at `step`.
+    /// A step of an idle layer, or of a paused one, which counts the step it does not play.
     fn idle_layer_step(&mut self, index: usize) -> RoutedMusicalEvents {
         let landed = RoutedMusicalEvents {
             keys: self.flush_link_events(index),
             ..RoutedMusicalEvents::default()
         };
         crate::pulse_stage_profile::lap(PulseStage::Link);
-        let layer = &mut self.layers[index];
         if !self.play_live.launch[index].paused {
-            layer.engine.advance_interpretation_tick();
-        } else if layer.link.keeps_time() {
-            layer.engine.miss_step(true, true);
+            self.layers[index].engine.advance_interpretation_tick();
+        } else if self.layer_counts_on(index) {
+            self.layers[index].engine.pass_step();
         }
         crate::pulse_stage_profile::lap(PulseStage::Engine);
         self.count_layer_step(index);

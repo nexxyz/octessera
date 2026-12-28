@@ -166,6 +166,21 @@ page](play.md#launch), or its lit tile on the [Rate page](play.md#rate). And the
 `ping-pong` at 1/8 takes two bars for the round trip, so a change may cut it
 short.
 
+### What happens to loops and page turns
+
+Lots of worlds count their steps: a Looper through its loop, a pattern through its
+**Cycle**, a Sequencer to its next page, Raindrops to the next drop of its
+**Interval**. They all keep time the way a scan line does:
+
+- A new speed or scan at `bar` or `beat` starts the count over there, and the tiles
+  you see stay. Say a loop of 16 steps runs at 1/8 and takes two bars. Set it to
+  1/16 during the first bar, and it starts from the top on the next one, now one bar
+  long.
+- At `step` the count just goes on, faster or slower.
+- **Restart Layer** and a freshly picked behavior join in time. At `step` they
+  start from the top.
+- Play and **Launch Layer** always start from the top.
+
 ## Note Mapping: which pitches
 
 This keeps a layer in key. A tile's place on the grid becomes a note from the

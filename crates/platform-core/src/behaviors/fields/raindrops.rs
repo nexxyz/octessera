@@ -10,7 +10,7 @@ use crate::behaviors::native_impl::state_codec::{
     array_items, number_field, restore_trigger_values,
 };
 use crate::behaviors::native_impl::tile_strength::{default_intensities, strength_intensity};
-use crate::behaviors::BehaviorWorld;
+use crate::behaviors::{interval_due, BehaviorWorld};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use crate::DEFAULT_TILE_INTENSITY;
 use rand::Rng;
@@ -131,10 +131,11 @@ impl BehaviorWorld for RaindropsState {
                 });
             }
         }
-        if state.auto_drop_interval > 0
-            && (tick_counter - 1) % state.auto_drop_interval
-                == state.spawn_step % state.auto_drop_interval
-        {
+        if interval_due(
+            state.tick_counter,
+            state.auto_drop_interval,
+            state.spawn_step,
+        ) {
             let mut rng = crate::behavior_random::rng();
             drops.push(DropTile {
                 x: rng.gen_range(0..GRID_WIDTH),
@@ -222,8 +223,12 @@ impl BehaviorWorld for RaindropsState {
         state.trigger_types = trigger_types_from_tiles(&previous, &state.tiles);
     }
 
-    fn reset_transport_phase(state: &mut Self) {
-        state.tick_counter = 0;
+    fn step_in_cycle(state: &Self) -> Option<(usize, usize)> {
+        Some((state.tick_counter, state.auto_drop_interval))
+    }
+
+    fn stand_at(state: &mut Self, step: usize) {
+        state.tick_counter = step;
     }
 }
 

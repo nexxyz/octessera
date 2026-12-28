@@ -157,7 +157,8 @@ impl NativeRunner {
             self.drain_layer_for_closed_gate(index, before.target_slots());
         }
         if new_mode {
-            self.start_layer_line(index);
+            let step = self.next_step_in_time(index);
+            self.layers[index].engine.start_line_at(step);
         }
         self.queue_slot_bends();
         let off = |kind: usize| before.lanes_on[kind] && !after.lanes_on[kind];

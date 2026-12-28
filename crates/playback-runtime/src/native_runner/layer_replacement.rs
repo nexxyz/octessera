@@ -44,7 +44,7 @@ impl NativeRunner {
             None => NativeLayerEngine::new(config)?,
         };
         let layer_tick = self.transport.layer_ticks[layer_index];
-        next_engine.set_interpretation_tick(usize::try_from(layer_tick).unwrap_or(usize::MAX));
+        next_engine.start_line_at(usize::try_from(layer_tick).unwrap_or(usize::MAX));
         #[cfg(test)]
         {
             self.layer_behavior_rebuilds = self.layer_behavior_rebuilds.saturating_add(1);
@@ -129,26 +129,30 @@ impl NativeRunner {
     /// Restart Layer and Shift + Back: the world starts over from its first step, in time with the
     /// other layers, or with Change At at `step` its scan line starts over with it.
     pub(super) fn restart_layer(&mut self, layer_index: usize) -> Result<(), String> {
+        let before = self.layers[layer_index].engine.state().clone();
         self.start_world_over(layer_index)?;
-        self.start_layer_line(layer_index);
+        self.join_in_time(layer_index);
+        self.layers[layer_index].engine.keep_presses_ahead(&before);
         self.sync_page_rows(layer_index);
         self.mark_fast_autosave_dirty();
         Ok(())
     }
 
-    /// Starts layer `layer_index`'s scan line and page count: where they would be had it run as it
-    /// is now since its origin, or with Change At at `step` at its first step.
-    pub(super) fn start_layer_line(&mut self, layer_index: usize) {
+    /// Puts layer `layer_index`'s scan line and what its behavior counts at its next step.
+    pub(super) fn join_in_time(&mut self, layer_index: usize) {
+        let step = self.next_step_in_time(layer_index);
+        self.layers[layer_index].engine.stand_at(step);
+    }
+
+    /// The step layer `layer_index` plays next had it run as it is now since its origin, or with
+    /// Change At at `step` its first.
+    pub(super) fn next_step_in_time(&mut self, layer_index: usize) -> usize {
         self.count_layer_steps(layer_index);
-        let layer = &mut self.layers[layer_index];
-        let step = if layer.link.keeps_time() {
-            self.transport.layer_ticks[layer_index]
+        if self.layers[layer_index].link.keeps_time() {
+            usize::try_from(self.transport.layer_ticks[layer_index]).unwrap_or(usize::MAX)
         } else {
             0
-        };
-        layer
-            .engine
-            .join_song(usize::try_from(step).unwrap_or(usize::MAX));
+        }
     }
 }
 

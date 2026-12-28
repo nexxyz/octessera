@@ -2,14 +2,6 @@
 
 use super::*;
 
-fn stop_at_once(runner: &mut NativeRunner, action: LaunchAction, layer: usize) {
-    set_launch_at(runner, Step);
-    tap(runner, action, layer);
-    while runner.play_live.launch[layer].waiting != Default::default() {
-        internal_pulses(runner, 1);
-    }
-}
-
 /// A paused layer's world and line stand still and it plays nothing; resumed, what it counts is
 /// where it would be, on the step grid.
 #[test]
@@ -40,9 +32,7 @@ fn a_resumed_layer_is_where_it_would_be_without_the_pause() {
             let now = runner.transport.current_ppqn_pulse;
             run_to(&mut twin, now);
             if layer == WORLD {
-                // Life counts nothing, so it goes on from the generation it stood at.
-                let mut earlier = playing();
-                run_to(&mut earlier, 40);
+                // Life's cells go on from the generation they stood at.
                 assert_ne!(place(&runner, layer).0, place(&twin, layer).0);
                 assert!(runner.layer_is_in_time(layer));
                 continue;

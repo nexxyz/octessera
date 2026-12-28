@@ -165,15 +165,15 @@ impl NativeRunner {
     }
 
     /// Closes an edit of layer `index`'s Link: a changed scan waits while the layer goes on as it
-    /// played, or holds from now on. At `step` no Step Rate goes on waiting either. An edit from
-    /// the Launch page waits for Launch At instead, and one that leaves the scan alone leaves what
-    /// waits alone.
+    /// played, or holds from now on. At `step` no Step Rate goes on waiting either. A Scan Dir from
+    /// the Launch page waits for Launch At instead, with all that waits, until it is taken back. An
+    /// edit that leaves the scan alone leaves what waits alone.
     pub(super) fn settle_scan(&mut self, index: usize, open: OpenScan) {
         let runs = self.steps_are_running();
         let playing = open.playing;
         let layer = &mut self.layers[index];
         let set = ScanSettings::of(&layer.link);
-        let at_launch = self.play_live.scan_edits_at_launch;
+        let at_launch = self.play_live.scan_edits_at_launch && set.direction != playing.direction;
         let edited = set != open.set;
         let waits = match (edited, at_launch) {
             (false, _) => set != playing,
@@ -199,6 +199,7 @@ impl NativeRunner {
         }
         let before = LinkRouting::of(&layer.link);
         layer.open_link();
+        self.play_live.launch[index].waiting.scan = false;
         self.apply_link_change(index, before);
         self.refresh_layer_link(index);
     }
@@ -238,9 +239,6 @@ impl NativeRunner {
     /// step, which for Sync Layer is the next on the song's grid.
     fn waited_launches(&self, index: usize) -> [Option<u64>; 3] {
         let waiting = self.play_live.launch[index].waiting;
-        if waiting == WaitingLaunch::default() {
-            return [None; 3];
-        }
         let stepped = self.stepped_pulse();
         let starts_or_stops = waiting.starts_or_stops().then(|| {
             let song = self.launch_at.next_after(stepped, 0);
@@ -258,9 +256,17 @@ impl NativeRunner {
         [starts_or_stops, sync, rate_sync]
     }
 
+    fn anything_waits(&self, index: usize) -> bool {
+        let layer = &self.layers[index];
+        layer.waiting_scan.is_some()
+            || layer.waiting_step_rate.is_some()
+            || self.play_live.launch[index].waiting != WaitingLaunch::default()
+    }
+
     /// The earliest pulse a layer waits for, if the pulse step has reached it.
     pub(super) fn waited_pulse_reached(&self) -> Option<u64> {
         (0..self.layers.len())
+            .filter(|index| self.anything_waits(*index))
             .flat_map(|index| {
                 let launches = self.waited_launches(index);
                 launches.into_iter().chain([self.waited_change(index)])
@@ -322,8 +328,7 @@ impl NativeRunner {
     /// A Scan Dir from the Launch page that comes to land at `step` turns the line where it is;
     /// every other change starts the layer's steps and line over on `pulse`.
     fn land_link_change(&mut self, index: usize, pulse: u64) {
-        let from_launch = std::mem::take(&mut self.play_live.launch[index].waiting.scan);
-        if from_launch && self.launch_at == ChangeAt::Step {
+        if self.play_live.launch[index].waiting.scan && self.launch_at == ChangeAt::Step {
             self.play_live.scan_edits_at_launch = true;
             self.take_up_waiting_scan(index);
             self.play_live.scan_edits_at_launch = false;

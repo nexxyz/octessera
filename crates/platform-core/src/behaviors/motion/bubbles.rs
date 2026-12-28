@@ -10,7 +10,7 @@ use crate::behaviors::native_impl::state_codec::{array_items, field, number_fiel
 use crate::behaviors::native_impl::tile_strength::{
     default_intensities, loudest_on_tile, strength_intensity,
 };
-use crate::behaviors::BehaviorWorld;
+use crate::behaviors::{interval_due, BehaviorWorld};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
@@ -193,9 +193,7 @@ impl BehaviorWorld for BubblesState {
         let tick_counter = state.tick_counter + 1;
         let mut rng = crate::behavior_random::rng();
         let mut bubbles = state.bubbles.clone();
-        if state.spawn_interval > 0
-            && (tick_counter - 1) % state.spawn_interval == state.spawn_step % state.spawn_interval
-        {
+        if interval_due(state.tick_counter, state.spawn_interval, state.spawn_step) {
             for _ in 0..state.spawn_count {
                 spawn_one(&state, &mut bubbles);
             }
@@ -273,8 +271,12 @@ impl BehaviorWorld for BubblesState {
         state.trigger_types = trigger_types_from_tiles(&previous, &state.tiles);
     }
 
-    fn reset_transport_phase(state: &mut Self) {
-        state.tick_counter = 0;
+    fn step_in_cycle(state: &Self) -> Option<(usize, usize)> {
+        Some((state.tick_counter, state.spawn_interval))
+    }
+
+    fn stand_at(state: &mut Self, step: usize) {
+        state.tick_counter = step;
     }
 }
 

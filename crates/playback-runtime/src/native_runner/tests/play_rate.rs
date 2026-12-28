@@ -258,6 +258,7 @@ fn a_waiting_rate_blinks_and_either_tile_takes_it_back() {
             assert!(!runner.shows_blinking_tile());
 
             tap(&mut runner, 2, 1);
+            assert_eq!(toast(&runner), "L2 waits for bar");
             assert_eq!(runner.step_pulses_for_layer(1), 24, "the old rate plays on");
             assert!(runner.shows_blinking_tile());
             shift(&mut runner, scan_view);

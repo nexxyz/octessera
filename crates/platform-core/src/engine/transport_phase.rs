@@ -1,7 +1,8 @@
 //! Where a layer stands in the transport: its step count, the tiles under the scan bar, and the
 //! restarts and resets that start its phase over.
 
-use super::{to_snapshot, NativeLayerEngine};
+use super::NativeLayerEngine;
+use crate::behaviors::NativeBehaviorState;
 use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
 use crate::interpretation::GridSnapshot;
 use crate::interpretation_scan::{scan_line, scan_pass};
@@ -13,16 +14,10 @@ pub(super) const SCAN_BAR_LEN: usize = if GRID_WIDTH > GRID_HEIGHT {
     GRID_HEIGHT
 };
 
-/// The steps a layer's scan line and its world stood still for and would have played.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(super) struct MissedSteps {
-    line: usize,
-    world: usize,
-}
-
-/// Where a layer stands: its scan line's step, and the steps it missed.
+/// Where a layer stands: its scan line's step, the steps the line missed, and what its behavior
+/// counts.
 #[derive(Clone, Copy, Debug)]
-pub struct LayerPlace(usize, MissedSteps);
+pub struct LayerPlace(usize, usize, Option<usize>);
 
 impl NativeLayerEngine {
     /// Stores the tiles under the bar at this step, position by position, for the next step to
@@ -52,16 +47,16 @@ impl NativeLayerEngine {
     }
 
     /// Keeps the scan line where `before`, the scan it ran until now, left it when it goes on as
-    /// `after`, in another direction; what the behavior counts of its steps follows the line.
+    /// `after`, in another direction.
     pub fn turn_scan_line_round(
         &mut self,
         before: &crate::TickStrategy,
         after: &crate::TickStrategy,
     ) {
-        self.join_song(crate::interpretation_scan::turned_round_tick(
+        self.start_line_at(crate::interpretation_scan::turned_round_tick(
             GRID_WIDTH,
             GRID_HEIGHT,
-            self.tick + self.missed.line,
+            self.tick + self.missed_by_line,
             before,
             after,
         ));
@@ -83,13 +78,19 @@ impl NativeLayerEngine {
         self.restart_phase();
         self.scan_bar = [false; SCAN_BAR_LEN];
         self.unplayed_before = None;
-        self.missed = MissedSteps::default();
+        self.missed_by_line = 0;
         self.tile_notes.forget_strikes();
     }
 
     /// Forgets the presses kept for the next step, as Stop does; see `BehaviorWorld`.
     pub fn forget_presses_ahead(&mut self) {
         self.state.forget_presses_ahead();
+    }
+
+    /// Remembers the presses the engine whose state was `before` already played live ahead of the
+    /// step to come; see `BehaviorWorld`.
+    pub fn keep_presses_ahead(&mut self, before: &NativeBehaviorState) {
+        self.state.keep_presses_ahead(before);
     }
 
     fn restart_phase(&mut self) {
@@ -106,33 +107,28 @@ impl NativeLayerEngine {
         self.tick
     }
 
-    pub fn set_interpretation_tick(&mut self, tick: usize) {
+    /// Lets the scan line play its step `tick` next.
+    pub fn start_line_at(&mut self, tick: usize) {
         self.tick = tick;
+        self.missed_by_line = 0;
     }
 
-    /// Where the scan line is, with the steps it and the world missed.
     pub fn place(&self) -> LayerPlace {
-        LayerPlace(self.tick, self.missed)
+        let counted = self.state.step_in_cycle().map(|(at, _)| at);
+        LayerPlace(self.tick, self.missed_by_line, counted)
     }
 
     /// Goes on at `place`, where the engine this one replaces stood.
-    pub fn take_place(&mut self, LayerPlace(tick, missed): LayerPlace) {
+    pub fn take_place(&mut self, LayerPlace(tick, missed, counted): LayerPlace) {
         self.tick = tick;
-        self.missed = missed;
-    }
-
-    /// Puts the layer at step `tick` while the transport runs: its scan line and what its behavior
-    /// counts of its steps. A world that missed steps joins the line once it catches up.
-    pub fn join_song(&mut self, tick: usize) {
-        self.tick = tick;
-        self.missed.line = 0;
-        if self.missed.world == 0 {
-            self.state.join_song(tick);
+        self.missed_by_line = missed;
+        if let Some(step) = counted {
+            self.state.stand_at(step);
         }
     }
 
     /// Whether the layer plays step `step` next, as one that ran since Play would: its scan line
-    /// and what its behavior counts, each within its own cycle, with the steps it missed.
+    /// and what its behavior counts, each within its own cycle.
     pub fn stands_at(&self, step: usize) -> bool {
         let same = |at: usize, cycle: usize| at % cycle.max(1) == step % cycle.max(1);
         let pass = scan_pass(
@@ -140,40 +136,46 @@ impl NativeLayerEngine {
             GRID_HEIGHT,
             &self.interpretation_profile.state.tick,
         );
-        (!self.interpretation_profile.scans() || same(self.tick + self.missed.line, pass))
+        (!self.interpretation_profile.scans() || same(self.tick + self.missed_by_line, pass))
             && self
                 .state
                 .step_in_cycle()
-                .is_none_or(|(at, cycle)| same(at + self.missed.world, cycle))
+                .is_none_or(|(at, cycle)| same(at, cycle))
     }
 
-    /// Puts the layer's scan line and what its behavior counts at step `step`, as if it had run
-    /// since Play.
+    /// Puts the layer's scan line and what its behavior counts at step `step`, as if it had run up
+    /// to there.
     pub fn stand_at(&mut self, step: usize) {
-        self.tick = step;
-        self.missed = MissedSteps::default();
+        self.start_line_at(step);
         self.state.stand_at(step);
     }
 
-    /// Counts a step the scan `line`, the `world` or both stood still for.
-    pub fn miss_step(&mut self, line: bool, world: bool) {
-        self.missed.line += usize::from(line);
-        self.missed.world += usize::from(world);
+    /// Starts the layer's scan line and what its behavior counts over with the step to come, from
+    /// the tiles and the page in view.
+    pub fn start_count_over(&mut self) {
+        self.start_line_at(0);
+        self.state.start_count_over();
     }
 
-    /// Goes on where the scan line, and with `world` what the behavior counts, would be had they
-    /// stood still for no step. The next step plays the tiles that changes, as it plays a press.
-    pub fn catch_up(&mut self, world: bool) {
-        self.tick += std::mem::take(&mut self.missed.line);
-        if world && self.missed.world > 0 {
-            let shown = self.behavior.render_model(&self.state).ok();
-            self.state
-                .pass_steps(std::mem::take(&mut self.missed.world));
-            self.state.join_song(self.tick);
-            if !self.interpretation_profile.scans() && self.unplayed_before.is_none() {
-                self.unplayed_before = shown.map(|shown| to_snapshot(&shown));
-            }
-        }
+    /// Whether the behavior counts its layer's steps.
+    pub fn counts_steps(&self) -> bool {
+        self.state.step_in_cycle().is_some()
+    }
+
+    /// Counts a step for which the world stands still.
+    pub fn pass_world_step(&mut self) {
+        self.state.pass_step();
+    }
+
+    /// Counts a step for which the whole layer stands still, the line where it shows.
+    pub fn pass_step(&mut self) {
+        self.missed_by_line += 1;
+        self.state.pass_step();
+    }
+
+    /// The scan line goes on where it would be had it stood still for no step.
+    pub fn catch_up(&mut self) {
+        self.tick += std::mem::take(&mut self.missed_by_line);
     }
 
     /// Counts one step without ticking the behavior.

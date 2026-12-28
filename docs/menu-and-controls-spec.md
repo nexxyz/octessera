@@ -46,11 +46,11 @@ Data sources the spec relies on:
 |---|---|---|
 | Shift + Space | Stop | Internal sync: stop/reset, silence the internal audio and end every held note, fingers' and keyboard keys' too ([Transport](#transport)). |
 | Shift + Space (external sync) | Resync arm | Arms a one-shot resync at the next 96-PPQN (one-bar) boundary. Playback and the grid continue; at the boundary the transport origins reset to zero and the arm clears. Armed while a downbeat is still to come, after Play from Stopped, an accepted MIDI Start, or a Continue from Stopped, it lands on that downbeat, which is the next boundary. |
-| Shift + Back | Restart layer | Does what the layer's Build `Restart Layer` does: its world starts over with the settings the menu shows, and what the player made stays (see [build.md](menu-tree/build.md)); a scan line keeps its place unless Link `Change At` is `step`. Nothing happens on a layer without a behavior. |
+| Shift + Back | Restart layer | Does what the layer's Build `Restart Layer` does: its world starts over with the settings the menu shows, and what the player made stays (see [build.md](menu-tree/build.md)); its scan line and what it counts keep their place in time unless Link `Change At` is `step`. Nothing happens on a layer without a behavior. |
 | Shift + Fn | Combined modifier | Acts as its own logical button. Fn and Shift functions are inactive while both physical buttons are held. |
 | Combined modifier + Main press | Context help | Opens help for the highlighted menu entry. |
 | Fn + Main press | Aux mappings modal | Opens the scrollable mappings modal from anywhere, stopped or playing. Holding Fn alone does not open it. |
-| Fn + Main turn right, outside edit | Single step | While paused or stopped, advances exactly one behavior generation and stays paused/stopped. While playing, shows `Pause first`. Turning left is consumed with no action. Numeric edit takes priority over this gesture. |
+| Fn + Main turn right, outside edit | Single step | While paused or stopped, advances exactly one behavior generation and stays paused/stopped. While playing, shows `Pause first`. Turning left is consumed with no action. A layer frozen on Play's Launch page only toasts `L3 is frozen`. Numeric edit takes priority over this gesture. |
 | Hold a Sequencer tile + Main turn | Tile level | While a Sequencer layer in `Levels` `low/med/high` holds a grid press (no Fn, Shift or combined modifier down), Main steps that tile through off, `Low`, `Med` and `High`, every held tile at once, and toasts the last one (`Tile 4,2: High`, x and y from the lower left, 1-based); the turn takes priority over menu navigation, value edits, the performance view and a Shape signal view, and the lit tile stays on at its release. After an Advance page turn while the finger stays down, the turn steps the tile under it on the new page. In `on/off`, and over a held tile of any other behavior, Main keeps its meaning and a tap on a lit tile still switches it off at its release. |
 | Main numeric edit turn | Normal/fine value change | A plain turn moves in normal steps, Fn in fine steps, with or without Shift: Shift+Main is normal and Shift+Fn+Main is fine. Fn does not change enum, bool, or text edit turns. |
 | Aux1–3 numeric turn | Normal/fine bound value change | In the normal custom/auto-map target, a plain turn moves in normal steps and an Fn turn in fine steps. In the shifted custom/auto-map target, Shift is normal and Shift+Fn is fine. |
@@ -273,7 +273,8 @@ Aux mappings modal:
   downbeat, empty leading tiles are timed rests, and later pages continue without restarting.
 - A layer's step goes in this order: its world moves (the behavior's step), then the result plays
   (Link reads the grid or the scan line). Step n comes n step lengths after Play, counted from 0, so
-  every layer takes a full first step on the downbeat, scanning or not, whatever its behavior. A
+  every layer takes a full first step on the downbeat, scanning or not, whatever its behavior. A layer
+  paused on Play's Launch page plays none, and a frozen one's world stands still. A
   spawn with `Step` 0 lands there.
 - The downbeat is PPQN 0. Play from stop (button, or an accepted MIDI Start/Continue-from-stop) on
   the internal clock plays that first step of every layer at once. Pause and Resume add no step. With external sync, the first
@@ -512,7 +513,7 @@ Faders slider targets share one menu-mirrored picker.
   follow the layers, then a `Mappings` group with each LFO's `Enabled`, `Period` and
   `Depth` and each MIDI CC In slot's `Invert`. Under Play, the FX page's menu rows come first, then
   `Faders` with each Fader's `Invert` and `S+Invert`, then `XY` with `Invert X`, `Invert Y`,
-  `Glide` and `Release`, then `Transpose` with `Bend Glide`.
+  `Glide` and `Release`, then `Transpose` with `Bend Glide`, then `Launch` with `Launch At`.
 - No picker offers a mapping its own settings, and choosing one anyway, or assigning it with
   Shift + a grid tile, is refused with `That setting can't be assigned.`: a CC In slot's picker leaves out that slot's menu rows, a layer
   X/Y slot's picker its own `Invert`, a Fader's pickers that column's Inverts, the XY axes'

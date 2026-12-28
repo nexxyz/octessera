@@ -12,7 +12,7 @@ use crate::behaviors::native_impl::state_codec::{
 use crate::behaviors::native_impl::tile_strength::{
     default_intensities, loudest_on_tile, strength_intensity,
 };
-use crate::behaviors::BehaviorWorld;
+use crate::behaviors::{interval_due, BehaviorWorld};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
@@ -136,9 +136,8 @@ impl BehaviorWorld for BounceState {
         let tick_counter = state.tick_counter + 1;
         let mut balls = state.balls.clone();
         balls.truncate(state.max_balls);
-        if state.spawn_interval > 0
-            && balls.len() < state.max_balls
-            && (tick_counter - 1) % state.spawn_interval == state.spawn_step % state.spawn_interval
+        if balls.len() < state.max_balls
+            && interval_due(state.tick_counter, state.spawn_interval, state.spawn_step)
         {
             balls.push(scheduled_ball(tick_counter / state.spawn_interval));
         }
@@ -215,8 +214,12 @@ impl BehaviorWorld for BounceState {
         state.trigger_types = trigger_types_from_tiles(&previous, &state.tiles);
     }
 
-    fn reset_transport_phase(state: &mut Self) {
-        state.tick_counter = 0;
+    fn step_in_cycle(state: &Self) -> Option<(usize, usize)> {
+        Some((state.tick_counter, state.spawn_interval))
+    }
+
+    fn stand_at(state: &mut Self, step: usize) {
+        state.tick_counter = step;
     }
 }
 

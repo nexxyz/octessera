@@ -84,10 +84,9 @@ fn a_waited_step_rate_keeps_the_page_turns_on_the_bar() {
     }
 }
 
-/// At `step` a page turn follows the line: it comes when the restarted or turned line
-/// starts a pass.
+/// At `step` a restart starts the page count over with the line, while a turned line leaves it going.
 #[test]
-fn at_step_a_page_turn_follows_the_line() {
+fn at_step_a_restart_starts_the_page_count_over_and_a_turned_line_does_not() {
     let mut runner = two_scans();
     turn_two_pages(&mut runner);
     set_change_at(&mut runner, Step);
@@ -99,12 +98,18 @@ fn at_step_a_page_turn_follows_the_line() {
     assert_page_turns_at_first_columns_of(&mut runner, 0, "restarted");
 
     internal_pulses(&mut runner, 3 * STEP);
+    let count = |runner: &NativeRunner| {
+        let state = runner.serialized_state_for_layer(0).unwrap();
+        state["tickCounter"].as_u64().unwrap() as usize
+    };
+    let before = count(&runner);
     set_direction(&mut runner, Reverse);
     let mut shown = page(&runner);
-    for _ in 0..2 * PASS {
+    for step in 1..=2 * PASS {
         internal_pulses(&mut runner, STEP);
+        assert_eq!(count(&runner), before + step);
         let now = page(&runner);
-        assert_eq!(now != shown, column(&runner, 0) == PASS - 1, "turned round");
+        assert_eq!(now != shown, (before + step) % PASS == 1, "turned round");
         shown = now;
     }
 }

@@ -150,13 +150,6 @@ macro_rules! native_behaviors {
                 }
             }
 
-            pub(crate) fn join_song(&mut self, steps: usize) {
-                match self {
-                    $(Self::$world(state) => <$state>::join_song(state, steps),)*
-                    Self::Pattern(_) => {}
-                }
-            }
-
             /// The step it plays next in the cycle it counts steps through, and that cycle's
             /// length; None for a world that counts none.
             pub(crate) fn step_in_cycle(&self) -> Option<(usize, usize)> {
@@ -169,14 +162,48 @@ macro_rules! native_behaviors {
             pub(crate) fn stand_at(&mut self, step: usize) {
                 match self {
                     $(Self::$world(state) => <$state>::stand_at(state, step),)*
-                    Self::Pattern(state) => state.phase = step as u64,
+                    Self::Pattern(state) => pattern_music::stand_at(state, step),
                 }
             }
 
-            pub(crate) fn pass_steps(&mut self, steps: usize) {
+            pub(crate) fn start_count_over(&mut self) {
                 match self {
-                    $(Self::$world(state) => <$state>::pass_steps(state, steps),)*
-                    Self::Pattern(state) => state.phase += steps as u64,
+                    $(Self::$world(state) => <$state>::start_count_over(state),)*
+                    Self::Pattern(state) => pattern_music::start_count_over(state),
+                }
+            }
+
+            pub(crate) fn pass_step(&mut self) {
+                match self {
+                    $(Self::$world(state) => <$state>::pass_step(state),)*
+                    Self::Pattern(state) => state.phase += 1,
+                }
+            }
+
+            /// Whether it has a world that moves by itself, which Freeze Grid stops.
+            pub fn moves_by_itself(&self) -> bool {
+                match self {
+                    $(Self::$world(_) => <$state>::moves_by_itself(),)*
+                    Self::Pattern(_) => true,
+                }
+            }
+
+            /// What the running world keeps when it starts over with `config`, and the config it
+            /// starts with.
+            pub fn restart_with(&self, config: Value) -> (KeptAtRestart, Value) {
+                match self {
+                    $(Self::$world(state) => <$state>::restart_with(state, config),)*
+                    Self::Pattern(state) => pattern_music::restart_with(state, config),
+                }
+            }
+
+            /// Remembers the presses `before` already played live ahead of the step to come.
+            pub(crate) fn keep_presses_ahead(&mut self, before: &Self) {
+                match (self, before) {
+                    $((Self::$world(state), Self::$world(before)) => {
+                        <$state>::keep_presses_ahead(state, before)
+                    })*
+                    _ => {}
                 }
             }
 
@@ -363,19 +390,6 @@ impl NativeBehaviorState {
     /// every other behavior.
     pub fn tile_levels_turn(&self) -> bool {
         matches!(self, NativeBehaviorState::Sequencer(state) if state.levels_turn())
-    }
-
-    /// What the running world keeps when it starts over with `config`, and the config it starts
-    /// with: the Sequencer's pages and the Looper's recording as they are, a pattern its place in
-    /// its cycle and its pressed edits.
-    pub fn restart_with(&self, config: Value) -> (KeptAtRestart, Value) {
-        match self {
-            NativeBehaviorState::Sequencer(_) | NativeBehaviorState::Looper(_) => {
-                (KeptAtRestart::World, config)
-            }
-            NativeBehaviorState::Pattern(state) => pattern_music::restart_with(state, config),
-            _ => (KeptAtRestart::Nothing, config),
-        }
     }
 
     /// Whether the running world can take `value`, fitted with `fit_setting`, for the settings

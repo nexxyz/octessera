@@ -3,7 +3,8 @@
 Part of the authoritative menu/control spec; see [`../menu-tree-spec.md`](../menu-tree-spec.md) for
 the index and notation. Play turns the grid into a performance surface. Each page swaps the grid's
 job: mixer faders, pan, routing and live FX bypass, tempo and swing, the global LFOs, eight
-parameter sliders, momentary FX, trigger gates, a transpose keyboard, or an XY pad.
+parameter sliders, momentary FX, trigger gates, a transpose keyboard, an XY pad, per-layer step rates, or
+launching and pausing layers.
 
 ## Tree
 
@@ -415,7 +416,7 @@ Starts, holds and realigns single layers against the others. `Pause Layer`, `Lau
   | 2 | `Freeze Grid` | dim blue, bright while frozen | `L3 frozen` / `L3 unfrozen` |
   | 3 | `Restart Scan` | dim white; dark on a layer that does not scan | `L3 scan restart` |
   | 4 | `Sync Layer` | bright yellow while the layer is out of time, dim while in time | `L3 in time` |
-  | 5..7 | Link `Scan Dir`: `forward`, `reverse`, `ping-pong` | white, the current one bright; dark on a layer that does not scan | `L3 dir reverse` |
+  | 5..7 | Link `Scan Dir`: `forward`, `reverse`, `ping-pong` | white, the current one bright; dark on a layer that does not scan | `L3 dir reverse` when it acts at once; one that waits toasts `L3 waits for bar` and nothing more when it comes |
 
 - `Launch At` (`play.launch.launchAt`, saved with the patch as `runtimeConfig.launchAt`, default
   `bar`, a mapping target) says when a press comes while the transport plays: `beat` and `bar` on the
@@ -433,30 +434,37 @@ Starts, holds and realigns single layers against the others. `Pause Layer`, `Lau
   gets.
 - `Pause Layer`: the layer does by itself what every layer does while the transport is paused. Its own
   notes end, while pressed tiles and Notes In keys, and the Arp on them, play on. Its steps are counted
-  on, so when it goes on, its line, page turns, loop and pattern are where they would be without the
-  pause; a world that counts nothing, such as Life, goes on from the tiles it had. Only a scan with
-  `Change At` at `step` goes on where it stopped.
+  on, so when it goes on, its line, page turns, loop, pattern and the `Interval` of a world such as Life
+  or Raindrops are where they would be without the pause. The world's tiles go on from what they
+  were. Only a scan with `Change At` at `step` goes on where it stopped.
 - `Launch Layer`: the world and the line start over from their first step, as at Play, whatever `Change At`
   says; what the player made stays, as at `Restart Layer`. The layer's beats and bars count from
   there. A Link change that still waits comes with it. A paused or frozen layer starts over but stays
   paused or frozen.
-- `Freeze Grid`: the behavior gets no steps and its page turns stand still, while presses reach it as
-  usual and the line and its notes go on. A frozen layer that does not scan plays only what is
-  pressed, and `Stays On` for the tiles that are lit. Unfrozen, a loop, a pattern and page turns are where they would be; a world that
-  counts nothing goes on from its tiles.
+- `Freeze Grid`: the world gets no steps and its page turns stand still, while presses reach it as
+  usual and the line and its notes go on. So a frozen Life loops under a scan line; a frozen layer that
+  does not scan plays only what is pressed, and `Stays On` for the tiles that are lit. Keys has no
+  world to stop, so a frozen Keys layer plays on, quantized presses and releases included. Unfrozen,
+  a loop, a pattern, page turns and an `Interval` are where they would be, and a world goes on from
+  its tiles.
 - `Restart Scan`: the line starts a fresh pass and the layer's beats and bars count from there, as
-  at a launch, but the world stays.
+  at a launch, and so does what the behavior counts, such as a loop or page turns, but its tiles stay.
 - `Sync Layer`: the layer goes to where it would be had it run as it is now since Play, and its beats
-  and bars are the song's again. The Sequencer page in view stays. A loop put past a recorded press
-  plays it on its next pass. In time is judged by the place of
-  the line, the page count, the loop and the pattern, each within its own cycle, not by when the layer
-  started: a layer launched eight bars late can be in time.
+  and bars are the song's again. An `Interval` is put back too, so Raindrops drop with the song
+  again. The world's tiles and the Sequencer page in view stay. A loop put past a recorded press
+  plays it on its next pass. In time is judged by the place of the line, the page count, the loop and
+  the `Interval`, each within its own round, not by when the layer started: a layer launched eight
+  bars late can be in time. A pattern goes by all its steps since Play, as its tiles can change from
+  one `Cycle` to the next, so launched or put on another rate it is out of time until a sync. On a
+  layer in time, `Sync Layer` changes nothing you hear: it only counts the layer's beats and bars from
+  the song again, at once.
 - `Pause Layer`, `Freeze Grid` and `Sync Layer` leave a Link change that waits waiting.
 - `Scan Dir` edits `Link > Lx > Scanning > Scan Dir` as its menu row does, so it is saved and both show the
   same at once, but it is heard at `Launch At`, not at `Change At`: at `step` the line turns where it is, at
   `beat` and `bar` a fresh pass starts on the layer's own next beat or bar, so an offset from a launch
   stays. The pressed tile blinks until then; pressing it or the direction that still plays takes it
-  back. Shift + press sets every scanning layer. An Aux or fader binding of Scan Dir follows
+  back. Other scan settings that wait on that layer come along with it; taken back, they get the
+  layer's `Change At` moment again. Shift + press sets every scanning layer. An Aux or fader binding of Scan Dir follows
   `Change At`.
 - The five actions are click actions too (`Launch` group in the pickers of Aux clicks and Faders tiles,
   one group per action listing `L1`..`L8`), and work the same there. On a layer it does nothing on, a
@@ -467,7 +475,7 @@ Starts, holds and realigns single layers against the others. `Pause Layer`, `Lau
 - While Fn or Shift+Fn is held, a paused layer shows red in the layer column, bright where it would be
   blue, dim where it would be green, before the magenta of a closed gate.
 - Fn + Main turn (single step) steps a paused layer as any other; on a frozen one it toasts
-  `L3 is frozen`.
+  `L3 is frozen`, except on Keys, which has no world to stop.
 
 ## Transpose
 
@@ -507,19 +515,22 @@ Starts, holds and realigns single layers against the others. `Pause Layer`, `Lau
   [`Change At`](link.md#events-and-scanning) says; the page shows the new value at once. At `beat` or
   `bar` the new rate steps first on that beat or bar. At `step` the layer's next step lands on the
   next multiple of the new rate, counted from Play or where a change or a launch last started the layer's
-  steps, so a switch to a slower rate stays on the beat unless the layer was launched off it. Toast `L3 rate 1/8`.
+  steps, so a switch to a slower rate stays on the beat unless the layer was launched off it. Toast
+  `L3 rate 1/8` when it acts at once, `L3 waits for bar` when it waits.
 - Scanning layers step at their `Link > Lx > Scanning > Scan Unit`, not at Step Rate, so Step Rate
   tiles on a scanning layer change the saved Step Rate without changing when it steps.
 - Shift view: while Shift is held the same columns show and set each layer's Scan Unit instead,
   through the same menu edit path, so it is saved and autosaved with the patch. Toast
-  `L3 scan 1/8`. Layers whose Scan Mode is `none` are dim; a press on one toasts `L3: not scanning`
+  `L3 scan 1/8`, or `L3 waits for bar`. Layers whose Scan Mode is `none` are dim; a press on one toasts `L3: not scanning`
   and changes nothing (the page never turns scanning on). Releasing Shift returns to Step Rate.
 - Pressing the lit tile of a layer, in either view, does what [`Sync Layer`](#launch) does: the layer
   goes to where it would be had it run as it is now since Play. Only the moment differs: it comes when
   the layer's `Change At` says, at `beat` and `bar` on the song's next beat or bar, at `step` on the
-  layer's next step. On a layer that is in time it only toasts `L3 in time`.
+  layer's next step. On a layer that is in time it toasts `L3 in time` and only counts the layer's
+  beats and bars from the song again.
 - What waits blinks, a new rate or the lit tile, and pressing the blinking tile again takes it back
-  (`L3 canceled`). A new rate picked while the lit tile's sync waits replaces it.
+  (`L3 canceled`). While a new rate waits, the lit tile takes it back too instead of syncing. A new
+  rate picked while the lit tile's sync waits replaces it.
 - LEDs: the current value bright, the others dim; straight values green (Step Rate) or white
   (Scan Unit), triplets blue in both views. A layer on a value outside these eight (`1/32T`, `1/2T`,
   `1/1T`, `1/1`) shows no bright tile. `none` layers are dark and ignore presses.

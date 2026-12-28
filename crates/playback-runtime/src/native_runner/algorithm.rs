@@ -95,28 +95,33 @@ impl NativeRunner {
         if self.transport.transport == RuntimeTransportState::Stopped {
             return;
         }
-        let step = self.step_pulses_for_layer(index).max(1);
-        let transport = &mut self.transport;
+        let transport = &self.transport;
         if transport.awaiting_external_downbeat {
-            transport.layer_pulse_accumulators[index] = step;
+            self.transport.layer_pulse_accumulators[index] =
+                self.step_pulses_for_layer(index).max(1);
             return;
         }
-        let played = transport
-            .swung_ppqn_pulse
-            .saturating_sub(transport.layer_origins[index])
-            .saturating_sub(u64::from(transport.unstepped_pulses));
-        transport.layer_ticks[index] = played / u64::from(step) + 1;
-        transport.layer_pulse_accumulators[index] =
-            (played % u64::from(step)) as u32 + transport.unstepped_pulses;
-        transport.layer_counted_steps[index] = step;
+        let origin = transport.layer_origins[index];
+        let stepped = transport.swung_ppqn_pulse - u64::from(transport.unstepped_pulses);
+        self.start_layer_steps(index, origin, stepped.max(origin) + 1);
     }
 
-    /// Where `index` is inside its current step: in which half while its world moves, else stopped,
-    /// as it is on a paused layer and a frozen one too.
+    /// Whether what layer `index` counts goes on: on a paused scan with Change At at `step` it
+    /// stops with the line.
+    pub(super) fn layer_counts_on(&self, index: usize) -> bool {
+        let link = &self.layers[index].link;
+        !self.play_live.launch[index].paused
+            || link.keeps_time()
+            || link.scan_mode != ScanMode::Scanning
+    }
+
+    /// Where `index` is inside its current step: in which half while its steps go on, else
+    /// stopped, as on a paused layer whose behavior counts none.
     pub(super) fn layer_step_phase(&self, index: usize) -> StepPhase {
-        let launch = self.play_live.launch.get(index);
+        let paused = self.play_live.launch[index].paused;
         if self.transport.transport != RuntimeTransportState::Playing
-            || launch.is_some_and(|state| state.paused || state.frozen)
+            || !self.layer_counts_on(index)
+            || paused && !self.layers[index].engine.counts_steps()
         {
             return StepPhase::Stopped;
         }

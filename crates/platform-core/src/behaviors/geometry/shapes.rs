@@ -9,7 +9,7 @@ use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, 
 use crate::behaviors::native_impl::state_codec::{
     array_items, number_field, restore_trigger_values, text_field,
 };
-use crate::behaviors::BehaviorWorld;
+use crate::behaviors::{interval_due, BehaviorWorld};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
@@ -148,10 +148,12 @@ impl BehaviorWorld for ShapesState {
         }
         let tick_counter = state.tick_counter + 1;
         let filled_growing = state.pulse_shape == "filled" && !pulses.is_empty();
-        if state.auto_pulse_interval > 0
-            && !filled_growing
-            && (tick_counter - 1) % state.auto_pulse_interval
-                == state.spawn_step % state.auto_pulse_interval
+        if !filled_growing
+            && interval_due(
+                state.tick_counter,
+                state.auto_pulse_interval,
+                state.spawn_step,
+            )
         {
             let (x, y) = dark_point(&lifetimes);
             for index in shape_tiles(&state.pulse_shape, x, y, 0) {
@@ -228,8 +230,12 @@ impl BehaviorWorld for ShapesState {
         state.trigger_types = trigger_types_from_tiles(&previous, &[false; TILE_COUNT]);
     }
 
-    fn reset_transport_phase(state: &mut Self) {
-        state.tick_counter = 0;
+    fn step_in_cycle(state: &Self) -> Option<(usize, usize)> {
+        Some((state.tick_counter, state.auto_pulse_interval))
+    }
+
+    fn stand_at(state: &mut Self, step: usize) {
+        state.tick_counter = step;
     }
 }
 

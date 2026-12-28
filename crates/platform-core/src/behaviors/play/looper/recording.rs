@@ -119,6 +119,27 @@ pub(super) fn take_skip_once(
     true
 }
 
+/// Before the loop jumps, records the release of every press it is still recording on the step to
+/// come, so the press keeps the length it had; its key stays down. A press recorded ahead on that
+/// step jumps with it and goes on recording.
+pub(super) fn end_presses_played(state: &mut LooperState) {
+    for tile in 0..TILE_COUNT {
+        let ahead = state
+            .skip_once
+            .iter()
+            .any(|(_, event)| event.tile == tile && event.kind == LooperEventKind::Press);
+        if !ahead {
+            let release = LooperEvent {
+                tile,
+                kind: LooperEventKind::Release,
+                intensity: DEFAULT_TILE_INTENSITY,
+            };
+            record_event(state, release, StepPhase::Stopped);
+            state.recorded_presses[tile] = false;
+        }
+    }
+}
+
 /// Switches to `mode`; punching out with pads or keyboard keys still down records their
 /// releases now, so no recorded press plays on pass after pass without an end, and forgets every
 /// recorded press, so a key let up after punching back in records no lone release. The keys stay
