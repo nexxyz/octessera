@@ -205,8 +205,8 @@ Each grid row is a layer, Layer 1 at the bottom. From left to right:
 | 6 to 8: **Scan Dir** | Forward, reverse, ping-pong. | A line you know by heart needs a turn. |
 
 Hold *Shift* and press a tile to do it to every layer at once. Pause and Freeze
-bring them all to the same state. Notes you hold on a MIDI
-keyboard play on through all of it.
+bring them all to the same state. Notes you hold on the
+tiles or a MIDI keyboard play on through all of it.
 
 `Play > Launch > Launch At` says when a press comes in: on the song's next `bar`
 (the way it ships), its next `beat`, or the layer's next `step`. Until then the
@@ -245,7 +245,9 @@ A few things worth knowing:
 - What you drew or recorded stays when you launch a layer. A Life or another world
   that grows by itself starts fresh.
 - A paused layer's own notes end. Tiles and keys you're holding play on, and so
-  does the arp on them.
+  does the arp on them. The same goes for a layer you launch or restart. On Keys
+  with its Quantize at `step`, a key you're holding stops for a moment and comes
+  back on the next step the layer plays.
 - An arp on `synced` stays on the song's grid, and the LFOs keep turning,
   whatever you do here.
 - Paused and frozen layers stay that way through Stop and Play, and when you pick

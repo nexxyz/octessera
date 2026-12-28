@@ -36,10 +36,8 @@ pub fn store_page(pages: &mut Vec<StoredPage>, x: usize, y: usize, tiles: &[bool
 
 /// The page after (x, y) in reading order: along the row of pages, then up to the next row,
 /// wrapping to the first page. Pages are 1-based.
-pub fn next_page(x: usize, y: usize, pages_x: usize, pages_y: usize, steps: u64) -> (usize, usize) {
-    let total = (pages_x * pages_y) as u64;
-    let index = ((y - 1) * pages_x + (x - 1)) as u64;
-    let next = ((index + steps % total) % total) as usize;
+pub fn next_page((x, y): (usize, usize), pages_x: usize, pages_y: usize) -> (usize, usize) {
+    let next = ((y - 1) * pages_x + x) % (pages_x * pages_y);
     (next % pages_x + 1, next / pages_x + 1)
 }
 
@@ -49,11 +47,11 @@ mod tests {
 
     #[test]
     fn pages_advance_along_the_row_then_up() {
-        assert_eq!(next_page(1, 1, 2, 2, 1), (2, 1));
-        assert_eq!(next_page(2, 1, 2, 2, 1), (1, 2));
-        assert_eq!(next_page(2, 2, 2, 2, 1), (1, 1));
-        assert_eq!(next_page(1, 1, 3, 1, 4), (2, 1));
-        assert_eq!(next_page(1, 1, 1, 1, 7), (1, 1));
+        assert_eq!(next_page((1, 1), 2, 2), (2, 1));
+        assert_eq!(next_page((2, 1), 2, 2), (1, 2));
+        assert_eq!(next_page((2, 2), 2, 2), (1, 1));
+        assert_eq!(next_page((3, 1), 3, 1), (1, 1));
+        assert_eq!(next_page((1, 1), 1, 1), (1, 1));
     }
 
     #[test]

@@ -9,7 +9,7 @@
 //! copies. A tile also keeps the layer's pitch mapping, Play Transpose, velocity and modulation;
 //! a keyboard key plays its own note and velocity.
 
-use super::held_keys::{KeyEvent, Spares};
+use super::held_keys::{KeyEvent, KeyPress, Spares};
 use super::instrument_runtime::trigger_target;
 use super::link_step_span::StepSpan;
 use super::modulation::{route_tile_events, RoutedMusicalEvents};
@@ -45,6 +45,13 @@ impl LiveKey {
                 if (*s, *p) == (slot, pitch) && released.is_none_or(|released| pad_voice == Some(released)))
         })
     }
+}
+
+/// Whether one of `live_keys` holds the key `press` puts into the Arp pool of `layer`.
+pub(super) fn hold_arp_key(live_keys: &[LiveKey], layer: usize, press: &KeyPress) -> bool {
+    live_keys.iter().any(|key| {
+        key.layer == layer && key.holds(press.slot, press.pitch, press.sound.pad_voice())
+    })
 }
 
 impl NativeLinkLayer {
@@ -358,11 +365,7 @@ impl NativeRunner {
     /// keeps the live keys down.
     pub(super) fn keep_live_arp_keys(&mut self) {
         let live_keys = std::mem::take(&mut self.live_keys);
-        self.keep_arp_keys(|layer, press| {
-            live_keys.iter().any(|key| {
-                key.layer == layer && key.holds(press.slot, press.pitch, press.sound.pad_voice())
-            })
-        });
+        self.keep_arp_keys(|layer, press| hold_arp_key(&live_keys, layer, press));
         self.live_keys = live_keys;
     }
 }

@@ -129,13 +129,8 @@ fn defaults_after_a_setting_the_world_cannot_take_says_what_restarts_and_does_so
             .unwrap();
         runner.rebuild_menu();
         press_key(&mut runner, "behavior.typeDefaults");
-        let restarts = if ["sequencer", "looper"].contains(behavior) {
-            "The world restarts; the pattern stays."
-        } else {
-            "The world restarts."
-        };
         assert!(
-            confirm_text(&runner).ends_with(restarts),
+            confirm_text(&runner).ends_with("The world restarts."),
             "{behavior}.{field}: {}",
             confirm_text(&runner)
         );
@@ -154,7 +149,7 @@ fn defaults_after_a_setting_the_world_cannot_take_says_what_restarts_and_does_so
         checked.push(*behavior);
     }
     assert!(
-        checked.contains(&"sequencer") && checked.contains(&"keys"),
+        checked.contains(&"blockout") && checked.contains(&"keys"),
         "{checked:?}"
     );
 }
@@ -188,7 +183,7 @@ fn sequencer_defaults_goes_back_to_one_page_and_keeps_every_drawn_page() {
     assert!(dialog.lines.len() <= super::super::OLED_BODY_ROWS - dialog.options.len());
     assert_eq!(
         dialog.lines.join(" "),
-        "L1 sequencer settings to defaults? The world restarts; the pattern stays."
+        "L1 sequencer settings to defaults? The world stays."
     );
     runner.display.confirm_dialog = None;
     confirm_key(&mut runner, "behavior.typeDefaults");

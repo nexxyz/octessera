@@ -109,8 +109,14 @@ pub fn pattern_restore(kind: &str, data: Value) -> Result<PatternBehaviorState, 
     pattern_init(kind, data)
 }
 
+/// Saves the step after the one the grid shows, not one counted on while it stood still: a press on
+/// the loaded tiles edits the step they show.
 pub fn pattern_save(state: &PatternBehaviorState) -> Result<Value, String> {
-    crate::behaviors::native_impl::serialize(state)
+    let mut value = crate::behaviors::native_impl::serialize(state)?;
+    if (state.phase, state.shown) != (0, 0) {
+        value["phase"] = (state.shown + 1).into();
+    }
+    Ok(value)
 }
 
 pub fn pattern_init(kind: &str, config: Value) -> Result<PatternBehaviorState, String> {

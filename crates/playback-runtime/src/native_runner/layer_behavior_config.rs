@@ -71,6 +71,7 @@ impl NativeRunner {
     ) -> Result<bool, String> {
         if !mark_autosave {
             if let Some(changed) = self.set_behavior_settings_in_place(layer_index, deltas) {
+                self.sync_page_rows(layer_index);
                 return Ok(changed);
             }
         }
@@ -180,7 +181,8 @@ impl NativeRunner {
     }
 
     /// Sets modulated settings on the layer's running world, keeping the world and its sounding
-    /// notes: Some(whether any changed), or None when the behavior has to start over for one.
+    /// notes: Some(whether any changed), or None when the behavior has to start over for one. Goes
+    /// through them twice, as one can make room for another, such as Pages X for Page X.
     fn set_behavior_settings_in_place(
         &mut self,
         layer_index: usize,
@@ -188,7 +190,7 @@ impl NativeRunner {
     ) -> Option<bool> {
         let layer = self.layers.get_mut(layer_index)?;
         let mut changed = Vec::with_capacity(deltas.len());
-        for (field, value) in deltas {
+        for (field, value) in deltas.iter().chain(deltas) {
             let value = layer.engine.state().fit_setting(field, value)?;
             if layer.behavior_config.get(field) == Some(&value) {
                 continue;

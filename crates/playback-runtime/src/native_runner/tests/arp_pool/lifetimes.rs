@@ -104,6 +104,11 @@ fn every_path_that_ends_the_layers_keys_empties_its_pool_once() {
         let mut runner = held_pool_in(mode);
         ender.end(&mut runner);
         assert!(arp_pool_keys(&runner, 0).is_empty(), "{mode:?} {ender:?}");
+        if matches!(ender, Ender::Pause) {
+            // Keys still down would play again from the first step after it.
+            release(&mut runner, 1);
+            release(&mut runner, 2);
+        }
         runner.transport.transport = RuntimeTransportState::Playing;
         assert!(
             turns(&mut runner, 24).is_empty(),

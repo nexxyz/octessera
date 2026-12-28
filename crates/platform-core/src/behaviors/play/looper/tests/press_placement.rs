@@ -193,10 +193,10 @@ fn a_tap_ahead_of_step_0_is_not_played_again_after_a_restart_but_is_after_stop()
     }
 }
 
-/// A restart takes the loop back to step 0, so a tap that landed ahead on a later step is played
-/// there as any recorded press: it sounded live long before the loop gets there again.
+/// A restart takes the loop back to step 0 under a tap that sounded just ahead of a later step: it
+/// sounded for the step that comes, so it moves there and is not played again on this pass.
 #[test]
-fn a_restart_plays_a_tap_that_landed_ahead_on_a_later_step() {
+fn a_restart_takes_a_tap_ahead_of_a_later_step_to_step_0() {
     let mut context = phase_context(StepPhase::SecondHalf);
     let mut state =
         LooperState::init(serde_json::json!({ "mode": "overdub", "lengthSteps": 4 })).unwrap();
@@ -206,8 +206,12 @@ fn a_restart_plays_a_tap_that_landed_ahead_on_a_later_step() {
     state = LooperState::on_input(state, DeviceInput::GridRelease { x: 2, y: 2 }, &mut context);
     assert_eq!(state.steps[1], vec![press(tile)]);
     LooperState::reset_transport_phase(&mut state);
+    assert_eq!(state.steps[0], vec![press(tile)]);
+    assert_eq!(state.steps[1], vec![release(tile)]);
     state = LooperState::on_tick(state, &mut context);
-    assert!(!state.tiles[tile], "step 0");
-    state = LooperState::on_tick(state, &mut context);
-    assert!(state.tiles[tile], "step 1 plays it");
+    assert!(!state.tiles[tile], "it sounded live");
+    for _ in 0..4 {
+        state = LooperState::on_tick(state, &mut context);
+    }
+    assert!(state.tiles[tile], "the next pass plays it");
 }

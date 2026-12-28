@@ -177,9 +177,8 @@ impl NativeRunner {
                     let state = self.layers[layer].engine.state();
                     let world = match state.restart_with(defaults).0 {
                         _ if in_place => " The world stays.",
-                        KeptAtRestart::World => " The world restarts; the pattern stays.",
                         KeptAtRestart::Edits => " The world restarts; your edits stay.",
-                        KeptAtRestart::Nothing => " The world restarts.",
+                        _ => " The world restarts.",
                     };
                     (
                         format!("L{}", layer + 1),

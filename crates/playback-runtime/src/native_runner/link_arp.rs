@@ -13,6 +13,7 @@ use super::link_arp_clock::{first_turn, is_due, turn_after, turn_length, ArpTime
 use super::link_arp_order::{shifted, Pattern, PatternNote};
 use super::link_arp_pool::{LinkArpState, PassNotes};
 use super::link_step_span::POSITIONS_PER_PULSE;
+use super::live_keys::hold_arp_key;
 use super::midi_drum::struck_slots;
 use super::modulation::tile_routing::{lane_controls, press_at_lanes};
 use super::modulation::RoutedMusicalEvents;
@@ -46,14 +47,16 @@ impl NativeRunner {
         };
         for pool in pools.iter_mut() {
             let pass = pool.pass_notes(&arp, struck);
-            pool.keys.retain(|key| key.press.spared_by(spares));
+            pool.keys.retain(|key| {
+                key.press.spared_by(spares)
+                    || spares == Spares::Live
+                        && hold_arp_key(&self.live_keys, layer_index, &key.press)
+            });
             if spares == Spares::Live {
                 pool.keys.iter_mut().for_each(|key| key.until = None);
             }
-            match pass {
-                _ if pool.keys.is_empty() => *pool = Default::default(),
-                Some(pass) => pool.follow(pass, &arp, struck),
-                None => {}
+            if let Some(pass) = pass {
+                pool.follow(pass, &arp, struck);
             }
         }
     }
@@ -257,14 +260,6 @@ impl NativeRunner {
                     if was_struck || struck_slots >> slot & 1 == 1 {
                         keys.push(event);
                     }
-                }
-                KeyEvent::ReleaseAll { slots, spares } => {
-                    for (slot, pool) in pools.iter_mut().enumerate() {
-                        if slots >> slot & 1 == 1 {
-                            pool.keys.retain(|key| key.press.spared_by(spares));
-                        }
-                    }
-                    keys.push(event);
                 }
                 other => keys.push(other),
             }

@@ -92,8 +92,12 @@ impl Run {
             assert!(cut.is_empty(), "{at}: {cut:?} cut, which live keys hold");
             for slot in 0..INSTRUMENT_COUNT as u8 {
                 for (pitch, sound, _, origin, _, live) in self.runner.held_keys.keys_of(slot) {
+                    let held_live = self.runner.live_keys.iter().any(|key| {
+                        self.runner.layers[key.layer].link.arp.mode == ArpMode::None
+                            && key.holds(slot, pitch, sound.pad_voice())
+                    });
                     assert!(
-                        origin.0 != Some(layer) || live,
+                        origin.0 != Some(layer) || live || held_live,
                         "{at}: slot {slot} still holds pitch {pitch} as {sound:?} of L{}'s steps",
                         layer + 1
                     );

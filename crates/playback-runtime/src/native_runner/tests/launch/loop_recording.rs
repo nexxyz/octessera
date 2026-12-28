@@ -3,7 +3,7 @@
 use super::*;
 
 /// A Looper of `length` steps, a step every 6 pulses, that records what the grid plays.
-fn recording(length: usize) -> NativeRunner {
+pub(super) fn recording(length: usize) -> NativeRunner {
     let mut runner = band();
     let config = json!({ "mode": "overdub", "lengthSteps": length });
     let looper = NativeBehavior::Looper;
@@ -18,12 +18,12 @@ fn recording(length: usize) -> NativeRunner {
     runner
 }
 
-fn touch(runner: &mut NativeRunner, kind: &str) -> Vec<RunnerMessage> {
+pub(super) fn touch(runner: &mut NativeRunner, kind: &str) -> Vec<RunnerMessage> {
     device_input(runner, json!({ "type": kind, "x": 6, "y": 5 }))
 }
 
 /// The steps the loop holds presses on, and those it holds releases on.
-fn recorded(runner: &NativeRunner) -> [Vec<usize>; 2] {
+pub(super) fn recorded(runner: &NativeRunner) -> [Vec<usize>; 2] {
     let state = runner.layers[LOOPER].engine.serialized_state().unwrap();
     ["press", "release"].map(|kind| {
         let steps = state["steps"].as_array().unwrap().iter().enumerate();

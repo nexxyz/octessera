@@ -185,3 +185,54 @@ fn a_press_on_a_frozen_pattern_edits_the_page_in_view() {
     assert_eq!(at_once, later);
     assert_eq!(at_once.1.as_array().unwrap().len(), 1);
 }
+
+/// The Sequencer's pages edited while the layer is paused or frozen take effect on its count as
+/// they do while it plays: let go, it shows the page a twin edited alike and never stopped shows.
+#[test]
+fn a_page_edit_on_a_still_sequencer_keeps_its_place() {
+    let edits = [
+        ("pagesX", 4),
+        ("pagesX", 2),
+        ("pagesX", 1),
+        ("pagesY", 2),
+        ("pageX", 2),
+    ];
+    for (row, value) in edits {
+        for scans in [false, true] {
+            for still in [Pause, Freeze] {
+                let mut runner = counting(("sequencer", "advanceSteps", 2), scans, Bar);
+                let mut twin = counting(("sequencer", "advanceSteps", 2), scans, Bar);
+                for runner in [&mut runner, &mut twin] {
+                    set_menu_number(runner, "layers.4.build.sequencer.pagesX", 3);
+                }
+                let page = |runner: &NativeRunner| {
+                    runner.layers[LAYER].engine.state().page_in_view().unwrap()
+                };
+                run_to(&mut runner, 20);
+                stop_at_once(&mut runner, still, LAYER);
+                run_to(&mut runner, 130);
+                run_to(&mut twin, 130);
+                assert_ne!(page(&runner), page(&twin));
+                for runner in [&mut runner, &mut twin] {
+                    runner.catch_up_menu();
+                    let edit = [(row.to_string(), json!(value))];
+                    runner
+                        .apply_layer_behavior_config_deltas(LAYER, &edit)
+                        .unwrap();
+                }
+                let shown = runner.layers[LAYER].behavior_config[row].clone();
+                assert_eq!(shown, json!(value), "{row}");
+                run_to(&mut runner, 190);
+                stop_at_once(&mut runner, still, LAYER);
+                let now = runner.transport.current_ppqn_pulse;
+                run_to(&mut twin, now);
+                for pulse in 0..200 {
+                    let case = format!("{row} {value}, scans {scans}, {still:?}, {pulse}");
+                    assert_eq!(page(&runner), page(&twin), "{case}");
+                    internal_pulses(&mut runner, 1);
+                    internal_pulses(&mut twin, 1);
+                }
+            }
+        }
+    }
+}

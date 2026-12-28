@@ -116,12 +116,12 @@ impl NativeRunner {
     }
 
     /// Where `index` is inside its current step: in which half while its steps go on, else
-    /// stopped, as on a paused layer whose behavior counts none.
+    /// stopped, as on a paused layer whose behavior only plays what is pressed.
     pub(super) fn layer_step_phase(&self, index: usize) -> StepPhase {
         let paused = self.play_live.launch[index].paused;
         if self.transport.transport != RuntimeTransportState::Playing
             || !self.layer_counts_on(index)
-            || paused && !self.layers[index].engine.counts_steps()
+            || paused && !self.layers[index].engine.state().moves_by_itself()
         {
             return StepPhase::Stopped;
         }

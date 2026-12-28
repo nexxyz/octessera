@@ -151,7 +151,7 @@ impl NativeLayerEngine {
             context.play_tile(x, y, down);
         }
         let mut live_tiles = self.live_tile_intents(&context.live_tiles, &after);
-        let waiting_offs = self.remember_unplayed(&before, &after, &mut live_tiles)?;
+        let waiting_offs = self.remember_unplayed(&before, &after, &mut live_tiles);
         Ok(NativeInputResult {
             live_tiles,
             waiting_offs,
@@ -214,7 +214,7 @@ impl NativeLayerEngine {
         before: &BehaviorRenderModel,
         after: &BehaviorRenderModel,
         live_tiles: &mut Vec<TileTriggerIntent>,
-    ) -> Result<WaitingOffs, String> {
+    ) -> WaitingOffs {
         // A press at intensity 0 has played live even where the count keeps it from the
         // runtime, so no later step plays it again.
         let pressed = live_tiles.clone();
@@ -225,7 +225,7 @@ impl NativeLayerEngine {
             &self.interpretation_profile,
         );
         if scans {
-            return Ok(Vec::new());
+            return Vec::new();
         }
         let (unplayed, offs) = unplayed_presses::remember_unplayed(
             self.unplayed_before.take(),
@@ -237,16 +237,15 @@ impl NativeLayerEngine {
         self.unplayed_before = unplayed;
         self.tile_notes.forget_dark(&after.tiles);
         if !self.behavior.strikes_each_press() {
-            return Ok(Vec::new());
+            return Vec::new();
         }
         let mut offs = map_intents_to_musical_events(&offs, &self.mapping_config);
         self.tile_notes
             .note_played(&mut offs, &self.mapping_config, false);
-        Ok(offs
-            .events
+        offs.events
             .into_iter()
             .zip(offs.event_intents.into_iter().map(Some))
-            .collect())
+            .collect()
     }
 
     pub fn tick(&mut self) -> Result<NativeTickResult, String> {
@@ -426,10 +425,20 @@ impl NativeLayerEngine {
         self.step_phase = phase;
     }
 
-    /// See `NativeBehaviorState::set_setting`; the world keeps its place and sounding notes.
+    /// See `NativeBehaviorState::set_setting`; the world keeps its place and sounding notes, and the
+    /// next step plays the tiles another page changed.
     pub fn set_behavior_setting(&mut self, key: &str, value: &Value) -> bool {
+        let paged = self.state.page_in_view().is_some();
+        let before = paged.then(|| self.state.render_model());
         let state = &mut self.state;
-        self.random.scope(|| state.set_setting(key, value))
+        let set = self.random.scope(|| state.set_setting(key, value));
+        if let Some(before) = before {
+            let after = self.state.render_model();
+            if after.tiles != before.tiles {
+                self.remember_unplayed(&before, &after, &mut Vec::new());
+            }
+        }
+        set
     }
 
     /// Records a press of `tile` at intensity `press`, or with None its release, played elsewhere,
@@ -446,7 +455,7 @@ impl NativeLayerEngine {
         let after = self.behavior.render_model(&self.state)?;
         let live_tile = (tile % GRID_WIDTH, tile / GRID_WIDTH, press.is_some());
         let mut live = self.live_tile_intents(&[live_tile], &after);
-        let waiting_offs = self.remember_unplayed(&before, &after, &mut live)?;
+        let waiting_offs = self.remember_unplayed(&before, &after, &mut live);
         Ok(recorded.then_some(waiting_offs))
     }
 

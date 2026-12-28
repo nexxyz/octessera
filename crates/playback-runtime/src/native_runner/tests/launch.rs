@@ -4,6 +4,7 @@
 use super::audio_restart_persistence::back;
 use super::in_place_menu_actions::press_key;
 use super::midi_note_in::press_play;
+use super::step_landing::pulse_by_pulse;
 use super::tempo_modulation::{map_cc, send_cc, set_menu_enum, set_menu_number};
 use super::*;
 use crate::native_runner::launch::{LaunchAction, LayerLaunch, WaitingLaunch};
@@ -15,6 +16,7 @@ mod held_notes;
 mod held_through_restart;
 mod landing;
 mod link_changes;
+mod loop_jumps;
 mod loop_recording;
 mod page;
 mod places;

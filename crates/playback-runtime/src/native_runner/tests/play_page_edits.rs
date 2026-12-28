@@ -2,6 +2,7 @@
 //! XY pad or a mapping slot that holds the row lets go, and the row stays where the press put it.
 
 use super::midi_note_in::press_play;
+use super::step_landing::pulse_by_pulse;
 use super::tempo_modulation::{map_cc, set_menu_enum};
 use super::*;
 use crate::native_runner::modulation::source::{ModulationAxis, ModulationSourceId};
@@ -162,7 +163,7 @@ fn a_press_takes_a_held_row_over_and_it_stays_as_pressed() {
             runner.process_modulation_step(true).unwrap();
             stays(&mut runner, "recomposed");
             press_play(&mut runner);
-            internal_pulses(&mut runner, 200);
+            pulse_by_pulse(&mut runner, 200);
             stays(&mut runner, "played");
             press_play(&mut runner);
             press_play(&mut runner);

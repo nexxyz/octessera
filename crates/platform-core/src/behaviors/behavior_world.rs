@@ -80,7 +80,7 @@ pub(crate) trait BehaviorWorld: Sized + Serialize + DeserializeOwned {
     }
 
     /// Whether the behavior has a world that moves by itself, which Freeze Grid stops; one that only
-    /// plays what is pressed goes on stepping.
+    /// plays what is pressed goes on stepping, and counts no steps while its layer is paused.
     fn moves_by_itself() -> bool {
         true
     }
@@ -95,13 +95,17 @@ pub(crate) trait BehaviorWorld: Sized + Serialize + DeserializeOwned {
     /// restart keeps them; only Stop forgets them.
     fn forget_presses_ahead(_state: &mut Self) {}
 
-    /// Ends the recording of the presses still down, which end now, in time with `phase`; their
-    /// keys stay down.
+    /// The notes the layer's steps struck have ended under the keys still down, as at a pause or a
+    /// restart: those the player still holds are struck again by the next step.
+    fn strike_held_presses_again(_state: &mut Self) {}
+
+    /// Before a restart, ends the recording of the presses still down, in time with `phase`; their
+    /// keys stay down. A press that sounded ahead of the step to come goes on recording there.
     fn end_recorded_presses(_state: &mut Self, _phase: StepPhase) {}
 
-    /// Takes over from `before`, the world this one started over from, the keys still down and
-    /// which presses already played live ahead of the step to come, so that step does not play
-    /// them again.
+    /// Takes over from `before`, the world this one starts over from, which counts at the same step,
+    /// the keys still down and which presses already played live ahead of the step to come, so that
+    /// step does not play them again.
     fn keep_presses(_state: &mut Self, _before: &Self) {}
 
     /// Sets the settings row `key` to `value`, already fitted to the row, on the running world,

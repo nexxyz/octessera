@@ -105,7 +105,7 @@ macro_rules! native_behaviors {
                 }
             }
 
-            fn render_model(&self) -> BehaviorRenderModel {
+            pub(crate) fn render_model(&self) -> BehaviorRenderModel {
                 match self {
                     $(Self::$world(state) => <$state>::render_model(state),)*
                     Self::Pattern(state) => pattern_render_model(state),
@@ -217,6 +217,13 @@ macro_rules! native_behaviors {
             pub(crate) fn forget_presses_ahead(&mut self) {
                 match self {
                     $(Self::$world(state) => <$state>::forget_presses_ahead(state),)*
+                    Self::Pattern(_) => {}
+                }
+            }
+
+            pub(crate) fn strike_held_presses_again(&mut self) {
+                match self {
+                    $(Self::$world(state) => <$state>::strike_held_presses_again(state),)*
                     Self::Pattern(_) => {}
                 }
             }

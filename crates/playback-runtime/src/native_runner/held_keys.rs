@@ -230,6 +230,22 @@ impl HeldKeys {
         }
     }
 
+    /// Has a drain that spares the live keys leave down those keys of the `slots` bit mask that
+    /// `holds` names by slot, pitch and pad voice.
+    pub(in crate::native_runner) fn spare(
+        &mut self,
+        slots: u16,
+        holds: impl Fn(u8, u8, Option<u8>) -> bool,
+    ) {
+        for (slot, table) in self.keys.iter_mut().enumerate() {
+            for key in table.iter_mut().flatten() {
+                if slots >> slot & 1 == 1 && holds(slot as u8, key.pitch, key.sound.pad_voice()) {
+                    key.spared_from = key.spared_from.or(Some(Spares::Live));
+                }
+            }
+        }
+    }
+
     /// Releases every key held by a slot in the `slots` bit mask, or only those `matches` keeps,
     /// and ends its sound even where the instrument ignores note-offs: a drain always goes quiet.
     fn release_where(

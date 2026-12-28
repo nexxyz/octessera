@@ -5,7 +5,7 @@
 use super::super::*;
 use super::clear_loop::looper_action;
 use super::setup::LOOPER;
-use super::Run;
+use super::{Run, TILES};
 use crate::native_runner::held_keys::Sound;
 
 /// A held key as the slot's held keys list it.
@@ -193,12 +193,18 @@ impl Run {
         self.press(at, LOOPER, looper_action("clearLoop"));
         let (_, length) = self.looper_steps();
         let middle = 1 + length / 2;
-        // Two tiles the Sampler stamps with a pad, left of its unstamped column.
+        // Two tiles the Sampler stamps with different pads: on one pad they would share a key, and
+        // the second tile's release would end the first one's replay.
         let x = self.rng.below(GRID_WIDTH as u64 - 2) as usize;
-        let y = self.rng.below(4) as usize;
-        for (from, to, x) in [(1, middle, x), (middle, 1, x + 1)] {
+        let first = self.rng.below(4) as usize * GRID_WIDTH + x;
+        let pads = self.runner.pad_voices(2);
+        let second = (first + 1..TILES)
+            .find(|tile| pads[*tile].is_some() && pads[*tile] != pads[first])
+            .expect("the Sampler has a second pad");
+        for (from, to, tile) in [(1, middle, first), (middle, 1, second)] {
             self.after_looper_step(at, from);
-            self.lift_elsewhere(at, None, y * GRID_WIDTH + x, step);
+            self.lift_elsewhere(at, None, tile, step);
+            let (x, y) = (tile % GRID_WIDTH, tile / GRID_WIDTH);
             self.press(at, LOOPER, DeviceInput::GridPress { x, y });
             self.looper_held = Some((x, y));
             self.after_looper_step(at, to);

@@ -26,39 +26,39 @@ life triggerTypes wrong kind: 111f1974
 life width: 49390d15
 life width wrong kind: 7bba6066
 
-sequencer base: 201ee34a
-sequencer advanceSteps: 1c0f48b1
-sequencer advanceSteps wrong kind: fc835991
-sequencer height: 7b8d756d
-sequencer height wrong kind: fc835991
-sequencer intensity: ba4753f4
-sequencer intensity wrong kind: fc835991
-sequencer levelHigh: 67dee68c
-sequencer levelHigh wrong kind: fc835991
-sequencer levelLow: 07559f69
-sequencer levelLow wrong kind: fc835991
-sequencer levelMed: b7d6ad73
-sequencer levelMed wrong kind: fc835991
-sequencer levelMode: 7cded2a0
-sequencer levelMode wrong kind: a0a2cb10
-sequencer mode: 88f587ed
-sequencer mode wrong kind: a0a2cb10
-sequencer pageX: 7b8d756d
-sequencer pageX wrong kind: fc835991
-sequencer pageY: 7b8d756d
-sequencer pageY wrong kind: fc835991
-sequencer pagesX: a863fb19
-sequencer pagesX wrong kind: fc835991
-sequencer pagesY: 879d164d
-sequencer pagesY wrong kind: fc835991
-sequencer tickCounter: cedfb5ab
-sequencer tickCounter wrong kind: 00ec8d44
-sequencer tiles: 8d178186
-sequencer tiles wrong kind: bae76bd1
-sequencer triggerTypes: 01a6bfd6
-sequencer triggerTypes wrong kind: 3d2a21d0
-sequencer width: 7b8d756d
-sequencer width wrong kind: fc835991
+sequencer base: 27c00a05
+sequencer advanceSteps: f265e20a
+sequencer advanceSteps wrong kind: 2bef8a9e
+sequencer height: 8b40430b
+sequencer height wrong kind: 2bef8a9e
+sequencer intensity: 4716ecfe
+sequencer intensity wrong kind: 2bef8a9e
+sequencer levelHigh: 2aae39a4
+sequencer levelHigh wrong kind: 2bef8a9e
+sequencer levelLow: 24d653e6
+sequencer levelLow wrong kind: 2bef8a9e
+sequencer levelMed: e87aac8f
+sequencer levelMed wrong kind: 2bef8a9e
+sequencer levelMode: fe02749b
+sequencer levelMode wrong kind: 2f885d66
+sequencer mode: 8f9515cb
+sequencer mode wrong kind: 2f885d66
+sequencer pageX: 8b40430b
+sequencer pageX wrong kind: 2bef8a9e
+sequencer pageY: 8b40430b
+sequencer pageY wrong kind: 2bef8a9e
+sequencer pagesX: a3f9bf63
+sequencer pagesX wrong kind: 2bef8a9e
+sequencer pagesY: 32073d0c
+sequencer pagesY wrong kind: 2bef8a9e
+sequencer tickCounter: f1b9d4a7
+sequencer tickCounter wrong kind: 214f1b19
+sequencer tiles: fecf05ad
+sequencer tiles wrong kind: fd79042e
+sequencer triggerTypes: 1bc75871
+sequencer triggerTypes wrong kind: a999a3dd
+sequencer width: 8b40430b
+sequencer width wrong kind: 2bef8a9e
 
 keys base: ec948c28
 keys heldTiles: 9a128f25

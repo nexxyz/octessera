@@ -54,9 +54,10 @@ pub struct SequencerState {
     /// Steps played since Play; cleared when the transport restarts.
     #[serde(default, rename = "tickCounter")]
     pub tick_counter: usize,
-    /// Page turns that came due while the page stood still; the next step makes them.
+    /// The page the next step shows: the one in view, or on a page that stands still the one its
+    /// turns have come to.
     #[serde(skip)]
-    turns_due: usize,
+    page_due: (usize, usize),
     /// The held lit tiles whose presses wait for their releases to switch them off.
     #[serde(skip)]
     pending_offs: Vec<usize>,
@@ -143,17 +144,8 @@ impl BehaviorWorld for SequencerState {
     fn on_tick(state: SequencerState, _context: &mut BehaviorContext) -> SequencerState {
         let mut next = state;
         SequencerState::pass_step(&mut next);
-        let turns = std::mem::take(&mut next.turns_due);
-        if turns > 0 && next.pages_x * next.pages_y > 1 {
-            (next.page_x, next.page_y) = next_page(
-                next.page_x,
-                next.page_y,
-                next.pages_x,
-                next.pages_y,
-                turns as u64,
-            );
-            show_page(&mut next);
-        }
+        let due = next.page_due;
+        turn_to(&mut next, due);
         next
     }
 
@@ -175,10 +167,9 @@ impl BehaviorWorld for SequencerState {
     /// Stop or reset restarts the count and, while Advance turns pages, the song from page 1, 1.
     fn reset_transport_phase(state: &mut SequencerState) {
         state.tick_counter = 0;
-        state.turns_due = 0;
+        state.page_due = (state.page_x, state.page_y);
         if state.advance_steps > 0 {
-            (state.page_x, state.page_y) = (1, 1);
-            show_page(state);
+            turn_to(state, (1, 1));
         }
     }
 
@@ -199,8 +190,17 @@ impl BehaviorWorld for SequencerState {
     }
 
     fn pass_step(state: &mut SequencerState) {
-        state.turns_due += usize::from(turn_is_due(state));
+        if turn_is_due(state) {
+            state.page_due = next_page(state.page_due, state.pages_x, state.pages_y);
+        }
         state.tick_counter += 1;
+    }
+
+    /// A tap on a lit tile still switches it off at its release while its page stays in view.
+    fn keep_presses(state: &mut SequencerState, before: &SequencerState) {
+        if (state.page_x, state.page_y) == (before.page_x, before.page_y) {
+            state.pending_offs.clone_from(&before.pending_offs);
+        }
     }
 
     /// The drawn pages as it is.
@@ -234,8 +234,19 @@ impl BehaviorWorld for SequencerState {
     }
 
     fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
+        let number = value.as_u64().unwrap_or(0) as usize;
         match key {
-            "advanceSteps" => state.advance_steps = value.as_i64().unwrap_or(0) as usize,
+            "advanceSteps" => state.advance_steps = number,
+            "pagesX" => {
+                state.pages_x = number;
+                fit_pages(state);
+            }
+            "pagesY" => {
+                state.pages_y = number;
+                fit_pages(state);
+            }
+            "pageX" => turn_to(state, (number.min(state.pages_x), state.page_y)),
+            "pageY" => turn_to(state, (state.page_x, number.min(state.pages_y))),
             _ => return state.level_rows.set(key, value),
         }
         true
@@ -331,7 +342,7 @@ impl BehaviorWorld for SequencerState {
                     .collect()
             }),
             tick_counter: number_field(&data, "tickCounter", 0, 0, u64::from(u32::MAX)) as usize,
-            turns_due: 0,
+            page_due: (1, 1),
             pending_offs: Vec::new(),
         }))
     }
@@ -351,11 +362,28 @@ fn normalized(mut state: SequencerState) -> SequencerState {
     }
     state.pages_x = state.pages_x.clamp(1, MAX_PAGES_PER_AXIS);
     state.pages_y = state.pages_y.clamp(1, MAX_PAGES_PER_AXIS);
-    state.page_x = state.page_x.clamp(1, state.pages_x);
-    state.page_y = state.page_y.clamp(1, state.pages_y);
     state.advance_steps = state.advance_steps.min(MAX_ADVANCE_STEPS);
+    state.page_due = (state.page_x, state.page_y);
+    fit_pages(&mut state);
     show_page(&mut state);
     state
+}
+
+/// Brings the page in view and the one due onto the canvas, so the view may turn.
+fn fit_pages(state: &mut SequencerState) {
+    let fit = |(x, y): (usize, usize)| (x.min(state.pages_x), y.min(state.pages_y));
+    let (in_view, due) = (fit((state.page_x, state.page_y)), fit(state.page_due));
+    turn_to(state, in_view);
+    state.page_due = due;
+}
+
+/// Brings page `page` into view, from where the turns go on.
+fn turn_to(state: &mut SequencerState, page: (usize, usize)) {
+    state.page_due = page;
+    if (state.page_x, state.page_y) != page {
+        (state.page_x, state.page_y) = page;
+        show_page(state);
+    }
 }
 
 /// Shows the page in view, whose turn lets a held lit tile stay on at its release.

@@ -131,13 +131,17 @@ impl BehaviorWorld for KeysState {
     }
 
     /// Stop drops presses still waiting for a step, so none sounds at the next Play, and one still
-    /// held stays lit like one pressed while stopped; a restart that keeps playing plays them on its
-    /// first step.
+    /// held goes on like one pressed while stopped, lit until it is let go; a restart that keeps
+    /// playing plays them on its first step.
     fn forget_presses_ahead(state: &mut KeysState) {
-        for (tile, held) in state.tiles.iter_mut().zip(&state.held_tiles) {
-            *tile |= *held;
-        }
+        state.tiles.clone_from(&state.held_tiles);
+        state.live_keys.clone_from(&state.held_tiles);
         state.pressed_tiles = vec![false; TILE_COUNT];
+    }
+
+    /// A key a step struck goes dark with its note, so one still down lights and plays at the next.
+    fn strike_held_presses_again(state: &mut KeysState) {
+        state.tiles.clone_from(&state.live_keys);
     }
 
     fn keep_presses(state: &mut KeysState, before: &KeysState) {

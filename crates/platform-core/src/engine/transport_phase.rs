@@ -82,15 +82,14 @@ impl NativeLayerEngine {
         self.state.forget_presses_ahead();
     }
 
+    /// Has the next step strike the presses still down again; see `BehaviorWorld`.
+    pub fn strike_held_presses_again(&mut self) {
+        self.state.strike_held_presses_again();
+    }
+
     /// Ends the recording of the presses still down; see `BehaviorWorld`.
     pub fn end_recorded_presses(&mut self, phase: StepPhase) {
         self.state.end_recorded_presses(phase);
-    }
-
-    /// Takes over the presses still down on `replaced`, the engine this one starts over from; see
-    /// `BehaviorWorld`.
-    pub fn keep_presses(&mut self, replaced: &Self) {
-        self.state.keep_presses(&replaced.state);
     }
 
     fn restart_phase(&mut self) {
@@ -113,13 +112,15 @@ impl NativeLayerEngine {
         self.missed_by_line = 0;
     }
 
-    /// Goes on where `replaced`, the engine this one starts over from, stood.
+    /// Goes on where `replaced`, the engine this one starts over from, stood, with the presses still
+    /// down on it.
     pub fn take_place(&mut self, replaced: &Self) {
         self.tick = replaced.tick;
         self.missed_by_line = replaced.missed_by_line;
         if let Some((step, _)) = replaced.state.step_in_cycle() {
             self.state.stand_at(step);
         }
+        self.state.keep_presses(&replaced.state);
     }
 
     /// Whether the layer plays step `step` next, as one that ran since Play would: its scan line
@@ -150,11 +151,6 @@ impl NativeLayerEngine {
     pub fn start_count_over(&mut self) {
         self.start_line_at(0);
         self.state.start_count_over();
-    }
-
-    /// Whether the behavior counts its layer's steps.
-    pub fn counts_steps(&self) -> bool {
-        self.state.step_in_cycle().is_some()
     }
 
     /// Counts a step for which the world stands still.

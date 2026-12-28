@@ -205,3 +205,38 @@ fn tiles_a_live_setting_darkens_deactivate_on_the_next_step() {
         }
     }
 }
+
+/// Another page put in view between steps plays as a page turn does: the next step ends the old
+/// page's tiles, strikes the new one's and leaves a tile lit on both alone.
+#[test]
+fn a_page_put_in_view_plays_its_change_on_the_next_step() {
+    let page = |x: usize, lit: [usize; 2]| {
+        let tiles = (0..64).map(|tile| lit.contains(&tile)).collect::<Vec<_>>();
+        json!({ "x": x, "y": 1, "tiles": tiles })
+    };
+    let pages = json!([page(1, [3, 9]), page(2, [9, 20])]);
+    let mut config = NativeLayerEngineConfig {
+        behavior: NativeBehavior::Sequencer,
+        ..base_config()
+    };
+    config.mapping_config.deactivate.action = crate::TriggerAction::NoteOff;
+    let saved = json!({ "pagesX": 3, "pageX": 3, "tiles": [], "pages": pages });
+    let mut sequencer = NativeLayerEngine::from_serialized_state(config, saved).unwrap();
+    assert!(sequencer.set_behavior_setting("pageX", &json!(1)));
+    sequencer.tick().unwrap();
+    assert!(sequencer.set_behavior_setting("pageX", &json!(2)));
+    let mut played = sequencer
+        .tick()
+        .unwrap()
+        .event_intents
+        .iter()
+        .flatten()
+        .map(|intent| (intent.y * GRID_WIDTH + intent.x, intent.kind))
+        .collect::<Vec<_>>();
+    played.sort_by_key(|(tile, _)| *tile);
+    let expected = [
+        (3, crate::TileTriggerKind::Deactivate),
+        (20, crate::TileTriggerKind::Activate),
+    ];
+    assert_eq!(played, expected);
+}

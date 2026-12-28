@@ -247,3 +247,24 @@ fn saved_edits_load_one_per_position_and_skip_unreadable_items() {
         .collect();
     assert_eq!(positions, vec![(7, 3, true)]);
 }
+
+/// A pattern saved while it stands still, its count gone on or put elsewhere, loads with the step its
+/// tiles show, so the first press edits the tile under the finger.
+#[test]
+fn a_press_on_a_pattern_saved_while_it_stood_still_edits_the_tile_pressed() {
+    for id in PATTERN_IDS {
+        for (shown, next) in [(5, 5), (5, 6), (5, 23), (22, 16), (9, 0)] {
+            let mut still = ticked(started(id), shown);
+            crate::behaviors::pattern_music::stand_at(&mut still, next);
+            let loaded = pattern_restore(id, pattern_save(&still).unwrap()).unwrap();
+            assert_eq!(loaded.tiles, still.tiles, "{id}");
+            for (x, y) in [(2, 1), (6, 7)] {
+                let expected = press(still.clone(), x, y);
+                let pressed = press(loaded.clone(), x, y);
+                let case = format!("{id} showing {shown}, then {next}, tile {x}, {y}");
+                assert_eq!(pressed.edits, expected.edits, "{case}");
+                assert_eq!(pressed.tiles, expected.tiles, "{case}");
+            }
+        }
+    }
+}

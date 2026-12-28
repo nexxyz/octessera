@@ -59,15 +59,17 @@ impl Run {
                     continue;
                 }
                 still.insert(key);
-                // A Looper plays back its recorded presses and releases, so each strike of its
-                // brings its own end at the loop's later step: it backs the key afresh.
+                // Each strike of a Looper's recorded press, or of a Keys tap that waited for its
+                // step, brings its own end at a later step: it backs the key afresh.
                 let pulses = self.pulses;
-                let looper = origin.0 == Some(LOOPER);
+                let taps = origin
+                    .0
+                    .is_some_and(|layer| layer == LOOPER || shown[layer].keys);
                 let (since, _) = *self
                     .unbacked
                     .entry(key)
                     .and_modify(|entry| {
-                        if looper && entry.1 != pressed {
+                        if taps && entry.1 != pressed {
                             *entry = (pulses, pressed);
                         }
                     })

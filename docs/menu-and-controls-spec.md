@@ -487,8 +487,7 @@ an instrument's Type, each FX bus and Global FX slot's effect, and the Play FX e
   needs a fresh world. The confirmation says what stays, or that the world restarts (`I2 Sampler
   settings to defaults? Samples and stamps stay.`, `I5 MIDI Inst. settings to defaults? Enabled
   and Channel stay.`, `L1 life settings to defaults? The world stays.`, `... The world
-  restarts.`). A Sequencer's or Looper's restart keeps its drawn pages or recording, and its
-  confirmation says `... The world restarts; the pattern stays.`. A pattern behavior's restart
+  restarts.`). A Sequencer and a Looper always keep their world. A pattern behavior's restart
   keeps the tiles pressed by hand, and when there are some its confirmation says `... The world
   restarts; your edits stay.`. When Cycle goes back too, the restart clears them as a Cycle edit
   does, and the confirmation says `... The world restarts.`. It cannot be bound: Fn + Aux on it toasts `Nothing to bind`.
@@ -1506,8 +1505,8 @@ is one of the keys under test.
   Count add members beside the others or drop the newest on the next step, Pong Paddle Size
   resizes the paddles on the next step, and a pattern behavior draws its next step with the new
   value. Menu rows a world must start over for still re-initialize it: Blockout Start Rows, Keys
-  Quantize, the Sequencer page menu rows (which keep the drawn pages) and every behavior's `Pattern`
-  menu row, which picks the layout, so the new one shows at once. A pattern behavior that starts over
+  Quantize and every behavior's `Pattern` menu row, which picks the layout, so the new one shows at
+  once. A pattern behavior that starts over
   keeps its place in its cycle and the hits pressed in or out of it (a Cycle change clears
   those).
 - Aux value changes become autosave-eligible after the native 150 ms edit debounce, counted from
@@ -2103,8 +2102,10 @@ Input events:
   keyboard notes record by one rule. While playing, an event goes to the nearest step: in the first
   half of a step, that step (it already sounded live, so it plays from the next pass); in the
   second half, the next step, which skips that event once on this pass so it does not hit twice;
-  a restart (a resync, an accepted MIDI Start) keeps the skip for step 0, and
-  Stop forgets it, so the next Play's step 0 plays the event.
+  where the loop jumps first (a new rate or scan at a beat or bar, `Launch Layer`, `Restart Layer`,
+  `Sync Layer`, a resync, an accepted MIDI Start), a press goes to the step it jumps to with its
+  release, and the skip with them, while a release alone stays with its press. Stop forgets the skip,
+  so the next Play plays the event.
   Step 1 sounds at Play, as on every layer. Stopped or paused, it goes to the step the
   playhead waits on, which single-stepping moves. A
   release that would share its press's step goes one step later, so a short note survives. A release

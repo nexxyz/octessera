@@ -49,7 +49,7 @@ fn fingers_and_notes_in_keys_sound_through_a_pause() {
             internal_pulses(&mut runner, 1);
         }
         assert_eq!(held_on(&runner, LOOPER), live, "{at:?}");
-        let heard = internal_pulses(&mut runner, 200);
+        let heard = pulse_by_pulse(&mut runner, 200);
         assert!(notes_of(&heard, LOOPER).is_empty());
         assert_eq!(held_on(&runner, LOOPER), live, "{at:?}");
         let_go_of_both(&mut runner);
@@ -87,7 +87,7 @@ fn the_arp_goes_on_with_the_live_keys_alone() {
         assert!(heard.len() >= 8, "{heard:?}");
         assert!(pitches.contains(&30) && pitches.len() <= 4, "{pitches:?}");
         let_go_of_both(&mut runner);
-        let heard = internal_pulses(&mut runner, 100);
+        let heard = pulse_by_pulse(&mut runner, 100);
         assert_eq!(notes_of(&heard, LOOPER), Vec::<u8>::new());
         assert_eq!(held_on(&runner, LOOPER), Vec::<u8>::new());
     }
@@ -196,4 +196,163 @@ fn quantized_keys_sound_at_once_on_a_paused_layer() {
     assert_eq!(held_on(&runner, PATTERN).len(), 1);
     finger(&mut runner, false);
     assert_eq!(held_on(&runner, PATTERN), Vec::<u8>::new());
+}
+
+/// A quantized key that a step has struck ends with its layer's own notes, going dark, at Pause
+/// Layer, a restart and a transport pause. Still down, it sounds again from the next step the layer
+/// plays; let go before that, it stays silent.
+#[test]
+fn a_struck_quantized_key_comes_back_with_the_next_step_while_it_is_down() {
+    let pauses = ["pause layer", "transport pause"];
+    for case in [
+        &pauses[..],
+        &["launch layer", "restart layer", "midi start"],
+    ]
+    .concat()
+    {
+        for let_go in [false, true] {
+            let mut runner = quantized_keys();
+            runner.midi.respond_to_start_stop = true;
+            runner.test_set_midi_enabled(true);
+            run_to(&mut runner, 10);
+            finger(&mut runner, true);
+            run_to(&mut runner, 14);
+            let key = held_on(&runner, PATTERN);
+            assert_eq!(key.len(), 1, "{case}");
+            match case {
+                "pause layer" => stop_at_once(&mut runner, Pause, PATTERN),
+                "launch layer" => stop_at_once(&mut runner, Launch, PATTERN),
+                "restart layer" => runner.restart_layer(PATTERN).unwrap(),
+                "transport pause" => play_key(&mut runner),
+                _ => {
+                    runner.send(HostMessage::MidiRealtimeStart).unwrap();
+                }
+            }
+            let lit = |runner: &NativeRunner| place(runner, PATTERN).0[5 * GRID_WIDTH + 6];
+            if !["launch layer", "midi start"].contains(&case) {
+                assert!(held_on(&runner, PATTERN).is_empty(), "{case}");
+                assert!(!lit(&runner), "{case}: lit without a note");
+            }
+            if let_go {
+                finger(&mut runner, false);
+            }
+            match case {
+                "pause layer" => stop_at_once(&mut runner, Pause, PATTERN),
+                "transport pause" => play_key(&mut runner),
+                _ => {}
+            }
+            let heard = notes_of(&pulse_by_pulse(&mut runner, 48), PATTERN);
+            if let_go {
+                assert!(
+                    heard.is_empty() || case == "midi start",
+                    "{case}: {heard:?}"
+                );
+                assert!(held_on(&runner, PATTERN).is_empty(), "{case}: hangs");
+                continue;
+            }
+            assert!(heard.len() <= 1, "{case}: {heard:?}");
+            assert_eq!(held_on(&runner, PATTERN), key, "{case}: silent");
+            assert!(lit(&runner), "{case}");
+            finger(&mut runner, false);
+            internal_pulses(&mut runner, 12);
+            assert!(held_on(&runner, PATTERN).is_empty(), "{case}: hangs");
+            assert!(!lit(&runner), "{case}");
+        }
+    }
+}
+
+/// Stop ends a struck quantized key for good: it stays lit under the finger, is not struck again by
+/// the next Play, and goes dark as it goes up.
+#[test]
+fn stop_ends_a_struck_quantized_key_until_its_next_press() {
+    for plays_on in [false, true] {
+        let mut runner = quantized_keys();
+        run_to(&mut runner, 10);
+        finger(&mut runner, true);
+        run_to(&mut runner, 14);
+        held(&mut runner, "button_shift", play_key);
+        let lit = |runner: &NativeRunner| place(runner, PATTERN).0[5 * GRID_WIDTH + 6];
+        assert!(held_on(&runner, PATTERN).is_empty() && lit(&runner));
+        if plays_on {
+            play_key(&mut runner);
+            run_to(&mut runner, 48);
+            assert!(held_on(&runner, PATTERN).is_empty());
+        }
+        finger(&mut runner, false);
+        assert!(
+            !lit(&runner),
+            "plays on {plays_on}: lit with no finger on it"
+        );
+    }
+}
+
+/// A finger's key on an Arp with a Retrig is out of the Arp between two hits; a pause or a restart
+/// there keeps it all the same, and one let go before or right after it stays away.
+#[test]
+fn a_retrig_between_two_hits_keeps_its_key_in_the_arp() {
+    for case in [
+        "pause layer",
+        "launch layer",
+        "restart layer",
+        "transport pause",
+        "midi start",
+    ] {
+        for let_go in ["never", "before", "after"] {
+            let mut runner = looper_in_view();
+            runner.midi.respond_to_start_stop = true;
+            runner.select_layer_behavior(LOOPER, "keys").unwrap();
+            let link = &mut runner.layers[LOOPER].link;
+            link.set_stamp(1, "0", 3);
+            link.delay_stamp_tiles = [1; 64];
+            link.arp.mode = ArpMode::Up;
+            link.arp.octave_spread = 0;
+            link.arp.gate_pct = 25;
+            runner.refresh_all_layer_links();
+            runner.transport.layer_algorithm_step_pulses[LOOPER] = 96;
+            press_play(&mut runner);
+            run_to(&mut runner, 97);
+            finger(&mut runner, true);
+            let between = |runner: &NativeRunner| {
+                !runner.delayed_link_events[LOOPER].is_empty()
+                    && runner.link_arp.pools[LOOPER]
+                        .iter()
+                        .all(|pool| pool.keys.is_empty())
+            };
+            while !between(&runner) {
+                internal_pulses(&mut runner, 1);
+                assert!(
+                    runner.transport.current_ppqn_pulse < 190,
+                    "never between hits"
+                );
+            }
+            if let_go == "before" {
+                finger(&mut runner, false);
+            }
+            match case {
+                "pause layer" => stop_at_once(&mut runner, Pause, LOOPER),
+                "launch layer" => stop_at_once(&mut runner, Launch, LOOPER),
+                "restart layer" => runner.restart_layer(LOOPER).unwrap(),
+                "transport pause" => play_key(&mut runner),
+                _ => {
+                    runner.send(HostMessage::MidiRealtimeStart).unwrap();
+                }
+            }
+            if let_go == "after" {
+                finger(&mut runner, false);
+            }
+            if case == "transport pause" {
+                play_key(&mut runner);
+            }
+            let heard = notes_of(&pulse_by_pulse(&mut runner, 288), LOOPER);
+            if let_go != "never" {
+                assert!(heard.is_empty(), "{case}: {heard:?}, let go {let_go}");
+                continue;
+            }
+            assert!(heard.len() > 30, "{case}: {} notes", heard.len());
+            finger(&mut runner, false);
+            internal_pulses(&mut runner, 1);
+            let heard = notes_of(&pulse_by_pulse(&mut runner, 96), LOOPER);
+            assert!(heard.is_empty(), "{case}: {heard:?} hangs");
+        }
+    }
 }

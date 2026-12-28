@@ -119,25 +119,30 @@ pub(super) fn take_skip_once(
     true
 }
 
-/// Before the loop jumps, records the release of every press it is still recording on the step to
-/// come, so the press keeps the length it had; its key stays down. A press recorded ahead on that
-/// step jumps with it and goes on recording.
-pub(super) fn end_presses_played(state: &mut LooperState) {
+/// Before the loop jumps, records the release of every press it is still recording, in time with
+/// `phase`, so the press keeps the length it had; its key stays down. A press recorded ahead on the
+/// step to come jumps with it and goes on recording.
+pub(super) fn end_presses_played(state: &mut LooperState, phase: StepPhase) {
     for tile in 0..TILE_COUNT {
         let ahead = state
             .skip_once
             .iter()
             .any(|(_, event)| event.tile == tile && event.kind == LooperEventKind::Press);
         if !ahead {
-            let release = LooperEvent {
-                tile,
-                kind: LooperEventKind::Release,
-                intensity: DEFAULT_TILE_INTENSITY,
-            };
-            record_event(state, release, StepPhase::Stopped);
-            state.recorded_presses[tile] = false;
+            end_press(state, tile, phase);
         }
     }
+}
+
+/// Records the release of `tile`'s press now, as a finger-up would, if it is still being recorded.
+fn end_press(state: &mut LooperState, tile: usize, phase: StepPhase) {
+    let release = LooperEvent {
+        tile,
+        kind: LooperEventKind::Release,
+        intensity: DEFAULT_TILE_INTENSITY,
+    };
+    record_event(state, release, phase);
+    state.recorded_presses[tile] = false;
 }
 
 /// Switches to `mode`; punching out with pads or keyboard keys still down records their
@@ -146,20 +151,9 @@ pub(super) fn end_presses_played(state: &mut LooperState) {
 /// down until they are let up.
 pub(super) fn punch(mut state: LooperState, mode: LooperMode, phase: StepPhase) -> LooperState {
     if state.mode == LooperMode::Overdub && mode == LooperMode::Play {
-        end_recorded_presses(&mut state, phase);
+        for tile in 0..TILE_COUNT {
+            end_press(&mut state, tile, phase);
+        }
     }
     LooperState { mode, ..state }
-}
-
-/// Records the release of every press still being recorded now, as a finger-up would.
-pub(super) fn end_recorded_presses(state: &mut LooperState, phase: StepPhase) {
-    for tile in 0..TILE_COUNT {
-        let release = LooperEvent {
-            tile,
-            kind: LooperEventKind::Release,
-            intensity: DEFAULT_TILE_INTENSITY,
-        };
-        record_event(state, release, phase);
-    }
-    state.recorded_presses.fill(false);
 }

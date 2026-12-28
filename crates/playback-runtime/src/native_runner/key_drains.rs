@@ -5,11 +5,13 @@
 //! live keys and Notes In keys and moves its tiles' keys to their new pitches instead (see
 //! `link_arp_repitch`). Panic, a patch load and Stop release every key and empty every pool;
 //! Pause, Play from Stopped, an external Start and a resync keep only the live keys and their
-//! pool keys. Releases still waiting for a tile's Delay Stamp land with the drain. A layer's
+//! pool keys, as Pause Layer, Launch Layer, Restart Layer and a setting that starts the world over
+//! do on their layer. Releases still waiting for a tile's Delay Stamp land with the drain. A layer's
 //! drain lands before its next step: at once from an edit, and at that step, before the engine
 //! steps, from a pitch move or a step's own modulation.
 
 use super::held_keys::{KeyEvent, Spares};
+use super::live_keys::hold_arp_key;
 use super::modulation::RoutedMusicalEvents;
 use super::tick_keys::{dedupe_note_ons, releases_before_presses};
 use super::{ArpMode, NativeRunner};
@@ -129,8 +131,12 @@ impl NativeRunner {
         }
         #[cfg(test)]
         self.test_layer_drains.push((layer_index, slots));
-        self.drain_link_arp_pools(layer_index, spares);
         self.forget_live_keys(layer_index, slots, spares);
+        if spares == Spares::Live {
+            self.keep_held_presses(layer_index);
+            self.spare_keys_held_live(slots);
+        }
+        self.drain_link_arp_pools(layer_index, spares);
         let mut drained = RoutedMusicalEvents {
             keys: self.clear_delayed_link_events_for_layer(layer_index),
             ..RoutedMusicalEvents::default()
@@ -140,6 +146,38 @@ impl NativeRunner {
             self.forget_keyboard_notes(Some(layer_index), slots);
         }
         drained
+    }
+
+    /// Before a pause or a restart drops what the layer's queue and steps still hold: a live key
+    /// between two of its Retrig hits comes back into its Arp pool, and a held press a step struck
+    /// is struck again by the next one.
+    fn keep_held_presses(&mut self, layer_index: usize) {
+        if self.layers[layer_index].link.arp.mode != ArpMode::None {
+            let returning = self.delayed_link_events[layer_index]
+                .iter()
+                .flat_map(|entry| &entry.events.keys)
+                .filter_map(|event| match event {
+                    KeyEvent::Press(press) => Some(press),
+                    _ => None,
+                })
+                .filter(|press| hold_arp_key(&self.live_keys, layer_index, press))
+                .cloned()
+                .collect();
+            self.hold_arp_windows(layer_index, returning, None);
+        }
+        self.layers[layer_index].engine.strike_held_presses_again();
+    }
+
+    /// Has a pausing or restarting layer's drain leave down every key of `slots` a live key holds
+    /// without an Arp, also one a step has struck again since, as the transport pausing does.
+    fn spare_keys_held_live(&mut self, slots: u16) {
+        let (live_keys, layers) = (&self.live_keys, &self.layers);
+        self.held_keys.spare(slots, |slot, pitch, pad_voice| {
+            live_keys.iter().any(|key| {
+                layers[key.layer].link.arp.mode == ArpMode::None
+                    && key.holds(slot, pitch, pad_voice)
+            })
+        });
     }
 
     pub(super) fn drain_all_layer_notes(&mut self) {
@@ -168,6 +206,9 @@ impl NativeRunner {
                     self.forget_keyboard_notes(Some(layer_index), slots);
                 }
             }
+        }
+        for layer_index in 0..self.layers.len() {
+            self.keep_held_presses(layer_index);
         }
         self.drain_layers_and_their_queues();
         self.keep_live_arp_keys();

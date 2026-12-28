@@ -434,12 +434,15 @@ Starts, holds and realigns single layers against the others. `Pause Layer`, `Lau
   `3 layers paused`). `Pause Layer` and `Freeze Grid` bring every layer to the state the pressed one
   gets.
 - `Pause Layer`: the layer does by itself what every layer does while the transport is paused. Its own
-  notes end, while pressed tiles and Notes In keys, and the Arp on them, play on. Its steps are counted
+  notes end, while pressed tiles and Notes In keys, and the Arp on them, play on. A key held
+  on a Keys layer at Quantize `step` ends with them, and sounds again from the first step after the pause
+  if it is still down. Its steps are counted
   on, so when it goes on, its line, page turns, loop, pattern and the `Interval` of a world such as Life
   or Raindrops are where they would be without the pause. The world's tiles go on from what they
   were. Only a scan with `Change At` at `step` goes on where it stopped.
 - `Launch Layer`: the world and the line start over from their first step, as at Play, whatever `Change At`
-  says; what the player made stays, and pressed tiles and Notes In keys play on, as at `Restart Layer`. The layer's beats and bars count from
+  says; what the player made stays, and pressed tiles and Notes In keys play on, as at `Restart Layer`; a key
+  held at Quantize `step` sounds again from the first step. The layer's beats and bars count from
   there. A Link change that still waits comes with it. A paused or frozen layer starts over but stays
   paused or frozen.
 - `Freeze Grid`: the world gets no steps and its page turns stand still, while presses reach it as

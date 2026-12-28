@@ -132,7 +132,6 @@ impl NativeRunner {
             self.install_layer_engine(layer_index, behavior, config, saved_state, Spares::Live)?;
         self.layers[layer_index].engine.take_place(&replaced);
         stand(self);
-        self.layers[layer_index].engine.keep_presses(&replaced);
         Ok(())
     }
 
