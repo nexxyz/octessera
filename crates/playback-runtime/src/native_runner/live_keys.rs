@@ -13,7 +13,7 @@ use super::held_keys::{KeyEvent, KeyPress, Spares};
 use super::instrument_runtime::trigger_target;
 use super::link_step_span::StepSpan;
 use super::modulation::{route_tile_events, RoutedMusicalEvents};
-use super::{NativeLinkLayer, NativeRunner, GRID_WIDTH, INSTRUMENT_COUNT};
+use super::{ArpMode, NativeLayer, NativeLinkLayer, NativeRunner, GRID_WIDTH, INSTRUMENT_COUNT};
 use crate::timing_units::LinkDelay;
 use platform_core::{
     map_intents_to_musical_events, TileTriggerIntent, TileTriggerKind, TriggerAction,
@@ -51,6 +51,19 @@ impl LiveKey {
 pub(super) fn hold_arp_key(live_keys: &[LiveKey], layer: usize, press: &KeyPress) -> bool {
     live_keys.iter().any(|key| {
         key.layer == layer && key.holds(press.slot, press.pitch, press.sound.pad_voice())
+    })
+}
+
+/// Whether a live key keeps this key down itself: on an Arp layer it only strikes turns.
+pub(super) fn held_without_arp(
+    live_keys: &[LiveKey],
+    layers: &[NativeLayer],
+    slot: u8,
+    pitch: u8,
+    pad_voice: Option<u8>,
+) -> bool {
+    live_keys.iter().any(|key| {
+        layers[key.layer].link.arp.mode == ArpMode::None && key.holds(slot, pitch, pad_voice)
     })
 }
 

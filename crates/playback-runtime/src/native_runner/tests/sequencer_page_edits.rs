@@ -1,3 +1,4 @@
+use super::tempo_modulation::{map_cc, send_cc};
 use super::*;
 
 fn edit_page_setting(runner: &mut NativeRunner, field: &str, delta: i32) {
@@ -118,4 +119,23 @@ fn a_sync_keeps_a_keys_tap_waiting_for_its_step() {
         panic!("keys layer")
     };
     assert!(keys.pressed_tiles.iter().any(|pressed| *pressed));
+}
+
+/// A CC past the canvas shows the last page there is, as the menu does.
+#[test]
+fn a_cc_past_the_canvas_shows_the_page_in_view() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig {
+        behavior_id: "sequencer".into(),
+        ..NativeRunnerConfig::default()
+    })
+    .unwrap();
+    runner.rebuild_menu();
+    runner.test_set_midi_enabled(true);
+    edit_page_setting(&mut runner, "pagesX", 1);
+    let row = "layers.0.build.sequencer.pageX";
+    map_cc(&mut runner, 0, row);
+    send_cc(&mut runner, 1, 127);
+    internal_pulses(&mut runner, 2);
+    assert_eq!(runner.layers[0].engine.state().page_in_view(), Some((2, 1)));
+    assert_eq!(runner.menu.number_for_key(row), Some(2));
 }

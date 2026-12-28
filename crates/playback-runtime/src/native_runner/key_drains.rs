@@ -11,7 +11,7 @@
 //! steps, from a pitch move or a step's own modulation.
 
 use super::held_keys::{KeyEvent, Spares};
-use super::live_keys::hold_arp_key;
+use super::live_keys::{held_without_arp, hold_arp_key};
 use super::modulation::RoutedMusicalEvents;
 use super::tick_keys::{dedupe_note_ons, releases_before_presses};
 use super::{ArpMode, NativeRunner};
@@ -173,10 +173,7 @@ impl NativeRunner {
     fn spare_keys_held_live(&mut self, slots: u16) {
         let (live_keys, layers) = (&self.live_keys, &self.layers);
         self.held_keys.spare(slots, |slot, pitch, pad_voice| {
-            live_keys.iter().any(|key| {
-                layers[key.layer].link.arp.mode == ArpMode::None
-                    && key.holds(slot, pitch, pad_voice)
-            })
+            held_without_arp(live_keys, layers, slot, pitch, pad_voice)
         });
     }
 
@@ -214,13 +211,10 @@ impl NativeRunner {
         self.keep_live_arp_keys();
         let mut released = RoutedMusicalEvents::default();
         let live_keys = std::mem::take(&mut self.live_keys);
-        // A live key keeps its own key sounding, down or One-Shot, but on an Arp layer only
-        // strikes turns, which get their note-off like every other key.
+        // A live key keeps its own key sounding, down or One-Shot, but the turns an Arp layer
+        // strikes get their note-off like every other key.
         let held_live = |slot, pitch, pad_voice| {
-            live_keys.iter().any(|key| {
-                self.layers[key.layer].link.arp.mode == ArpMode::None
-                    && key.holds(slot, pitch, pad_voice)
-            })
+            held_without_arp(&live_keys, &self.layers, slot, pitch, pad_voice)
         };
         self.held_keys.release_all_but(held_live, &mut released);
         self.live_keys = live_keys;

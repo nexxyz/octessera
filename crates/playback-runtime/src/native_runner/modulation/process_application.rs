@@ -47,11 +47,14 @@ pub(super) fn apply_persistent_modulation_values(
             Err(error) => runner.show_toast(error),
         }
     }
-    // A held source sets its target the way a menu edit does, so the row shows what it set and the
-    // encoder steps from there. LFOs never reach here: their rows keep the set value.
+    // A held source sets its target the way a menu edit does, so the row shows what the setting is
+    // now and the encoder steps from there. LFOs never reach here: their rows keep the set value.
     for key in &changed_keys {
         if let Some((_, value)) = resolved.get(key) {
-            runner.show_value(key, value);
+            let kept = parse_behavior_setting_key(key)
+                .and_then(|(index, _, field)| runner.layers[index].behavior_config.get(field))
+                .cloned();
+            runner.show_value(key, kept.as_ref().unwrap_or(value));
             if super::parse_layer_algorithm_step_binding_key(key) == Some(runner.active_layer_index)
             {
                 runner.show_value("algorithmStep", value);
