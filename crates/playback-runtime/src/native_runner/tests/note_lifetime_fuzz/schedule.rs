@@ -21,7 +21,8 @@ impl Run {
     /// press that lands on a slot gone Hold, a MIDI Stop, Clear Loop under a keyboard key, a
     /// Pause, a MIDI Start and a Continue while playing and three resyncs, the second on the
     /// wanderer and the third on the Looper, on a Hold Sampler with a loop that lights a replayed
-    /// tile wherever the resync lands; twice a round of the Launch page's actions; and Always Note Off off with
+    /// tile wherever the resync lands; twice a round of the Launch page's actions and a Launch Layer and a
+    /// Restart Layer under keys just pressed; and Always Note Off off with
     /// every trigger dropped until the Off rows go back, another patch loaded, and the Drum turned
     /// MIDI Drum until the slots go home.
     pub(super) fn scheduled(&mut self, step: usize) {
@@ -42,6 +43,7 @@ impl Run {
             150 => self.resync_a_covering_loop(&at, step),
             80 | 120 => self.launch_page(&at, step),
             90 => self.pause(&at),
+            100 | 140 => self.start_over_under_keys(&at, step),
             110 => self.midi_start_or_continue(&at, false),
             _ => {}
         }

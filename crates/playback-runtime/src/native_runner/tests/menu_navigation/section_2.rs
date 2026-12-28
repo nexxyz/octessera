@@ -212,6 +212,6 @@ pub(crate) fn restart_layer_shows_feedback() {
 
     assert_eq!(
         runner.display.toast.as_ref().unwrap().message,
-        "L1: Restarted"
+        "L1 restarted"
     );
 }

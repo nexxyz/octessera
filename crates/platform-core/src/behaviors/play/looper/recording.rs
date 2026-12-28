@@ -146,18 +146,20 @@ pub(super) fn end_presses_played(state: &mut LooperState) {
 /// down until they are let up.
 pub(super) fn punch(mut state: LooperState, mode: LooperMode, phase: StepPhase) -> LooperState {
     if state.mode == LooperMode::Overdub && mode == LooperMode::Play {
-        for (tile, down) in down_tiles(&state).into_iter().enumerate() {
-            if !down {
-                continue;
-            }
-            let release = LooperEvent {
-                tile,
-                kind: LooperEventKind::Release,
-                intensity: DEFAULT_TILE_INTENSITY,
-            };
-            record_event(&mut state, release, phase);
-        }
-        state.recorded_presses.fill(false);
+        end_recorded_presses(&mut state, phase);
     }
     LooperState { mode, ..state }
+}
+
+/// Records the release of every press still being recorded now, as a finger-up would.
+pub(super) fn end_recorded_presses(state: &mut LooperState, phase: StepPhase) {
+    for tile in 0..TILE_COUNT {
+        let release = LooperEvent {
+            tile,
+            kind: LooperEventKind::Release,
+            intensity: DEFAULT_TILE_INTENSITY,
+        };
+        record_event(state, release, phase);
+    }
+    state.recorded_presses.fill(false);
 }

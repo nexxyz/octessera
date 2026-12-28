@@ -234,7 +234,7 @@ fn restart_layer_and_shift_back_keep_every_factory_layers_settings_and_handmade_
             assert_eq!(runner.layer_behavior_config(layer), config, "{label}");
             assert_eq!(
                 runner.display.toast.as_ref().unwrap().message,
-                format!("L{}: Restarted", layer + 1)
+                format!("L{} restarted", layer + 1)
             );
             assert!(runner.fast_autosave_marks > marks, "{label}");
             let restarted = runner.serialized_state_for_layer(layer).unwrap();
@@ -298,7 +298,7 @@ fn shift_back_on_a_layer_without_a_behavior_does_nothing() {
     let marks = runner.fast_autosave_marks;
     shift_back(&mut runner);
     let toast = runner.display.toast.as_ref();
-    assert!(toast.is_none_or(|toast| !toast.message.contains("Restarted")));
+    assert!(toast.is_none_or(|toast| !toast.message.contains("restarted")));
     assert_eq!(runner.fast_autosave_marks, marks);
 }
 
@@ -383,4 +383,43 @@ fn a_sequencer_picked_mid_pass_turns_its_pages_with_the_bar() {
     turn_two_pages(&mut runner);
 
     assert_pages_turn_with_the_bar(&mut runner, "picked");
+}
+
+/// With Link's Seeded on, Restart Layer and Launch Layer roll the layer's dice as Play did, so the
+/// phrase repeats; with it off every start rolls its own.
+#[test]
+fn a_seeded_layer_repeats_its_phrase_at_each_restart_and_launch() {
+    use crate::native_runner::launch::LaunchAction;
+    use crate::native_runner::{TileProbability, TriggerProbabilityMode};
+    let phrase = |runner: &mut NativeRunner| {
+        (0..32)
+            .map(|_| musical_note_ons(&internal_pulses(runner, 12)))
+            .collect::<Vec<_>>()
+    };
+    for seeded in [true, false] {
+        for launches in [false, true] {
+            let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+            select_behavior(&mut runner, "sequencer");
+            for x in 0..GRID_WIDTH {
+                grid_tap(&mut runner, x, 2);
+            }
+            let layer = &mut runner.layers[0];
+            layer.link.scan_mode = ScanMode::Scanning;
+            layer.link.scan_unit = "1/8".into();
+            layer.link.seeded = seeded;
+            layer.link.trigger_probability_mode = TriggerProbabilityMode::Custom;
+            layer.link.trigger_probability_low_pct = 50;
+            layer.trigger_probability_map = [TileProbability::Low; 64];
+            runner.refresh_all_layer_links();
+            super::midi_note_in::press_play(&mut runner);
+            let played = phrase(&mut runner);
+            if launches {
+                runner.press_launch(LaunchAction::Launch, 0, false).unwrap();
+            } else {
+                restart_row(&mut runner);
+            }
+            let again = phrase(&mut runner);
+            assert_eq!(played == again, seeded, "launches {launches}: {played:?}");
+        }
+    }
 }

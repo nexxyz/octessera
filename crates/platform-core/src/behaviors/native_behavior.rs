@@ -197,11 +197,18 @@ macro_rules! native_behaviors {
                 }
             }
 
-            /// Remembers the presses `before` already played live ahead of the step to come.
-            pub(crate) fn keep_presses_ahead(&mut self, before: &Self) {
+            pub(crate) fn end_recorded_presses(&mut self, phase: StepPhase) {
+                match self {
+                    $(Self::$world(state) => <$state>::end_recorded_presses(state, phase),)*
+                    Self::Pattern(_) => {}
+                }
+            }
+
+            /// Takes over the keys down, and the presses already played ahead, from `before`.
+            pub(crate) fn keep_presses(&mut self, before: &Self) {
                 match (self, before) {
                     $((Self::$world(state), Self::$world(before)) => {
-                        <$state>::keep_presses_ahead(state, before)
+                        <$state>::keep_presses(state, before)
                     })*
                     _ => {}
                 }

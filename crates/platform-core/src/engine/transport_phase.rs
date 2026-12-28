@@ -2,7 +2,7 @@
 //! restarts and resets that start its phase over.
 
 use super::NativeLayerEngine;
-use crate::behaviors::NativeBehaviorState;
+use crate::behavior::StepPhase;
 use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
 use crate::interpretation::GridSnapshot;
 use crate::interpretation_scan::{scan_line, scan_pass};
@@ -13,11 +13,6 @@ pub(super) const SCAN_BAR_LEN: usize = if GRID_WIDTH > GRID_HEIGHT {
 } else {
     GRID_HEIGHT
 };
-
-/// Where a layer stands: its scan line's step, the steps the line missed, and what its behavior
-/// counts.
-#[derive(Clone, Copy, Debug)]
-pub struct LayerPlace(usize, usize, Option<usize>);
 
 impl NativeLayerEngine {
     /// Stores the tiles under the bar at this step, position by position, for the next step to
@@ -87,10 +82,15 @@ impl NativeLayerEngine {
         self.state.forget_presses_ahead();
     }
 
-    /// Remembers the presses the engine whose state was `before` already played live ahead of the
-    /// step to come; see `BehaviorWorld`.
-    pub fn keep_presses_ahead(&mut self, before: &NativeBehaviorState) {
-        self.state.keep_presses_ahead(before);
+    /// Ends the recording of the presses still down; see `BehaviorWorld`.
+    pub fn end_recorded_presses(&mut self, phase: StepPhase) {
+        self.state.end_recorded_presses(phase);
+    }
+
+    /// Takes over the presses still down on `replaced`, the engine this one starts over from; see
+    /// `BehaviorWorld`.
+    pub fn keep_presses(&mut self, replaced: &Self) {
+        self.state.keep_presses(&replaced.state);
     }
 
     fn restart_phase(&mut self) {
@@ -113,16 +113,11 @@ impl NativeLayerEngine {
         self.missed_by_line = 0;
     }
 
-    pub fn place(&self) -> LayerPlace {
-        let counted = self.state.step_in_cycle().map(|(at, _)| at);
-        LayerPlace(self.tick, self.missed_by_line, counted)
-    }
-
-    /// Goes on at `place`, where the engine this one replaces stood.
-    pub fn take_place(&mut self, LayerPlace(tick, missed, counted): LayerPlace) {
-        self.tick = tick;
-        self.missed_by_line = missed;
-        if let Some(step) = counted {
+    /// Goes on where `replaced`, the engine this one starts over from, stood.
+    pub fn take_place(&mut self, replaced: &Self) {
+        self.tick = replaced.tick;
+        self.missed_by_line = replaced.missed_by_line;
+        if let Some((step, _)) = replaced.state.step_in_cycle() {
             self.state.stand_at(step);
         }
     }

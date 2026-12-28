@@ -257,7 +257,7 @@ The menu lists the technical bank, then the musical bank, then Recording.
     Aux click (the active layer's behavior actions and Restart Layer, Sample, Drum and MIDI Drum Assign
     per instrument, Assign FX, Drum Preview, CC Learn, the trigger probability, Delay
     Stamp, Note Mapping and Arp Pattern Assign, the [Launch](#launch) page's five actions per layer, Rec Audio, Rec A+V, Stop) and through the same menu action. A behavior action or Restart Layer keeps the layer it was
-    picked on and runs there whichever layer is active (`Tile: L5 Restart`). If that layer's
+    picked on and runs there whichever layer is active (`L5 restarted`, or `Tile: ` and the behavior action's name). If that layer's
     behavior does not offer it now (for Restart Layer: the layer has no behavior), or Sample Assign is on a non-sampler, the press only toasts
     `Tile: L5 Restart not active` (`S+Tile: ...` for Shift); an empty side, or an action-column
     tile with no mapping, toasts `S+Tile: No binding` (`Tile: No binding` without Shift). Otherwise the toast is `Tile: <action>` (`S+Tile: ...` for Shift),
@@ -371,11 +371,12 @@ The `ms` menu rows use the curved time steps from
 - Columns `0..2` set that grid row's layer to `0%` (magenta), `custom` (yellow), or `100%` (green). The
   selected mode is bright, the other two dim. Setting a layer to `0%` releases its held notes like
   the `Shift+Fn` toggle below; keys held on a MIDI keyboard (Notes In) play on until their key-up. A
-  press toasts `L3 triggers Custom`, as the `Shift+Fn` toggle does. `none` layers are dark and ignore
-  presses, as on Rate.
+  press toasts `L3 gate Custom`, as the `Shift+Fn` toggle does. `none` layers are dark and ignore
+  presses, as on Rate. Shift + press sets every layer that has a behavior to the pressed tile's mode, as on
+  Launch, toasting `All gates Custom`.
 - Columns `3..4` are an unassigned gap. The bottom grid row's columns `5..7` are always-bright all-layer
-  actions: every layer that has a behavior to `0%`, `custom`, or `100%`, toasting
-  `All triggers 100%`; a `none` layer is left alone, so a behavior put there later plays.
+  actions without Shift: every layer that has a behavior to `0%`, `custom`, or `100%`, toasting
+  `All gates 100%`; a `none` layer is left alone, so a behavior put there later plays.
 - Filtering per layer: `zero` blocks all triggers, `full` passes all, `custom` uses the stored
   per-tile probability map with that layer's `Low Prob` and `High Prob`. Triggers mapped to
   `note off` always pass while that layer's `Always Note Off` is on (the default), so a gated layer
@@ -396,7 +397,7 @@ The `ms` menu rows use the curved time steps from
 
 - Stored per layer under `Link > Lx > Trigger Prob.`. Its `Assign` edits the saved four-state map
   for that layer: each press cycles `zero -> low -> high -> full -> zero`; Shift + press applies to a
-  grid row and Shift+Fn + press to a column.
+  grid row and Shift+Fn + press to a column. It toasts the odds it painted: `25%`, `row 25%`, `col 25%`.
 - LEDs: black `0%`, green `low`, yellow `high`, magenta `100%`.
 - `Link > Lx > Delay Stamps > Assign` paints Delay Stamps the same way (see
   [Link](link.md)); LEDs blue, magenta, yellow and green for stamps 1 to 4, black for none.
@@ -438,7 +439,7 @@ Starts, holds and realigns single layers against the others. `Pause Layer`, `Lau
   or Raindrops are where they would be without the pause. The world's tiles go on from what they
   were. Only a scan with `Change At` at `step` goes on where it stopped.
 - `Launch Layer`: the world and the line start over from their first step, as at Play, whatever `Change At`
-  says; what the player made stays, as at `Restart Layer`. The layer's beats and bars count from
+  says; what the player made stays, and pressed tiles and Notes In keys play on, as at `Restart Layer`. The layer's beats and bars count from
   there. A Link change that still waits comes with it. A paused or frozen layer starts over but stays
   paused or frozen.
 - `Freeze Grid`: the world gets no steps and its page turns stand still, while presses reach it as
@@ -479,12 +480,12 @@ Starts, holds and realigns single layers against the others. `Pause Layer`, `Lau
 
 ## Transpose
 
-- The left column turns transpose on or off per eligible layer; Shift + left column turns it on or
+- The left column turns transpose on or off per eligible layer (`L3 transpose off`); Shift + left column turns it on or
   off for all eligible layers (`Transpose all on` / `Transpose all off`). Both act on the same
   on/off, so a layer's own tile turns it back on after `Transpose all off`.
 - Columns 1..7 form a three-octave piano: white keys on grid rows 1/3/5, black keys on grid rows 2/4/6, octaves
   -1/0/+1. Center C at `x=1, y=3` is no transpose. A press sets the offset for every eligible layer
-  that is on and toasts `Transpose <±n>`.
+  that is on and toasts `Transpose <±n>`, the one already set too; with no layer on it does nothing.
 - A layer is eligible when its `Live Inst`, or any of its Link mappings that sends `note_on` or
   `note_off`, is a Synth, FM, or Plucked slot, an enabled MIDI slot, or a Sampler or Drum slot with
   `Follow Transp.` on. Offsets
@@ -521,7 +522,7 @@ Starts, holds and realigns single layers against the others. `Pause Layer`, `Lau
   tiles on a scanning layer change the saved Step Rate without changing when it steps.
 - Shift view: while Shift is held the same columns show and set each layer's Scan Unit instead,
   through the same menu edit path, so it is saved and autosaved with the patch. Toast
-  `L3 scan 1/8`, or `L3 waits for bar`. Layers whose Scan Mode is `none` are dim; a press on one toasts `L3: not scanning`
+  `L3 scan 1/8`, or `L3 waits for bar`. Layers whose Scan Mode is `none` are dim; a press on one toasts `L3 not scanning`
   and changes nothing (the page never turns scanning on). Releasing Shift returns to Step Rate.
 - Pressing the lit tile of a layer, in either view, does what [`Sync Layer`](#launch) does: the layer
   goes to where it would be had it run as it is now since Play. Only the moment differs: it comes when

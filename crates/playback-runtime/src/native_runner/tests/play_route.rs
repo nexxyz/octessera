@@ -252,7 +252,7 @@ fn duck_source_press_saves_the_instrument_on_every_bus_duck() {
     assert_eq!(params["sourceTap"], "post");
     assert_eq!(engine_bus_slot(&keyed, 2, 1).unwrap().1["sourceTap"], "pre");
     assert!(runner.config_dirty);
-    assert!(runner.pending.pending_autosave_payload_due_at.is_some());
+    assert!(runner.fast_autosave_marks > 0);
     assert_eq!(duck_source(&runner, 1, 1), "I3");
     assert_eq!(duck_source(&runner, 2, 2), "I3");
     for key in [

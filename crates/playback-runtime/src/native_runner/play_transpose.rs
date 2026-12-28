@@ -60,17 +60,14 @@ impl NativeRunner {
         let Some(offset) = play_transpose_offset_at(x, y) else {
             return;
         };
-        let mut changed = 0;
+        let mut any_on = false;
         for layer in 0..self.transpose.offsets.len() {
-            if self.transpose.enabled.get(layer) == Some(&true)
-                && self.play_transpose_layer_eligible(layer)
-                && self.transpose.offsets[layer] != offset
-            {
+            if self.play_transpose_layer_on(layer) {
                 self.transpose.offsets[layer] = offset;
-                changed += 1;
+                any_on = true;
             }
         }
-        if changed > 0 {
+        if any_on {
             self.show_toast(format!("Transpose {offset:+}"));
         }
     }
@@ -165,7 +162,10 @@ impl NativeRunner {
         if layer >= self.transpose.enabled.len() || !self.play_transpose_layer_eligible(layer) {
             return;
         }
-        self.transpose.enabled[layer] = !self.transpose.enabled[layer];
+        let on = !self.transpose.enabled[layer];
+        self.transpose.enabled[layer] = on;
+        let state = if on { "on" } else { "off" };
+        self.show_toast(format!("L{} transpose {state}", layer + 1));
     }
 
     fn play_transpose_layer_eligible(&self, layer: usize) -> bool {

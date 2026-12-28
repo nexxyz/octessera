@@ -238,26 +238,6 @@ impl NativeRunner {
         Ok(messages)
     }
 
-    /// Lets up every pad and Notes In key down on a layer that records its presses, so the
-    /// recording has their releases before its world starts over; a later finger-up or key-up
-    /// ends nothing.
-    pub(in crate::native_runner) fn end_recorded_presses(
-        &mut self,
-        layer: usize,
-    ) -> Result<(), String> {
-        if !self.layers[layer].engine.records_outside_notes() {
-            return Ok(());
-        }
-        self.drain_layer_owned_notes(layer);
-        for tile in 0..GRID_WIDTH * GRID_HEIGHT {
-            if std::mem::take(&mut self.display.ui.grid_taken[layer][tile]) {
-                let (x, y) = (tile % GRID_WIDTH, tile / GRID_WIDTH);
-                self.layer_engine_input_result(layer, DeviceInput::GridRelease { x, y })?;
-            }
-        }
-        Ok(())
-    }
-
     /// Remembers that the active layer's engine took the press of tile `x`, `y`.
     fn take_grid_tile(&mut self, x: usize, y: usize) {
         if let Some(tile) = grid_tile(x, y) {

@@ -54,7 +54,8 @@ Near the end of the layer's page are three ways to start over:
   *Back* does the same. What you made yourself stays: steps you drew, loops you
   recorded, hits you pressed into a pattern. The new world joins in time, so a
   loop or a scan line plays on from where it is. To send those back to their start
-  too, set [Change At](link.md#change-at-now-or-on-the-bar) to `step`.
+  too, set [Change At](link.md#change-at-now-or-on-the-bar) to `step`. Keys you're
+  still holding keep sounding until you let go.
 - **Load Defaults** puts the settings back and usually keeps the world. If the world
   has to restart, it says so before you confirm. Drawn steps and recordings stay
   either way.
@@ -310,7 +311,8 @@ something you love, you can ask for the same dice again:
 
 The dice now start over from the same place whenever you press Play after a
 stop, or load the patch. A world that has already grown keeps growing from where
-it is, so for a true repeat, choose **Restart Layer** or load the patch again.
+it is, so for a true repeat, choose **Restart Layer** or [**Launch
+Layer**](play.md#launch), or load the patch again.
 
 All seeded layers share one number, `Build > Seed`, from 1 to 9999. Turn it to
 reroll them all at once. Your live playing still nudges things, which is rather

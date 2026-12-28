@@ -152,7 +152,7 @@ pub(crate) fn physical_layer_gate_replay_releases_only_target_and_reopens_cleanl
         };
         assert_eq!(note_ons(&other_admission, other_midi).len(), 1);
 
-        runner.apply_trigger_gate_mode_to_layer(0, TriggerProbabilityMode::Zero);
+        runner.handle_trigger_gate_grid_press(0, 0);
         let repeated_disable = runner.messages_with_snapshot().unwrap();
         assert!(note_offs(&repeated_disable, target_midi).is_empty());
         assert!(note_offs(&repeated_disable, other_midi).is_empty());
@@ -238,7 +238,7 @@ fn a_grid_gate_stays_closed_through_a_later_link_edit_and_is_saved() {
         TriggerProbabilityMode::Zero
     );
 
-    runner.apply_trigger_gate_mode_to_layer(0, TriggerProbabilityMode::Custom);
+    runner.handle_trigger_gate_grid_press(1, 0);
     disable_layer(&mut runner, 0);
     disable_layer(&mut runner, 0);
     assert_eq!(

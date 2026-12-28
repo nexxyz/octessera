@@ -295,3 +295,29 @@ fn sample_assign_on_a_non_sampler_does_nothing() {
     assert_eq!(runner.grid_assign, None);
     assert!(runner.display.toast.is_none());
 }
+
+/// Painting Trigger Prob. and Delay Stamps says what each press painted, on a tile, row or column.
+#[test]
+fn painting_probabilities_and_delay_stamps_shows_what_was_painted() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.layers[0].link.trigger_probability_low_pct = 25;
+    runner.layers[0].link.trigger_probability_high_pct = 75;
+    let toast = |runner: &NativeRunner| runner.display.toast.as_ref().unwrap().message.clone();
+    runner.grid_assign = Some(GridAssign::TriggerProbability(0));
+    for text in ["0%", "25%", "75%", "100%"] {
+        grid_tap(&mut runner, 3, 3);
+        assert_eq!(toast(&runner), text);
+    }
+    held(&mut runner, "button_shift", |runner| grid_tap(runner, 3, 3));
+    assert_eq!(toast(&runner), "row 0%");
+
+    runner.grid_assign = Some(GridAssign::DelayStamp(0));
+    for text in ["Stamp 1", "Stamp 2", "Stamp 3", "Stamp 4", "Cleared"] {
+        grid_tap(&mut runner, 3, 3);
+        assert_eq!(toast(&runner), text);
+    }
+    held(&mut runner, "button_shift", |runner| {
+        held(runner, "button_fn", |runner| grid_tap(runner, 3, 3));
+    });
+    assert_eq!(toast(&runner), "col Stamp 1");
+}

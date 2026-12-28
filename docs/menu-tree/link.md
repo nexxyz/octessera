@@ -355,7 +355,8 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   joins the Arp pool, and with the Arp on its Retrig gates the key in the pool (see Arp).
 - Delay Stamps `Assign` paints the stamps as Trigger Prob. `Assign` paints probability: each
   press cycles the tile `none -> 1 -> 2 -> 3 -> 4 -> none`, Shift + press gives its grid row and Shift+Fn + press its
-  column the pressed tile's next stamp, and Back leaves. Changing a stamp or a tile's stamp only
+  column the pressed tile's next stamp, and Back leaves. A press toasts `Stamp 2`, `row Stamp 2` or
+  `col Stamp 2`, and a clear `Cleared`, `Cleared row` or `Cleared col`. Changing a stamp or a tile's stamp only
   times later events; queued ones keep their time.
 - A stamp's group menu row shows its values as `Stamp N  d<delay> r<retrig>`, the `r` part left out at
   Retrig 0 (`Stamp 1  d0`), and follows bindings: a bound stamp's label shows the value the
@@ -669,9 +670,10 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   between Scale and Stamp, the move drains the layer as below.
 - Turning the Arp on or off drains the layer, and so does changing an instrument's type or MIDI
   route. Panic, a patch load, a drain of the layer (its trigger gate closing, a behavior change,
-  a scan change, a Stamp mapping change that moves its keys, a Restart Layer) empty the pools, and Reset
+  a scan change, a Stamp mapping change that moves its keys) empty the pools, and Reset
   Instrument takes that instrument's keys out of every pool; Clone Instrument leaves them alone.
-  Stop empties them too; Pause and Play from Stopped keep only the live keys' places in them.
+  Stop empties them too; Pause, Play from Stopped, Pause Layer, Launch Layer and Restart Layer keep only
+  the live keys' places in them.
   Stamping a Drum or Sampler tile with another pad takes that tile's keys on the old pad out.
 - Clamps: `speed`, `timing`, `degrees` and `direction` one of their values, `gatePct` 1..100,
   `octaveSpread` 0..3, `length` 1..8, a step's `degree` 1..8. `degrees`, `direction` and `length` are

@@ -23,7 +23,7 @@ impl NativeRunner {
             return;
         };
         if !self.launch_applies(action, layer) {
-            self.show_toast(format!("L{}: not scanning", layer + 1));
+            self.show_toast(format!("L{} not scanning", layer + 1));
             return;
         }
         if let Err(error) = self.press_launch(action, layer, all) {
@@ -35,7 +35,7 @@ impl NativeRunner {
     /// one that plays, takes a waiting one back.
     fn press_scan_direction(&mut self, pressed: usize, direction: ScanDirection, all: bool) {
         if !self.layer_is_scanning(pressed) {
-            self.show_toast(format!("L{}: not scanning", pressed + 1));
+            self.show_toast(format!("L{} not scanning", pressed + 1));
             return;
         }
         let takes_back = self.waiting_scan_direction(pressed).is_some_and(|waiting| {

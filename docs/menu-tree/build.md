@@ -113,12 +113,13 @@ Build
 - With Auto Label on, the layer label follows the behavior ID (for example `life`, `brain`). Layer
   selectors (Fn + left column, Link layer groups) show the computed label, for example `L1: life`.
 - `Restart Layer` (`behavior.restart`) and Shift + Back run the same action without asking and toast
-  `L1: Restarted`: a fresh world with the settings the menu shows, its sounding notes ended. Its scan line and
+  `L1 restarted`: a fresh world with the settings the menu shows. The notes its steps started end, while pressed
+  tiles and Notes In keys, and the Arp on them, play on until they go up, as at `Pause Layer`. Its scan line and
   what it counts, such as a loop or an `Interval`, keep their place in time, or with Link `Change At` at
   `step` start at their first step (see [Link > Events and scanning](link.md#events-and-scanning)), so at
   `beat` and `bar` a loop or a pattern plays on where it is.
   A Sequencer keeps its steps on every page (with Advance on it shows page 1, 1 at once), a Looper its
-  recording, in which a pad or Notes In key still down ends at the restart, and a pattern behavior its pressed edits.
+  recording, in which a pad or Notes In key still down ends at the restart while it sounds on, and a pattern behavior its pressed edits.
   `Launch Layer` on Play's [Launch](play.md#launch) page starts the world over the same way, but at `Launch At`, with
   the line and the count of steps from the first step too.
 - `Clear Grid` (`clearGrid`) is one shared action a behavior opts into by listing it: the grid empties, the

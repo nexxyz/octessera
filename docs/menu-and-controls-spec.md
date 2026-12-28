@@ -46,7 +46,7 @@ Data sources the spec relies on:
 |---|---|---|
 | Shift + Space | Stop | Internal sync: stop/reset, silence the internal audio and end every held note, fingers' and keyboard keys' too ([Transport](#transport)). |
 | Shift + Space (external sync) | Resync arm | Arms a one-shot resync at the next 96-PPQN (one-bar) boundary. Playback and the grid continue; at the boundary the transport origins reset to zero and the arm clears. Armed while a downbeat is still to come, after Play from Stopped, an accepted MIDI Start, or a Continue from Stopped, it lands on that downbeat, which is the next boundary. |
-| Shift + Back | Restart layer | Does what the layer's Build `Restart Layer` does: its world starts over with the settings the menu shows, and what the player made stays (see [build.md](menu-tree/build.md)); its scan line and what it counts keep their place in time unless Link `Change At` is `step`. Nothing happens on a layer without a behavior. |
+| Shift + Back | Restart layer | Does what the layer's Build `Restart Layer` does: its world starts over with the settings the menu shows, and what the player made stays (see [build.md](menu-tree/build.md)); its scan line and what it counts keep their place in time unless Link `Change At` is `step`. Pressed tiles and Notes In keys sound on. Nothing happens on a layer without a behavior. |
 | Shift + Fn | Combined modifier | Acts as its own logical button. Fn and Shift functions are inactive while both physical buttons are held. |
 | Combined modifier + Main press | Context help | Opens help for the highlighted menu entry. |
 | Fn + Main press | Aux mappings modal | Opens the scrollable mappings modal from anywhere, stopped or playing. Holding Fn alone does not open it. |
@@ -379,7 +379,7 @@ Aux mappings modal:
   from streams of its own, so neither another layer nor which layer is selected changes what a
   layer rolls. An unseeded layer's streams start from fresh OS randomness when the runtime starts,
   on every transport reset and patch load, when its Seeded switch turns off, and whenever its world
-  is built again (Restart Layer, a behavior change, or a setting that restarts the world). Hash-style
+  is built again (Restart Layer, Launch Layer, a behavior change, or a setting that restarts the world). Hash-style
   choices follow that stream too, so a world drawn only from per-tile hashes (Cracks, Coral, Maze
   Growth and the like) also starts differently each time. Rhythm, Musical and weave patterns on
   an unseeded layer follow only their own `Pattern` menu row.
@@ -390,10 +390,11 @@ Aux mappings modal:
 - `Link > Lx > Seeded` (`layers.N.link.seeded`, default off) does the same for that layer's trigger
   probability and random arp order.
 - Seeded streams restart on every transport reset (stop, play-from-stop, accepted MIDI Start,
-  resync), on patch load, and when Seed or the layer's Seeded switch changes. The same starting
+  resync), on patch load, and when Seed or the layer's Seeded switch changes. `Restart Layer` and
+  `Launch Layer` restart that layer's own two, Build and Link. The same starting
   world, inputs, and timing then replay the same result on every platform.
 - Restarting a stream never resets an evolved grid, so an exact replay starts from the same world
-  (a loaded patch with saved grid state, or Restart Layer).
+  (a loaded patch with saved grid state, Restart Layer or Launch Layer).
 - Instrument and FX audio-rate noise is never seeded.
 
 ## Menu Structure
@@ -1663,9 +1664,9 @@ is one of the keys under test.
   target name of its own.
   A turn toast too wide for the OLED takes the footer hints' short form, and one that still does
   not fit shows its end, the value, at once (see Toasts); a click
-  shows its action, `Assign FX`, `L5 Restart`, a slot-bound action with its slot (`I2 S1 Assign`,
+  shows its action, `Assign FX`, a slot-bound action with its slot (`I2 S1 Assign`,
   `I3 V2 Assign`, `I1 Clone`), or `L1 Spawn` for an auto-mapped behavior action on the active
-  layer, unless the action shows its own toast (`L1: Restarted`) or opens its confirmation
+  layer, unless the action shows its own toast (`L1 restarted`) or opens its confirmation
   (`Confirm Clone`). The Shift bank toasts the same way.
 - Compact control labels: `Trn-1`, `Clk-1`, `S+Trn-1`, `S+Clk-1`. Toasts with no target keep
   them to fit the toast width; the mappings popup shows the encoder's cap icon beside `Trn` and
@@ -1721,7 +1722,7 @@ is one of the keys under test.
   and the layer it was bound on (`layer`, 0-based and required, in the saved `pressAction`; a
   binding to a Build menu row always takes that menu row's layer). A press runs that layer's action whichever
   layer is active, so a tile bound to L5 Restart restarts L5 while L1 is selected; its toast names the
-  layer (`L5 Restart`). Only when that layer's behavior does not offer the action now (for Restart Layer: the layer
+  layer (`L5 restarted`). Only when that layer's behavior does not offer the action now (for Restart Layer: the layer
   has no behavior) is it `L5 Restart not active`; changing the behavior does not move the binding to
   another action. Auto-mapped clicks keep acting on the active layer, and their toast names it.
   A patch saved before 0.9.6 loads a click bound to Predator Prey's, Boids', Orbit's, Lava Lamp's,
@@ -2299,7 +2300,8 @@ Keys (instruments in either Note Mode):
   end too. A changed scan setting that waits for a beat or bar (Link `Change At`) drains when it takes effect. A Scan Dir or Change At change moves only the scan line and is no drain. A behavior pick also sets Scan Dir forward. Panic, a patch load (the patch that
   already plays included) and Stop release every key, drop every queued note and forget every
   live key, so a finger still down ends nothing when it lets go; Pause, Play from Stopped, an
-  external Start and a resync do the same but keep the live keys still down. A note-off still
+  external Start and a resync do the same but keep the live keys still down, as Pause Layer, Launch
+  Layer, Restart Layer and a setting that restarts the world do on their layer. A note-off still
   waiting for its tile's Delay Stamp lands with the drain, and a drain ends every sound, whatever the
   instrument's Note Off says, except that one keeping the live keys sends plain note-offs, so a
   One-Shot whose Note Off is `ignore` plays out. Changing an instrument's type, resetting it or changing its MIDI

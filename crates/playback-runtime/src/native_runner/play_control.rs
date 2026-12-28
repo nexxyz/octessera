@@ -174,17 +174,30 @@ impl NativeRunner {
         match (x, y) {
             (0..=2, _) if !self.layer_is_empty(y) => {
                 let mode = TriggerProbabilityMode::ALL[x];
-                self.apply_trigger_gate_mode_to_layer(y, mode);
-                self.show_trigger_gate_toast(y, mode);
+                self.set_trigger_gate(y, mode, self.display.ui.shift_held);
             }
-            (5..=7, 0) => {
-                let mode = TriggerProbabilityMode::ALL[x - 5];
-                self.apply_trigger_gate_mode_to_all_layers(mode);
-                self.show_toast(format!("All triggers {}", trigger_gate_label(mode)));
-            }
-            _ => return,
+            (5..=7, 0) => self.set_trigger_gate(y, TriggerProbabilityMode::ALL[x - 5], true),
+            _ => {}
         }
-        self.mark_config_dirty();
+    }
+
+    /// Sets Trigger Prob. Mode on layer `pressed`, or with `all` on every layer with a behavior.
+    fn set_trigger_gate(&mut self, pressed: usize, mode: TriggerProbabilityMode, all: bool) {
+        for layer in (0..GRID_HEIGHT).filter(|layer| *layer == pressed || all) {
+            if self.layer_is_empty(layer) {
+                continue;
+            }
+            let key = format!("layers.{layer}.link.triggerProbabilityMode");
+            self.menu.set_enum_value_for_key(&key, mode.wire_name());
+            if !self.dispatch_play_menu_key(&key) {
+                return;
+            }
+        }
+        let who = match all {
+            true => "All gates".into(),
+            false => format!("L{} gate", pressed + 1),
+        };
+        self.show_toast(format!("{who} {}", trigger_gate_label(mode)));
     }
 
     pub(super) fn select_active_layer(&mut self, index: usize) -> Result<(), String> {
@@ -207,31 +220,14 @@ impl NativeRunner {
         if self.layer_is_empty(index) {
             return;
         }
-        let Some(layer) = self.layers.get_mut(index) else {
-            return;
-        };
-        let current = layer.link.trigger_probability_mode;
-        if current == TriggerProbabilityMode::Zero {
-            let restore = layer
+        let layer = &self.layers[index];
+        let mode = match layer.link.trigger_probability_mode {
+            TriggerProbabilityMode::Zero => layer
                 .trigger_gate_restore_mode
-                .take()
-                .unwrap_or(TriggerProbabilityMode::Full);
-            self.apply_trigger_gate_mode_to_layer(index, restore);
-            self.show_trigger_gate_toast(index, restore);
-        } else {
-            self.apply_trigger_gate_mode_to_layer(index, TriggerProbabilityMode::Zero);
-            self.show_trigger_gate_toast(index, TriggerProbabilityMode::Zero);
-        }
-        self.mark_config_dirty();
-    }
-
-    /// `L1 triggers 0%`, `Custom` or `100%`, as Trigger Prob. Mode shows the mode.
-    fn show_trigger_gate_toast(&mut self, index: usize, mode: TriggerProbabilityMode) {
-        self.show_toast(format!(
-            "L{} triggers {}",
-            index + 1,
-            trigger_gate_label(mode)
-        ));
+                .unwrap_or(TriggerProbabilityMode::Full),
+            _ => TriggerProbabilityMode::Zero,
+        };
+        self.set_trigger_gate(index, mode, false);
     }
 }
 

@@ -158,7 +158,7 @@ impl NativeRunner {
                 .set_behavior_setting(field, &engine_config[field.as_str()])
         });
         if !in_place {
-            self.restart_layer_world(layer_index, &engine_config)?;
+            self.restart_layer_world(layer_index, &engine_config, |_| {})?;
             self.refresh_behavior_defaults_question(layer_index);
         }
         if mark_autosave {

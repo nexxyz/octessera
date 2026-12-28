@@ -12,6 +12,7 @@ use LaunchAction::{Freeze, Launch, Pause, RestartScan, Sync};
 
 mod counts;
 mod held_notes;
+mod held_through_restart;
 mod landing;
 mod link_changes;
 mod loop_recording;

@@ -32,6 +32,20 @@ impl TileProbability {
             Self::Full => Self::Zero,
         }
     }
+
+    /// The share of its triggers a tile painted so plays on `layer`.
+    pub(super) fn pct(self, layer: &NativeLinkLayer) -> u8 {
+        let (low, high) = (
+            layer.trigger_probability_low_pct,
+            layer.trigger_probability_high_pct,
+        );
+        match self {
+            Self::Zero => 0,
+            Self::Low => low.min(high),
+            Self::High => high.max(low),
+            Self::Full => 100,
+        }
+    }
 }
 
 pub(super) type TileProbabilityMap = [TileProbability; GRID_WIDTH * GRID_HEIGHT];
@@ -78,16 +92,7 @@ fn trigger_probability_pct(
                 .and_then(|map| map.get(y.saturating_mul(GRID_WIDTH).saturating_add(x)))
                 .copied()
                 .unwrap_or(TileProbability::Full);
-            match tile {
-                TileProbability::Zero => 0,
-                TileProbability::Low => layer
-                    .trigger_probability_low_pct
-                    .min(layer.trigger_probability_high_pct),
-                TileProbability::High => layer
-                    .trigger_probability_high_pct
-                    .max(layer.trigger_probability_low_pct),
-                TileProbability::Full => 100,
-            }
+            tile.pct(layer)
         }
         TriggerProbabilityMode::Full => 100,
     }

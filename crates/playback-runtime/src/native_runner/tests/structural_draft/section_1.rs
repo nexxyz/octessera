@@ -166,6 +166,7 @@ pub(crate) fn instrument_type_turn_applies_immediately() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let _ = runner.messages_with_snapshot().unwrap();
     runner.auto_save_default = true;
+    runner.test_hold_autosave();
     assert!(runner.menu.focus_item_key("instruments.0.type"));
     runner.menu.state.editing = true;
 
@@ -324,8 +325,7 @@ pub(crate) fn instrument_route_turn_applies_immediately() {
             ))
     )));
 
-    runner.pending.pending_autosave_payload_due_at =
-        Some(std::time::Instant::now() + std::time::Duration::from_secs(3600));
+    runner.test_hold_autosave();
     let messages = press_main(&mut runner);
     assert_eq!(runner.instruments[0].route, MixerRoute::FxBus(0));
     assert_eq!(runner.audio_revisions.revision, 1);

@@ -42,6 +42,7 @@ fn system_store_load_result_updates_device_display_without_disturbing_patch_runt
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.mark_config_dirty();
     runner.pending.pending_save_revision = Some(42);
+    runner.test_hold_autosave();
     let patch = runner.patch_payload().unwrap();
     let revision_state = (
         runner.config_revision,

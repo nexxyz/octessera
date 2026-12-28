@@ -249,3 +249,30 @@ fn a_held_notes_in_key_keeps_arpeggiating_through_a_closing_gate() {
     internal_pulses(&mut runner, 24);
     assert!(note_ons(&internal_pulses(&mut runner, 48)).is_empty());
 }
+
+/// Shift + press sets every layer with a behavior to the pressed tile's mode, in one press.
+#[test]
+fn shift_and_a_press_set_every_layer() {
+    let mut runner = gate_runner();
+    runner.select_layer_behavior(2, "none").unwrap();
+    let empty = modes(&runner)[2].to_owned();
+    let toast = |runner: &NativeRunner| runner.display.toast.as_ref().unwrap().message.clone();
+    for (x, mode, label) in [
+        (1, "custom", "All gates Custom"),
+        (0, "zero", "All gates 0%"),
+        (2, "full", "All gates 100%"),
+    ] {
+        held(&mut runner, "button_shift", |runner| press(runner, x, 1));
+        let expected = (0..GRID_HEIGHT).map(|layer| match runner.layer_is_empty(layer) {
+            true => empty.as_str(),
+            false => mode,
+        });
+        assert_eq!(modes(&runner), expected.collect::<Vec<_>>());
+        assert_eq!(toast(&runner), label);
+    }
+    held(&mut runner, "button_shift", |runner| press(runner, 0, 2));
+    assert!(
+        !modes(&runner).contains(&"zero"),
+        "an empty layer's tile is dark"
+    );
+}

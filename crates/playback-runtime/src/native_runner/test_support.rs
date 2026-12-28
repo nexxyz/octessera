@@ -65,6 +65,12 @@ impl NativeRunner {
         self.menu.state.cursor
     }
 
+    /// Puts the autosave's real-time deadline out of reach, so a slow test meets none.
+    pub fn test_hold_autosave(&mut self) {
+        let due = Instant::now() + Duration::from_secs(3600);
+        self.pending.pending_autosave_payload_due_at = Some(due);
+    }
+
     pub fn test_set_display_time(&mut self, now: Instant) {
         self.display.transients.set_test_now(now);
     }

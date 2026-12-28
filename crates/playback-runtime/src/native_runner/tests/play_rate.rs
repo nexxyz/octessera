@@ -145,7 +145,7 @@ fn shift_press_sets_the_saved_scan_unit_and_leaves_step_rate() {
     let mut runner = rate_runner();
     set_menu(&mut runner, "layers.2.link.scanMode", "scanning");
     let step_rate = runner.transport.layer_algorithm_step_pulses[2];
-    runner.pending.pending_autosave_payload_due_at = None;
+    let marks = runner.fast_autosave_marks;
 
     shift_press(&mut runner, 5, 2);
     assert_eq!(toast(&runner), "L3 scan 1/4T");
@@ -159,7 +159,7 @@ fn shift_press_sets_the_saved_scan_unit_and_leaves_step_rate() {
         Some("1/4T")
     );
     assert_eq!(runner.transport.layer_algorithm_step_pulses[2], step_rate);
-    assert!(runner.pending.pending_autosave_payload_due_at.is_some());
+    assert!(runner.fast_autosave_marks > marks);
     assert!(!runner.play_live.launch[2].waiting.rate_sync);
     let layers = runner.config_payload()["runtimeConfig"]["layers"].clone();
     assert_eq!(layers[2]["link"]["scanUnit"], "1/4T");
@@ -171,7 +171,7 @@ fn shift_press_on_a_layer_that_is_not_scanning_changes_nothing() {
     let step_rate = runner.transport.layer_algorithm_step_pulses[2];
 
     shift_press(&mut runner, 5, 2);
-    assert_eq!(toast(&runner), "L3: not scanning");
+    assert_eq!(toast(&runner), "L3 not scanning");
     assert_eq!(runner.layers[2].link.scan_mode, ScanMode::None);
     assert_eq!(runner.layers[2].link.scan_unit, "1/16");
     assert_eq!(runner.transport.layer_algorithm_step_pulses[2], step_rate);

@@ -432,12 +432,12 @@ fn turning_auto_save_on_saves_the_changes_made_while_it_was_off() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.skip_startup_splash();
     runner.mark_config_dirty();
-    assert!(runner.pending.pending_autosave_payload_due_at.is_none());
+    assert_eq!(runner.fast_autosave_marks, 0);
 
     press_key(&mut runner, "autoSaveDefault");
     turn(&mut runner, 1);
     press(&mut runner);
 
     assert!(runner.auto_save_default);
-    assert!(runner.pending.pending_autosave_payload_due_at.is_some());
+    assert!(runner.fast_autosave_marks > 0);
 }

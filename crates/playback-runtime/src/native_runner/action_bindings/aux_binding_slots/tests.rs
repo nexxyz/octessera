@@ -76,8 +76,9 @@ fn device_menu_edits_dirty_only_their_domain_and_preserve_system_backups_policy(
     assert!(patch.config_dirty);
     assert_eq!(patch.dirty_revision, Some(patch.config_revision));
     assert!(patch.pending.system_persistence.dirty_revision.is_none());
-    assert!(patch.pending.pending_autosave_payload_due_at.is_some());
+    assert!(patch.fast_autosave_marks > 0);
 
+    patch.test_hold_autosave();
     let due = patch.pending.pending_autosave_payload_due_at;
     assert!(patch.menu.focus_item_key("autoSaveDefault"));
     let previous_auto_save = patch.auto_save_default;

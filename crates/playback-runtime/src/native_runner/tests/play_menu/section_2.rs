@@ -121,14 +121,14 @@ pub(crate) fn trigger_gate_presses_toast_and_none_layers_are_dark_and_ignored() 
     let toast = |runner: &NativeRunner| runner.display.toast.as_ref().unwrap().message.clone();
 
     let _ = device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
-    assert_eq!(toast(&runner), "L1 triggers 0%");
+    assert_eq!(toast(&runner), "L1 gate 0%");
     let before = runner.layers[empty].link.trigger_probability_mode;
     let _ = device_input(
         &mut runner,
         json!({ "type": "grid_press", "x": 1, "y": empty }),
     );
     assert_eq!(runner.layers[empty].link.trigger_probability_mode, before);
-    assert_eq!(toast(&runner), "L1 triggers 0%");
+    assert_eq!(toast(&runner), "L1 gate 0%");
     let tiles = led_tiles(&runner.snapshot().unwrap());
     for x in 0..3 {
         assert_eq!(
@@ -137,7 +137,7 @@ pub(crate) fn trigger_gate_presses_toast_and_none_layers_are_dark_and_ignored() 
         );
     }
     let _ = device_input(&mut runner, json!({ "type": "grid_press", "x": 6, "y": 0 }));
-    assert_eq!(toast(&runner), "All triggers Custom");
+    assert_eq!(toast(&runner), "All gates Custom");
 }
 
 #[test]
@@ -163,7 +163,7 @@ pub(crate) fn combined_modifier_left_column_ignores_a_none_layer_like_the_trigge
         .display
         .toast
         .as_ref()
-        .is_none_or(|toast| !toast.message.contains("triggers")));
+        .is_none_or(|toast| !toast.message.contains("gate")));
 }
 
 #[test]

@@ -178,7 +178,8 @@ grid row is a layer, Layer 1 at the bottom, and the first three tiles choose:
   map](link.md#trigger-probability-not-every-time).
 - `100%`: everything plays.
 
-The last three tiles of the bottom grid row do the same for every layer at once.
+Hold *Shift* and press one to set every layer at once. The last three tiles of the
+bottom grid row do the same without *Shift*.
 Layers without a behavior are left alone. Notes you [play by
 hand](link.md#playing-by-hand) always sound, even at `0%`.
 
@@ -204,7 +205,8 @@ Each grid row is a layer, Layer 1 at the bottom. From left to right:
 | 6 to 8: **Scan Dir** | Forward, reverse, ping-pong. | A line you know by heart needs a turn. |
 
 Hold *Shift* and press a tile to do it to every layer at once. Pause and Freeze
-bring them all to the same state.
+bring them all to the same state. Notes you hold on a MIDI
+keyboard play on through all of it.
 
 `Play > Launch > Launch At` says when a press comes in: on the song's next `bar`
 (the way it ships), its next `beat`, or the layer's next `step`. Until then the

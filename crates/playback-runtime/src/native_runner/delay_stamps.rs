@@ -65,7 +65,7 @@ impl NativeRunner {
     /// A press steps the tile through none and stamps 1..=4; Shift stamps its row and Shift+Fn
     /// its column with the pressed tile's next stamp, as Trigger Prob. > Assign does.
     pub(super) fn handle_delay_stamp_grid_press(&mut self, layer_index: usize, x: usize, y: usize) {
-        let (tiles, _) = self.stamp_line_tiles(x, y);
+        let (tiles, line) = self.stamp_line_tiles(x, y);
         let Some(link) = self
             .layers
             .get_mut(layer_index)
@@ -81,6 +81,7 @@ impl NativeRunner {
             link.delay_stamp_tiles[y * GRID_WIDTH + x] = next;
         }
         self.mark_config_dirty();
+        self.show_stamp_toast(next == 0, line, None, format!("Stamp {next}"));
     }
 
     /// Relabels the layer's stamp groups with their values after an edit or binding moves one.

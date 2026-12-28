@@ -66,7 +66,7 @@ impl NativeRunner {
         self.drain_layer(layer_index, slots, Spares::Live);
     }
 
-    fn drain_layer(&mut self, layer_index: usize, slots: u16, spares: Spares) {
+    pub(super) fn drain_layer(&mut self, layer_index: usize, slots: u16, spares: Spares) {
         if self.transport.step_modulation {
             if let Some(layer) = self.layers.get_mut(layer_index) {
                 layer.pending_drain_spares = match layer.pending_drain {

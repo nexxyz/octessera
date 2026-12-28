@@ -165,7 +165,7 @@ pub(crate) fn repeated_layer_disable_is_idempotent_and_reenable_restores_gate_on
     assert_eq!(runner.transport.layer_ticks[runner.active_layer_index], 7);
     assert_eq!(runner.transport.current_ppqn_pulse, 13);
 
-    runner.apply_trigger_gate_mode_to_layer(0, TriggerProbabilityMode::Zero);
+    runner.handle_trigger_gate_grid_press(0, 0);
     let repeated_disable = runner.messages_with_snapshot().unwrap();
     assert!(routed_events(&repeated_disable, false).is_empty());
 

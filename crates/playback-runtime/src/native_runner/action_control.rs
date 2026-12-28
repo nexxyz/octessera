@@ -103,14 +103,15 @@ impl NativeRunner {
                 Ok(None)
             }
             NativeMenuAction::RestartActiveLayer => {
-                if self.active_behavior().id() != "none" {
-                    self.restart_layer(self.active_layer_index)?;
-                    self.show_toast(format!("L{}: Restarted", self.active_layer_index + 1));
-                }
-                Ok(None)
+                self.execute_menu_action(NativeMenuAction::RestartLayer {
+                    layer_index: self.active_layer_index,
+                })
             }
             NativeMenuAction::RestartLayer { layer_index } => {
-                self.restart_layer(layer_index)?;
+                if !self.layer_is_empty(layer_index) {
+                    self.restart_layer(layer_index)?;
+                    self.show_toast(format!("L{} restarted", layer_index + 1));
+                }
                 Ok(None)
             }
             NativeMenuAction::TypeDefaults(slot) => {

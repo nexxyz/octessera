@@ -100,7 +100,7 @@ fn an_empty_layer_and_a_layer_that_does_not_scan_ignore_their_dark_tiles() {
     assert_eq!(runner.play_live.launch, NOTHING);
     for column in [3, 5, 6, 7] {
         tap_column(&mut runner, column, WORLD);
-        assert_eq!(toast(&runner), "L2: not scanning");
+        assert_eq!(toast(&runner), "L2 not scanning");
     }
     assert_eq!(runner.play_live.launch, NOTHING);
 }
@@ -196,7 +196,7 @@ fn a_paused_layer_is_red_in_the_layer_column() {
     let mut runner = band();
     runner.play_live.launch[SCAN].paused = true;
     runner.play_live.launch[WORLD].paused = true;
-    runner.apply_trigger_gate_mode_to_layer(WORLD, TriggerProbabilityMode::Zero);
+    runner.handle_trigger_gate_grid_press(0, WORLD);
     device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
     for (play_page, world) in [(false, dim_rgb(RED, 4)), (true, RED)] {
         if play_page {

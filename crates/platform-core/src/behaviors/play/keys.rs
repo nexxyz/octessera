@@ -99,23 +99,6 @@ impl BehaviorWorld for KeysState {
     }
 
     fn on_tick(state: KeysState, _context: &mut BehaviorContext) -> KeysState {
-        if state.quantize == KeysQuantize::Immediate {
-            let trigger_types = state
-                .tiles
-                .iter()
-                .map(|tile| {
-                    if *tile {
-                        TileTriggerType::Stable
-                    } else {
-                        TileTriggerType::None
-                    }
-                })
-                .collect();
-            return KeysState {
-                trigger_types,
-                ..state
-            };
-        }
         let mut tiles = state.tiles.clone();
         let mut trigger_types = vec![TileTriggerType::None; TILE_COUNT];
         for index in 0..TILE_COUNT {
@@ -155,6 +138,13 @@ impl BehaviorWorld for KeysState {
             *tile |= *held;
         }
         state.pressed_tiles = vec![false; TILE_COUNT];
+    }
+
+    fn keep_presses(state: &mut KeysState, before: &KeysState) {
+        *state = KeysState {
+            quantize: state.quantize,
+            ..before.clone()
+        };
     }
 
     fn render_model(state: &KeysState) -> BehaviorRenderModel {

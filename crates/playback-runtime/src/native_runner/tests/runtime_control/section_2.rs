@@ -78,7 +78,7 @@ pub(crate) fn shift_back_keeps_drawn_sequencer_steps() {
 
     assert!(runner.active_engine().model().unwrap().tiles[platform_core::grid_index(2, 3)]);
     let toast = runner.display.toast.as_ref().unwrap();
-    assert_eq!(toast.message, "L1: Restarted");
+    assert_eq!(toast.message, "L1 restarted");
 }
 
 #[test]

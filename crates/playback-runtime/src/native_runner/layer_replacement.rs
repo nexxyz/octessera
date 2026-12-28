@@ -3,6 +3,7 @@ use platform_core::{
 };
 use serde_json::{Map, Value};
 
+use super::held_keys::Spares;
 use super::NativeRunner;
 
 impl NativeRunner {
@@ -14,16 +15,26 @@ impl NativeRunner {
         saved_state: Option<Value>,
     ) -> Result<(), String> {
         let state = saved_state.map(|state| state_with_behavior_config(state, &behavior_config));
-        self.install_layer_engine(layer_index, behavior, behavior_config, state)
+        self.install_layer_engine(
+            layer_index,
+            behavior,
+            behavior_config,
+            state,
+            Spares::Nothing,
+        )
+        .map(drop)
     }
 
+    /// Ends the layer's notes but for those `spares` leaves down, and returns the engine the new one
+    /// replaces.
     fn install_layer_engine(
         &mut self,
         layer_index: usize,
         behavior: NativeBehavior,
         behavior_config: Value,
         state: Option<Value>,
-    ) -> Result<(), String> {
+        spares: Spares,
+    ) -> Result<NativeLayerEngine, String> {
         let random_seed = if self.layers[layer_index].seeded {
             self.layer_random_seed(layer_index)
         } else {
@@ -50,14 +61,12 @@ impl NativeRunner {
             self.layer_behavior_rebuilds = self.layer_behavior_rebuilds.saturating_add(1);
         }
 
-        self.drain_layer_owned_notes(layer_index);
-        if let Some(layer) = self.layers.get_mut(layer_index) {
-            layer.engine = next_engine;
-        }
+        self.drain_layer(layer_index, self.layer_target_slots(layer_index), spares);
+        let replaced = std::mem::replace(&mut self.layers[layer_index].engine, next_engine);
         if let RandomSeed::Unseeded(seed) = random_seed {
             self.unseeded_build_seeds[layer_index] = seed;
         }
-        Ok(())
+        Ok(replaced)
     }
 
     /// Starts layer `layer_index`'s world from a loaded build: its block for `behavior_id`, or
@@ -81,7 +90,13 @@ impl NativeRunner {
         });
         let state = saved_state.map(|state| state_with_behavior_config(state, &behavior_config));
         let read = state.clone().unwrap_or_else(|| behavior_config.clone());
-        self.install_layer_engine(layer_index, behavior, behavior_config.clone(), state)?;
+        self.install_layer_engine(
+            layer_index,
+            behavior,
+            behavior_config.clone(),
+            state,
+            Spares::Nothing,
+        )?;
         let unreadable = super::lenient_load::drop_unreadable_fields(
             &mut behavior_config,
             layer_index,
@@ -95,47 +110,57 @@ impl NativeRunner {
     }
 
     /// Starts layer `layer_index`'s world over with the settings the menu shows, keeping what the
-    /// player made: a hand-made world its steps or recording, a pattern its pressed edits. The scan
-    /// line and the steps a pause or a freeze missed stay as they are.
+    /// player made: a hand-made world its steps or recording, a pattern its pressed edits. The keys
+    /// down under a finger or on a Notes In keyboard sound on. The layer goes on at its step, or
+    /// where `stand` puts it.
     pub(super) fn restart_layer_world(
         &mut self,
         layer_index: usize,
         config: &Value,
+        stand: impl FnOnce(&mut Self),
     ) -> Result<(), String> {
         let shown = self.config_with_shown_settings(layer_index, config)?;
         let engine = &self.layers[layer_index].engine;
-        let (behavior, place) = (engine.behavior(), engine.place());
+        let behavior = engine.behavior();
         let (kept, config) = engine.state().restart_with(shown);
         let saved_state = (kept == KeptAtRestart::World)
             .then(|| self.serialized_state_for_layer(layer_index).ok())
             .flatten()
-            .filter(|state| !state.is_null());
-        self.replace_layer_engine_with_config(layer_index, behavior, config, saved_state)?;
-        self.layers[layer_index].engine.take_place(place);
+            .filter(|state| !state.is_null())
+            .map(|state| state_with_behavior_config(state, &config));
+        let replaced =
+            self.install_layer_engine(layer_index, behavior, config, saved_state, Spares::Live)?;
+        self.layers[layer_index].engine.take_place(&replaced);
+        stand(self);
+        self.layers[layer_index].engine.keep_presses(&replaced);
         Ok(())
     }
 
-    /// Starts layer `layer_index`'s world over from its first step.
-    pub(super) fn start_world_over(&mut self, layer_index: usize) -> Result<(), String> {
+    /// Starts layer `layer_index`'s world and its Link's dice over from their first step, then
+    /// puts the layer at its step with `stand`.
+    pub(super) fn start_world_over(
+        &mut self,
+        layer_index: usize,
+        stand: impl FnOnce(&mut Self),
+    ) -> Result<(), String> {
         let config = self.layer_behavior_config(layer_index);
-        self.end_recorded_presses(layer_index)?;
-        self.restart_layer_world(layer_index, &config)?;
-        self.layers[layer_index].engine.reset_transport_phase();
+        let phase = self.layer_step_phase(layer_index);
+        self.layers[layer_index].engine.end_recorded_presses(phase);
+        self.restart_layer_world(layer_index, &config, |runner| {
+            runner.layers[layer_index].engine.reset_transport_phase();
+            stand(runner);
+        })?;
+        self.restart_link_random_stream(layer_index);
         self.set_layer_behavior_config(layer_index, config);
-        self.clear_link_arp_state_for_layer(layer_index);
+        self.sync_page_rows(layer_index);
+        self.mark_fast_autosave_dirty();
         Ok(())
     }
 
     /// Restart Layer and Shift + Back: the world starts over from its first step, in time with the
     /// other layers, or with Change At at `step` its scan line starts over with it.
     pub(super) fn restart_layer(&mut self, layer_index: usize) -> Result<(), String> {
-        let before = self.layers[layer_index].engine.state().clone();
-        self.start_world_over(layer_index)?;
-        self.join_in_time(layer_index);
-        self.layers[layer_index].engine.keep_presses_ahead(&before);
-        self.sync_page_rows(layer_index);
-        self.mark_fast_autosave_dirty();
-        Ok(())
+        self.start_world_over(layer_index, |runner| runner.join_in_time(layer_index))
     }
 
     /// Puts layer `layer_index`'s scan line and what its behavior counts at its next step.

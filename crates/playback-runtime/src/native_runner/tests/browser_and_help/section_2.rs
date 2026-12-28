@@ -89,14 +89,14 @@ pub(crate) fn active_layer_trigger_toggle_suppresses_and_restores_with_toast() {
         runner.layers[0].link.trigger_probability_mode,
         TriggerProbabilityMode::Zero
     );
-    assert_eq!(snapshot_from(&off)["display"]["toast"], "L1 triggers 0%");
+    assert_eq!(snapshot_from(&off)["display"]["toast"], "L1 gate 0%");
 
     let on = device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     assert_eq!(
         runner.layers[0].link.trigger_probability_mode,
         TriggerProbabilityMode::Full
     );
-    assert_eq!(snapshot_from(&on)["display"]["toast"], "L1 triggers 100%");
+    assert_eq!(snapshot_from(&on)["display"]["toast"], "L1 gate 100%");
 }
 
 #[test]

@@ -166,7 +166,7 @@ fn tile_map_assign_stays_open_and_stamps_grid_rows_and_columns_of_action_columns
 fn an_action_tile_runs_its_action_and_shift_runs_the_second_one() {
     let mut runner = tiles_runner();
     grid_tap(&mut runner, 6, 0);
-    assert_eq!(toast(&runner), "Tile: L1 Restart");
+    assert_eq!(toast(&runner), "L1 restarted");
 
     held(&mut runner, "button_shift", |runner| grid_tap(runner, 6, 0));
     assert_eq!(toast(&runner), "FX None: press tiles to assign");

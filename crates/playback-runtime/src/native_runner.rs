@@ -205,7 +205,6 @@ mod play_control;
 pub(crate) mod play_fx;
 pub(crate) mod play_pages;
 mod play_transpose;
-mod play_trigger_gate;
 mod portable_patch_validation;
 mod preset_native_completion;
 mod random_streams;

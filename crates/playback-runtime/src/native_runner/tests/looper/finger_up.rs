@@ -191,8 +191,8 @@ fn a_pad_let_go_after_the_loops_release_ends_the_loop_note() {
     );
 }
 
-/// A pad or a Notes In key held across Restart Layer, by Shift + Back or the menu row, lets up
-/// there: the kept recording has its release, and letting go afterwards adds nothing.
+/// A pad or a Notes In key held across Restart Layer, by Shift + Back or the menu row, sounds on
+/// until it goes up, while its recording ends there: letting go afterwards adds nothing to it.
 #[test]
 fn a_key_held_across_a_restart_keeps_its_recorded_end() {
     let restarts: [fn(&mut NativeRunner); 2] = [
@@ -230,10 +230,11 @@ fn a_key_held_across_a_restart_keeps_its_recorded_end() {
                     .collect::<Vec<_>>()
             };
             assert_eq!(kinds(&steps), ["press", "release"], "keyboard {keyboard}");
-            assert!(runner.held_keys.held(0).is_empty(), "keyboard {keyboard}");
+            assert_eq!(runner.held_keys.held(0).len(), 1, "keyboard {keyboard}");
 
             key(&mut runner, false);
 
+            assert!(runner.held_keys.held(0).is_empty(), "keyboard {keyboard}");
             assert_eq!(recorded(&runner, 0), steps, "keyboard {keyboard}");
         }
     }

@@ -3,10 +3,11 @@
 //! while others play on. At the end every layer plays again, in time with the song.
 
 use super::super::*;
+use super::changes::CHANGED;
 use super::menu_edits::menu_pick_value;
 use super::setup::KEYS_LAYERS;
 use super::{Run, TILES};
-use crate::native_runner::launch::{LaunchAction, LAUNCH_AT_KEY};
+use crate::native_runner::launch::{DueLaunch, LaunchAction, LAUNCH_AT_KEY};
 
 const PRESSES: usize = 10;
 
@@ -55,6 +56,52 @@ impl Run {
             );
         }
         self.unsettle(true);
+    }
+
+    /// Launch Layer or Restart Layer while playing, at once, on a random changed layer under a tile
+    /// and a Notes In key pressed there just before: every key a live key down holds rings on,
+    /// nothing the layer's steps started is held any more, and the key's key-up lets go of it.
+    pub(super) fn start_over_under_keys(&mut self, at: &str, step: usize) {
+        self.ensure_playing(at);
+        for (round, launches) in [true, false].into_iter().enumerate() {
+            let at = format!("{at}u{round}");
+            let layer = CHANGED[self.rng.below(CHANGED.len() as u64) as usize];
+            if self.runner.layers[layer].behavior_id == "none" {
+                continue;
+            }
+            self.move_a_finger(&at, step);
+            let note = 48 + self.rng.below(24) as u8;
+            self.notes_in(&at, layer as u8, note, 100);
+            let rings = self.ringing_keys();
+            if launches {
+                let pulse = self.runner.transport.swung_ppqn_pulse;
+                self.runner.play_live.launch[layer].waiting.launch = true;
+                let landed = &mut Default::default();
+                self.runner
+                    .land_launch(layer, pulse, DueLaunch::ALL, landed)
+                    .unwrap();
+            } else {
+                self.runner.restart_layer(layer).unwrap();
+            }
+            let messages = self.runner.messages_without_snapshot().unwrap();
+            self.hear(&at, &messages);
+            self.unsettle(true);
+            let held = self.holding_keys();
+            let cut = rings.iter().filter(|key| !held.contains(key));
+            let cut = cut.collect::<Vec<_>>();
+            assert!(cut.is_empty(), "{at}: {cut:?} cut, which live keys hold");
+            for slot in 0..INSTRUMENT_COUNT as u8 {
+                for (pitch, sound, _, origin, _, live) in self.runner.held_keys.keys_of(slot) {
+                    assert!(
+                        origin.0 != Some(layer) || live,
+                        "{at}: slot {slot} still holds pitch {pitch} as {sound:?} of L{}'s steps",
+                        layer + 1
+                    );
+                }
+            }
+            self.notes_in(&at, layer as u8, note, 0);
+            self.check_keys(&at, true);
+        }
     }
 
     /// Lets go of a tile held on a Keys layer, or presses another one there, so quantized presses

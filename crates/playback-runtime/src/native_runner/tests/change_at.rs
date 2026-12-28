@@ -333,7 +333,7 @@ fn a_setting_that_restarts_the_world_keeps_a_shifted_line() {
     shift_back(&mut runner);
     assert_eq!(columns(&mut runner, 0, 3), [0, 1, 2]);
     let config = runner.layer_behavior_config(0);
-    runner.restart_layer_world(0, &config).unwrap();
+    runner.restart_layer_world(0, &config, |_| {}).unwrap();
     assert_eq!(columns(&mut runner, 0, 1), [3]);
 }
 

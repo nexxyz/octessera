@@ -37,7 +37,7 @@ fn an_aux_binding_saves_with_the_patch_and_reloads() {
                 RuntimePlatformEffect::StoreSaveSystem { .. }))
     )));
     assert!(runner.config_dirty);
-    assert!(runner.pending.pending_autosave_payload_due_at.is_some());
+    assert!(runner.fast_autosave_marks > 0);
     assert_eq!(runner.pending.system_persistence.dirty_revision, None);
     assert_ne!(
         runner.power_blocked_by_pending_saves(),

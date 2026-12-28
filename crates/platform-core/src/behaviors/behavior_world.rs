@@ -1,7 +1,7 @@
 use super::native_impl::state_codec;
 use super::KeptAtRestart;
 use crate::behavior::{
-    ActionAnswer, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput,
+    ActionAnswer, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput, StepPhase,
 };
 use serde::de::DeserializeOwned;
 use serde::Serialize;
@@ -95,9 +95,14 @@ pub(crate) trait BehaviorWorld: Sized + Serialize + DeserializeOwned {
     /// restart keeps them; only Stop forgets them.
     fn forget_presses_ahead(_state: &mut Self) {}
 
-    /// Remembers which presses `before`, the world this one took over from in time, already played
-    /// live ahead of the step to come, so that step does not play them again.
-    fn keep_presses_ahead(_state: &mut Self, _before: &Self) {}
+    /// Ends the recording of the presses still down, which end now, in time with `phase`; their
+    /// keys stay down.
+    fn end_recorded_presses(_state: &mut Self, _phase: StepPhase) {}
+
+    /// Takes over from `before`, the world this one started over from, the keys still down and
+    /// which presses already played live ahead of the step to come, so that step does not play
+    /// them again.
+    fn keep_presses(_state: &mut Self, _before: &Self) {}
 
     /// Sets the settings row `key` to `value`, already fitted to the row, on the running world,
     /// keeping the world as it is; false, changing nothing, for a row the world must start over

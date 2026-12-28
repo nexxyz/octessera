@@ -116,32 +116,13 @@ impl NativeRunner {
         else {
             return;
         };
-        if self
-            .instruments
-            .get(index)
-            .is_some_and(|instrument| instrument.route != route)
-        {
-            self.rebase_and_recompose_modulation_key(&key);
+        if self.instruments[index].route == route {
+            return;
         }
-        if self.set_instrument_route(index, route) {
-            self.show_instrument_rows_keeping_cursor(index);
-        }
-    }
-
-    pub(in crate::native_runner) fn set_instrument_route(
-        &mut self,
-        index: usize,
-        route: MixerRoute,
-    ) -> bool {
-        let Some(instrument) = self.instruments.get_mut(index) else {
-            return false;
-        };
-        if instrument.route == route {
-            return false;
-        }
-        instrument.route = route;
+        self.rebase_and_recompose_modulation_key(&key);
+        self.instruments[index].route = route;
         self.commit_full_configuration_runtime_plan();
         self.mark_fast_autosave_dirty();
-        true
+        self.show_instrument_rows_keeping_cursor(index);
     }
 }

@@ -289,9 +289,7 @@ fn assert_replacement_releases_held_note(midi: bool) {
     queue_half_step(&mut runner, 0, RoutedMusicalEvents::default());
     put_arp_key(&mut runner, 0, 0, 60);
 
-    runner
-        .apply_layer_behavior_config_deltas(0, &[("quantize".into(), json!("step"))])
-        .unwrap();
+    runner.select_layer_behavior(0, "life").unwrap();
     let replacement = runner.messages_with_snapshot().unwrap();
     assert!(replacement.iter().any(|message| match message {
         RunnerMessage::MusicalEvents { events } if !midi => events

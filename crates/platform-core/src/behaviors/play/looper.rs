@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 pub(crate) use recording::record_outside_tile;
-use recording::{punch, record_event, take_skip_once};
+use recording::{end_recorded_presses, punch, record_event, take_skip_once};
 use saved::{normalize_length, normalize_mode, resize_steps};
 
 const DEFAULT_LENGTH_STEPS: usize = 16;
@@ -220,7 +220,14 @@ impl BehaviorWorld for LooperState {
         place::pass_step(state);
     }
 
-    fn keep_presses_ahead(state: &mut LooperState, before: &LooperState) {
+    fn end_recorded_presses(state: &mut LooperState, phase: StepPhase) {
+        end_recorded_presses(state, phase);
+    }
+
+    fn keep_presses(state: &mut LooperState, before: &LooperState) {
+        state.held_tiles.clone_from(&before.held_tiles);
+        state.keyboard_down = before.keyboard_down;
+        state.tiles = combined_tiles(&down_tiles(state), &state.playback_tiles);
         if state.step_index == before.step_index {
             state.skip_once.clone_from(&before.skip_once);
         }

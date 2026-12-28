@@ -72,7 +72,7 @@ fn an_aux_click_toast_names_its_action_not_the_encoder() {
         &mut runner,
         json!({ "type": "encoder_press", "id": "aux2" }),
     );
-    assert_eq!(toast(&runner), "L1 Restart");
+    assert_eq!(toast(&runner), "L1 restarted");
 }
 
 #[test]

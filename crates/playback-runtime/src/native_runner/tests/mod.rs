@@ -258,6 +258,7 @@ mod play_mix_dispatch;
 mod play_mix_mute;
 mod play_overlay;
 mod play_page_device_dispatch;
+mod play_page_edits;
 mod play_rate;
 mod play_route;
 mod play_tempo;

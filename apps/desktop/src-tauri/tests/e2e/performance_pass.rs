@@ -233,7 +233,7 @@ fn performance_across_both_banks_saves_and_restarts_clean() {
         "L2 scan restart",
         "Swing 7:4",
         "Transpose +2",
-        "L1 triggers 0%",
+        "L1 gate 0%",
     ] {
         assert!(
             shown.iter().any(|shown| shown == toast),

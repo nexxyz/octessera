@@ -17,7 +17,7 @@ impl NativeRunner {
         }
         let scan_view = self.display.ui.shift_held;
         if scan_view && !self.layer_is_scanning(layer) {
-            self.show_toast(format!("L{}: not scanning", layer + 1));
+            self.show_toast(format!("L{} not scanning", layer + 1));
             return;
         }
         let pressed = RATE_COLUMNS[x.min(GRID_WIDTH - 1)];

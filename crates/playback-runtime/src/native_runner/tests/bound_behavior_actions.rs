@@ -77,7 +77,7 @@ fn bound_behavior_clicks_run_on_their_own_layer_whichever_is_active() {
     );
 
     grid_tap(&mut runner, 7, 7);
-    assert_eq!(toast(&runner), "Tile: L5 Restart");
+    assert_eq!(toast(&runner), "L5 restarted");
     assert!(
         l5_stars(&runner) > 0,
         "the tile reseeds L5 while L1 is active"
@@ -93,7 +93,7 @@ fn bound_behavior_clicks_run_on_their_own_layer_whichever_is_active() {
         &mut runner,
         json!({ "type": "encoder_press", "id": "aux1" }),
     );
-    assert_eq!(toast(&runner), "L5 Restart");
+    assert_eq!(toast(&runner), "L5 restarted");
     assert!(l5_stars(&runner) > 0, "Aux 1 reseeds L5 while L1 is active");
 
     let payload = runner.patch_payload().unwrap();

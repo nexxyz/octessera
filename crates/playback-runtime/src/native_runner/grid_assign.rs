@@ -94,7 +94,7 @@ impl NativeRunner {
     }
 
     fn handle_trigger_probability_grid_press(&mut self, layer_index: usize, x: usize, y: usize) {
-        let (tiles, _) = self.stamp_line_tiles(x, y);
+        let (tiles, line) = self.stamp_line_tiles(x, y);
         if tiles.is_empty() {
             return;
         }
@@ -103,6 +103,8 @@ impl NativeRunner {
             self.set_probability_tile(layer_index, x, y, next);
         }
         self.mark_config_dirty();
+        let pct = next.pct(&self.layers[layer_index].link);
+        self.show_stamp_toast(false, line, None, format!("{pct}%"));
     }
 
     pub(super) fn next_probability_state(

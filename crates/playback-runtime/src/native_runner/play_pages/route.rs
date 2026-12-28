@@ -192,10 +192,10 @@ impl NativeRunner {
         if !self.instrument_has_audio(index) {
             return;
         }
-        if self.set_instrument_route(index, route) {
-            self.menu
-                .set_enum_value_for_key(&format!("instruments.{index}.mixer.route"), route_name);
-            self.show_instruments_rows(&[index]);
+        let key = format!("instruments.{index}.mixer.route");
+        self.menu.set_enum_value_for_key(&key, route_name);
+        if !self.dispatch_play_menu_key(&key) {
+            return;
         }
         let target = route
             .bus_index()
