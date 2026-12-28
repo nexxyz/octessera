@@ -2301,8 +2301,9 @@ Keys (instruments in either Note Mode):
   end too. A changed scan setting that waits for a beat or bar (Link `Change At`) drains when it takes effect. A Scan Dir or Change At change moves only the scan line and is no drain. A behavior pick also sets Scan Dir forward. Panic, a patch load (the patch that
   already plays included) and Stop release every key, drop every queued note and forget every
   live key, so a finger still down ends nothing when it lets go; Pause, Play from Stopped, an
-  external Start and a resync do the same but keep the live keys still down, as Pause Layer, Launch
-  Layer, Restart Layer and a setting that restarts the world do on their layer. A note-off still
+  external Start and a resync do the same but keep the live keys still down. Pause Layer, Launch
+  Layer, Restart Layer and a setting that restarts the world end only the notes their own layer played, and keep
+  live keys too. A note-off still
   waiting for its tile's Delay Stamp lands with the drain, and a drain ends every sound, whatever the
   instrument's Note Off says, except that one keeping the live keys sends plain note-offs, so a
   One-Shot whose Note Off is `ignore` plays out. Changing an instrument's type, resetting it or changing its MIDI
