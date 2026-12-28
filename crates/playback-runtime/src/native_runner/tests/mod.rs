@@ -342,6 +342,7 @@ mod tempo_lfo;
 mod tempo_modulation;
 mod thru_control_rest;
 mod tick_phases;
+mod timing_fuzz;
 mod transport_origins;
 mod transport_phase_resets;
 mod trigger_gates;
