@@ -78,7 +78,7 @@ impl RoutedMusicalEvents {
         let keys = std::mem::take(&mut self.keys)
             .into_iter()
             .filter(|key| !matches!(key, KeyEvent::LaneBend { .. }));
-        held.play(keys, &mut self);
+        held.play(keys, |_, _, _| false, &mut self);
         self
     }
 }

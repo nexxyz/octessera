@@ -32,7 +32,7 @@ impl Run {
             let key = (press.slot, press.pitch, press.sound.pad_voice());
             if self.backs(
                 key,
-                (press.layer, press.origin),
+                (press.layer.map(usize::from), press.origin),
                 press.live,
                 shown,
                 keyboard,
@@ -42,14 +42,18 @@ impl Run {
             let entry = (layer, key.0, key.1, key.2);
             still.insert(entry);
             let since = *self.unbacked_arp.entry(entry).or_insert(self.pulses);
-            let grace = self.grace_pulses(usize::from(press.slot), press.layer, strict);
+            let grace = self.grace_pulses(
+                usize::from(press.slot),
+                press.layer.map(usize::from),
+                strict,
+            );
             assert!(
                 self.pulses - since <= grace,
                 "{at}: layer {layer}'s Arp pool keeps slot {} pitch {} from {:?} with nothing \
                  down behind it for {} pulses, more than its grace of {grace}",
                 key.0,
                 key.1,
-                (press.layer, press.origin),
+                (press.layer.map(usize::from), press.origin),
                 self.pulses - since,
             );
         }

@@ -76,7 +76,6 @@ pub(in crate::native_runner::modulation) fn route_event_without_intent(
                 origin: None,
                 keyboard: None,
                 arp_gap: None,
-                #[cfg(test)]
                 layer: None,
                 live: false,
             }));

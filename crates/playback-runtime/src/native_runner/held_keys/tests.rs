@@ -30,7 +30,7 @@ fn release(pitch: u8) -> KeyEvent {
 
 fn play(keys: &mut HeldKeys, events: Vec<KeyEvent>) -> Vec<String> {
     let mut out = RoutedMusicalEvents::default();
-    keys.play(events, &mut out);
+    keys.play(events, |_, _, _| false, &mut out);
     out.audio
         .iter()
         .map(|event| match event {
@@ -100,6 +100,7 @@ fn a_release_of_all_slots_ends_every_key_once() {
             &mut keys,
             vec![KeyEvent::ReleaseAll {
                 slots: 1,
+                layer: 0,
                 spares: Spares::Nothing
             }]
         ),
@@ -177,14 +178,20 @@ fn a_drain_of_a_remembered_key_leaves_a_shared_voice_held_by_another_slot() {
     };
     let mut keys = HeldKeys::default();
     let mut out = RoutedMusicalEvents::default();
-    keys.play(vec![midi_key(0, false), midi_key(1, true)], &mut out);
+    keys.play(
+        vec![midi_key(0, false), midi_key(1, true)],
+        |_, _, _| false,
+        &mut out,
+    );
 
     let mut drained = RoutedMusicalEvents::default();
     keys.play(
         vec![KeyEvent::ReleaseAll {
             slots: 1,
+            layer: 0,
             spares: Spares::Nothing,
         }],
+        |_, _, _| false,
         &mut drained,
     );
     assert!(drained.midi.is_empty(), "{:?}", drained.midi);
@@ -193,8 +200,10 @@ fn a_drain_of_a_remembered_key_leaves_a_shared_voice_held_by_another_slot() {
     keys.play(
         vec![KeyEvent::ReleaseAll {
             slots: 2,
+            layer: 0,
             spares: Spares::Nothing,
         }],
+        |_, _, _| false,
         &mut drained,
     );
     assert_eq!(
@@ -222,6 +231,7 @@ fn an_ignored_release_keeps_the_one_shot_sound_for_a_drain() {
             &mut keys,
             vec![KeyEvent::ReleaseAll {
                 slots: 1,
+                layer: 0,
                 spares: Spares::Nothing
             }]
         ),
@@ -267,7 +277,11 @@ fn a_drain_keeping_a_one_shot_live_key_ends_a_held_key_on_its_voice() {
     };
     let mut keys = HeldKeys::default();
     let mut out = RoutedMusicalEvents::default();
-    keys.play(vec![midi_key(1, false), midi_key(0, true)], &mut out);
+    keys.play(
+        vec![midi_key(1, false), midi_key(0, true)],
+        |_, _, _| false,
+        &mut out,
+    );
 
     let mut drained = RoutedMusicalEvents::default();
     keys.release_all_but(|slot, _, _| slot == 1, &mut drained);

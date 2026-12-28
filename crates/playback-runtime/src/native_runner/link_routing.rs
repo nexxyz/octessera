@@ -219,7 +219,6 @@ impl NativeRunner {
             context.sense,
             context.transpose_offset,
         );
-        #[cfg(test)]
         let routed = super::held_keys::tag_layer(routed, context.layer_index);
         if intents.is_empty() {
             return routed;

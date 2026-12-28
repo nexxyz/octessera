@@ -41,7 +41,7 @@ fn external(runner: &mut NativeRunner) {
     runner.test_set_midi_enabled(true);
 }
 
-fn clocks(runner: &mut NativeRunner, pulses: u32) -> Vec<RunnerMessage> {
+pub(super) fn clocks(runner: &mut NativeRunner, pulses: u32) -> Vec<RunnerMessage> {
     runner
         .send(HostMessage::MidiRealtimeClock {
             pulses,

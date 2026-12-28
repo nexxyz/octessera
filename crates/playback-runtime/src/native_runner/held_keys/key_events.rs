@@ -117,37 +117,50 @@ pub(in crate::native_runner) struct KeyPress {
     /// keeps the key in its Arp pool for the Arp Gate of the gap, the last until its Off. None
     /// for a press with no Retrig copies.
     pub(in crate::native_runner) arp_gap: Option<super::super::link_arp_pool::ArpGap>,
-    /// The layer whose Link routed it, for tests that trace a held key back to its tile.
-    #[cfg(test)]
-    pub(in crate::native_runner) layer: Option<usize>,
+    /// The layer whose Link routed it; None for a Notes In key.
+    pub(in crate::native_runner) layer: Option<u8>,
     /// Whether it was pressed live, by a finger or a step's live tile, so its layer pausing leaves
     /// it down.
     pub(in crate::native_runner) live: bool,
 }
 
-/// The live keys a drain leaves down.
+/// Who pressed a key, which says what drains leave it down.
+#[derive(Clone, Copy, Debug)]
+pub(in crate::native_runner) struct KeySource {
+    layer: Option<u8>,
+    /// The smallest drain setting that leaves it down on any layer; None for a step's key.
+    spared_from: Option<Spares>,
+}
+
+/// The keys a drain leaves down.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub(in crate::native_runner) enum Spares {
     #[default]
     Nothing,
     /// The Notes In keys, as a closing Trigger Gate does.
     Keyboard,
-    /// Those and the fingers' keys, as a pausing layer does.
+    /// Those, the fingers' keys and every other layer's own, as a pausing layer does.
     Live,
 }
 
-impl KeyPress {
-    /// The smallest drain setting that leaves this key down; None for one no drain spares.
-    pub(in crate::native_runner) fn spared_from(&self) -> Option<Spares> {
-        match (self.keyboard, self.live) {
-            (Some(_), _) => Some(Spares::Keyboard),
-            (None, true) => Some(Spares::Live),
-            (None, false) => None,
-        }
+impl Spares {
+    /// Whether draining `layer` leaves down a key `source` pressed.
+    pub(in crate::native_runner) fn leaves(self, layer: u8, source: KeySource) -> bool {
+        source.spared_from.is_some_and(|from| self >= from)
+            || self == Self::Live && source.layer.is_some_and(|by| by != layer)
     }
+}
 
-    pub(in crate::native_runner) fn spared_by(&self, spares: Spares) -> bool {
-        self.spared_from().is_some_and(|from| spares >= from)
+impl KeyPress {
+    pub(in crate::native_runner) fn source(&self) -> KeySource {
+        KeySource {
+            layer: self.layer,
+            spared_from: match (self.keyboard, self.live) {
+                (Some(_), _) => Some(Spares::Keyboard),
+                (None, true) => Some(Spares::Live),
+                (None, false) => None,
+            },
+        }
     }
 
     pub(in crate::native_runner) fn sound_into(&self, out: &mut RoutedMusicalEvents) {
@@ -176,6 +189,19 @@ impl KeyPress {
     }
 }
 
+/// Names `layer` as the one that played each press in `routed`.
+pub(in crate::native_runner) fn tag_layer(
+    mut routed: RoutedMusicalEvents,
+    layer: usize,
+) -> RoutedMusicalEvents {
+    for event in &mut routed.keys {
+        if let KeyEvent::Press(press) = event {
+            press.layer = Some(layer as u8);
+        }
+    }
+    routed
+}
+
 impl KeyEvent {
     /// The release of `slot`'s key `pitch`, on `pad_voice` or with none on every voice.
     pub(in crate::native_runner) fn release(slot: u8, pitch: u8, pad_voice: Option<u8>) -> Self {
@@ -200,8 +226,10 @@ pub(in crate::native_runner) enum KeyEvent {
         /// The tile its Off came from, or on a scan the lane, as a press's origin.
         tile: Option<u8>,
     },
-    /// Releases every key the slots in this bit mask hold, but for those `spares` leaves down.
+    /// Drains `layer`: releases every key the slots in this bit mask hold, but for those `spares`
+    /// leaves down.
     ReleaseAll {
+        layer: u8,
         slots: u16,
         spares: Spares,
     },

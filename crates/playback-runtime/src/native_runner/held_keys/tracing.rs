@@ -1,7 +1,7 @@
 //! For tests: what the held keys can tell about themselves. Every press as it was struck, and
 //! where each key's On came from.
 
-use super::{HeldKey, HeldKeys, KeyEvent, KeyPress, RoutedMusicalEvents, Sound};
+use super::{HeldKey, HeldKeys, KeyPress, Sound};
 
 /// The layer whose Link routed a key's On, and its tile or, on a scan, its lane.
 pub(in crate::native_runner) type KeyOrigin = (Option<usize>, Option<u8>);
@@ -26,26 +26,13 @@ pub(super) struct KeyTrace {
     live: bool,
 }
 
-/// Names `layer` as the one whose Link routed each press in `routed`.
-pub(in crate::native_runner) fn tag_layer(
-    mut routed: RoutedMusicalEvents,
-    layer: usize,
-) -> RoutedMusicalEvents {
-    for event in &mut routed.keys {
-        if let KeyEvent::Press(press) = event {
-            press.layer = Some(layer);
-        }
-    }
-    routed
-}
-
 impl HeldKeys {
     /// Records `press` as struck, and what its key will record.
     pub(super) fn trace_strike(&mut self, press: &KeyPress) -> KeyTrace {
         let key = (press.slot, press.pitch, press.sound.pad_voice());
         self.trace.struck.push((key, press.sound.clone()));
         KeyTrace {
-            origin: (press.layer, press.origin),
+            origin: (press.layer.map(usize::from), press.origin),
             live: press.live,
         }
     }

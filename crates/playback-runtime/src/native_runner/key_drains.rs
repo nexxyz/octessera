@@ -31,7 +31,11 @@ impl NativeRunner {
             let run = std::iter::from_fn(|| {
                 keys.next_if(|key| !matches!(key, KeyEvent::LaneBend { .. }))
             });
-            self.held_keys.play(run, events);
+            let (live_keys, layers) = (&self.live_keys, &self.layers);
+            let held_live = |slot, pitch, pad_voice| {
+                held_without_arp(live_keys, layers, slot, pitch, pad_voice)
+            };
+            self.held_keys.play(run, held_live, events);
             if let Some(KeyEvent::LaneBend { slot, share }) = keys.next() {
                 self.play_lane_bend(usize::from(slot), share, events);
             }
@@ -61,8 +65,9 @@ impl NativeRunner {
         self.drain_layer(layer_index, slots, Spares::Keyboard);
     }
 
-    /// Drains the layer as the transport pausing does every layer: as `drain_layer_owned_notes`,
-    /// but the live keys, a finger's or a keyboard's, stay down and in their Arp pools.
+    /// Drains the layer as the transport pausing does every layer: its own notes end, while the
+    /// live keys, a finger's or a keyboard's, stay down and in their Arp pools. What another layer
+    /// plays on its instruments sounds on.
     pub(super) fn drain_layer_for_pause(&mut self, layer_index: usize) {
         let slots = self.layer_target_slots(layer_index);
         self.drain_layer(layer_index, slots, Spares::Live);
@@ -113,7 +118,8 @@ impl NativeRunner {
     /// What draining `layer_index` plays: its Arp pools empty, its live keys and queued presses go,
     /// their releases land, its mono lanes and its scan line forget what they saw, and every key the
     /// `slots` bit mask holds is released, with those of a drain still waiting for its step. With
-    /// `spares`, as far as a drain waiting for its step spares them too, live keys stay down.
+    /// `spares`, as far as a drain waiting for its step spares them too, live keys and other
+    /// layers' stay down.
     pub(super) fn layer_drain(
         &mut self,
         layer_index: usize,
@@ -132,26 +138,31 @@ impl NativeRunner {
         #[cfg(test)]
         self.test_layer_drains.push((layer_index, slots));
         self.forget_live_keys(layer_index, slots, spares);
+        if spares != Spares::Nothing {
+            self.keep_live_arp_hits(layer_index);
+        }
         if spares == Spares::Live {
-            self.keep_held_presses(layer_index);
-            self.spare_keys_held_live(slots);
+            self.layers[layer_index].engine.strike_held_presses_again();
         }
         self.drain_link_arp_pools(layer_index, spares);
         let mut drained = RoutedMusicalEvents {
             keys: self.clear_delayed_link_events_for_layer(layer_index),
             ..RoutedMusicalEvents::default()
         };
-        drained.keys.push(KeyEvent::ReleaseAll { slots, spares });
+        drained.keys.push(KeyEvent::ReleaseAll {
+            layer: layer_index as u8,
+            slots,
+            spares,
+        });
         if spares == Spares::Nothing {
             self.forget_keyboard_notes(Some(layer_index), slots);
         }
         drained
     }
 
-    /// Before a pause or a restart drops what the layer's queue and steps still hold: a live key
-    /// between two of its Retrig hits comes back into its Arp pool, and a held press a step struck
-    /// is struck again by the next one.
-    fn keep_held_presses(&mut self, layer_index: usize) {
+    /// Before a drain drops the layer's queue: a live key between two of its Retrig hits comes back
+    /// into its Arp pool, and every key there stays until its Off.
+    fn keep_live_arp_hits(&mut self, layer_index: usize) {
         if self.layers[layer_index].link.arp.mode != ArpMode::None {
             let returning = self.delayed_link_events[layer_index]
                 .iter()
@@ -165,16 +176,6 @@ impl NativeRunner {
                 .collect();
             self.hold_arp_windows(layer_index, returning, None);
         }
-        self.layers[layer_index].engine.strike_held_presses_again();
-    }
-
-    /// Has a pausing or restarting layer's drain leave down every key of `slots` a live key holds
-    /// without an Arp, also one a step has struck again since, as the transport pausing does.
-    fn spare_keys_held_live(&mut self, slots: u16) {
-        let (live_keys, layers) = (&self.live_keys, &self.layers);
-        self.held_keys.spare(slots, |slot, pitch, pad_voice| {
-            held_without_arp(live_keys, layers, slot, pitch, pad_voice)
-        });
     }
 
     pub(super) fn drain_all_layer_notes(&mut self) {
@@ -205,19 +206,18 @@ impl NativeRunner {
             }
         }
         for layer_index in 0..self.layers.len() {
-            self.keep_held_presses(layer_index);
+            self.keep_live_arp_hits(layer_index);
+            self.layers[layer_index].engine.strike_held_presses_again();
         }
         self.drain_layers_and_their_queues();
         self.keep_live_arp_keys();
         let mut released = RoutedMusicalEvents::default();
-        let live_keys = std::mem::take(&mut self.live_keys);
+        let (live_keys, layers) = (&self.live_keys, &self.layers);
         // A live key keeps its own key sounding, down or One-Shot, but the turns an Arp layer
         // strikes get their note-off like every other key.
-        let held_live = |slot, pitch, pad_voice| {
-            held_without_arp(&live_keys, &self.layers, slot, pitch, pad_voice)
-        };
+        let held_live =
+            |slot, pitch, pad_voice| held_without_arp(live_keys, layers, slot, pitch, pad_voice);
         self.held_keys.release_all_but(held_live, &mut released);
-        self.live_keys = live_keys;
         self.pending_note_offs.extend(released);
     }
 

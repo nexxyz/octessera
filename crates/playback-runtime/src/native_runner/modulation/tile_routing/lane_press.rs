@@ -106,10 +106,7 @@ pub(in crate::native_runner) fn press_at_lanes(
         Some(sense),
     )?;
     again.origin = press.origin;
-    #[cfg(test)]
-    {
-        again.layer = press.layer;
-    }
+    again.layer = press.layer;
     Some(again)
 }
 

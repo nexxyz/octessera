@@ -21,6 +21,7 @@ mod loop_recording;
 mod page;
 mod places;
 mod settings;
+mod shared_notes;
 mod still;
 mod together;
 

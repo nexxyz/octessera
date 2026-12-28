@@ -32,9 +32,8 @@ impl NativeRunner {
         }
     }
 
-    /// Empties the layer's Arp pools but for the live keys `spares` leaves down, which go on
-    /// arpeggiating. The Retrig hits of a finger's key go with the layer's queue, so the key
-    /// stays until its finger-up.
+    /// Empties the layer's Arp pools but for the live keys still down where `spares` leaves any,
+    /// which go on arpeggiating.
     pub(super) fn drain_link_arp_pools(&mut self, layer_index: usize, spares: Spares) {
         if spares == Spares::Nothing {
             self.clear_link_arp_state_for_layer(layer_index);
@@ -47,14 +46,8 @@ impl NativeRunner {
         };
         for pool in pools.iter_mut() {
             let pass = pool.pass_notes(&arp, struck);
-            pool.keys.retain(|key| {
-                key.press.spared_by(spares)
-                    || spares == Spares::Live
-                        && hold_arp_key(&self.live_keys, layer_index, &key.press)
-            });
-            if spares == Spares::Live {
-                pool.keys.iter_mut().for_each(|key| key.until = None);
-            }
+            pool.keys
+                .retain(|key| hold_arp_key(&self.live_keys, layer_index, &key.press));
             if let Some(pass) = pass {
                 pool.follow(pass, &arp, struck);
             }

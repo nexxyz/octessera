@@ -9,8 +9,8 @@ use super::modulation::RoutedMusicalEvents;
 use platform_core::INSTRUMENT_COUNT;
 
 mod key_events;
-use key_events::Voice;
-pub(in crate::native_runner) use key_events::{KeyEvent, KeyPress, Sound, Spares};
+pub(in crate::native_runner) use key_events::{tag_layer, KeyEvent, KeyPress, Sound, Spares};
+use key_events::{KeySource, Voice};
 
 const KEYS_PER_INSTRUMENT: usize = 64;
 
@@ -24,8 +24,7 @@ struct HeldKey {
     holds: bool,
     /// When it was pressed, in presses counted so far.
     pressed: u64,
-    /// The smallest drain setting that leaves it down, if any does.
-    spared_from: Option<Spares>,
+    source: KeySource,
     #[cfg(test)]
     trace: tracing::KeyTrace,
 }
@@ -52,10 +51,12 @@ impl Default for HeldKeys {
 
 impl HeldKeys {
     /// Plays `events` into `out` in order, under each instrument's Note Mode. Lane bends go
-    /// through the runner's slot bends (`sound_keys`), never here.
+    /// through the runner's slot bends (`sound_keys`), never here. `held_live` names by slot, pitch
+    /// and pad voice the keys a live key holds down, which only a drain that spares nothing ends.
     pub(in crate::native_runner) fn play(
         &mut self,
         events: impl IntoIterator<Item = KeyEvent>,
+        held_live: impl Fn(u8, u8, Option<u8>) -> bool,
         out: &mut RoutedMusicalEvents,
     ) {
         for event in events {
@@ -71,9 +72,22 @@ impl HeldKeys {
                     pad_voice,
                     ..
                 } => self.release(slot, pitch, pad_voice, out),
-                KeyEvent::ReleaseAll { slots, spares } => {
-                    let spared = |from| spares >= from;
-                    self.release_where(slots, |key| !key.spared_from.is_some_and(spared), out);
+                KeyEvent::ReleaseAll {
+                    slots,
+                    spares: Spares::Nothing,
+                    ..
+                } => self.release_slots(slots, out),
+                KeyEvent::ReleaseAll {
+                    layer,
+                    slots,
+                    spares,
+                } => {
+                    let keeps = |slot: u8, key: &HeldKey| {
+                        slots >> slot & 1 == 0
+                            || spares.leaves(layer, key.source)
+                            || held_live(slot, key.pitch, key.sound.pad_voice())
+                    };
+                    self.release_unless(keeps, spares == Spares::Keyboard, out);
                 }
                 KeyEvent::Control {
                     midi: true, event, ..
@@ -154,14 +168,14 @@ impl HeldKeys {
         press.sound_into(out);
         // A key held down always ends at its release.
         let holds = hold && press.length_ms.is_none();
-        let spared_from = press.spared_from();
+        let source = press.source();
         let key = HeldKey {
             pitch: press.pitch,
             sound: press.sound,
             cuts: press.cuts || holds,
             holds,
             pressed: self.presses,
-            spared_from,
+            source,
             #[cfg(test)]
             trace,
         };
@@ -230,22 +244,6 @@ impl HeldKeys {
         }
     }
 
-    /// Has a drain that spares the live keys leave down those keys of the `slots` bit mask that
-    /// `holds` names by slot, pitch and pad voice.
-    pub(in crate::native_runner) fn spare(
-        &mut self,
-        slots: u16,
-        holds: impl Fn(u8, u8, Option<u8>) -> bool,
-    ) {
-        for (slot, table) in self.keys.iter_mut().enumerate() {
-            for key in table.iter_mut().flatten() {
-                if slots >> slot & 1 == 1 && holds(slot as u8, key.pitch, key.sound.pad_voice()) {
-                    key.spared_from = key.spared_from.or(Some(Spares::Live));
-                }
-            }
-        }
-    }
-
     /// Releases every key held by a slot in the `slots` bit mask, or only those `matches` keeps,
     /// and ends its sound even where the instrument ignores note-offs: a drain always goes quiet.
     fn release_where(
@@ -277,17 +275,29 @@ impl HeldKeys {
         self.release_slots(u16::MAX, out);
     }
 
-    /// Releases every held key but those `keeps` names by slot, pitch and pad voice.
-    /// Each release ends its sound as a note-off does: a One-Shot that ignores note-offs plays
-    /// out. A released key on the voice of a kept key held down is only forgotten, so that key
-    /// sounds on until its own release; so is a released key whose sound ends by itself on any
-    /// kept key's voice. A released Hold key under a kept One-Shot still ends.
+    /// Releases every held key but those `keeps` names by slot, pitch and pad voice, as
+    /// `release_unless` does, a One-Shot that ignores note-offs playing out.
     pub(in crate::native_runner) fn release_all_but(
         &mut self,
         keeps: impl Fn(u8, u8, Option<u8>) -> bool,
         out: &mut RoutedMusicalEvents,
     ) {
-        let kept = |slot: usize, key: &HeldKey| keeps(slot as u8, key.pitch, key.sound.pad_voice());
+        let keeps = |slot: u8, key: &HeldKey| keeps(slot, key.pitch, key.sound.pad_voice());
+        self.release_unless(keeps, false, out);
+    }
+
+    /// Releases every held key but those `keeps` picks by slot. Each release ends its sound as a
+    /// note-off does, with `cuts_all` also where the instrument ignores note-offs. A released key
+    /// on the voice of a kept key held down is only forgotten, so that key sounds on until its own
+    /// release; so is a released key whose sound ends by itself on any kept key's voice. A released
+    /// Hold key under a kept One-Shot still ends.
+    fn release_unless(
+        &mut self,
+        keeps: impl Fn(u8, &HeldKey) -> bool,
+        cuts_all: bool,
+        out: &mut RoutedMusicalEvents,
+    ) {
+        let kept = |slot: usize, key: &HeldKey| keeps(slot as u8, key);
         let kept_voices = (self.keys.iter().enumerate())
             .flat_map(|(slot, table)| {
                 let keys = table.iter().flatten();
@@ -304,7 +314,7 @@ impl HeldKeys {
                 let kept_holds_voice = kept_voices.contains(&(voice, true));
                 let kept_plays_voice = kept_voices.contains(&(voice, false));
                 if !(kept_holds_voice || kept_plays_voice && !key.holds) {
-                    self.end_key(&key, key.cuts, out);
+                    self.end_key(&key, cuts_all || key.cuts, out);
                 }
             }
         }
@@ -333,8 +343,6 @@ impl HeldKeys {
 }
 
 #[cfg(test)]
-mod tracing;
-#[cfg(test)]
-pub(in crate::native_runner) use tracing::tag_layer;
-#[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tracing;

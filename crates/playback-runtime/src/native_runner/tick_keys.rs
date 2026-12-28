@@ -40,9 +40,11 @@ fn releases(event: &KeyEvent, press: &KeyPress) -> bool {
             (*slot, *pitch) == (press.slot, press.pitch)
                 && pad_voice.is_none_or(|pad_voice| press.sound.pad_voice() == Some(pad_voice))
         }
-        KeyEvent::ReleaseAll { slots, spares } => {
-            slots & (1 << press.slot) != 0 && !press.spared_by(*spares)
-        }
+        KeyEvent::ReleaseAll {
+            layer,
+            slots,
+            spares,
+        } => slots & (1 << press.slot) != 0 && !spares.leaves(*layer, press.source()),
         KeyEvent::Press(_)
         | KeyEvent::Control { .. }
         | KeyEvent::LaneBend { .. }

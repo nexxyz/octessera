@@ -179,7 +179,6 @@ fn press_on_pad(
         origin: None,
         keyboard: None,
         arp_gap: None,
-        #[cfg(test)]
         layer: None,
         live: false,
     })

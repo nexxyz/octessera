@@ -49,7 +49,7 @@ impl BehaviorWorld for KeysState {
 
     /// Keys at immediate quantize plays each press live, its key down until its release; at step
     /// quantize a press waits for the next step while the transport runs and plays live while it
-    /// is stopped or paused, as there is no step to wait for.
+    /// is stopped or paused, as there is no step to wait for; let go there, one still waiting goes.
     fn on_input(state: KeysState, input: DeviceInput, context: &mut BehaviorContext) -> KeysState {
         let (x, y, is_press) = match input {
             DeviceInput::GridPress { x, y } => (x, y, true),
@@ -90,7 +90,8 @@ impl BehaviorWorld for KeysState {
         }
         let mut pressed_tiles = state.pressed_tiles.clone();
         pressed_tiles.resize(TILE_COUNT, false);
-        pressed_tiles[index] |= is_press;
+        pressed_tiles[index] =
+            is_press || pressed_tiles[index] && context.step_phase != StepPhase::Stopped;
         KeysState {
             held_tiles,
             pressed_tiles,

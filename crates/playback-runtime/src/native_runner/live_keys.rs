@@ -232,7 +232,6 @@ impl NativeRunner {
                 self.layers.get(layer_index).map(|layer| &layer.link),
                 transpose_offset,
             );
-            #[cfg(test)]
             let routed = super::held_keys::tag_layer(routed, layer_index);
             (routed, mapped.intents)
         };

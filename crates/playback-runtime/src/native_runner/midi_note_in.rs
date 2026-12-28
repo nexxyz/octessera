@@ -191,7 +191,6 @@ impl NativeRunner {
             origin: None,
             keyboard: Some(note.velocity),
             arp_gap: None,
-            #[cfg(test)]
             layer: None,
             live: false,
         };
