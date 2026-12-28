@@ -146,3 +146,48 @@ fn a_retrig_key_between_its_windows_comes_back_at_its_new_pitch() {
     internal_pulses(&mut runner, 48);
     assert_eq!(arp_pool_keys(&runner, 0), []);
 }
+
+/// Under swing one clock pulse can bring an Arp turn and, just after it, the step a new Root comes in
+/// at: the turn, still at the old pitch, ends there with every other key.
+#[test]
+fn a_turn_just_before_the_step_of_a_new_root_ends_with_it() {
+    for (rate, speed) in [("1/32", "1/8"), ("1/16T", "1/8"), ("1/32T", "1/8T")] {
+        for wait in 0..48 {
+            let case = format!("Step Rate {rate}, Speed {speed}, pulse {wait}");
+            let mut runner = sampler_runner("hold");
+            runner
+                .replace_layer_engine_with_config(0, NativeBehavior::Keys, Value::Null, None)
+                .unwrap();
+            runner.instruments[0].sample_assignments = vec![NativePadAssignment {
+                pad: Pad::of_tile(2, 0),
+                voice: 1,
+                level: None,
+                tune_semis: 0,
+                tune_cents: 0,
+            }];
+            let link = &mut runner.layers[0].link;
+            (link.scale, link.root) = ("major".into(), "C".into());
+            link.arp.mode = ArpMode::Up;
+            link.arp.timing = ArpTiming::Free;
+            link.arp.speed = ArpSpeed::from_wire_name(speed).unwrap();
+            runner.rebuild_menu();
+            runner.refresh_all_layer_links();
+            set_menu_number(&mut runner, "transport.swingA", 5);
+            set_menu_number(&mut runner, "transport.swingB", 2);
+            set_menu_enum(&mut runner, "algorithmStep", rate);
+            runner.transport.transport = RuntimeTransportState::Stopped;
+            super::super::midi_note_in::press_play(&mut runner);
+            internal_pulses(&mut runner, 5 + wait % 7);
+            tile_down(&mut runner, (2, 0));
+            internal_pulses(&mut runner, 13 + wait);
+            assert!(!runner.held_keys.held(0).is_empty(), "{case}");
+            runner.layers[0].link.root = "D".into();
+            runner.refresh_all_layer_links();
+            internal_pulses(&mut runner, 5);
+            tile_up(&mut runner, (2, 0));
+            internal_pulses(&mut runner, 24);
+            let left = runner.held_keys.held(0);
+            assert!(left.is_empty(), "{case}: {left:?}");
+        }
+    }
+}

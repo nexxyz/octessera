@@ -8,6 +8,7 @@
 //! flushes as at its step: the releases still waiting let their keys go first, and a Retrig key
 //! whose later hits go stays until its Off, or comes back if its window closed already.
 
+use super::held_keys::KeyEvent;
 use super::instrument_runtime::trigger_target;
 use super::link_arp_order::{rank, NoteId};
 use super::link_arp_pool::PassNotes;
@@ -75,6 +76,20 @@ impl NativeRunner {
                 })
         };
         self.held_keys.release_all_but(kept, &mut drained);
+        // A turn at an old pitch may still be on its way out of this pulse, after the keys above.
+        for Moved {
+            slot, tile, from, ..
+        } in &moved
+        {
+            if !kept(*slot, from.0, from.1) {
+                drained.keys.push(KeyEvent::Release {
+                    slot: *slot,
+                    pitch: from.0,
+                    pad_voice: from.1,
+                    tile: Some(*tile as u8),
+                });
+            }
+        }
         self.live_keys = live_keys;
         drained
     }
