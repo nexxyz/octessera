@@ -67,9 +67,9 @@ pub(crate) trait BehaviorWorld: Sized + Serialize + DeserializeOwned {
     /// Starts the count over with the step to come. It goes on to where its next cycle starts, so
     /// dice drawn from the count do not fall alike again.
     fn start_count_over(state: &mut Self) {
-        if let Some((step, cycle)) = Self::step_in_cycle(state) {
-            Self::stand_at(state, step.next_multiple_of(cycle.max(1)));
-        }
+        let over = Self::step_in_cycle(state)
+            .map_or(0, |(step, cycle)| step.next_multiple_of(cycle.max(1)));
+        Self::stand_at(state, over);
     }
 
     /// Counts a step for which the tiles stand still.

@@ -1468,7 +1468,7 @@ is one of the keys under test.
   - `reverse` runs the same step sequence backwards. `ping-pong` runs each section forward, then
     back, before the next one, with both ends played twice: twice the total steps.
   - `Change At` decides when a changed scan setting takes effect while playing: at the layer's next
-    beat or bar (the default), where the line starts a fresh pass, or at once (`step`). A Scan Dir from
+    beat or bar (the default), where the line goes to where it would be had it always run so, or at once (`step`). A Scan Dir from
     Play's Launch page follows that page's `Launch At` instead. Steps always
     land on the Scan Unit grid; see [link.md](menu-tree/link.md#events-and-scanning).
 - A sectioned scanner just walks through every section in turn, triggering events as the tile

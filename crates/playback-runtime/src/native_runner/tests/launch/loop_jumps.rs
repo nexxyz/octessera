@@ -54,6 +54,7 @@ fn jump_now(runner: &mut NativeRunner, jump: &str) {
 /// The step the loop stood before at the jump, and the one it goes on with.
 fn steps_of(jump: &str) -> [usize; 2] {
     match jump {
+        "landing" => [16, 8],
         "sync" => [9, 16],
         "restart at bar" => [16, 16],
         _ => [16, 0],

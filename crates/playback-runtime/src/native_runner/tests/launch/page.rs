@@ -106,7 +106,7 @@ fn an_empty_layer_and_a_layer_that_does_not_scan_ignore_their_dark_tiles() {
 }
 
 /// Scan Dir is Link's own setting: shown and saved at once, heard at Launch At; at `step` the line
-/// turns where it is, else it starts a fresh pass on the layer's own beat or bar.
+/// turns where it is, else it runs the new way from the layer's own beat or bar, in time.
 #[test]
 fn scan_dir_edits_link_and_lands_at_launch_at() {
     let key = "layers.0.link.scanDirection";
@@ -139,8 +139,8 @@ fn scan_dir_edits_link_and_lands_at_launch_at() {
             runner.layers[SCAN].link.scan_direction,
             ScanDirection::Reverse
         );
-        assert_eq!(column(&runner), 7);
-        assert_eq!(runner.transport.layer_origins[SCAN], due);
+        assert_eq!(column(&runner), 7 - due as usize / 12 % GRID_WIDTH);
+        assert_eq!(runner.transport.layer_origins[SCAN], 0);
     }
 }
 

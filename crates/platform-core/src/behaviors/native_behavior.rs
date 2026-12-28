@@ -169,7 +169,7 @@ macro_rules! native_behaviors {
             pub(crate) fn start_count_over(&mut self) {
                 match self {
                     $(Self::$world(state) => <$state>::start_count_over(state),)*
-                    Self::Pattern(state) => pattern_music::start_count_over(state),
+                    Self::Pattern(state) => pattern_music::stand_at(state, 0),
                 }
             }
 

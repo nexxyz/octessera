@@ -1,5 +1,5 @@
 //! What a changed scan setting does at `beat` and `bar`: the line plays on as it was up to the
-//! layer's next beat or bar, where it starts a fresh pass, and no step is lost or played twice.
+//! layer's next beat or bar, from where it plays as if it had the setting since Play.
 
 use super::picks::{default_rates, play_to, pulses, set_scan_mode, Clock, CLOCKS};
 use super::*;
@@ -42,10 +42,10 @@ fn assert_same_pulse(runners: [&mut NativeRunner; 2], clock: Clock, case: &str) 
     assert_eq!(one, other, "{case}");
 }
 
-/// Up to its beat or bar the layer plays as one nobody touched, from there on as one that starts
-/// with the new setting at Play: each setting, on each clock, changed on a step and between two.
+/// Up to its beat or bar the layer plays as one nobody touched, from there on as one that had the
+/// new setting since Play: each setting, on each clock, changed on a step and between two.
 #[test]
-fn every_scan_setting_waits_and_starts_a_fresh_pass_on_its_beat_or_bar() {
+fn every_scan_setting_waits_and_lands_in_time_on_its_beat_or_bar() {
     for (clock, setting) in CLOCKS
         .into_iter()
         .flat_map(|clock| CHANGES.map(|setting| (clock, setting)))
@@ -54,8 +54,8 @@ fn every_scan_setting_waits_and_starts_a_fresh_pass_on_its_beat_or_bar() {
         {
             let mut runner = lit_scan(clock, "sequencer");
             let mut untouched = lit_scan(clock, "sequencer");
-            let mut fresh = lit_scan(clock, "sequencer");
-            change(&mut fresh, setting);
+            let mut since_play = lit_scan(clock, "sequencer");
+            change(&mut since_play, setting);
             for runner in [&mut runner, &mut untouched] {
                 set_change_at(runner, change_at);
             }
@@ -67,13 +67,13 @@ fn every_scan_setting_waits_and_starts_a_fresh_pass_on_its_beat_or_bar() {
                 let case = format!("{clock:?}, {setting:?}, {change_at:?} at {at}, pulse {pulse}");
                 assert_same_pulse([&mut runner, &mut untouched], clock, &case);
             }
-            play_to(&mut fresh, clock, Some(0));
+            play_to(&mut since_play, clock, Some(lands));
             pulses(&mut runner, clock, 1);
             let case = format!("{clock:?}, {setting:?}, {change_at:?} at {at}");
-            assert_eq!(line(&runner, 0), line(&fresh, 0), "{case}");
+            assert_eq!(line(&runner, 0), line(&since_play, 0), "{case}");
             for pulse in lands + 1..=lands + 288 {
                 let case = format!("{clock:?}, {setting:?}, {change_at:?} at {at}, pulse {pulse}");
-                assert_same_pulse([&mut runner, &mut fresh], clock, &case);
+                assert_same_pulse([&mut runner, &mut since_play], clock, &case);
             }
         }
     }
@@ -81,7 +81,7 @@ fn every_scan_setting_waits_and_starts_a_fresh_pass_on_its_beat_or_bar() {
 
 /// Scan Mode switched on waits too: the layer plays its presses directly up to the bar.
 #[test]
-fn a_scan_switched_on_starts_on_the_bar() {
+fn a_scan_switched_on_comes_in_on_the_bar() {
     for (clock, behavior) in CLOCKS
         .into_iter()
         .flat_map(|clock| ["sequencer", "life", "looper"].map(|behavior| (clock, behavior)))
@@ -96,8 +96,8 @@ fn a_scan_switched_on_starts_on_the_bar() {
         for _ in 96..96 + 3 * PASS * 6 {
             pulses(&mut runner, clock, 1);
             let ticks = runner.layers[0].engine.interpretation_tick();
-            if ticks != played.len() {
-                assert_eq!(ticks, played.len() + 1, "{clock:?}, {behavior}");
+            if ticks != 2 * PASS + played.len() {
+                assert_eq!(ticks, 2 * PASS + played.len() + 1, "{clock:?}, {behavior}");
                 played.push(column(&runner, 0));
             }
         }
@@ -106,8 +106,8 @@ fn a_scan_switched_on_starts_on_the_bar() {
     }
 }
 
-/// A Life that scans keeps its own steps when its scan starts over: its world runs on
-/// with an untouched twin's, step for step, and the old pass still plays its last column.
+/// A Life that scans keeps its own steps when a scan setting lands: its world runs on with an
+/// untouched twin's, step for step.
 #[test]
 fn a_waited_change_neither_drops_nor_adds_a_step_of_the_world() {
     for clock in CLOCKS {
@@ -163,17 +163,23 @@ fn a_waited_change_lands_on_the_layers_own_beat_or_bar() {
         assert_eq!(runner.transport.layer_origins[0], 18);
         internal_pulses(&mut runner, 1);
         assert!(!waits(&runner), "{from:?} to {to:?}");
-        assert_eq!(runner.transport.layer_origins[0], u64::from(lands));
-        assert_eq!(column(&runner, 0), 0, "{from:?} to {to:?}");
-        assert_eq!(runner.layers[0].engine.interpretation_tick(), 1);
-        assert_eq!(runner.transport.layer_ticks[0], 1);
+        assert_eq!(runner.transport.layer_origins[0], 18);
+        let step = (lands - 18) / STEP;
+        assert_eq!(
+            column(&runner, 0),
+            step as usize % PASS,
+            "{from:?} to {to:?}"
+        );
+        let played = runner.layers[0].engine.interpretation_tick();
+        assert_eq!(played, step as usize + 1);
+        assert_eq!(runner.transport.layer_ticks[0], u64::from(step) + 1);
     }
 }
 
-/// A change at a beat in the middle of a bar moves the layer's bar there, and one at `bar` after
-/// it waits for that bar.
+/// A change at a beat in the middle of a bar leaves the layer in time and its bars where they
+/// were, so one at `bar` after it comes with the other layers' bar.
 #[test]
-fn a_change_at_bar_keeps_the_offset_a_change_at_beat_made() {
+fn a_change_at_a_beat_in_mid_bar_keeps_the_layer_in_time() {
     let mut runner = two_scans();
     set_change_at(&mut runner, Beat);
     press_play(&mut runner);
@@ -181,12 +187,12 @@ fn a_change_at_bar_keeps_the_offset_a_change_at_beat_made() {
     set_direction(&mut runner, Reverse);
     assert_eq!(columns(&mut runner, 0, 1), [3]);
     internal_pulses(&mut runner, 6);
-    assert_eq!([column(&runner, 0), column(&runner, 1)], [7, 4]);
+    assert_eq!([column(&runner, 0), column(&runner, 1)], [3, 4]);
     set_change_at(&mut runner, Bar);
     assert!(!waits(&runner), "Change At starts no pass of its own");
     set_direction(&mut runner, Forward);
-    assert_eq!(columns(&mut runner, 0, 8), [6, 5, 4, 3, 2, 1, 0, 0]);
-    assert_eq!(runner.transport.layer_origins[0], 48 + 96);
+    assert_eq!(columns(&mut runner, 0, 8), [2, 1, 0, 0, 1, 2, 3, 4]);
+    assert_eq!(runner.transport.layer_origins[0], 0);
     assert_eq!(column(&runner, 1), 4);
 }
 
@@ -203,7 +209,6 @@ fn a_held_scan_note_ends_on_the_bar() {
     press_play(&mut runner);
     internal_pulses(&mut runner, 7 * STEP);
     assert_eq!(runner.held_keys.held_count(), 1, "column 8 sounds");
-    set_direction(&mut runner, PingPong);
     turn_row(&mut runner, "layers.0.link.scanAxis", 1);
     internal_pulses(&mut runner, STEP - 1);
     assert_eq!(runner.held_keys.held_count(), 1, "up to the bar");

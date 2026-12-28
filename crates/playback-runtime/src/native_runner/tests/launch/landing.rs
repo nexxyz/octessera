@@ -169,26 +169,12 @@ fn a_synced_layer_goes_on_like_one_that_never_left() {
             run_to(&mut twin, now);
             let case = format!("L{} at {at:?}", layer + 1);
             assert!(runner.layer_is_in_time(layer), "{case}");
-            if layer == PAGES {
-                // The page in view stays, so only where it turns is the same.
-                for _ in 0..200 {
-                    let turns = [&mut runner, &mut twin].map(|one| {
-                        let page =
-                            |one: &NativeRunner| one.layers[PAGES].engine.state().page_in_view();
-                        let before = page(one);
-                        internal_pulses(one, 1);
-                        page(one) != before
-                    });
-                    assert_eq!(turns[0], turns[1], "{case}");
-                }
-            } else {
-                if layer == LOOPER {
-                    // A press the loop was put past comes with its next pass.
-                    run_to(&mut runner, now + 30);
-                    run_to(&mut twin, now + 30);
-                }
-                assert_same_from_here(&mut runner, &mut twin, layer, &case);
+            if layer == LOOPER {
+                // A press the loop was put past comes with its next pass.
+                run_to(&mut runner, now + 30);
+                run_to(&mut twin, now + 30);
             }
+            assert_same_from_here(&mut runner, &mut twin, layer, &case);
         }
     }
 }
@@ -215,7 +201,7 @@ fn a_launch_offset_stays_through_a_scan_change_until_a_sync() {
         runner.layers[SCAN].link.scan_direction,
         ScanDirection::Reverse
     );
-    assert_eq!(runner.transport.layer_origins[SCAN], 24 + 192);
+    assert_eq!(runner.transport.layer_origins[SCAN], 24);
     assert!(!runner.layer_is_in_time(SCAN));
     tap(&mut runner, Sync, SCAN);
     run_to(&mut runner, 240);

@@ -263,8 +263,8 @@ fn grid_layer_record(runner: &mut NativeRunner, layer: usize) {
     assert!(steps.iter().any(recorded), "the tap is recorded: {world}");
 }
 
-/// With Advance on, a restarted Sequencer starts its song from page 1, 1 with every page kept, and
-/// its Page rows show it.
+/// With Advance on, a Sequencer restarted while stopped starts its song from page 1, 1 with
+/// every page kept, and its Page rows show it.
 #[test]
 fn a_restarted_sequencer_starts_from_its_first_page_with_every_page_kept() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
@@ -288,6 +288,16 @@ fn a_restarted_sequencer_starts_from_its_first_page_with_every_page_kept() {
     assert_eq!(world["pages"], pages);
     assert_eq!(world["pageX"], 1);
     assert_eq!(menu_number(&runner, 0, "pageX"), 1);
+
+    for _ in 0..10 {
+        runner.layers[0].engine.tick().unwrap();
+    }
+    runner.transport.layer_ticks[0] = 10;
+    shift_back(&mut runner);
+    assert_eq!(runner.layers[0].engine.interpretation_tick(), 0);
+    runner.layers[0].engine.tick().unwrap();
+    let page = runner.layers[0].engine.state().page_in_view();
+    assert_eq!(page, Some((1, 1)), "stopped, it starts over whole");
 }
 
 #[test]
@@ -340,7 +350,7 @@ fn turn_two_pages(runner: &mut NativeRunner) {
         .unwrap();
 }
 
-/// A Sequencer restarted in the middle of the bar's pass shows page 1 at once and goes on
+/// A Sequencer restarted in the middle of the bar's pass keeps the page due and goes on
 /// turning its pages where the bar starts over, as before the restart.
 #[test]
 fn a_sequencer_restarted_mid_pass_still_turns_its_pages_with_the_bar() {
@@ -363,7 +373,7 @@ fn a_sequencer_restarted_mid_pass_still_turns_its_pages_with_the_bar() {
 
         restart(&mut runner);
 
-        assert_eq!(menu_number(&runner, 0, "pageX"), 1);
+        assert_eq!(menu_number(&runner, 0, "pageX"), 2);
         assert_eq!(bar(&runner), before);
         assert_pages_turn_with_the_bar(&mut runner, "restarted");
     }

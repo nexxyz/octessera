@@ -135,8 +135,8 @@ impl NativeRunner {
         Ok(())
     }
 
-    /// Starts layer `layer_index`'s world and its Link's dice over from their first step, then
-    /// puts the layer at its step with `stand`.
+    /// Starts layer `layer_index`'s world and its Link's dice over, then puts the layer at its step
+    /// with `stand`.
     pub(super) fn start_world_over(
         &mut self,
         layer_index: usize,
@@ -145,10 +145,7 @@ impl NativeRunner {
         let config = self.layer_behavior_config(layer_index);
         let phase = self.layer_step_phase(layer_index);
         self.layers[layer_index].engine.end_recorded_presses(phase);
-        self.restart_layer_world(layer_index, &config, |runner| {
-            runner.layers[layer_index].engine.reset_transport_phase();
-            stand(runner);
-        })?;
+        self.restart_layer_world(layer_index, &config, stand)?;
         self.restart_link_random_stream(layer_index);
         self.set_layer_behavior_config(layer_index, config);
         self.sync_page_rows(layer_index);
@@ -157,9 +154,18 @@ impl NativeRunner {
     }
 
     /// Restart Layer and Shift + Back: the world starts over from its first step, in time with the
-    /// other layers, or with Change At at `step` its scan line starts over with it.
+    /// other layers, or stopped or with Change At at `step` its scan line and counts start over too.
     pub(super) fn restart_layer(&mut self, layer_index: usize) -> Result<(), String> {
-        self.start_world_over(layer_index, |runner| runner.join_in_time(layer_index))
+        self.start_world_over(layer_index, |runner| {
+            let runs = runner.steps_are_running();
+            let layer = &mut runner.layers[layer_index];
+            if !runs || !layer.link.keeps_time() {
+                layer.engine.reset_transport_phase();
+            }
+            if runs {
+                runner.join_in_time(layer_index);
+            }
+        })
     }
 
     /// Puts layer `layer_index`'s scan line and what its behavior counts at its next step.

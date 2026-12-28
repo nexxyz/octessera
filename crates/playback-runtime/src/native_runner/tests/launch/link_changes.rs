@@ -50,8 +50,9 @@ fn assert_changes_land_alike(
     }
     let now = runner.transport.current_ppqn_pulse;
     run_to(&mut twin, now);
-    assert_ne!(
-        twin.transport.layer_origins[layer], 0,
+    let left = &twin.layers[layer];
+    assert!(
+        left.waiting_scan.is_none() && left.waiting_step_rate.is_none(),
         "{case}: they landed"
     );
     assert_eq!(runner.transport.layer_origins, twin.transport.layer_origins);

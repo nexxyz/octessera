@@ -103,13 +103,13 @@ fn taps_on_a_still_loop_are_recorded_in_time() {
     );
 }
 
-/// A pad tapped just ahead of the step where its loop starts over, restarts or syncs sounded for
+/// A pad tapped just ahead of the step where its loop lands, restarts or syncs sounded for
 /// that step: it is recorded there and not struck again, and no note is left. On a frozen loop it is
 /// recorded where the loop would be.
 #[test]
 fn a_press_ahead_of_a_jump_is_recorded_where_it_sounded() {
     for (case, tap_at, jump, step) in [
-        ("lands", 93, 96, 0),
+        ("lands", 93, 96, 3),
         ("restarts", 57, 60, 0),
         ("syncs", 93, 96, 1),
         ("stands frozen", 62, 66, 0),

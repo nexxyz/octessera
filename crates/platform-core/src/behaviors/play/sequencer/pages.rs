@@ -36,9 +36,19 @@ pub fn store_page(pages: &mut Vec<StoredPage>, x: usize, y: usize, tiles: &[bool
 
 /// The page after (x, y) in reading order: along the row of pages, then up to the next row,
 /// wrapping to the first page. Pages are 1-based.
-pub fn next_page((x, y): (usize, usize), pages_x: usize, pages_y: usize) -> (usize, usize) {
-    let next = ((y - 1) * pages_x + x) % (pages_x * pages_y);
-    (next % pages_x + 1, next / pages_x + 1)
+pub fn next_page(page: (usize, usize), pages_x: usize, pages_y: usize) -> (usize, usize) {
+    page_after(turns_to(page, pages_x) + 1, pages_x, pages_y)
+}
+
+/// How many turns from page 1, 1 lead to `page` the first time.
+pub fn turns_to((x, y): (usize, usize), pages_x: usize) -> usize {
+    (y - 1) * pages_x + x - 1
+}
+
+/// The page `turns` turns after page 1, 1.
+pub fn page_after(turns: usize, pages_x: usize, pages_y: usize) -> (usize, usize) {
+    let page = turns % (pages_x * pages_y);
+    (page % pages_x + 1, page / pages_x + 1)
 }
 
 #[cfg(test)]

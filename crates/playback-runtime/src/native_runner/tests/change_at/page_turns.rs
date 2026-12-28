@@ -1,4 +1,4 @@
-//! A Sequencer's Advance counts the layer's steps from where Change At lands them, or with its line.
+//! A Sequencer's Advance counts the layer's steps in time, or at `step` with its line.
 
 use super::picks::{default_rates, play_to, pulses, Clock};
 use super::*;
@@ -49,12 +49,12 @@ fn advance_turns_the_page_with_the_bar_in_every_scan_dir() {
     }
 }
 
-/// A new Step Rate counts the page turns from the beat or bar it lands on, so they stay on the
-/// layer's bar and Restart Layer moves none of them. The turn due where it lands still comes.
+/// From where a new Step Rate lands the two pages play as if it had been set since Play: at Advance
+/// 16 the second one comes right there, at 8 the first one plays again. Restart Layer moves none.
 #[test]
 fn a_waited_step_rate_keeps_the_page_turns_on_the_bar() {
     for restart in [false, true] {
-        for (advance, expected) in [(16, vec![192, 288, 384]), (8, vec![96, 144, 192, 240, 288])] {
+        for (advance, expected) in [(16, vec![96, 192, 288, 384]), (8, vec![144, 192, 240, 288])] {
             let clock = Clock::Internal;
             let mut runner = default_rates(clock, "sequencer", ScanMode::None);
             turn_row(&mut runner, "layers.0.build.sequencer.pagesX", 1);

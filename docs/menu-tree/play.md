@@ -452,21 +452,24 @@ Starts, holds and realigns single layers against the others. `Pause Layer`, `Lau
   a loop, a pattern, page turns and an `Interval` are where they would be, and a world goes on from
   its tiles.
 - `Restart Scan`: the line starts a fresh pass and the layer's beats and bars count from there, as
-  at a launch, and so does what the behavior counts, such as a loop or page turns, but its tiles stay.
+  at a launch, and so does what the behavior counts: a loop plays from step 1, a pattern from its first page, a
+  Sequencer with `Advance` on from page 1, 1, and an `Interval` counts from there. The world's tiles stay,
+  and so does a Sequencer page picked with `Advance` at 0.
 - `Sync Layer`: the layer goes to where it would be had it run as it is now since Play, and its beats
   and bars are the song's again. An `Interval` is put back too, so Raindrops drop with the song
-  again. The world's tiles and the Sequencer page in view stay. A loop put past a recorded press
-  plays it on its next pass. In time is judged by the place of the line, the page count, the loop and
+  again. The world's tiles stay, and so does a Sequencer page picked with `Advance` at 0; with `Advance` on the
+  Sequencer goes to the page due there. A loop put past a recorded press
+  plays it on its next pass. In time is judged by the place of the line, the page and its count, the loop and
   the `Interval`, each within its own round, not by when the layer started: a layer launched eight
   bars late can be in time. A pattern goes by all its steps since Play, as its tiles can change from
-  one `Cycle` to the next, so launched or put on another rate it is out of time until a sync. On a
+  one `Cycle` to the next, so launched, or put on another rate with `Change At` at `step`, it is out of time until a sync. On a
   layer in time, `Sync Layer` changes nothing you hear: it only counts the layer's beats and bars from
   the song again, at once.
 - `Pause Layer`, `Freeze Grid` and `Sync Layer` leave a Link change that waits waiting.
 - `Scan Dir` edits `Link > Lx > Scanning > Scan Dir` as its menu row does, so it is saved and both show the
   same at once, but it is heard at `Launch At`, not at `Change At`: at `step` the line turns where it is, at
-  `beat` and `bar` a fresh pass starts on the layer's own next beat or bar, so an offset from a launch
-  stays. The pressed tile blinks until then; pressing it or the direction that still plays takes it
+  `beat` and `bar` the line runs the new way from the layer's own next beat or bar, where it would be had
+  it always run so, and an offset from a launch stays. The pressed tile blinks until then; pressing it or the direction that still plays takes it
   back. Other scan settings that wait on that layer come along with it; taken back, they get the
   layer's `Change At` moment again. Shift + press sets every scanning layer. An Aux or fader binding of Scan Dir follows
   `Change At`.
@@ -517,9 +520,9 @@ Starts, holds and realigns single layers against the others. `Pause Layer`, `Lau
   `1/4T`, `1/4`, `1/2`, through the same path as the menu edit, so it is saved with the patch. While
   playing, a press in either view takes effect when the layer's Link
   [`Change At`](link.md#events-and-scanning) says; the page shows the new value at once. At `beat` or
-  `bar` the new rate steps first on that beat or bar. At `step` the layer's next step lands on the
-  next multiple of the new rate, counted from Play or where a change or a launch last started the layer's
-  steps, so a switch to a slower rate stays on the beat unless the layer was launched off it. Toast
+  `bar` the new rate takes over on that beat or bar, at `step` at once. Either way the layer's next step
+  lands on the next multiple of the new rate, counted from Play or from a `Launch Layer` or `Restart Scan`
+  since, so a rate longer than a beat may take its first step a little later, and a switch to a slower rate stays on the beat unless the layer was launched off it. Toast
   `L3 rate 1/8` when it acts at once, `L3 waits for bar` when it waits.
 - Scanning layers step at their `Link > Lx > Scanning > Scan Unit`, not at Step Rate, so Step Rate
   tiles on a scanning layer change the saved Step Rate without changing when it steps.

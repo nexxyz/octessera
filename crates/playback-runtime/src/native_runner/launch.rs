@@ -294,9 +294,7 @@ impl NativeRunner {
             }
         }
         if syncs {
-            let step = self.start_layer_steps(index, 0, pulse);
-            self.layers[index].engine.stand_at(step as usize);
-            self.sync_page_rows(index);
+            self.put_layer_in_time(index, 0, pulse);
             landed.note(6, index);
         }
         Ok(())
@@ -327,7 +325,10 @@ impl NativeRunner {
 
     /// Launch Layer: the world and the line start over from their first step on `pulse`.
     fn launch_layer(&mut self, index: usize, pulse: u64) -> Result<(), String> {
-        self.start_world_over(index, |runner| runner.start_layer_over(index, pulse))
+        self.start_world_over(index, |runner| {
+            runner.layers[index].engine.reset_transport_phase();
+            runner.start_layer_over(index, pulse);
+        })
     }
 
     /// Restart Scan, and the line of a launch: the layer's steps count from `pulse` with a fresh

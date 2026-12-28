@@ -1,9 +1,10 @@
 //! When a change of a layer's speed or scan takes effect. While the transport runs, a scan setting
 //! or a Step Rate is shown and saved at once, but with the layer's Change At at `beat` or `bar` it
 //! plays on as it was up to its next beat or bar. There all that waits takes effect together: the
-//! layer counts its steps from there, a scan line with a fresh pass and a Sequencer its page turns,
-//! while the world goes on. At `step`, or stopped, a change acts at once. What the Launch and Rate
-//! pages leave waiting lands here too, each at its own moment (see `launch`).
+//! layer's steps, its scan line and what its behavior counts go to where they would be had it run
+//! this way since it started, while the world goes on. At `step`, or stopped, a change acts at once.
+//! What the Launch and Rate pages leave waiting lands here too, each at its own moment (see
+//! `launch`).
 
 use super::algorithm::{LandingRounds, LayerTick, LayerTicks, TickPhase};
 use super::launch::{DueLaunch, Landed, WaitingLaunch};
@@ -76,16 +77,16 @@ impl ScanSettings {
         link.scan_mapping = self.mapping;
     }
 
-    /// Whether a change from `playing` to these settings waits. Change At itself starts no fresh
-    /// pass, except away from `step`, where the line may be out of time.
+    /// Whether a change from `playing` to these settings waits. Change At itself moves nothing,
+    /// except away from `step`, where the line and what the behavior counts may be out of time.
     fn waits_after(&self, playing: &Self) -> bool {
         let scans = [self.mode, playing.mode].contains(&ScanMode::Scanning);
-        let changes = playing.change_at == ChangeAt::Step
-            || Self {
-                change_at: playing.change_at,
-                ..*self
-            } != *playing;
-        self.change_at != ChangeAt::Step && scans && changes
+        let changes = Self {
+            change_at: playing.change_at,
+            ..*self
+        } != *playing;
+        self.change_at != ChangeAt::Step
+            && (playing.change_at == ChangeAt::Step || scans && changes)
     }
 }
 
@@ -326,15 +327,24 @@ impl NativeRunner {
     }
 
     /// A Scan Dir from the Launch page that comes to land at `step` turns the line where it is;
-    /// every other change starts the layer's steps and line over on `pulse`.
+    /// every other change puts the layer where it would be had it run this way since its origin.
     fn land_link_change(&mut self, index: usize, pulse: u64) {
         if self.play_live.launch[index].waiting.scan && self.launch_at == ChangeAt::Step {
             self.play_live.scan_edits_at_launch = true;
             self.take_up_waiting_scan(index);
             self.play_live.scan_edits_at_launch = false;
         } else {
-            self.start_layer_over(index, pulse);
+            self.take_up_waiting_step_rate(index);
+            self.take_up_waiting_scan(index);
+            self.put_layer_in_time(index, self.transport.layer_origins[index], pulse);
         }
+    }
+
+    /// Puts layer `index`'s steps, scan line and what its behavior counts where they would be on
+    /// `pulse` had it run as it is now since `origin`.
+    pub(super) fn put_layer_in_time(&mut self, index: usize, origin: u64, pulse: u64) {
+        let step = self.start_layer_steps(index, origin, pulse);
+        self.layers[index].engine.stand_at(step as usize);
     }
 
     /// Counts layer `index`'s steps from `origin`, with the next one the first from `pulse` on,

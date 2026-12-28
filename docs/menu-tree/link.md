@@ -233,12 +233,13 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   are set: a menu row, the Rate page, an Aux, CC, fader or XY binding, a layer's X, Y or Intensity
   slot. Only the Scan Dir tiles of the Launch page follow that page's `Launch At` instead. `Lanes` never waits. A step always lands on the layer's step grid.
   - `beat` and `bar`: the menu shows and saves the new value at once, while the layer plays on as it
-    was up to its next beat or bar. There everything that waits takes effect together. A changed scan
-    starts a fresh pass, a new Step Rate takes its first step, and with either what the behavior counts
-    starts over (see below). The world goes on either way. Of
+    was up to its next beat or bar. There everything that waits takes effect together, and the
+    layer goes to where it would be had it run this way since its beats and bars count: its steps, its
+    scan line and what its behavior counts (see below). The world goes on from its tiles. Of
     several changes the last one counts, and a setting turned back in time changes nothing. For
-    example, at `bar`, Scan Dir turned to `reverse` on beat 2 plays the rest of the bar forward, then
-    starts the next bar from the last column.
+    example, at `bar` and Scan Unit 1/8, Scan Dir turned to `reverse` on beat 2 plays the rest of the
+    bar forward, then the next bar from the last column. At `beat` the line turns on beat 3, at the
+    column it would play there had it always run in reverse.
   - `step`: a change takes effect at once and is heard from the layer's next step. A new Scan Dir
     turns the line round where it is; one that changes to `ping-pong` goes on the way it was going.
     Scan Mode switched on starts the line at its first position. A new Scan Unit or Step Rate keeps
@@ -246,10 +247,12 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   - What a behavior counts of its layer's steps, the Looper's position, a pattern's `Cycle`, the
     Sequencer's `Advance` and the `Interval` of a world that spawns, keeps time as the scan line of a
     scanned Sequencer does, on a scanning layer or not:
-    - A change that comes at a beat or bar starts the count over there: a loop plays from step 1, a
-      pattern starts the page it is on over, `Advance` counts from the page in view, and `Step` 0 of an
-      `Interval` falls on that beat or bar. The tiles stay, and a page turn due there still comes. A
-      loop of 16 steps, set from 1/8 to 1/16 in its first bar, starts over on the next bar.
+    - A change that comes at a beat or bar puts the count where it would be had the layer always run
+      this way, as `Sync Layer` does. So a new Scan Dir, Scan Axis or Mapping leaves a loop that is in
+      time where it is, however long it is, and a loop of 32 steps, set from 1/8 to 1/16 in its first bar, goes on
+      from step 17 on the next bar. The world's tiles stay. With `Advance` on, the Sequencer's pages
+      are a sequence and it goes to the page due there; with `Advance` at 0 the page is the player's
+      pick, which nothing here turns.
     - At `step` the count goes on, only faster or slower. Turning the line round or switching the scan
       on does not move it, so pages may then turn in the middle of a pass.
     - `Restart Layer` and a behavior picked while playing join in time at `beat` and `bar`, so a loop or
@@ -263,16 +266,16 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
     at its first position, and what the behavior counts at its first step, on the layer's next step. A restart leaves a waiting change waiting. A
     pick sets its own Scan Mode and Scan Dir (a grid sequencer also Scan Axis), and whatever else was
     waiting takes effect with it, a new Step Rate included.
-  - The beats and bars are the layer's own: they count from Play, or from the beat or bar where a
-    change last took effect, or from a `Launch Layer` or `Restart Scan` on Play's
-    [Launch](play.md#launch) page. A `Restart Layer` or a turn of the line at `step` does not move them.
-    So a change at `beat` in the middle of a bar sets a layer off from the others, and a later one at
-    `bar` keeps that offset. `Sync Layer` on the Launch page, or the lit tile on the [Rate](play.md#rate)
+  - The beats and bars are the layer's own: they count from Play, or from a `Launch Layer` or
+    `Restart Scan` on Play's [Launch](play.md#launch) page. No change of speed or scan moves them, nor
+    does a `Restart Layer`. So a layer launched off the song's bar keeps that offset through every
+    change, and one in time stays in time. `Sync Layer` on the Launch page, or the lit tile on the [Rate](play.md#rate)
     page, lines the layer up with the song again; on a layer that is in time by its place already, it
     only counts the layer's beats and bars from the song again.
   - The next bar is not always the end of the run: at Scan Unit 1/4 one pass takes two bars, and so
-    does a `ping-pong` out and back at 1/8. A change cuts it short.
-  - Going from `step` to `beat` or `bar` lines the scan up at that beat or bar, in a fresh pass; going
+    does a `ping-pong` out and back at 1/8. A change that lands in its middle goes on from there: at
+    Scan Unit 1/4, `reverse` landing on the second bar plays on from column 4 down.
+  - Going from `step` to `beat` or `bar` lines the layer up in time at that beat or bar, scanning or not; going
     back to `step` lets what waits act at once. Between `beat` and `bar` nothing moves.
   - Stopped, every change acts at once. Paused, a waiting one lands after Play goes on. A launch takes
     a waiting change along, as does a restart of the scan. Stop, an external Start or resync and a

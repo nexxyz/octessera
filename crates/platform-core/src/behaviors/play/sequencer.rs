@@ -14,7 +14,9 @@ use crate::behaviors::native_impl::state_codec::{array_items, number_field};
 use crate::behaviors::{BehaviorWorld, KeptAtRestart};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use levels::{all_default, fitted, LevelRows, MED, OFF};
-use pages::{next_page, store_page, stored_page, StoredPage, MAX_PAGES_PER_AXIS};
+use pages::{
+    next_page, page_after, store_page, stored_page, turns_to, StoredPage, MAX_PAGES_PER_AXIS,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -173,19 +175,23 @@ impl BehaviorWorld for SequencerState {
         }
     }
 
+    /// While Advance turns pages the cycle is all of them, so the step also says which page is due.
+    /// It is the step counted, or the next one after it that plays this page at this place.
     fn step_in_cycle(state: &SequencerState) -> Option<(usize, usize)> {
-        (state.advance_steps > 0 && state.pages_x * state.pages_y > 1)
-            .then_some((state.tick_counter, state.advance_steps))
+        let pages = state.pages_x * state.pages_y;
+        (state.advance_steps > 0 && pages > 1).then(|| {
+            let turns_ahead = pages + turns_to(state.page_due, state.pages_x)
+                - turns_before(state, state.tick_counter) % pages;
+            let step = state.tick_counter + turns_ahead % pages * state.advance_steps;
+            (step, pages * state.advance_steps)
+        })
     }
 
+    /// With Advance at 0 the page is the player's pick and stays.
     fn stand_at(state: &mut SequencerState, step: usize) {
         state.tick_counter = step;
-    }
-
-    /// The page in view plays its steps from the first; a turn due on the step to come still comes.
-    fn start_count_over(state: &mut SequencerState) {
-        if !turn_is_due(state) {
-            state.tick_counter = 0;
+        if state.advance_steps > 0 {
+            state.page_due = page_after(turns_before(state, step), state.pages_x, state.pages_y);
         }
     }
 
@@ -236,7 +242,12 @@ impl BehaviorWorld for SequencerState {
     fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
         let number = value.as_u64().unwrap_or(0) as usize;
         match key {
-            "advanceSteps" => state.advance_steps = number,
+            "advanceSteps" => {
+                state.advance_steps = number;
+                if number == 0 {
+                    state.page_due = (state.page_x, state.page_y);
+                }
+            }
             "pagesX" => {
                 state.pages_x = number;
                 fit_pages(state);
@@ -413,6 +424,11 @@ fn turn_is_due(state: &SequencerState) -> bool {
     state.advance_steps > 0
         && state.tick_counter > 0
         && state.tick_counter.is_multiple_of(state.advance_steps)
+}
+
+/// How many turns come before step `step`, one due on it not counted.
+fn turns_before(state: &SequencerState, step: usize) -> usize {
+    step.saturating_sub(1) / state.advance_steps.max(1)
 }
 
 impl SequencerState {

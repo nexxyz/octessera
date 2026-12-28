@@ -146,8 +146,8 @@ impl NativeLayerEngine {
         self.state.stand_at(step);
     }
 
-    /// Starts the layer's scan line and what its behavior counts over with the step to come, from
-    /// the tiles and the page in view.
+    /// Starts the layer's scan line and what its behavior counts over with the step to come, until
+    /// which the tiles stay.
     pub fn start_count_over(&mut self) {
         self.start_line_at(0);
         self.state.start_count_over();

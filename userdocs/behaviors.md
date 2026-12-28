@@ -21,8 +21,8 @@ Many worlds that feed themselves have an **Interval** and a **Step**: how many
 steps from one spawn to the next, and which step of those it lands on. The count
 starts when you press Play, so Step 0 is the downbeat. With a Step Rate of 1/8
 and Interval 8, Step 0 spawns on every bar, and Step 2 one beat later. A new
-Step Rate starts the count over on the bar where it comes in, so your drops stay
-on the beat. [The rule for all counts](link.md#what-happens-to-loops-and-page-turns)
+Step Rate comes in on the bar and counts as if you'd had it all along, so your
+drops stay on the beat. [The rule for all counts](link.md#what-happens-to-loops-and-page-turns)
 has the rest.
 
 These five make a good first tour:
@@ -251,10 +251,13 @@ Your levels are still there when you switch back.
 **Longer patterns.** The canvas can hold up to 4x4 pages of the grid. Set its
 size with **Pages X** and **Pages Y**, and pick the page you see and hear with
 **Page X** and **Page Y**. **Advance** turns the pages for you, every so many
-steps: with steps of 1/8, Advance 8 turns once a bar. A restart shows the first
-page again, and the next turn still comes with the bar. With
-[Change At](link.md#change-at-now-or-on-the-bar) at `step`, the count starts
-over with the restart.
+steps: with steps of 1/8, Advance 8 turns once a bar. Your pages
+then play as one long sequence that stays in time, like a loop does. Restart Layer
+leaves it where it is, or with [Change
+At](link.md#change-at-now-or-on-the-bar) at `step` sends it back to the first page.
+Turn to another page by hand, and the next sync, restart or new speed goes back
+to the page that's due.
+With Advance at 0, each page is a pattern of its own, and only you turn it.
 
 **Clear Grid** empties the page you see. With more than one page there's also
 **Clear All Pages**. It asks first, because it really means all of them, also
@@ -273,9 +276,10 @@ keyboard](midi.md#recording-a-keyboard-into-a-looper), and plays it back.
   rest; make it longer again and your notes are back.
 - **Clear Loop** empties it.
 
-The loop keeps time like a scan line. Give it a new Step Rate, and it starts from
-step 1 on the bar where the new speed comes in. **Restart Layer** leaves it
-playing where it is, unless [Change At](link.md#change-at-now-or-on-the-bar) is
+The loop keeps time like a scan line. Give it a new Step Rate, and on the next bar
+it goes on from where it would be if it had always run at that speed. For a long
+loop, that can be somewhere in the middle. **Restart Layer** leaves it playing
+where it is, unless [Change At](link.md#change-at-now-or-on-the-bar) is
 `step`. To start it from the top on the next bar, press **Launch Layer** on the
 [Launch page](play.md#launch). You can also pause or freeze the layer there and tap
 something new: it's recorded in time, and you hear it with the loop when you let it

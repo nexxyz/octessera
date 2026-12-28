@@ -200,7 +200,7 @@ Each grid row is a layer, Layer 1 at the bottom. From left to right:
 | 1: **Pause Layer** | The layer goes quiet and stands still. Press again and it's right where it would have been. (A line with Change At at `step` goes on where it stopped.) | You want a breakdown: pause the drums for four bars, and they come back in time. |
 | 2: **Launch Layer** | The layer starts from the top, its world and its scan line. | A bass line should start on the next bar, not somewhere in its middle. |
 | 3: **Freeze Grid** | The world stops changing, but its scan line plays on. You can still press tiles. | A scanned Life just grew a great riff. Freeze it, and the line loops it until you let go. |
-| 4: **Restart Scan** | Only the scan line jumps back to its start. | You want a stutter: set Launch At to `beat` and press it now and then. |
+| 4: **Restart Scan** | The scan line jumps back to its start, and a loop, a pattern or a Sequencer that advances its pages goes with it. The tiles of a growing world stay. | You want a stutter: set Launch At to `beat` and press it now and then. |
 | 5: **Sync Layer** | The layer falls back in with the song. | A layer you launched off the beat was fun, and now it should lock again. |
 | 6 to 8: **Scan Dir** | Forward, reverse, ping-pong. | A line you know by heart needs a turn. |
 
@@ -240,8 +240,8 @@ A few things worth knowing:
   changes, so while it's frozen you mostly hear what you press. To loop a Life,
   switch on [scanning](link.md#scanning-a-playhead-over-the-grid) first.
 - Keys has no world to freeze, so a frozen Keys layer plays as always.
-- A pattern on a new speed counts as out of time, since it would be somewhere else
-  had it run that fast all along. If you like where it is, leave it.
+- With Change At at `step`, a pattern on a new speed counts as out of time, since it
+  would be somewhere else had it run that fast all along. If you like where it is, leave it.
 - What you drew or recorded stays when you launch a layer. A Life or another world
   that grows by itself starts fresh.
 - A paused layer's own notes end. Tiles and keys you're holding play on, and so

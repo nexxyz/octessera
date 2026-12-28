@@ -172,8 +172,7 @@ fn the_step_after_a_catch_up_plays_the_page_it_turned_to() {
     assert_eq!(played(&step, TileTriggerKind::Activate), [34]);
 }
 
-/// Sync Layer puts what the layer counts where a layer that ran since Play has it, from anywhere;
-/// only a Sequencer's page in view stays.
+/// Sync Layer puts what the layer counts where a layer that ran since Play has it, from anywhere.
 #[test]
 fn a_layer_stood_at_a_step_goes_on_like_one_that_ran_there() {
     for at in [0, 1, 9, 33] {
@@ -188,24 +187,11 @@ fn a_layer_stood_at_a_step_goes_on_like_one_that_ran_there() {
             }
             engine.stand_at(at);
             assert!(engine.stands_at(at), "{case} at {at}");
-            if case.starts_with("Sequencer") {
-                let turns = |engine: &mut NativeLayerEngine| {
-                    (0..24)
-                        .map(|_| {
-                            let before = engine.state().page_in_view();
-                            engine.tick().unwrap();
-                            engine.state().page_in_view() != before
-                        })
-                        .collect::<Vec<_>>()
-                };
-                assert_eq!(turns(&mut engine), turns(&mut twin), "{case} at {at}");
-            } else {
-                assert_eq!(
-                    next_steps(&mut engine),
-                    next_steps(&mut twin),
-                    "{case} at {at}"
-                );
-            }
+            assert_eq!(
+                next_steps(&mut engine),
+                next_steps(&mut twin),
+                "{case} at {at}"
+            );
         }
     }
 }

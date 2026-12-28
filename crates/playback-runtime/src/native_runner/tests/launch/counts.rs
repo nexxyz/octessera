@@ -1,6 +1,6 @@
 //! One rule for all that a behavior counts of its layer's steps, a loop, a pattern's Cycle, page
-//! turns and an Interval: a Link change at Beat or Bar starts it over there, one at Step leaves it
-//! going, and a restart or a pick joins in time at Beat and Bar and starts over at Step.
+//! turns and an Interval: at Beat and Bar a Link change, a restart and a pick join in time; at Step a
+//! Link change leaves it going, and a restart or a pick starts it over.
 
 use super::*;
 
@@ -71,11 +71,10 @@ fn speed_up(runner: &mut NativeRunner, scans: bool) {
 }
 
 #[test]
-fn a_link_change_starts_every_count_over_at_beat_and_bar_and_leaves_it_going_at_step() {
+fn a_link_change_puts_every_count_in_time_at_beat_and_bar_and_leaves_it_going_at_step() {
     each_count(|count, scans, at, case| {
         let cycle = count.2;
         let mut runner = counting(count, scans, at);
-        let mut twin = counting(count, scans, at);
         run_to(&mut runner, 20);
         speed_up(&mut runner, scans);
         if at == Step {
@@ -86,19 +85,14 @@ fn a_link_change_starts_every_count_over_at_beat_and_bar_and_leaves_it_going_at_
         }
         let landing = if at == Beat { 24 } else { 96 };
         run_to(&mut runner, landing);
-        run_to(&mut twin, landing);
-        assert_eq!(played(&runner, cycle), 1 % cycle, "{case}");
-        if ["euclid", "sequencer"].contains(&count.0) {
-            assert_eq!(
-                place(&runner, LAYER).0,
-                place(&twin, LAYER).0,
-                "{case}: the page in view stays"
-            );
-        }
+        let step = landing as usize / 6;
+        assert_eq!(played(&runner, cycle), (step + 1) % cycle, "{case}");
+        assert!(runner.layer_is_in_time(LAYER), "{case}");
         run_to(&mut runner, landing + 6 * 9);
-        assert_eq!(played(&runner, cycle), 10 % cycle, "{case}");
+        assert_eq!(played(&runner, cycle), (step + 10) % cycle, "{case}");
         if scans {
-            assert_eq!(place(&runner, LAYER).1[0] % GRID_WIDTH, 9 % GRID_WIDTH);
+            let column = place(&runner, LAYER).1[0] % GRID_WIDTH;
+            assert_eq!(column, (step + 9) % GRID_WIDTH);
         }
     });
 }
@@ -135,16 +129,16 @@ fn a_restart_and_a_pick_in_mid_bar_keep_every_count_in_time_but_at_step() {
     });
 }
 
-/// A loop of 16 steps, its one press on the first: at 1/8 it takes two bars, and set to 1/16 in the
-/// first it starts over on the next bar.
+/// A loop of 32 steps, its one press on the first: at 1/8 it takes four bars, and set to 1/16 in the
+/// first it goes on from its middle on the next bar, as one at 1/16 since Play.
 #[test]
-fn a_loop_at_a_new_step_rate_starts_on_the_bar() {
+fn a_loop_at_a_new_step_rate_goes_on_in_time() {
     let mut runner = band();
-    let mut steps = vec![json!([]); 16];
+    let mut steps = vec![json!([]); 32];
     steps[0] = json!([{ "tile": 3, "kind": "press" }]);
     steps[1] = json!([{ "tile": 3, "kind": "release" }]);
-    let config = json!({ "mode": "play", "lengthSteps": 16 });
-    let state = json!({ "mode": "play", "lengthSteps": 16, "steps": steps });
+    let config = json!({ "mode": "play", "lengthSteps": 32 });
+    let state = json!({ "mode": "play", "lengthSteps": 32, "steps": steps });
     runner
         .replace_layer_engine_with_config(LOOPER, NativeBehavior::Looper, config, Some(state))
         .unwrap();
@@ -154,13 +148,146 @@ fn a_loop_at_a_new_step_rate_starts_on_the_bar() {
     runner.catch_up_menu();
     set_menu_enum(&mut runner, "layers.2.algorithmStep", "1/16");
     let mut strikes = Vec::new();
-    while runner.transport.current_ppqn_pulse < 300 {
+    while runner.transport.current_ppqn_pulse < 400 {
         let heard = internal_pulses(&mut runner, 1);
         if !notes_of(&heard, LOOPER).is_empty() {
             strikes.push(runner.transport.current_ppqn_pulse);
         }
     }
-    assert_eq!(strikes, [96, 192, 288]);
+    assert_eq!(strikes, [192, 384]);
+}
+
+/// A new Scan Dir turns only the line: a loop or a pattern longer than the bar it lands on goes on
+/// with an untouched one's.
+#[test]
+fn a_new_scan_dir_leaves_every_count_where_it_is() {
+    for count in [("looper", "lengthSteps", 64), ("euclid", "cycleLength", 32)] {
+        for at in [Beat, Bar] {
+            let mut runner = counting(count, true, at);
+            let mut twin = counting(count, true, at);
+            run_to(&mut runner, 130);
+            runner.catch_up_menu();
+            set_menu_enum(&mut runner, "layers.4.link.scanDirection", "reverse");
+            run_to(&mut twin, 130);
+            for pulse in 130..400 {
+                internal_pulses(&mut runner, 1);
+                internal_pulses(&mut twin, 1);
+                let [ours, theirs] = [&runner, &twin].map(|one| played(one, count.2));
+                assert_eq!(ours, theirs, "{}, {at:?}, {pulse}", count.0);
+            }
+            let direction = runner.layers[LAYER].link.scan_direction;
+            assert_eq!(direction, ScanDirection::Reverse);
+        }
+    }
+}
+
+/// A count set off at `step` comes back in time with Change At on Beat or Bar, scanning or not.
+#[test]
+fn leaving_step_puts_every_count_in_time() {
+    each_count(|count, scans, at, case| {
+        if at == Step {
+            return;
+        }
+        let mut runner = counting(count, scans, Step);
+        run_to(&mut runner, 20);
+        runner.restart_layer(LAYER).unwrap();
+        run_to(&mut runner, 30);
+        assert!(!runner.layer_is_in_time(LAYER), "{case}");
+        runner.catch_up_menu();
+        set_menu_enum(&mut runner, "layers.4.link.changeAt", at.wire_name());
+        run_to(&mut runner, 96);
+        assert!(runner.layer_is_in_time(LAYER), "{case}");
+    });
+}
+
+/// After Restart Scan a new Scan Dir still turns only the line.
+#[test]
+fn a_new_scan_dir_after_restart_scan_leaves_every_count_where_it_is() {
+    each_count(|count, scans, at, case| {
+        if at == Step || !scans {
+            return;
+        }
+        let [mut runner, mut twin] = [(); 2].map(|_| {
+            let mut runner = counting(count, true, at);
+            set_launch_at(&mut runner, Bar);
+            run_to(&mut runner, 370);
+            tap(&mut runner, RestartScan, LAYER);
+            run_to(&mut runner, 500);
+            runner
+        });
+        runner.catch_up_menu();
+        set_menu_enum(&mut runner, "layers.4.link.scanDirection", "reverse");
+        run_to(&mut runner, 600);
+        run_to(&mut twin, 600);
+        let counted = |one: &NativeRunner| {
+            let engine = &one.layers[LAYER].engine;
+            (0..200).find(|step| engine.stands_at(*step))
+        };
+        assert_eq!(counted(&runner), counted(&twin), "{case}");
+    });
+}
+
+/// With Advance on the pages are a sequence, which goes where the count does; at 0 the page is the
+/// player's pick, which no change, sync, restart or launch turns.
+#[test]
+fn only_advance_puts_a_page_elsewhere() {
+    type Act = fn(&mut NativeRunner);
+    let acts: [(&str, Act, u64, (usize, usize)); 5] = [
+        ("Scan Unit", |r| speed_up(r, true), 192, (1, 1)),
+        ("Restart Scan", |r| tap(r, RestartScan, LAYER), 192, (1, 1)),
+        ("Launch Layer", |r| tap(r, Launch, LAYER), 192, (1, 1)),
+        ("Sync Layer", |r| tap(r, Sync, LAYER), 192, (3, 1)),
+        (
+            "Restart Layer",
+            |r| r.restart_layer(LAYER).unwrap(),
+            132,
+            (2, 1),
+        ),
+    ];
+    for (advance, picked) in [(8, None), (0, Some((2, 1)))] {
+        for (name, act, lands, sequenced) in acts {
+            let mut runner = counting(("sequencer", "advanceSteps", advance), true, Bar);
+            set_launch_at(&mut runner, Bar);
+            runner.catch_up_menu();
+            set_menu_number(&mut runner, "layers.4.build.sequencer.pagesX", 4);
+            if picked.is_some() {
+                set_menu_number(&mut runner, "layers.4.build.sequencer.pageX", 2);
+            }
+            run_to(&mut runner, 130);
+            let page = |one: &NativeRunner| {
+                let page = one.layers[LAYER].engine.state().page_in_view();
+                page.unwrap()
+            };
+            assert_eq!(page(&runner), (2, 1), "{name}, Advance {advance}");
+            runner.catch_up_menu();
+            act(&mut runner);
+            assert_eq!(
+                page(&runner),
+                (2, 1),
+                "{name}, Advance {advance}: no jump yet"
+            );
+            run_to(&mut runner, lands);
+            let expected = picked.unwrap_or(sequenced);
+            assert_eq!(page(&runner), expected, "{name}, Advance {advance}");
+        }
+    }
+}
+
+/// Advance set to 0 keeps the page in view, also where turns had come due on a frozen layer.
+#[test]
+fn advance_at_zero_drops_a_turn_that_waits() {
+    let mut runner = counting(("sequencer", "advanceSteps", 8), true, Bar);
+    runner.catch_up_menu();
+    set_menu_number(&mut runner, "layers.4.build.sequencer.pagesX", 4);
+    run_to(&mut runner, 20);
+    stop_at_once(&mut runner, Freeze, LAYER);
+    run_to(&mut runner, 220);
+    runner.catch_up_menu();
+    set_menu_number(&mut runner, "layers.4.build.sequencer.advanceSteps", 0);
+    stop_at_once(&mut runner, Freeze, LAYER);
+    run_to(&mut runner, 300);
+    let state = runner.layers[LAYER].engine.state();
+    assert_eq!(state.page_in_view(), Some((1, 1)));
 }
 
 /// A press on a frozen pattern edits the page the grid shows, wherever the count has gone since,
@@ -176,7 +303,7 @@ fn a_press_on_a_frozen_pattern_edits_the_page_in_view() {
             runner.catch_up_menu();
             set_menu_enum(&mut runner, "layers.4.link.scanUnit", "1/16");
             run_to(&mut runner, 292);
-            assert_eq!(runner.transport.layer_origins[LAYER], 192);
+            assert_eq!(runner.layers[LAYER].link.scan_unit, "1/16");
         }
         grid_tap(&mut runner, 5, 2);
         let state = runner.layers[LAYER].engine.serialized_state().unwrap();

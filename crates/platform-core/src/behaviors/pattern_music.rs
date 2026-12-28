@@ -204,11 +204,6 @@ pub(crate) fn stand_at(state: &mut PatternBehaviorState, step: usize) {
     state.phase = step as u64;
 }
 
-/// Goes back to the first step of the page it is on.
-pub(crate) fn start_count_over(state: &mut PatternBehaviorState) {
-    state.phase -= state.phase % u64::from(state.cycle_length);
-}
-
 /// Sets a settings row, keeping the pattern's place; the next step draws with it. A new Cycle
 /// changes where lane positions repeat, so it clears the pressed edits. Pattern picks the
 /// layout, so it starts the pattern over to show the new one at once.

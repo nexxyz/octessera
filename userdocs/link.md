@@ -157,14 +157,16 @@ At `step`, the line turns around on the spot, and **Restart Layer** sends it bac
 to its start. Good for fills, and for setting two patterns a few steps apart. At
 `beat` and `bar`, Restart Layer leaves the line where it is.
 
-Good to know: a beat or bar is the layer's own, counted from Play, from the
-beat or bar where your last change came in, or from where you
-[launched](play.md#launch) the layer. Flip something at `beat` in the
-middle of a bar, and the layer stays that far off from the others, which can be
-rather nice. To bring it home, press **Sync Layer** on the [Launch
-page](play.md#launch), or its lit tile on the [Rate page](play.md#rate). And the next bar isn't always the end of a pass: a
-`ping-pong` at 1/8 takes two bars for the round trip, so a change may cut it
-short.
+At `beat` and `bar`, a change never knocks a layer out of time. The line goes to
+where it would be if it had always run the new way. That isn't always an edge of
+the grid: a `ping-pong` at 1/8 takes two bars for the round trip, so on the second
+bar it's on its way back.
+
+Good to know: a beat or bar is the layer's own, counted from Play or from where
+you [launched](play.md#launch) the layer. Launch one off the beat, and it stays
+that far off from the others through every change, which can be rather nice. To
+bring it home, press **Sync Layer** on the [Launch page](play.md#launch), or its
+lit tile on the [Rate page](play.md#rate).
 
 ### What happens to loops and page turns
 
@@ -172,10 +174,11 @@ Lots of worlds count their steps: a Looper through its loop, a pattern through i
 **Cycle**, a Sequencer to its next page, Raindrops to the next drop of its
 **Interval**. They all keep time the way a scan line does:
 
-- A new speed or scan at `bar` or `beat` starts the count over there, and the tiles
-  you see stay. Say a loop of 16 steps runs at 1/8 and takes two bars. Set it to
-  1/16 during the first bar, and it starts from the top on the next one, now one bar
-  long.
+- A new speed or scan at `bar` or `beat` keeps the count in time. Flip the Scan Dir
+  under a four-bar loop, and the loop plays on as if nothing happened. Double its
+  speed during the first bar, and on the second it's in the middle, right where it
+  would be if it had always been that fast. Want it from the top? Press **Launch
+  Layer**.
 - At `step` the count just goes on, faster or slower.
 - **Restart Layer** and a freshly picked behavior join in time. At `step` they
   start from the top.

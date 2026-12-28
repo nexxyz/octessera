@@ -103,9 +103,15 @@ fn every_way_to_change_a_scan_setting_waits_for_the_bar() {
         assert!(!waits(&runner), "{way}");
         assert_eq!(runner.layers[0].link.scan_direction, set.scan_direction);
         assert_eq!(runner.layers[0].link.scan_unit, set.scan_unit);
-        let first = if set.scan_direction == Reverse { 7 } else { 0 };
-        assert_eq!(column(&runner, 0), first, "{way}");
-        assert_eq!(runner.layers[0].engine.interpretation_tick(), 1, "{way}");
+        let step = 96 / runner.step_pulses_for_layer(0) as usize;
+        let at = match set.scan_direction {
+            Forward => step % PASS,
+            Reverse => PASS - 1 - step % PASS,
+            PingPong => (step % (2 * PASS)).min(2 * PASS - 1 - step % (2 * PASS)),
+        };
+        assert_eq!(column(&runner, 0), at, "{way}");
+        let played = runner.layers[0].engine.interpretation_tick();
+        assert_eq!(played, step + 1, "{way}");
     }
 }
 

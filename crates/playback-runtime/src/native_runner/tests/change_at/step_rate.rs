@@ -1,5 +1,5 @@
 //! Build's Step Rate waits for the layer's beat or bar as its scan does: the layer steps on at the
-//! old rate and at the new one from there, while its world goes on.
+//! old rate and at the new one from there, in time, while its world goes on.
 
 use super::super::bound_behavior_actions::select_layer;
 use super::picks::{default_rates, play_to, pulses, x_binding, Clock, CLOCKS};
@@ -8,26 +8,24 @@ use super::*;
 const RATE: &str = "layers.0.algorithmStep";
 
 /// The pulses L1 steps on from the one after `from` to `to`, one step each, counted on or, where
-/// a change lands, from 1 again.
+/// a change lands, as if it had stepped so since Play.
 fn step_pulses(runner: &mut NativeRunner, clock: Clock, from: u32, to: u32) -> Vec<u32> {
     let mut stepped = Vec::new();
     for pulse in from + 1..=to {
-        let (origin, before) = counted(runner);
+        let counted = |runner: &NativeRunner| runner.layers[0].engine.interpretation_tick();
+        let (before, rate) = (counted(runner), runner.step_pulses_for_layer(0));
         pulses(runner, clock, 1);
-        let (landed, steps) = counted(runner);
-        if landed != origin || steps != before {
-            let before = if landed == origin { before } else { 0 };
+        let (steps, new_rate) = (counted(runner), runner.step_pulses_for_layer(0));
+        if new_rate != rate {
+            let since_play = runner.transport.swung_ppqn_pulse / u64::from(new_rate) + 1;
+            assert_eq!(steps as u64, since_play, "pulse {pulse}");
+            stepped.push(pulse);
+        } else if steps != before {
             assert_eq!(steps, before + 1, "pulse {pulse}");
             stepped.push(pulse);
         }
     }
     stepped
-}
-
-/// Where L1's steps count from, and how many its engine counted.
-fn counted(runner: &NativeRunner) -> (u64, usize) {
-    let steps = runner.layers[0].engine.interpretation_tick();
-    (runner.transport.layer_origins[0], steps)
 }
 
 /// From 1/8 to 1/4 at pulse 27, whatever plays and whichever clock runs.
@@ -48,6 +46,35 @@ fn a_new_step_rate_starts_on_the_layers_beat_or_bar() {
             set_menu_enum(&mut runner, "algorithmStep", "1/4");
             let stepped = step_pulses(&mut runner, clock, 27, 125);
             assert_eq!(stepped, expected, "{clock:?}, {behavior}, {change_at:?}");
+        }
+    }
+}
+
+/// Rates that do not fill a beat or a bar too: from its landing the layer steps where one that had
+/// the new rate since Play does, its first step after the beat it landed on if need be.
+#[test]
+fn a_new_step_rate_of_any_length_lands_in_time() {
+    for clock in CLOCKS {
+        for (change_at, lands) in [(Beat, 48), (Bar, 96)] {
+            for rate in ["1/4T", "1/2", "1/1", "1/32T"] {
+                let mut runner = default_rates(clock, "life", ScanMode::None);
+                let mut since_play = default_rates(clock, "life", ScanMode::None);
+                set_menu_enum(&mut since_play, "algorithmStep", rate);
+                set_change_at(&mut runner, change_at);
+                play_to(&mut runner, clock, Some(27));
+                set_menu_enum(&mut runner, "algorithmStep", rate);
+                pulses(&mut runner, clock, lands - 27);
+                play_to(&mut since_play, clock, Some(lands));
+                for pulse in lands..lands + 300 {
+                    let [ours, theirs] = [&runner, &since_play].map(|one| {
+                        let played = one.layers[0].engine.interpretation_tick();
+                        (played, one.transport.layer_pulse_accumulators[0])
+                    });
+                    assert_eq!(ours, theirs, "{clock:?}, {change_at:?}, {rate}, {pulse}");
+                    pulses(&mut runner, clock, 1);
+                    pulses(&mut since_play, clock, 1);
+                }
+            }
         }
     }
 }
