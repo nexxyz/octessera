@@ -22,13 +22,13 @@ a doc breaks one of them, that is a bug.
 3. **A behavior does its own thing.** It knows tiles, never notes, scales or instruments.
 4. **Step Rate alone moves the behavior,** and everything it counts.
 5. **A behavior speaks in events:** Tile On, Stays On, Tile Off. It decides when to emit which.
-6. **A layer plays in one of two ways.** Not scanning, the behavior's own events play. Scanning, a scan head (the scan line you see on the grid) reads the tiles as they are at that moment and finds the events itself, by comparing with what it read before.
-7. **Scan Unit alone moves the scan head.** Behavior and head never move each other. If both move at the same moment, the behavior goes first.
+6. **A layer plays in one of two ways.** Not scanning, the behavior's own events play. Scanning, a scan line reads the tiles as they are at that moment and finds the events itself, by comparing with what it read before.
+7. **Scan Unit alone moves the scan line.** Behavior and scan line never move each other. If both move at the same moment, the behavior goes first.
 8. **Link decides what a tile plays:** which note, how hard, on which instrument, and what modulates it. How it sounds is not its business.
 9. **Shape knows only notes and audio:** instruments, effects, mix and routing. No behaviors, no layers.
 10. **Play is the remote control.** It changes the settings of the others just as their menus do, and adds only what exists live.
 
-*Example: Life steps once a bar, and the head reads one grid column every 1/8. The head reads the whole grid in one bar, then Life takes its step. You hear each generation for exactly one bar.*
+*Example: Life steps once a bar, and the scan line reads one grid column every 1/8. The line reads the whole grid in one bar, then Life takes its step. You hear each generation for exactly one bar.*
 
 ## Board runtime loop
 

@@ -19,7 +19,7 @@ and count for everyone.
 |---|---|
 | send a layer to another instrument, or make notes stop | [Events](#events-tiles-changing-state) |
 | play tiles with my fingers | [Playing by hand](#playing-by-hand) |
-| play the grid like a sequencer | [Scanning](#scanning-a-playhead-over-the-grid) |
+| play the grid like a sequencer | [Scanning](#scanning-a-line-that-plays-the-grid) |
 | change the key, scale or range | [Note Mapping](#note-mapping-which-pitches) |
 | add accents and ghost notes | [Intensity](#intensity-how-hard-a-tile-plays) |
 | let a tile's position change the sound | [X and Y](#x-and-y-position-steers-the-sound) |
@@ -53,7 +53,7 @@ Sometimes that's exactly the point; when it isn't, check that **Tile Off** sends
 `note off` to the same instrument.
 
 In `keys`, `looper`, `sequencer` and the games, Stays On only does something
-while the layer [scans](#scanning-a-playhead-over-the-grid).
+while the layer [scans](#scanning-a-line-that-plays-the-grid).
 
 ## Playing by hand
 
@@ -76,7 +76,7 @@ never roll the dice. How long they last is up to the instrument's [Note
 Mode](sound.md#note-length-envelopes-and-loops): with `hold`, as long as your
 finger stays down.
 
-## Scanning: a playhead over the grid
+## Scanning: a line that plays the grid
 
 Some worlds move so slowly that their changes only make a trickle of notes.
 Others are drawn like a pattern and want to be read like one. Scanning sends a
@@ -393,7 +393,7 @@ If you add a note while the Arp runs, it slips into the pattern without starting
 it over. A tile that never sends its note off stays in the pattern until you
 press Stop. Lovely as a drone, startling by accident.
 
-On a [scanning](#scanning-a-playhead-over-the-grid) layer, the Arp plays the
+On a [scanning](#scanning-a-line-that-plays-the-grid) layer, the Arp plays the
 tiles under the line. Set its Speed faster than the Scan Unit to hear them one
 by one.
 

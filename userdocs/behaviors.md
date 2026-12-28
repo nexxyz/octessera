@@ -215,7 +215,7 @@ whole page of pattern at once, and a new one after every **Cycle** steps. You
 choose the kind of pattern, they come up with the details.
 
 **Let a scan play them.** A pattern wants to be read from left to right by a
-[scan line](link.md#scanning-a-playhead-over-the-grid). Without one, the page
+[scan line](link.md#scanning-a-line-that-plays-the-grid). Without one, the page
 fires in a single burst. Picking `euclid`, `polyrhythm`, `breaks`, `clave`,
 `groove`, `contour` or `cadence` switches scanning on for you. For `weave`,
 `fills`, `canon`, `chords`, `motif`, `ostinato` and `phrase`, set

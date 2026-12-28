@@ -157,7 +157,7 @@ For speeding a layer up or slowing it down mid-groove. Each grid row is a layer,
 Layer 1 at the bottom, and the columns are step rates from 1/32 to 1/2:
 straight ones green, triplets blue.
 
-A [scanning](link.md#scanning-a-playhead-over-the-grid) layer has two
+A [scanning](link.md#scanning-a-line-that-plays-the-grid) layer has two
 speeds. This one is how fast its world changes; hold *Shift* for its Scan Unit, how
 fast the line reads it. The straight ones turn white.
 
@@ -240,7 +240,7 @@ A few things worth knowing:
   Life goes on from the tiles you see.
 - Freeze needs a scan line to loop anything. A layer without one plays its
   changes, so while it's frozen you mostly hear what you press. To loop a Life,
-  switch on [scanning](link.md#scanning-a-playhead-over-the-grid) first.
+  switch on [scanning](link.md#scanning-a-line-that-plays-the-grid) first.
 - Keys has no world to freeze, so a frozen Keys layer plays as always.
 - With Change At at `step`, a pattern on a new speed counts as out of time, since it
   would be somewhere else had it run that fast all along. If you like where it is, leave it.

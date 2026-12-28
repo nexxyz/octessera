@@ -198,10 +198,10 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   Dir and Note Preview stay as edited until the next pick; a patch load, the Factory Patch
   included, keeps the saved values. The pick drains the layer like any change below.
 - A scanning layer plays the same Tile On, Stays On and Tile Off menu rows, from its scan line instead of its grid's
-  changes. Each tile under the scan bar is compared with the tile under the bar one step before
+  changes. Each tile under the scan line is compared with the tile under the line one step before
   at the same position along it, its lane (a grid row of a column scan's section, a column of a row
   scan's): dark to lit fires On, lit to lit Hold, lit to dark Off, dark to dark nothing. The
-  comparison carries on across the lap wrap. A sectioned scanner just walks through every
+  comparison carries on across the lap wrap. A scan line with sections just walks through every
   section in turn, triggering events as the tile mapping defines them. With only On mapped a run
   of lit tiles sounds once; mapping Hold to `note on` as well sounds every lit step. On a
   Sequencer page turn the new page's lit tiles after lit ones fire On instead of Hold, so its

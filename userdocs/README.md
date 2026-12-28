@@ -108,7 +108,7 @@ None of this is needed to make music. It's here for when you want more.
 | Patch | Everything that makes the music right now: layers, Link, instruments, effects and Aux bindings. Device settings (display, MIDI, USB, audio) aren't part of it. |
 | Preset | A patch saved under a name in `System > Presets`. An instrument preset (`Preset` on a Synth, FM or Plucked) only swaps that one sound. |
 | Link | The menu that turns a layer's tile changes into notes: which instrument they go to, at what pitch, and what a tile's position steers. |
-| Scanning | A playhead line that sweeps a layer's grid at its Scan Unit rate and plays the lit tiles it crosses. Set up under `Link > Lx > Scanning`. |
+| Scanning | A line that sweeps across a layer's grid at its Scan Unit rate and plays the lit tiles it crosses. Set up under `Link > Lx > Scanning`. |
 | Trigger Gate | A layer's trigger mode: `100%` lets every trigger through, `0%` blocks them, and `custom` rolls the dice tile by tile, with odds you paint on the grid. Set under `Link > Lx > Trigger Prob.` or live on the Trigger Gate Play page. Your live presses always get through. |
 | Slot | A numbered place for something: instrument slots I1 to I8, three effect slots per FX bus, eight sample slots per Sampler. |
 | Main, Aux | *Main* is the big knob that moves through menus. *Aux 1* to *3* are the three smaller ones; each turn and click does whatever is bound to it on that page. |

@@ -1483,8 +1483,8 @@ is one of the keys under test.
     beat or bar (the default), where the line goes to where it would be had it always run so, or at once
     (`step`). A picked Sequencer page waits the same way and leaves the line where it is. A Scan Dir from
     Play's Launch page follows that page's `Launch At` instead. Steps always land on the Scan Unit grid; see [link.md](menu-tree/link.md#events-and-scanning).
-- A sectioned scanner just walks through every section in turn, triggering events as the tile
-  mapping defines them. Each step compares the tiles under the bar with the tiles the bar held one
+- A scan line with sections just walks through every section in turn, triggering events as the tile
+  mapping defines them. Each step compares the tiles under the line with the tiles it held one
   step before, position by position along it; a lane, mono lanes included, is one such position.
 - Stop and emergency reset return the scan index to origin.
 - `Mapping`, shown while scanning with `Sections` above 1, decides whether the Link mapping runs on
@@ -2158,7 +2158,7 @@ Behaviors still mark tiles with `TileTriggerType` (`scanned` only colors the LED
 fires `stable` at each behavior step for every tile lit before and after the step that fired no
 On or Off event; the play behaviors (`none`, `keys`, `looper`, `sequencer`) and the games
 (`pong`, `blockout`) shape their own events and fire no `stable` triggers. Scan: each tile under
-the scan bar is compared with the tile under the bar one step before at the same position along
+the scan line is compared with the tile under the line one step before at the same position along
 it (a lane: the grid row of a column scan's section, the column of a row scan's), across the lap wrap
 too; dark to dark fires nothing, and Hold fires for every behavior. A scanning layer's grid
 changes play nothing on their own; on a Sequencer page turn a lit tile after a lit one plays as
