@@ -148,6 +148,7 @@ fn tile_press_with_cutoff(x: usize, cutoff_value: u8, pitch: u8, velocity: u8) -
             degree: 0,
             intensity: platform_core::DEFAULT_TILE_INTENSITY,
         },
+        finger: None,
     });
     vec![cutoff(cutoff_value, true), KeyEvent::Press(key)]
 }

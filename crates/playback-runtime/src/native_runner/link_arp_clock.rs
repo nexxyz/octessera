@@ -208,12 +208,8 @@ impl NativeRunner {
         let Some(now) = self.arp_now() else {
             return;
         };
-        let closing = self.link_arp.pools[layer_index].iter().any(|pool| {
-            pool.keys
-                .iter()
-                .any(|key| key.until.is_some_and(|until| until <= now))
-        });
-        if !closing {
+        let mut pools = self.link_arp.pools[layer_index].iter();
+        if !pools.any(|pool| pool.closes_by(now)) {
             return;
         }
         let arp = self.layers[layer_index].link.arp;

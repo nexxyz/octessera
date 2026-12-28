@@ -3,13 +3,14 @@
 //! but its Arp pools, its live keys and its MIDI Notes In keys stay down. Each tile's key in a
 //! pool moves to the pitch its tile plays now, and the release of its live key and the last note
 //! of its mono scan lane with it, so the next turn plays the new pitches in the pattern's place
-//! and the tile's Off still lets its key go; a Notes In key keeps its own note. The layer's queue
+//! and the tile's Off still lets its key go; a Notes In key keeps its own note, also one a tile
+//! or finger pressed the same pitch as. The layer's queue
 //! flushes as at its step: the releases still waiting let their keys go first, and a Retrig key
 //! whose later hits go stays until its Off, or comes back if its window closed already.
 
 use super::instrument_runtime::trigger_target;
 use super::link_arp_order::{rank, NoteId};
-use super::link_arp_pool::{PassNotes, PoolKey};
+use super::link_arp_pool::PassNotes;
 use super::modulation::tile_routing::press_at_lanes;
 use super::modulation::RoutedMusicalEvents;
 use super::{ArpMode, NativeRunner, GRID_HEIGHT, GRID_WIDTH};
@@ -110,7 +111,7 @@ impl NativeRunner {
         let pools = &mut self.link_arp.pools[layer_index];
         let intents = pools
             .iter_mut()
-            .flat_map(|pool| &mut pool.keys)
+            .flat_map(|pool| pool.all_keys_mut())
             .filter_map(|key| key.press.lane_source.as_mut())
             .map(|source| {
                 let intent = &mut source.intent;
@@ -135,7 +136,12 @@ impl NativeRunner {
         for (slot, pool) in pools.iter_mut().enumerate() {
             let pass = pool.pass_notes(&arp, struck);
             let first = moved.len();
-            for key in &mut pool.keys {
+            let playing = pool
+                .keys
+                .iter()
+                .filter(|key| key.press.lane_source.is_some());
+            let playing = first + playing.count();
+            for key in pool.all_keys_mut() {
                 let Some(source) = &key.press.lane_source else {
                     continue;
                 };
@@ -143,7 +149,7 @@ impl NativeRunner {
                 let Some(note) = notes.next() else {
                     break;
                 };
-                let from = (key.press.pitch, key.press.sound.pad_voice());
+                let from = key.id();
                 key.press.pitch = note;
                 let again = press_at_lanes(&key.press, &self.instruments, sense, transpose_offset);
                 if let Some(again) = again {
@@ -153,23 +159,13 @@ impl NativeRunner {
                     slot: slot as u8,
                     tile,
                     from,
-                    to: (note, key.press.sound.pad_voice()),
+                    to: key.id(),
                 });
             }
-            let id = |key: &PoolKey| (key.press.pitch, key.press.sound.pad_voice());
-            let mut index = 1;
-            while index < pool.keys.len() {
-                if pool.keys[..index]
-                    .iter()
-                    .any(|key| id(key) == id(&pool.keys[index]))
-                {
-                    pool.keys.remove(index);
-                } else {
-                    index += 1;
-                }
-            }
+            pool.settle_moved_keys();
+            // A covered key played nothing, so its move takes no note along.
             let rename = |note: NoteId| {
-                moved[first..]
+                moved[first..playing]
                     .iter()
                     .find(|moved| moved.from == (note.0, note.1))
                     .map_or(note, |moved| (moved.to.0, moved.to.1, note.2))
@@ -179,7 +175,10 @@ impl NativeRunner {
                 .played
                 .and(pool.last)
                 .and_then(|(pitch, pad_voice, shift)| {
-                    let key = pool.keys.iter().find(|key| id(key) == (pitch, pad_voice))?;
+                    let key = pool
+                        .keys
+                        .iter()
+                        .find(|key| key.id() == (pitch, pad_voice))?;
                     Some(rank(arp.mode, &key.press, shift))
                 });
             pool.played = played.or(pool.played);

@@ -1,6 +1,7 @@
 //! What the held keys hear: the presses, releases and controls a step, live input or a Delay
 //! sends them, in order, and what a pressed key sounds as.
 
+use super::super::live_keys::LiveFinger;
 use super::super::modulation::RoutedMusicalEvents;
 use crate::protocol::{PadEvent, PadHit};
 use platform_core::MusicalEvent;
@@ -163,6 +164,15 @@ impl KeyPress {
         }
     }
 
+    /// The finger or Notes In key that holds it down; None for a step's press.
+    pub(in crate::native_runner) fn finger(&self) -> Option<LiveFinger> {
+        match (self.keyboard, &self.lane_source) {
+            (Some(_), _) => Some(LiveFinger::Note(self.pitch)),
+            (None, Some(source)) => source.finger,
+            (None, None) => None,
+        }
+    }
+
     pub(in crate::native_runner) fn sound_into(&self, out: &mut RoutedMusicalEvents) {
         match &self.sound {
             Sound::Audio {
@@ -210,6 +220,7 @@ impl KeyEvent {
             pitch,
             pad_voice,
             tile: None,
+            finger: None,
         }
     }
 }
@@ -225,6 +236,9 @@ pub(in crate::native_runner) enum KeyEvent {
         pad_voice: Option<u8>,
         /// The tile its Off came from, or on a scan the lane, as a press's origin.
         tile: Option<u8>,
+        /// The finger or Notes In key that let go, for an Arp pool to let only its key go; None for
+        /// a step's Off.
+        finger: Option<LiveFinger>,
     },
     /// Drains `layer`: releases every key the slots in this bit mask hold, but for those `spares`
     /// leaves down.

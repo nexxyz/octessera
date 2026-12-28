@@ -102,6 +102,7 @@ fn a_later_off_on_another_instrument_keeps_a_press_routed_after_its_own_off() {
         pitch: 60,
         pad_voice: None,
         tile: Some(26),
+        finger: None,
     };
     let press = KeyEvent::Press(KeyPress {
         slot: 0,

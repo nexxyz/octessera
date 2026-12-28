@@ -2250,7 +2250,8 @@ Keys (instruments in either Note Mode):
   turn, which plays its Gate of the Arp Speed, and a Link MIDI Drum hit are never held down; a
   Drum or Sampler turn is a fresh strike that a `hold` slot holds until the tile's release, and a
   release that lands takes its key out of that layer's Arp pool (on a Sampler an Off names no pad, so its
-  pitch on any pad). For keys never held down the table only
+  pitch on any pad), but not one a finger, a Notes In key or the layer's events still hold on that
+  pitch, whose hit then plays on too. For keys never held down the table only
   remembers what they sound, so a note-off (with `Note Off` at `cut`) or a drain can still end
   that sound whenever it comes; a Link MIDI Drum hit at Gate `Off` sends no note-off of its own,
   so only a drain, Stop or Panic ends it. A note-off it ignores
@@ -2262,7 +2263,8 @@ Keys (instruments in either Note Mode):
   (on MIDI out a note-off, then the note-on), a `oneshot` instrument sounds it once more over the
   ringing one. A Notes In key on a MIDI Drum strikes as `hold` does, held until its key-up.
 - A note-off releases every held key of its pitch on its instrument, from any source, so the
-  first note-off ends it. A note-off with no held key sends nothing, to the engine, MIDI out or a
+  first note-off ends it; only an Arp pool keeps a finger's, a Notes In key's and the layer's own
+  key of one pitch apart. A note-off with no held key sends nothing, to the engine, MIDI out or a
   Send MIDI copy. With the instrument's `Note Off` at `cut` a note-off cuts a One-Shot note
   whenever it comes while the note sounds, its Send MIDI copy too; that note then sends no second note-off, and an earlier scheduled end never
   cuts a note struck again. A One-Shot strike of a key still held from before a Note Mode change
@@ -2296,7 +2298,8 @@ Keys (instruments in either Note Mode):
   the move releases what sounds but keeps the Arp going: its pools, fingers on live tiles and
   Notes In keys stay down, each tile's key moving to the pitch its tile plays now (with its
   finger's release and its mono lane's last note), so the next turns play the new scale and the
-  tile's Off or finger-up still lets it go; a Notes In key keeps its own note. Another layer's
+  tile's Off or finger-up still lets it go; a Notes In key keeps its own note, also where a tile
+  or finger was on the same pitch. Another layer's
   live key held without an Arp on those instruments keeps sounding.
 - A Live Inst change is no drain: it lets up only the layer's live keys, fingers' and MIDI
   keyboard keys, on the old Live Inst at once, takes them out of the Arp pool and cuts their
@@ -2336,7 +2339,8 @@ Keys (instruments in either Note Mode):
   Retrig copies play and its key is in its instrument's Arp pool, and its Off (on a scan, its
   lane's Off), when it lands after its own Delay, drops what the tile still has waiting in the
   step on the instrument the Off goes to, a delayed On and its Retrig copies, as a key-up cuts a
-  live key's copies, and takes its key out of that instrument's pool. An Off routed to another
+  live key's copies, and takes its key out of that instrument's pool; with the Arp on, a finger on
+  that tile keeps its own key there and its own copies. An Off routed to another
   instrument leaves the On's instrument playing as if no Off came. The Arp decides only which
   keys play and how (Mode, Speed, Timing, Octaves, Gate).
 - Every event a tile plays (On, Hold, Off) takes the Delay and Retrig of the Delay Stamp on its

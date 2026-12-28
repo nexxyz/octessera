@@ -3,7 +3,7 @@ use super::held_keys::KeyEvent;
 use super::link_step_span::StepSpan;
 use super::modulation::tile_routing::event_channel;
 use super::modulation::{route_tile_events, RoutedMusicalEvents};
-use super::{NativeRunner, ScanMode};
+use super::{ArpMode, NativeRunner, ScanMode};
 use platform_core::{MusicalEvent, TileTriggerIntent, WaitingOffs};
 
 pub(super) struct LinkRoutingInput<'a> {
@@ -66,7 +66,8 @@ impl NativeRunner {
         if !now {
             return RoutedMusicalEvents::default();
         }
-        self.drop_released_tiles(context.layer_index, &routed.keys);
+        let arp = (context.sense).is_some_and(|link| link.arp.mode != ArpMode::None);
+        self.drop_released_tiles(context.layer_index, &routed.keys, arp);
         routed
     }
 
@@ -248,7 +249,7 @@ pub(super) fn mark_arp_gaps(
     timing: DelayStamp,
     at: Option<u64>,
 ) {
-    if sense.is_none_or(|sense| sense.arp.mode == super::ArpMode::None) {
+    if sense.is_none_or(|sense| sense.arp.mode == ArpMode::None) {
         return;
     }
     let first = span

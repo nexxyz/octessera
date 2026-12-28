@@ -1,5 +1,6 @@
 //! The Sequencer's pages turned by hand, Prepare, Advance and the size of its canvas, set as the
-//! menu or a binding does, some with a finger down on the grid across the change. A press on a page
+//! menu or a binding does, playing or paused, some with a finger down on the grid across the change.
+//! A press on a page
 //! that does not play strikes nothing.
 
 use super::super::*;
@@ -46,7 +47,8 @@ impl Run {
             self.hear(at, &messages);
         }
         if finger.is_some() {
-            if self.rng.chance(50) {
+            let playing = self.runner.transport.transport == RuntimeTransportState::Playing;
+            if playing && self.rng.chance(50) {
                 self.pulse(&format!("{at}held"));
             }
             self.fingers.remove(&(y * GRID_WIDTH + x));

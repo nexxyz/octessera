@@ -188,8 +188,9 @@ impl NativeRunner {
     }
 
     /// Drops what layer `index` has waiting of the tiles whose Offs among `keys` play now, sent by
-    /// the current routing: the presses those tiles queued before it on the Offs' instruments.
-    pub(super) fn drop_released_tiles(&mut self, index: usize, keys: &[KeyEvent]) {
+    /// the current routing: the presses those tiles queued before it on the Offs' instruments, but
+    /// with the Arp on (`arp`) not a finger's Retrig copies, as its key stays in the pool.
+    pub(super) fn drop_released_tiles(&mut self, index: usize, keys: &[KeyEvent], arp: bool) {
         let mut released = [0_u16; 64];
         for (tile, slot) in keys.iter().filter_map(released_tile) {
             released[tile] |= 1 << slot;
@@ -202,7 +203,8 @@ impl NativeRunner {
             return;
         };
         queue.retain_mut(|entry| {
-            if entry.routing < routing {
+            let arpeggiated_live = arp && entry.live_finger.is_some();
+            if entry.routing < routing && !arpeggiated_live {
                 drop_presses(&mut entry.events.keys, |event| {
                     pressed_tile(event).is_some_and(|(tile, slot)| released[tile] >> slot & 1 == 1)
                 });

@@ -10,16 +10,18 @@ use super::{
     RoutedMusicalEvents,
 };
 use crate::native_runner::instrument_runtime::BASE_TRIGGER_VELOCITY;
+use crate::native_runner::live_keys::LiveFinger;
 use crate::native_runner::pad::Pad;
 use crate::native_runner::pad_hits::velocity_against_base;
 use crate::native_runner::{NativeInstrumentSlot, NativeLinkLayer};
 use platform_core::TileTriggerIntent;
 
 /// The tile a press came from, so it can sound again as its slot and the lanes play the tile
-/// later.
+/// later, and the finger that holds it live, if one does.
 #[derive(Clone, Debug, PartialEq)]
 pub(in crate::native_runner) struct LaneSource {
     pub(in crate::native_runner) intent: TileTriggerIntent,
+    pub(in crate::native_runner) finger: Option<LiveFinger>,
 }
 
 /// The press of `slot`'s key `note` from `intent`'s tile at `velocity`, remembering its tile;
@@ -42,6 +44,7 @@ pub(in crate::native_runner) fn tile_press(
     Some(KeyPress {
         lane_source: Some(LaneSource {
             intent: intent.clone(),
+            finger: None,
         }),
         ..press
     })

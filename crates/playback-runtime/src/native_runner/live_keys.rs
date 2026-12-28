@@ -47,11 +47,10 @@ impl LiveKey {
     }
 }
 
-/// Whether one of `live_keys` holds the key `press` puts into the Arp pool of `layer`.
+/// Whether one of `live_keys` pressed the key `press` puts into the Arp pool of `layer`.
 pub(super) fn hold_arp_key(live_keys: &[LiveKey], layer: usize, press: &KeyPress) -> bool {
-    live_keys.iter().any(|key| {
-        key.layer == layer && key.holds(press.slot, press.pitch, press.sound.pad_voice())
-    })
+    let mut held = live_keys.iter().filter(|key| key.layer == layer);
+    held.any(|key| press.finger() == Some(key.finger))
 }
 
 /// Whether a live key keeps this key down itself: on an Arp layer it only strikes turns.
@@ -241,11 +240,15 @@ impl NativeRunner {
         for event in &mut down.keys {
             if let KeyEvent::Press(press) = event {
                 press.live = true;
+                if let Some(source) = &mut press.lane_source {
+                    source.finger = Some(finger);
+                }
             }
         }
         if started.is_empty() {
             self.start_link_routing();
-            self.drop_released_tiles(layer_index, &down.keys);
+            let arp = self.layers[layer_index].link.arp.mode != ArpMode::None;
+            self.drop_released_tiles(layer_index, &down.keys, arp);
             return (
                 self.play_through_arp(layer_index, down, self.arp_now()),
                 started,
@@ -272,9 +275,14 @@ impl NativeRunner {
         layer_index: usize,
         (finger, stamp): (LiveFinger, u8),
         mut down: RoutedMusicalEvents,
-        releases: Vec<KeyEvent>,
+        mut releases: Vec<KeyEvent>,
         span: Option<StepSpan>,
     ) -> RoutedMusicalEvents {
+        for release in &mut releases {
+            if let KeyEvent::Release { finger: held, .. } = release {
+                *held = Some(finger);
+            }
+        }
         let retrigger_count = self
             .layers
             .get(layer_index)
@@ -341,17 +349,17 @@ impl NativeRunner {
         self.play_through_arp(layer_index, released, self.arp_now())
     }
 
-    /// Whether a live key of `layer_index` pressed `slot`'s key `pitch` on `pad_voice` when it went down.
+    /// Whether `finger`'s live key on `layer_index` pressed `slot`'s key `pitch` on `pad_voice` when it went down.
     #[cfg(test)]
     pub(super) fn live_key_sounded(
         &self,
-        layer_index: usize,
+        (layer_index, finger): (usize, LiveFinger),
         slot: u8,
         pitch: u8,
         pad_voice: Option<u8>,
     ) -> bool {
         self.live_keys.iter().any(|key| {
-            key.layer == layer_index
+            (key.layer, key.finger) == (layer_index, finger)
                 && key.sounded.iter().any(|(s, p, on)| {
                     (*s, *p) == (slot, pitch)
                         && pad_voice.is_none_or(|pad_voice| *on == Some(pad_voice))

@@ -46,8 +46,7 @@ impl NativeRunner {
         };
         for pool in pools.iter_mut() {
             let pass = pool.pass_notes(&arp, struck);
-            pool.keys
-                .retain(|key| hold_arp_key(&self.live_keys, layer_index, &key.press));
+            pool.retain(|key| hold_arp_key(&self.live_keys, layer_index, &key.press));
             if let Some(pass) = pass {
                 pool.follow(pass, &arp, struck);
             }
@@ -64,12 +63,13 @@ impl NativeRunner {
                 slot,
                 pitch,
                 pad_voice,
+                finger,
                 ..
             } = release
             {
                 if let Some(pool) = self.link_arp.pools[layer_index].get_mut(usize::from(*slot)) {
                     let pass = pool.pass_notes(&arp, struck);
-                    pool.let_go(*pitch, *pad_voice);
+                    pool.let_go(*pitch, *pad_voice, *finger);
                     if let Some(pass) = pass {
                         pool.follow(pass, &arp, struck);
                     }
@@ -89,7 +89,7 @@ impl NativeRunner {
         step: Option<u64>,
     ) {
         for pool in &mut self.link_arp.pools[layer_index] {
-            for key in &mut pool.keys {
+            for key in pool.all_keys_mut() {
                 key.until = None;
             }
         }
@@ -122,12 +122,13 @@ impl NativeRunner {
             let arp = self.layers[layer].link.arp;
             for pool in pools.iter_mut() {
                 #[cfg(test)]
-                for key in pool.keys.iter().filter(|key| drops(&key.press)) {
-                    pool.dropped_log
-                        .push((key.press.pitch, key.press.sound.pad_voice()));
+                for key in pool.keys.iter().chain(&pool.covered) {
+                    if drops(&key.press) {
+                        pool.dropped_log.push(key.id());
+                    }
                 }
                 let pass = pool.pass_notes(&arp, struck);
-                pool.keys.retain(|key| !drops(&key.press));
+                pool.retain(|key| !drops(&key.press));
                 if let Some(pass) = pass {
                     pool.follow(pass, &arp, struck);
                 }
@@ -150,11 +151,11 @@ impl NativeRunner {
             let arp = self.layers[layer].link.arp;
             for pool in pools.iter_mut() {
                 let pass = pool.pass_notes(&arp, struck);
-                pool.keys.retain(|key| keeps(layer, &key.press));
+                pool.retain(|key| keeps(layer, &key.press));
                 if let Some(pass) = pass {
                     pool.follow(pass, &arp, struck);
                 }
-                for key in &mut pool.keys {
+                for key in pool.all_keys_mut() {
                     key.until = None;
                 }
                 pool.next = match pool.next {
@@ -173,8 +174,9 @@ impl NativeRunner {
 
     /// What the layer plays of the presses and releases `landed` at `now` (None off the warped
     /// clock), with its pools' turns due by then. While its Arp is on, each release lets its key
-    /// go from its instrument's pool first, a struck key's release going on to end its hit, then
-    /// each press joins its pool, and the pools play their turns due.
+    /// go from its instrument's pool first, a struck key's release going on to end its hit unless
+    /// another holder keeps that key down, then each press joins its pool, and the pools play their
+    /// turns due.
     pub(super) fn play_through_arp(
         &mut self,
         layer_index: usize,
@@ -245,12 +247,15 @@ impl NativeRunner {
                     slot,
                     pitch,
                     pad_voice,
+                    finger,
                     ..
                 } => {
-                    let was_struck = pools
-                        .get_mut(usize::from(slot))
-                        .is_some_and(|pool| pool.let_go(pitch, pad_voice));
-                    if was_struck || struck_slots >> slot & 1 == 1 {
+                    let pool = pools.get_mut(usize::from(slot));
+                    let (was_struck, still_down) = pool.map_or((false, false), |pool| {
+                        let was_struck = pool.let_go(pitch, pad_voice, finger);
+                        (was_struck, pool.holds(pitch, pad_voice))
+                    });
+                    if (was_struck || struck_slots >> slot & 1 == 1) && !still_down {
                         keys.push(event);
                     }
                 }

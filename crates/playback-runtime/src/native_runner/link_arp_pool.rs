@@ -1,11 +1,13 @@
 //! One Arp pool: an instrument's keys down on one layer, in the order they joined, and where its
 //! pattern is. A key joining or leaving, a release or a Retrig window closing alike, keeps the
 //! pattern's place: it goes on from the note due next, or from a key that joined just before that
-//! note.
+//! note. The layer's steps, each finger and each Notes In key hold a pitch on their own: the
+//! last to press it plays, over the others, and each lets go of only its own key.
 
 use super::held_keys::KeyPress;
 use super::link_arp_clock::ArpTime;
 use super::link_arp_order::{NoteId, Pass, Pattern, PatternNote};
+use super::live_keys::LiveFinger;
 use super::{ArpMode, ArpSpeed, ArpTiming, NativeLinkArp};
 use platform_core::{INSTRUMENT_COUNT, LAYER_COUNT};
 
@@ -39,6 +41,17 @@ pub(super) struct PoolKey {
     pub(super) struck: bool,
 }
 
+impl PoolKey {
+    /// The pitch and pad voice it plays, which the pattern has once.
+    pub(super) fn id(&self) -> (u8, Option<u8>) {
+        (self.press.pitch, self.press.sound.pad_voice())
+    }
+
+    fn same_holder(&self, other: &Self) -> bool {
+        (self.id(), self.press.finger()) == (other.id(), other.press.finger())
+    }
+}
+
 /// One instrument's keys down on one layer, in the order they joined, with where its pattern is:
 /// the turn it plays next, the note it played last, the pass's Rotating step and Random draw, when
 /// that turn falls and the Speed and Timing that placed it, the Custom step it played last, and a
@@ -46,6 +59,9 @@ pub(super) struct PoolKey {
 #[derive(Clone, Debug, Default)]
 pub(super) struct ArpPool {
     pub(super) keys: Vec<PoolKey>,
+    /// Keys down under one of `keys` on the same pitch and pad voice that another holder pressed
+    /// later, in the order they went under; the last one plays again once that key leaves.
+    pub(super) covered: Vec<PoolKey>,
     pub(super) place: usize,
     pub(super) last: Option<NoteId>,
     /// Where the note it played last sorts, as `rank` has it, even once that note's key left.
@@ -59,10 +75,7 @@ pub(super) struct ArpPool {
     /// The Custom step it played last, for Assign to mark; a turn of another Mode clears it.
     pub(super) step: Option<usize>,
     scratch: Vec<PatternNote>,
-    /// The (pitch, pad voice) of each release let go here and of each key a restamp dropped, for the
-    /// fuzz to tell a key's own Off from a key lost.
-    #[cfg(test)]
-    pub(super) let_go_log: Vec<(u8, Option<u8>)>,
+    /// The (pitch, pad voice) of each key a restamp dropped, for the fuzz to tell it from a key lost.
     #[cfg(test)]
     pub(super) dropped_log: Vec<(u8, Option<u8>)>,
 }
@@ -183,25 +196,101 @@ impl ArpPool {
         self.put_back(pattern);
     }
 
-    /// Lets go of the pool's key `pitch` on `pad_voice`, or with none on every voice.
-    /// Takes out the keys of `pitch` on `pad_voice`; true when a turn struck one of them.
-    pub(super) fn let_go(&mut self, pitch: u8, pad_voice: Option<u8>) -> bool {
-        #[cfg(test)]
-        self.let_go_log.push((pitch, pad_voice));
+    /// Takes out the keys `stays` does not pick, a covered key playing in the place of the one
+    /// over it; true when a turn struck one of them.
+    pub(super) fn retain(&mut self, stays: impl Fn(&PoolKey) -> bool) -> bool {
+        self.covered.retain(&stays);
         let mut struck = false;
-        self.keys.retain(|key| {
-            let stays = key.press.pitch != pitch
-                || pad_voice
-                    .is_some_and(|pad_voice| key.press.sound.pad_voice() != Some(pad_voice));
-            struck |= !stays && key.struck;
-            stays
-        });
+        let mut index = 0;
+        while index < self.keys.len() {
+            let key = &mut self.keys[index];
+            if stays(key) {
+                index += 1;
+                continue;
+            }
+            struck |= key.struck;
+            match self
+                .covered
+                .iter()
+                .rposition(|under| under.id() == key.id())
+            {
+                Some(under) => {
+                    let under = self.covered.remove(under);
+                    let over = std::mem::replace(key, under);
+                    key.struck |= over.struck;
+                    index += 1;
+                }
+                None => {
+                    self.keys.remove(index);
+                }
+            }
+        }
         struck
+    }
+
+    /// Takes out the keys of `pitch` on `pad_voice`, or with none on every voice, that `finger`
+    /// holds, or with none the layer's steps; true when a turn struck one of them.
+    pub(super) fn let_go(
+        &mut self,
+        pitch: u8,
+        pad_voice: Option<u8>,
+        finger: Option<LiveFinger>,
+    ) -> bool {
+        self.retain(|key| {
+            let (down, on) = key.id();
+            (down, key.press.finger()) != (pitch, finger)
+                || pad_voice.is_some_and(|pad_voice| on != Some(pad_voice))
+        })
+    }
+
+    /// Whether anyone still holds the key a release of `pitch` on `pad_voice` names.
+    pub(super) fn holds(&self, pitch: u8, pad_voice: Option<u8>) -> bool {
+        self.keys.iter().any(|key| key.id() == (pitch, pad_voice))
+    }
+
+    /// Every key down, those that play first.
+    pub(super) fn all_keys_mut(&mut self) -> impl Iterator<Item = &mut PoolKey> {
+        self.keys.iter_mut().chain(&mut self.covered)
+    }
+
+    /// Whether the window of a Retrig hit's key closes by `at`.
+    pub(super) fn closes_by(&self, at: u64) -> bool {
+        let mut keys = self.keys.iter().chain(&self.covered);
+        keys.any(|key| key.until.is_some_and(|until| until <= at))
+    }
+
+    /// After keys moved to other pitches: one that meets another holder's goes under it, a second
+    /// one of the same holder goes, and a covered one with nothing over it any more plays.
+    pub(super) fn settle_moved_keys(&mut self) {
+        let mut index = 1;
+        while index < self.keys.len() {
+            let id = self.keys[index].id();
+            if self.keys[..index].iter().any(|over| over.id() == id) {
+                let key = self.keys.remove(index);
+                self.covered.push(key);
+            } else {
+                index += 1;
+            }
+        }
+        index = 0;
+        while index < self.covered.len() {
+            let key = &self.covered[index];
+            let mut down = self.keys.iter().chain(&self.covered[..index]);
+            if down.any(|other| other.same_holder(key)) {
+                self.covered.remove(index);
+            } else if self.keys.iter().all(|over| over.id() != key.id()) {
+                let key = self.covered.remove(index);
+                self.keys.push(key);
+            } else {
+                index += 1;
+            }
+        }
     }
 
     /// Whether a key is down up to `now`: one whose Retrig window ends at `now` still is.
     pub(super) fn holds_keys_at(&self, now: Option<ArpTime>) -> bool {
-        self.keys.iter().any(|key| match (key.until, now) {
+        let mut keys = self.keys.iter().chain(&self.covered);
+        keys.any(|key| match (key.until, now) {
             (Some(until), Some(ArpTime::At(now))) => until >= now,
             _ => true,
         })
@@ -217,37 +306,39 @@ impl ArpPool {
         let ArpTime::At(at) = at else {
             return;
         };
-        let closes = |key: &PoolKey| key.until.is_some_and(|until| until <= at);
-        if !self.keys.iter().any(closes) {
+        if !self.closes_by(at) {
             return;
         }
         let pass = self.pass_notes(arp, struck);
-        self.keys.retain(|key| !closes(key));
+        self.retain(|key| key.until.is_none_or(|until| until > at));
         if let Some(pass) = pass {
             self.follow(pass, arp, struck);
         }
     }
 
-    /// Puts `press`'s key down at `now`, or presses a key already down again in its place; its
-    /// Retrig hit, if it is an earlier one, keeps it only for the Gate of its gap.
+    /// Puts `press`'s key down at `now`, or presses a key already down again in its place, over
+    /// another holder's, which stays down under it; its Retrig hit, if it is an earlier one, keeps it only for the Gate of its gap.
     pub(super) fn join(&mut self, press: KeyPress, arp: &NativeLinkArp, now: Option<ArpTime>) {
         let until = match (now, press.arp_gap) {
             (Some(ArpTime::At(now)), Some(hit)) => hit.until(now, arp.gate_pct),
             _ => None,
         };
-        let same = |key: &PoolKey| {
-            (key.press.pitch, key.press.sound.pad_voice()) == (press.pitch, press.sound.pad_voice())
+        let mut joining = PoolKey {
+            press,
+            until,
+            struck: false,
         };
-        match self.keys.iter_mut().find(|key| same(key)) {
-            Some(key) => {
-                key.press = press;
-                key.until = until;
-            }
-            None => self.keys.push(PoolKey {
-                press,
-                until,
-                struck: false,
-            }),
+        let down = self.keys.iter().position(|key| key.id() == joining.id());
+        let Some(down) = down else {
+            self.keys.push(joining);
+            return;
+        };
+        joining.struck = self.keys[down].struck;
+        let over = std::mem::replace(&mut self.keys[down], joining);
+        let key = &self.keys[down];
+        self.covered.retain(|under| !under.same_holder(key));
+        if !over.same_holder(key) {
+            self.covered.push(over);
         }
     }
 }

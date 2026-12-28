@@ -14,6 +14,7 @@ mod pitch_move_tracking;
 mod pitch_moves;
 mod retrig_windows;
 mod shared_midi_channel;
+mod shared_pitch;
 mod sources;
 mod stopped;
 

@@ -565,9 +565,10 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   instrument's pool at once; an Off routed to another instrument leaves this one's pool alone.
   Keys a step presses together join in the order the layer plays them. A pool has no cap: a dense
   world gives a long sweep, so tame it with the Speed or the behavior.
-- A pool holds one key per pitch (and pad), as a plain `hold` instrument does: two lit tiles, or a
-  tile and a finger or a Notes In key, on one pitch are one key, and the first of them to let go
-  takes it out of the pool while the others stay down.
+- A pool plays each pitch (and pad) once, however many hold it. The layer's events, each finger on
+  a live tile and each Notes In key hold it on their own: the last to press plays, and the pitch
+  stays until all of them let go. Two tiles the layer's events play on one pitch are one key, as on
+  a plain `hold` instrument, and the first of them to let go takes it out.
 - Off a scan the lit tiles of the layer are in the pool. On a scan the column (or grid row) under the
   line is the pool for as long as its tiles are down, so a Speed faster than the Scan Unit
   arpeggiates the column inside its step, and the line moving on empties it.
@@ -679,9 +680,10 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   end, but its pools, its fingers on live tiles and its Notes In keys stay down. Each tile's key
   takes the pitch its tile plays now, so from that step the turns play as if the keys had gone
   down in the new scale, and the tile's Off or finger-up still lets it go; a Notes In key keeps
-  its own note, which Custom counts its Degrees from in the new scale. Tiles held on one shared
-  pitch (X Steps 0, or a clamped Range) share one key, so a move that splits them keeps that one
-  key until the others are pressed again. In Stamp mode, or switching
+  its own note, which Custom counts its Degrees from in the new scale. Tiles the layer's
+  events hold on one shared pitch (X Steps 0, or a clamped Range) share one key, so a move that
+  splits them keeps that one key until the others are pressed again; fingers and Notes In keys
+  each go their own way. In Stamp mode, or switching
   between Scale and Stamp, the move drains the layer as below.
 - Turning the Arp on or off drains the layer, and so does changing an instrument's type or MIDI
   route. Panic, a patch load, a drain of the layer (its trigger gate closing, a behavior change,
