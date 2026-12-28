@@ -76,21 +76,26 @@ impl NativeRunner {
                 })
         };
         self.held_keys.release_all_but(kept, &mut drained);
-        // A turn at an old pitch may still be on its way out of this pulse, after the keys above.
-        for Moved {
-            slot, tile, from, ..
-        } in &moved
-        {
-            if !kept(*slot, from.0, from.1) {
-                drained.keys.push(KeyEvent::Release {
-                    slot: *slot,
-                    pitch: from.0,
-                    pad_voice: from.1,
-                    tile: Some(*tile as u8),
-                    finger: None,
-                });
-            }
-        }
+        // A turn at an old pitch may still be on its way out of this pulse, after the keys above: of a
+        // key that moved, or of one the queue let go.
+        let moved = moved.iter().map(|moved| KeyEvent::Release {
+            slot: moved.slot,
+            pitch: moved.from.0,
+            pad_voice: moved.from.1,
+            tile: Some(moved.tile as u8),
+            finger: None,
+        });
+        drained
+            .keys
+            .extend(moved.chain(waiting).filter(|event| match event {
+                KeyEvent::Release {
+                    slot,
+                    pitch,
+                    pad_voice,
+                    ..
+                } => !kept(*slot, *pitch, *pad_voice),
+                _ => false,
+            }));
         self.live_keys = live_keys;
         drained
     }

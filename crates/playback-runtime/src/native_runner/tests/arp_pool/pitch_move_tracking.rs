@@ -191,3 +191,55 @@ fn a_turn_just_before_the_step_of_a_new_root_ends_with_it() {
         }
     }
 }
+
+/// The same turn of a tile whose Off still waits on its Delay, as after a new Step Rate brings the
+/// next step before it: the new Root lets the key go before it moves the others, so its turn has to
+/// end there too.
+#[test]
+fn a_turn_of_a_key_whose_off_waits_ends_with_a_new_root() {
+    let mut off_waited = 0;
+    for speed in ["1/16", "1/8T"] {
+        for wait in 0..24 {
+            let mut runner = sampler_runner("hold");
+            runner
+                .replace_layer_engine_with_config(0, NativeBehavior::Sequencer, Value::Null, None)
+                .unwrap();
+            runner.instruments[0].sample_assignments = vec![NativePadAssignment {
+                pad: Pad::of_tile(2, 0),
+                voice: 1,
+                level: None,
+                tune_semis: 0,
+                tune_cents: 0,
+            }];
+            let link = &mut runner.layers[0].link;
+            (link.scale, link.root) = ("major".into(), "C".into());
+            link.arp.mode = ArpMode::Up;
+            link.arp.timing = ArpTiming::Free;
+            link.arp.speed = ArpSpeed::from_wire_name(speed).unwrap();
+            link.stamp_every_tile("2/3", 0);
+            link.note_preview = false;
+            runner.rebuild_menu();
+            runner.refresh_all_layer_links();
+            set_menu_number(&mut runner, "transport.swingA", 5);
+            set_menu_number(&mut runner, "transport.swingB", 2);
+            set_menu_enum(&mut runner, "algorithmStep", "1/2");
+            runner.transport.transport = RuntimeTransportState::Stopped;
+            super::super::midi_note_in::press_play(&mut runner);
+            internal_pulses(&mut runner, 5);
+            for pulses in [50, 41 + wait] {
+                tile_down(&mut runner, (2, 0));
+                tile_up(&mut runner, (2, 0));
+                internal_pulses(&mut runner, pulses);
+            }
+            let waits = !runner.delayed_link_events[0].is_empty();
+            off_waited += usize::from(waits && !runner.held_keys.held(0).is_empty());
+            set_menu_enum(&mut runner, "algorithmStep", "1/32");
+            runner.layers[0].link.root = "D".into();
+            runner.refresh_all_layer_links();
+            internal_pulses(&mut runner, 96);
+            let left = runner.held_keys.held(0);
+            assert!(left.is_empty(), "Speed {speed}, pulse {wait}: {left:?}");
+        }
+    }
+    assert!(off_waited > 0);
+}
