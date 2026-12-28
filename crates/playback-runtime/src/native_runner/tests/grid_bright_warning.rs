@@ -4,7 +4,7 @@ use crate::oled_frame::{
     TOAST_RECT,
 };
 
-const WARNING: &str = "May flicker/hang";
+const WARNING: &str = "May flicker";
 
 fn runner_with_grid_bright(board: bool, value: u8) -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig {

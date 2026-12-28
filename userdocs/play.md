@@ -200,7 +200,7 @@ Each grid row is a layer, Layer 1 at the bottom. From left to right:
 | 1: **Pause Layer** | The layer goes quiet and stands still. Press again and it's right where it would have been. (A line with Change At at `step` goes on where it stopped.) | You want a breakdown: pause the drums for four bars, and they come back in time. |
 | 2: **Launch Layer** | The layer starts from the top, its world and its scan line. | A bass line should start on the next bar, not somewhere in its middle. |
 | 3: **Freeze Grid** | The world stops changing, but its scan line plays on. You can still press tiles. | A scanned Life just grew a great riff. Freeze it, and the line loops it until you let go. |
-| 4: **Restart Scan** | The scan line jumps back to its start, and a loop, a pattern or a Sequencer that advances its pages goes with it. The tiles of a growing world stay. | You want a stutter: set Launch At to `beat` and press it now and then. |
+| 4: **Restart Scan** | The scan line jumps back to its start, the layer counts its bars from there, and a loop, a pattern or a Sequencer that advances its pages goes with it. The tiles of a growing world stay. | You want a stutter: set Launch At to `beat` and press it now and then. |
 | 5: **Sync Layer** | The layer falls back in with the song. | A layer you launched off the beat was fun, and now it should lock again. |
 | 6 to 8: **Scan Dir** | Forward, reverse, ping-pong. | A line you know by heart needs a turn. |
 
@@ -228,13 +228,14 @@ scan has no line to restart or turn.
 
 A few things worth knowing:
 
-- A launched layer counts its own bars from its launch. Launch one at `beat` on
+- A launched layer counts its own bars from its launch, and Restart Scan does
+  the same. Launch one at `beat` on
   beat 3, and it stays two beats behind the others, even when you change its scan
   later. **Sync Layer** brings it home: its line, loop, pattern, page turns, and
   whatever a world does every **Interval**. Raindrops drop with the song again.
 - Sync Layer never touches the tiles of a growing world. A Life that grew
   somewhere else stays where it grew.
-- After a pause or a freeze, all of that catches up with the song by itself. A
+- After a pause or a freeze, all of that is where it would have been without it. A
   Life goes on from the tiles you see.
 - Freeze needs a scan line to loop anything. A layer without one plays its
   changes, so while it's frozen you mostly hear what you press. To loop a Life,

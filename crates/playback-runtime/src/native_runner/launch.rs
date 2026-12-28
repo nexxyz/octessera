@@ -40,8 +40,6 @@ pub(super) struct WaitingLaunch {
     pub(super) sync: bool,
     /// The Rate page's lit tile: a Sync Layer that comes at the layer's Change At.
     pub(super) rate_sync: bool,
-    /// The layer's waiting scan came from this page's Scan Dir tiles, so it comes at Launch At.
-    pub(super) scan: bool,
 }
 
 impl WaitingLaunch {
@@ -174,6 +172,10 @@ impl NativeRunner {
         index: usize,
         all: bool,
     ) -> Result<(), String> {
+        if !self.launch_applies(action, index) {
+            self.show_toast(format!("L{} {} not active", index + 1, action.label()));
+            return Ok(());
+        }
         let pressed = self.play_live.launch[index];
         let takes_back = pressed.waiting.holds(action);
         let layers = (0..GRID_HEIGHT)
@@ -266,7 +268,6 @@ impl NativeRunner {
             *left = WaitingLaunch {
                 sync: left.sync,
                 rate_sync: left.rate_sync,
-                scan: left.scan,
                 ..WaitingLaunch::default()
             };
         }

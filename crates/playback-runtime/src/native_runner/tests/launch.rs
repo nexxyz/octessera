@@ -43,7 +43,6 @@ const NOTHING: [LayerLaunch; GRID_HEIGHT] = {
             restart_scan: false,
             sync: false,
             rate_sync: false,
-            scan: false,
         },
     };
     [layer; GRID_HEIGHT]

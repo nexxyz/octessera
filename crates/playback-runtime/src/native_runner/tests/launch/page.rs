@@ -279,6 +279,76 @@ fn a_scan_dir_taken_back_gives_a_waiting_scan_unit_its_moment_again() {
     }
 }
 
+/// A behavior pick takes a Scan Dir that waited with it, so what is set after it lands as ever.
+#[test]
+fn a_pick_over_a_waiting_scan_dir_leaves_nothing_behind() {
+    let mut runner = playing();
+    run_to(&mut runner, 50);
+    tap_column(&mut runner, 6, SCAN);
+    runner.catch_up_menu();
+    runner.select_layer_behavior(SCAN, "life").unwrap();
+    set_launch_at(&mut runner, Step);
+    runner.catch_up_menu();
+    set_menu_enum(&mut runner, "algorithmStep", "1/16");
+    run_to(&mut runner, 95);
+    assert_ne!(runner.step_pulses_for_layer(SCAN), 6);
+    run_to(&mut runner, 96);
+    assert_eq!(runner.step_pulses_for_layer(SCAN), 6);
+    assert!(runner.layers[SCAN].waiting_step_rate.is_none());
+}
+
+/// A shorter Scan Unit that lands with a Scan Dir at `step` goes on in time, one step a pulse.
+#[test]
+fn a_scan_unit_that_lands_with_a_scan_dir_at_step_strikes_no_step_twice() {
+    let mut runner = playing();
+    run_to(&mut runner, 50);
+    runner.catch_up_menu();
+    set_menu_enum(&mut runner, "layers.0.link.scanUnit", "1/16");
+    runner.catch_up_menu();
+    tap_column(&mut runner, 6, SCAN);
+    set_launch_at(&mut runner, Step);
+    let ticks = |runner: &NativeRunner| runner.layers[SCAN].engine.interpretation_tick();
+    let mut stepped = Vec::new();
+    for pulse in 51..=78 {
+        let before = ticks(&runner);
+        run_to(&mut runner, pulse);
+        match ticks(&runner) - before {
+            0 => {}
+            1 => stepped.push(pulse),
+            more => panic!("{more} steps at {pulse}"),
+        }
+    }
+    // At 60 the line turns one step back and plays one, so its count stands.
+    assert_eq!(stepped, [66, 72, 78]);
+    assert_eq!(runner.layers[SCAN].link.scan_unit, "1/16");
+}
+
+/// Another scan edit leaves a waiting Scan Dir its Launch At, whatever Change At says.
+#[test]
+fn another_scan_edit_leaves_a_waiting_scan_dir_its_moment() {
+    let mut runner = playing();
+    set_menu_enum(&mut runner, "layers.0.link.changeAt", "step");
+    run_to(&mut runner, 50);
+    tap_column(&mut runner, 6, SCAN);
+    runner.catch_up_menu();
+    set_menu_enum(&mut runner, "layers.0.link.scanAxis", "rows");
+    run_to(&mut runner, 95);
+    let direction = |runner: &NativeRunner| runner.layers[SCAN].link.scan_direction;
+    assert_eq!(direction(&runner), ScanDirection::Forward);
+    run_to(&mut runner, 96);
+    assert_eq!(direction(&runner), ScanDirection::Reverse);
+    assert_eq!(runner.layers[SCAN].link.scan_axis, ScanAxis::Rows);
+}
+
+/// A bound action that does nothing on its layer says so, as on the page.
+#[test]
+fn a_bound_action_that_does_nothing_says_so() {
+    let mut runner = playing();
+    runner.press_launch(RestartScan, WORLD, false).unwrap();
+    assert_eq!(toast(&runner), "L2 Restart Scan not active");
+    assert_eq!(runner.play_live.launch, NOTHING);
+}
+
 /// A Restart Scan that waits comes to nothing on a layer that no longer scans.
 #[test]
 fn a_waiting_restart_scan_drops_when_the_layer_stops_scanning() {

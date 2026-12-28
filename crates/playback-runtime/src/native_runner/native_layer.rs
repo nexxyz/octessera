@@ -17,7 +17,7 @@ pub(super) struct NativeLayer {
     /// The Link the layer plays; `waiting_scan` and `waiting_step_rate` hold what the player set
     /// for its next beat or bar.
     pub(super) link: NativeLinkLayer,
-    pub(super) waiting_scan: Option<super::change_at::ScanSettings>,
+    pub(super) waiting_scan: Option<super::change_at::WaitingScan>,
     pub(super) waiting_step_rate: Option<u32>,
     pub(super) param_mods: NativeParamMods,
     pub(super) trigger_probability_map: TileProbabilityMap,

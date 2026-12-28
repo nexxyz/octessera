@@ -326,7 +326,7 @@ impl NativeRunner {
             && before <= GRID_FLICKER_FREE_PCT
             && value > GRID_FLICKER_FREE_PCT
         {
-            self.show_toast("May flicker/hang");
+            self.show_toast("May flicker");
         }
         value_changed(&mut self.display.ui.grid_brightness, value)
     }

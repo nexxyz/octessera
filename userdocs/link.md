@@ -163,7 +163,7 @@ the grid: a `ping-pong` at 1/8 takes two bars for the round trip, so on the seco
 bar it's on its way back.
 
 Good to know: a beat or bar is the layer's own, counted from Play or from where
-you [launched](play.md#launch) the layer. Launch one off the beat, and it stays
+you [launched](play.md#launch) the layer or restarted its scan. Launch one off the beat, and it stays
 that far off from the others through every change, which can be rather nice. To
 bring it home, press **Sync Layer** on the [Launch page](play.md#launch), or its
 lit tile on the [Rate page](play.md#rate).

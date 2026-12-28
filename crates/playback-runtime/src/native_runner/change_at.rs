@@ -90,11 +90,18 @@ impl ScanSettings {
     }
 }
 
-/// A layer's scan as an edit of its Link found it: what the layer plays, and what the player set.
+/// A scan the player set that waits, for Launch At if its Scan Dir came from the Launch page.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct WaitingScan {
+    set: ScanSettings,
+    at_launch: bool,
+}
+
+/// A layer's scan as an edit of its Link found it: what the layer plays, and what waited.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct OpenScan {
     playing: ScanSettings,
-    set: ScanSettings,
+    waited: Option<WaitingScan>,
 }
 
 impl NativeLayer {
@@ -104,7 +111,7 @@ impl NativeLayer {
             None => Cow::Borrowed(&self.link),
             Some(scan) => {
                 let mut link = self.link.clone();
-                scan.put_in(&mut link);
+                scan.set.put_in(&mut link);
                 Cow::Owned(link)
             }
         }
@@ -114,15 +121,22 @@ impl NativeLayer {
     /// `settle_scan` gets the returned scans.
     pub(super) fn open_link(&mut self) -> OpenScan {
         let playing = ScanSettings::of(&self.link);
-        let set = self.waiting_scan.take().unwrap_or(playing);
-        set.put_in(&mut self.link);
-        OpenScan { playing, set }
+        let waited = self.waiting_scan.take();
+        waited
+            .map_or(playing, |scan| scan.set)
+            .put_in(&mut self.link);
+        OpenScan { playing, waited }
     }
 
     /// Change At as the player set it.
     pub(super) fn change_at_as_set(&self) -> ChangeAt {
         let waiting = self.waiting_scan.as_ref();
-        waiting.map_or(self.link.change_at, |scan| scan.change_at)
+        waiting.map_or(self.link.change_at, |scan| scan.set.change_at)
+    }
+
+    /// Whether a Scan Dir from the Launch page waits, with all that waits, for Launch At.
+    fn scan_waits_for_launch(&self) -> bool {
+        self.waiting_scan.is_some_and(|scan| scan.at_launch)
     }
 }
 
@@ -167,26 +181,26 @@ impl NativeRunner {
 
     /// Closes an edit of layer `index`'s Link: a changed scan waits while the layer goes on as it
     /// played, or holds from now on. At `step` no Step Rate goes on waiting either. A Scan Dir from
-    /// the Launch page waits for Launch At instead, with all that waits, until it is taken back. An
+    /// the Launch page waits for Launch At instead, with all that waits, until another is set. An
     /// edit that leaves the scan alone leaves what waits alone.
     pub(super) fn settle_scan(&mut self, index: usize, open: OpenScan) {
         let runs = self.steps_are_running();
         let playing = open.playing;
         let layer = &mut self.layers[index];
         let set = ScanSettings::of(&layer.link);
-        let at_launch = self.play_live.scan_edits_at_launch && set.direction != playing.direction;
-        let edited = set != open.set;
+        let before = open.waited.map_or(playing, |scan| scan.set);
+        let from_page = self.play_live.scan_edits_at_launch
+            || set.direction == before.direction && open.waited.is_some_and(|scan| scan.at_launch);
+        let at_launch = from_page && set.direction != playing.direction;
+        let edited = set != before;
         let waits = match (edited, at_launch) {
             (false, _) => set != playing,
             (true, true) => runs && self.launch_at != ChangeAt::Step && set != playing,
             (true, false) => runs && set.waits_after(&playing),
         };
-        if edited {
-            self.play_live.launch[index].waiting.scan = waits && at_launch;
-        }
         if waits {
             playing.put_in(&mut layer.link);
-            layer.waiting_scan = Some(set);
+            layer.waiting_scan = Some(WaitingScan { set, at_launch });
         } else if set.change_at == ChangeAt::Step {
             self.take_up_waiting_step_rate(index);
         }
@@ -200,7 +214,6 @@ impl NativeRunner {
         }
         let before = LinkRouting::of(&layer.link);
         layer.open_link();
-        self.play_live.launch[index].waiting.scan = false;
         self.apply_link_change(index, before);
         self.refresh_layer_link(index);
     }
@@ -223,11 +236,10 @@ impl NativeRunner {
     /// its Change At, or by Launch At when the Launch page set it.
     fn waited_change(&self, index: usize) -> Option<u64> {
         let layer = &self.layers[index];
-        let scans = layer.waiting_scan.is_some();
-        if !scans && layer.waiting_step_rate.is_none() {
+        if layer.waiting_scan.is_none() && layer.waiting_step_rate.is_none() {
             return None;
         }
-        let at = match scans && self.play_live.launch[index].waiting.scan {
+        let at = match layer.scan_waits_for_launch() {
             true => self.launch_at,
             false => layer.change_at_as_set(),
         };
@@ -326,13 +338,15 @@ impl NativeRunner {
         Ok(())
     }
 
-    /// A Scan Dir from the Launch page that comes to land at `step` turns the line where it is;
+    /// A Scan Dir from the Launch page that comes to land at `step` turns the line where it is, and
+    /// a Scan Unit that waited with it goes on in the layer's time;
     /// every other change puts the layer where it would be had it run this way since its origin.
     fn land_link_change(&mut self, index: usize, pulse: u64) {
-        if self.play_live.launch[index].waiting.scan && self.launch_at == ChangeAt::Step {
+        if self.layers[index].scan_waits_for_launch() && self.launch_at == ChangeAt::Step {
             self.play_live.scan_edits_at_launch = true;
             self.take_up_waiting_scan(index);
             self.play_live.scan_edits_at_launch = false;
+            self.start_layer_steps(index, self.transport.layer_origins[index], pulse);
         } else {
             self.take_up_waiting_step_rate(index);
             self.take_up_waiting_scan(index);

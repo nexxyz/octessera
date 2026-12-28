@@ -2043,7 +2043,7 @@ Save/Load, Panic, reboot, recording, and setup are actions, not saved fields.
   simulator multiplies the displayed image by `v / 16` to match.
 - Grid Bright scales matrix LED RGB intensity; Button Bright scales NeoKey LED intensity.
 - On the device, Grid Bright above 20 can cause flicker. The full range
-  stays available; an edit that takes it from 20 or below to above 20 toasts `May flicker/hang`,
+  stays available; an edit that takes it from 20 or below to above 20 toasts `May flicker`,
   once per crossing. Boot, a load and the desktop simulator never show the toast.
 - The Dim Timer applies an extra dim while the OLED stays on: grid LEDs at `brightness × 0.08`,
   never below `0.04` unless Grid Bright is 0, NeoKeys the same in basis points. The desktop

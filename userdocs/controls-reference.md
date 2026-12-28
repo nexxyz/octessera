@@ -52,7 +52,7 @@ fonts (`Original`).
 | Diamond | Lights up whenever something triggers. |
 
 Short messages cover the Aux labels for a moment. One you may meet is
-`May flicker/hang`: you've turned `System > Display > Grid Bright` above 20,
+`May flicker`: you've turned `System > Display > Grid Bright` above 20,
 which can make the grid flicker. At 20 it stopped in my tests. If the grid stops
 answering, it's more likely the grid cable. See [troubleshooting](troubleshooting.md#the-grid-flickers-or-stops-answering).
 
@@ -154,8 +154,8 @@ Hold *Fn* and the edges of the grid show where you can go.
 |---|---|
 | Bright blue | The one you're on. With a Play page open, every layer with a behavior is blue. |
 | Dim green | Another layer with a behavior. |
-| Red | A layer you paused on the [Launch page](play.md#launch): bright for the current one, dim for the others. |
-| Magenta | A layer whose Trigger Gate is closed: bright for the current one, dim for the others. |
+| Red | A layer you paused on the [Launch page](play.md#launch): bright for the current one, dim for the others. With a Play page open, bright on all of them. |
+| Magenta | A layer whose Trigger Gate is closed: bright for the current one, dim for the others. With a Play page open, bright on all of them. |
 | Dim gray | Empty. |
 
 In the right column, Play pages are dim yellow and the open one is green. *Fn*
