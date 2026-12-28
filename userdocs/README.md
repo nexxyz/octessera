@@ -19,11 +19,11 @@ If something isn't working, try [troubleshooting](troubleshooting.md).
 
 ## How it fits together
 
-![Build, your little worlds, leads to Link, worlds become notes, which leads to Shape, notes become sound. Play, your hands on all of it, sits underneath](print/overview.svg)
+!["Build", your little worlds made of tiles, flows into "Link", where tiles become notes, which feeds into "Shape", where notes become sound. "Play" is what allows you to manipulate almost everything in a live performance.](print/overview.svg)
 
 You **build** a little world and let it run. **Link** turns what happens in it
 into notes, **Shape** gives those notes a sound, and **Play** puts your hands on
-all of it while it's going.
+all of it while it's going, for a dynamic live performance.
 
 You can have eight worlds at once, each on its own **layer**. That's the whole
 idea. The [first ten minutes](first-ten-minutes.md) let you hear it, and the
@@ -47,7 +47,7 @@ Once you've had your first ten minutes, roughly in the order you'll want them:
 
 ## Build your own
 
-You need a Raspberry Pi Zero 2 W or an Orange Pi Zero 2W. Both work; the
+You need a Raspberry Pi Zero 2 W or an Orange Pi Zero 2W (recommended). Both work; the
 [build manual](hardware/assembly-manual.md#1-safety-and-board-choice) explains
 why I'd go for the Orange.
 
