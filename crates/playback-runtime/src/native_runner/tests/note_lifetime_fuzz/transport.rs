@@ -113,7 +113,7 @@ impl Run {
         let started = line
             .map(|tile| {
                 let (x, y) = (tile % GRID_WIDTH, tile / GRID_WIDTH);
-                platform_core::scan_bar_position(GRID_WIDTH, GRID_HEIGHT, x, y, &strategy) as u8
+                platform_core::scan_line_position(GRID_WIDTH, GRID_HEIGHT, x, y, &strategy) as u8
             })
             .collect::<Vec<_>>();
         let live_keys = &self.runner.live_keys;

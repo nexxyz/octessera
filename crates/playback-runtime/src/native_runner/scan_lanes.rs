@@ -1,4 +1,4 @@
-//! A scan in `mono` lanes plays one note per lane (a position along the scan bar: a row of the
+//! A scan in `mono` lanes plays one note per lane (a position along the scan line: a row of the
 //! section on a column scan, a column on a row scan) and instrument: a note-on from the lane
 //! first ends the lane's last note, and a note-off ends that last note rather than the pitch of
 //! the tile it fires on. The lane remembers the pitch and the tile that started its last note, so
@@ -57,7 +57,7 @@ impl MonoLanes {
     }
 }
 
-/// The lane a scanned tile plays in: its position along the scan bar, whichever section the bar
+/// The lane a scanned tile plays in: its position along the scan line, whichever section the line
 /// is in.
 pub(super) fn scan_lane(link: &NativeLinkLayer, intent: &TileTriggerIntent) -> usize {
     let strategy = scan_line_strategy(
@@ -66,7 +66,7 @@ pub(super) fn scan_lane(link: &NativeLinkLayer, intent: &TileTriggerIntent) -> u
         link.scan_sections,
         link.scan_mapping,
     );
-    platform_core::scan_bar_position(GRID_WIDTH, GRID_HEIGHT, intent.x, intent.y, &strategy)
+    platform_core::scan_line_position(GRID_WIDTH, GRID_HEIGHT, intent.x, intent.y, &strategy)
 }
 
 /// A mono scan's events with their intents and Delay Stamps.

@@ -65,8 +65,8 @@ impl NativeLayerEngine {
         let next = to_snapshot(&after);
         let intents = if scanning {
             let profile = &self.interpretation_profile;
-            let intents = interpret_scan_step(&self.scan_bar, &next, self.tick, profile, stable);
-            self.remember_scan_bar(&next);
+            let intents = interpret_scan_step(&self.scan_line, &next, self.tick, profile, stable);
+            self.remember_scan_line(&next);
             intents
         } else {
             let previous = to_snapshot(&before);

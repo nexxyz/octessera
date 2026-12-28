@@ -229,7 +229,7 @@ impl Run {
             && (0..TILES).any(|tile| {
                 let (x, y) = (tile % GRID_WIDTH, tile / GRID_WIDTH);
                 shown.tiles[tile]
-                    && platform_core::scan_bar_position(
+                    && platform_core::scan_line_position(
                         GRID_WIDTH,
                         GRID_HEIGHT,
                         x,

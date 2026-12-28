@@ -9,7 +9,7 @@ use crate::MusicalEvent;
 use crate::{PlayStyle, TileTriggerKind};
 use serde_json::Value;
 use tile_notes::TileNotes;
-use transport_phase::SCAN_BAR_LEN;
+use transport_phase::SCAN_LINE_LEN;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct NativeLayerEngineConfig {
@@ -53,8 +53,8 @@ pub struct NativeLayerEngine {
     tick: usize,
     random: LayerRandom,
     step_phase: StepPhase,
-    /// The tiles under the scan bar at its last step, one per bar position.
-    scan_bar: [bool; SCAN_BAR_LEN],
+    /// The tiles under the scan line at its last step, one per line position.
+    scan_line: [bool; SCAN_LINE_LEN],
     /// The grid before the first input since the last step that changed tiles it did not play
     /// live, so the next step plays what they changed.
     unplayed_before: Option<GridSnapshot>,
@@ -99,7 +99,7 @@ impl NativeLayerEngine {
             tick: 0,
             random: LayerRandom::for_seed(config.random_seed),
             step_phase: StepPhase::Stopped,
-            scan_bar: [false; SCAN_BAR_LEN],
+            scan_line: [false; SCAN_LINE_LEN],
             unplayed_before: None,
             reads_again: false,
             tile_notes: TileNotes::new(),
@@ -263,7 +263,7 @@ impl NativeLayerEngine {
         self.mapping_config = mapping_config;
     }
 
-    /// A layer that scans strikes no tiles and plays presses with its bar, so it forgets the
+    /// A layer that scans strikes no tiles and plays presses with its line, so it forgets the
     /// tiles its direct steps struck and the presses they had still to play, while it keeps
     /// counting the notes each tile has sounding; turning back from scan, which drains it, it
     /// counts none.

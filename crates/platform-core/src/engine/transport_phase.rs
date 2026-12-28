@@ -1,4 +1,4 @@
-//! Where a layer stands in the transport: its step count, the tiles under the scan bar, and the
+//! Where a layer stands in the transport: its step count, the tiles under the scan line, and the
 //! restarts and resets that start its phase over.
 
 use super::NativeLayerEngine;
@@ -7,25 +7,25 @@ use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
 use crate::interpretation::GridSnapshot;
 use crate::interpretation_scan::{scan_line, scan_pass};
 
-/// The longest scan bar: a whole column or row.
-pub(super) const SCAN_BAR_LEN: usize = if GRID_WIDTH > GRID_HEIGHT {
+/// The longest scan line: a whole column or row.
+pub(super) const SCAN_LINE_LEN: usize = if GRID_WIDTH > GRID_HEIGHT {
     GRID_WIDTH
 } else {
     GRID_HEIGHT
 };
 
 impl NativeLayerEngine {
-    /// Stores the tiles under the bar at this step, position by position, for the next step to
-    /// compare with, whichever section or way the bar moves next.
-    pub(super) fn remember_scan_bar(&mut self, next: &GridSnapshot) {
+    /// Stores the tiles under the line at this step, position by position, for the next step to
+    /// compare with, whichever section or way the line moves next.
+    pub(super) fn remember_scan_line(&mut self, next: &GridSnapshot) {
         let strategy = &self.interpretation_profile.state.tick;
         let line = scan_line(next.width, next.height, self.tick, strategy);
-        for (seen, tile) in self.scan_bar.iter_mut().zip(line) {
+        for (seen, tile) in self.scan_line.iter_mut().zip(line) {
             *seen = next.tiles.get(tile).copied().unwrap_or(false);
         }
     }
 
-    /// The tiles under the scan bar as the grid shows them: none while it shows a page that does not
+    /// The tiles under the scan line as the grid shows them: none while it shows a page that does not
     /// play.
     pub fn shown_scan_line(&self) -> impl Iterator<Item = usize> {
         let shown = self.plays_the_page_seen();
@@ -72,16 +72,16 @@ impl NativeLayerEngine {
         self.unplayed_before.is_some()
     }
 
-    /// Forgets what the scan bar saw, so its next step compares with dark tiles, and the notes
+    /// Forgets what the scan line saw, so its next step compares with dark tiles, and the notes
     /// the layer's steps had sounding, which the drain that calls this ended.
     pub fn forget_drained_notes(&mut self) {
-        self.scan_bar = [false; SCAN_BAR_LEN];
+        self.scan_line = [false; SCAN_LINE_LEN];
         self.tile_notes.forget_notes();
     }
 
     pub fn reset_transport_phase(&mut self) {
         self.restart_phase();
-        self.scan_bar = [false; SCAN_BAR_LEN];
+        self.scan_line = [false; SCAN_LINE_LEN];
         self.unplayed_before = None;
         self.tile_notes.forget_strikes();
     }

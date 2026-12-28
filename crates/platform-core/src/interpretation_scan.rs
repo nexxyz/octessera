@@ -1,7 +1,7 @@
 use crate::interpretation::{AxisStrategy, InterpretationProfile, ScanDirection, TickStrategy};
 
-/// The tiles under the scan bar at `tick`, in bar order: a column scan's bar is one column of
-/// its section, a row scan's one row. Sections play one after another, so the bar walks the
+/// The tiles under the scan line at `tick`, in line order: a column scan's line is one column of
+/// its section, a row scan's one row. Sections play one after another, so the line walks the
 /// first section, then the next, and the lap wraps round.
 pub(crate) fn scan_line(
     width: usize,
@@ -41,9 +41,9 @@ pub(crate) fn scan_line(
     }
 }
 
-/// Where tile `x`, `y` sits along the scan bar that covers it: its row in a column scan's
+/// Where tile `x`, `y` sits along the scan line that covers it: its row in a column scan's
 /// section, its column in a row scan's.
-pub fn scan_bar_position(
+pub fn scan_line_position(
     width: usize,
     height: usize,
     x: usize,
@@ -106,7 +106,7 @@ pub(crate) fn turned_round_tick(
     (tick + (next + steps - tick % steps) % steps, turns)
 }
 
-/// How many steps the bar takes through one section, over how many sections, and which way.
+/// How many steps the line takes through one section, over how many sections, and which way.
 fn scan_walk(
     width: usize,
     height: usize,
@@ -127,7 +127,7 @@ fn scan_walk(
     }
 }
 
-/// How many steps the bar takes until it starts over; one for a layer that does not scan.
+/// How many steps the line takes until it starts over; one for a layer that does not scan.
 pub(crate) fn scan_pass(width: usize, height: usize, strategy: &TickStrategy) -> usize {
     scan_walk(width, height, strategy).map_or(1, |(span, sections, direction)| {
         let ways = 1 + usize::from(direction == ScanDirection::PingPong);
@@ -135,7 +135,7 @@ pub(crate) fn scan_pass(width: usize, height: usize, strategy: &TickStrategy) ->
     })
 }
 
-/// The bar's place at `tick`, counted along the first section, then the next: `span` places in
+/// The line's place at `tick`, counted along the first section, then the next: `span` places in
 /// each of `sections`.
 fn scan_index(tick: usize, span: usize, sections: usize, direction: ScanDirection) -> usize {
     let lap = span * sections;

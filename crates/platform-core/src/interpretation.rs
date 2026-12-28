@@ -122,17 +122,17 @@ pub(crate) fn interpret_grid_step(
     with_degrees(intents, next, profile)
 }
 
-/// What a scan step at `tick` plays: each tile under the bar against `bar`, the tile states the
-/// bar held one step before, position by position.
+/// What a scan step at `tick` plays: each tile under the line against `seen`, the tile states the
+/// line held one step before, position by position.
 pub(crate) fn interpret_scan_step(
-    bar: &[bool],
+    seen: &[bool],
     next: &GridSnapshot,
     tick: usize,
     profile: &InterpretationProfile,
     stable: bool,
 ) -> Vec<TileTriggerIntent> {
     with_degrees(
-        scan_candidates(bar, next, tick, profile, stable),
+        scan_candidates(seen, next, tick, profile, stable),
         next,
         profile,
     )
@@ -192,11 +192,11 @@ fn select_event_candidates(
     boolean_transition_candidates(previous, next)
 }
 
-/// A scan plays the tiles under its bar like a direct step whose grid before was, position by
-/// position along the bar, what `bar` held one step before, so dark to lit is On, lit to lit Hold
+/// A scan plays the tiles under its line like a direct step whose grid before was, position by
+/// position along the line, what `seen` held one step before, so dark to lit is On, lit to lit Hold
 /// and lit to dark Off.
 fn scan_candidates(
-    bar: &[bool],
+    seen: &[bool],
     next: &GridSnapshot,
     tick: usize,
     profile: &InterpretationProfile,
@@ -212,7 +212,7 @@ fn scan_candidates(
     let line = scan_line(next.width, next.height, tick, &profile.state.tick);
     for (position, tile) in line.into_iter().enumerate() {
         if let Some(lit) = next.tiles.get(tile) {
-            before.tiles[tile] = bar.get(position).copied().unwrap_or(false);
+            before.tiles[tile] = seen.get(position).copied().unwrap_or(false);
             after.tiles[tile] = *lit;
         }
     }
