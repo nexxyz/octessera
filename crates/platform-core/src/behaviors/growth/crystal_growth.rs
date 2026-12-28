@@ -2,7 +2,7 @@ use crate::behavior::{
     BehaviorActionInput, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput,
     TileTriggerType,
 };
-use crate::behavior_random::tile_hash as hash;
+use crate::behavior_random::rng;
 use crate::behaviors::native_impl::config_items::{
     action_item, enum_item, number_item, spawn_step_item,
 };
@@ -11,6 +11,7 @@ use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::{array_items, capped_field, field, text_field};
 use crate::behaviors::{interval_due, BehaviorWorld};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
+use rand::Rng;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -18,7 +19,7 @@ const EMPTY: u8 = 0;
 const MAX_PHASE: u8 = 4;
 const SYMMETRIES: &[&str] = &["cross", "diagonal", "snowflake"];
 const NEARLY_FULL_EMPTY_TILES: usize = 4;
-const THIN_EVERY_TICKS: u64 = 3;
+const THIN_ODDS: u32 = 3;
 const GROWING_TICKS: u16 = 8;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -226,12 +227,12 @@ fn seed_random_avoiding(state: &mut CrystalGrowthState, avoid: &[bool]) {
             .filter_map(|(index, cell)| (*cell == EMPTY).then_some(index))
             .collect();
     }
-    if empty.is_empty() {
-        seed_at(state, deterministic_index(state.tick_counter, 0));
+    let index = if empty.is_empty() {
+        rng().gen_range(0..TILE_COUNT)
     } else {
-        let offset = deterministic_index(state.tick_counter, empty.len());
-        seed_at(state, empty[offset]);
-    }
+        empty[rng().gen_range(0..empty.len())]
+    };
+    seed_at(state, index);
 }
 
 fn force_reseed_if_empty(state: &mut CrystalGrowthState, avoid: &[bool]) {
@@ -295,9 +296,7 @@ fn grow_candidates(state: &mut CrystalGrowthState, previous: &[bool]) {
             {
                 continue;
             }
-            if empty > 1
-                && hash(state.tick_counter, index) % 100 < u64::from(state.growth_chance_pct)
-            {
+            if empty > 1 && rng().gen_range(0..100) < state.growth_chance_pct {
                 seed_at(state, index);
                 state.ages[index] =
                     youngest_parent_age(&growing, &state.ages, x, y, &state.symmetry) + 1;
@@ -308,28 +307,20 @@ fn grow_candidates(state: &mut CrystalGrowthState, previous: &[bool]) {
 }
 
 /// A full grid (only a seed or press fills the last tile) breaks off one crystal at once and a
-/// nearly full one every few ticks, slowly enough that most crystals live until Cell Life ages
-/// them out.
+/// nearly full one every few ticks by chance, slowly enough that most crystals live until Cell
+/// Life ages them out.
 fn thin_if_nearly_full(state: &mut CrystalGrowthState) {
     let lit = (0..TILE_COUNT)
         .filter(|index| state.cells[*index] != EMPTY)
         .collect::<Vec<_>>();
     let full = lit.len() == TILE_COUNT;
     let nearly_full = lit.len() + NEARLY_FULL_EMPTY_TILES > TILE_COUNT;
-    if !full && !(nearly_full && state.tick_counter.is_multiple_of(THIN_EVERY_TICKS)) {
+    if !full && !(nearly_full && rng().gen_range(0..THIN_ODDS) == 0) {
         return;
     }
-    let index = lit[deterministic_index(state.tick_counter + 11, lit.len())];
+    let index = lit[rng().gen_range(0..lit.len())];
     state.cells[index] = EMPTY;
     state.ages[index] = 0;
-}
-
-fn deterministic_index(tick: u64, len: usize) -> usize {
-    if len == 0 {
-        0
-    } else {
-        (hash(tick, 0) as usize) % len
-    }
 }
 
 /// A grown tile joins its crystal one tick older than the youngest growing tile it grew from, so

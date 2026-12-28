@@ -241,10 +241,6 @@ fn every_world_with_an_interval_counts_its_steps() {
         assert_eq!(engine.state().step_in_cycle(), Some((11, cycle)), "{id}");
         engine.stand_at(40);
         assert_eq!(engine.state().step_in_cycle(), Some((40, cycle)), "{id}");
-        // Its first step again, but not a count it had, from which it would draw the same dice.
-        engine.start_count_over();
-        let over = 40usize.next_multiple_of(cycle);
-        assert_eq!(engine.state().step_in_cycle(), Some((over, cycle)), "{id}");
         assert_eq!(engine.model().unwrap().tiles, tiles, "{id}");
         counted.push(*id);
     }
@@ -264,6 +260,44 @@ fn a_frozen_world_keeps_its_tiles_while_the_line_plays_them() {
             if case.ends_with("false") && step > 1 {
                 assert!(played.events.is_empty(), "{case}: nothing changes");
             }
+        }
+    }
+}
+
+/// Two pages turned between two steps, by hand or by Advance, strike the new page's first column
+/// alike, also a tile the old page had lit on the column before; a page turned away and back holds.
+#[test]
+fn a_page_turned_between_steps_strikes_its_first_column() {
+    let page = |lit: usize| (0..64).map(|tile| tile == lit).collect::<Vec<_>>();
+    for still in [false, true] {
+        for (turns, struck) in [(vec![2], vec![2]), (vec![2, 1], vec![])] {
+            let (_, mut engine) = counting_layers().remove(5);
+            engine.state = engine
+                .behavior
+                .deserialize(serde_json::json!({
+                    "width": 8, "height": 8, "tiles": page(1), "pagesX": 2,
+                    "pages": [
+                        { "x": 1, "y": 1, "tiles": page(1) },
+                        { "x": 2, "y": 1, "tiles": page(2) },
+                    ],
+                }))
+                .unwrap();
+            for _ in 0..2 {
+                engine.tick().unwrap();
+            }
+            for turn in &turns {
+                assert!(engine.set_behavior_setting("pageX", &(*turn).into()));
+            }
+            let step = if still {
+                engine.tick_over_still_world(|_| true).unwrap()
+            } else {
+                engine.tick().unwrap()
+            };
+            assert_eq!(
+                played(&step, TileTriggerKind::Activate),
+                struck,
+                "{turns:?}, still {still}"
+            );
         }
     }
 }

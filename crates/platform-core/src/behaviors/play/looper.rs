@@ -100,7 +100,7 @@ pub enum LooperEventKind {
 
 impl BehaviorWorld for LooperState {
     fn init(config: Value) -> Result<LooperState, String> {
-        Ok(saved::fresh(config))
+        Ok(saved::fresh(&config))
     }
 
     /// The Looper plays every press live, its key down until its release, and records it while

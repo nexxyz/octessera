@@ -68,6 +68,8 @@ pub struct NativeLayerEngine {
     /// The steps the scan line stood still for and would have played.
     missed_by_line: usize,
     tile_notes: TileNotes,
+    /// The page the last step played, of a behavior that has pages.
+    page_played: Option<(usize, usize)>,
 }
 
 impl NativeLayerEngine {
@@ -108,6 +110,7 @@ impl NativeLayerEngine {
             unplayed_before: None,
             missed_by_line: 0,
             tile_notes: TileNotes::new(),
+            page_played: None,
         })
     }
 
@@ -276,7 +279,6 @@ impl NativeLayerEngine {
         mut filter_intent: impl FnMut(&TileTriggerIntent) -> bool,
     ) -> Result<NativeTickResult, String> {
         let mut before = self.behavior.render_model(&self.state)?;
-        let page_before = self.state.page_in_view();
         let steps = context.is_some();
         let mut context = context.unwrap_or_default();
         if steps {
@@ -296,7 +298,8 @@ impl NativeLayerEngine {
 
         let scanning = self.interpretation_profile.scans();
         // A new page's first lit column is a downbeat, not a Hold; the old page's Offs still go.
-        let page_turned = scanning && self.state.page_in_view() != page_before;
+        let page = self.state.page_in_view();
+        let page_turned = page != std::mem::replace(&mut self.page_played, page) && scanning;
         let stable = page_turned
             || (scanning || self.behavior.reports_stable_tiles())
                 && self.mapping_config.stable.action != TriggerAction::None;

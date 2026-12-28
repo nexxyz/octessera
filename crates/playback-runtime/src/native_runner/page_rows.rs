@@ -9,14 +9,14 @@ impl NativeRunner {
         let Some(layer) = self.layers.get_mut(layer_index) else {
             return;
         };
-        let Some(rows) = layer.engine.state().page_rows() else {
+        let Some((x, y)) = layer.engine.state().page_in_view() else {
             return;
         };
         let Value::Object(config) = &mut layer.behavior_config else {
             return;
         };
         let mut changed = Vec::new();
-        for (field, page) in rows {
+        for (field, page) in [("pageX", x), ("pageY", y)] {
             let page = Value::from(page);
             if config.get(field) != Some(&page) {
                 config.insert(field.into(), page.clone());

@@ -55,7 +55,8 @@ pub(crate) trait BehaviorWorld: Sized + Serialize + DeserializeOwned {
 
     /// The step the behavior plays next in the cycle it counts its layer's steps through, and that
     /// cycle's length, 0 while the count changes nothing; None for a world that counts none. A world
-    /// that spawns by an Interval counts through it.
+    /// that spawns by an Interval counts through it, and draws nothing from the count, which a
+    /// restart in time puts at another step.
     fn step_in_cycle(_state: &Self) -> Option<(usize, usize)> {
         None
     }
@@ -63,14 +64,6 @@ pub(crate) trait BehaviorWorld: Sized + Serialize + DeserializeOwned {
     /// Lets the behavior play step `step` next, as on a layer that ran up to there. The tiles stay
     /// until the next step, which ends the notes of those it leaves dark.
     fn stand_at(_state: &mut Self, _step: usize) {}
-
-    /// Starts the count over with the step to come. It goes on to where its next cycle starts, so
-    /// dice drawn from the count do not fall alike again.
-    fn start_count_over(state: &mut Self) {
-        let over = Self::step_in_cycle(state)
-            .map_or(0, |(step, cycle)| step.next_multiple_of(cycle.max(1)));
-        Self::stand_at(state, over);
-    }
 
     /// Counts a step for which the tiles stand still.
     fn pass_step(state: &mut Self) {

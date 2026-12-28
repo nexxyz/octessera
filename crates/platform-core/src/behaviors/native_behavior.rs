@@ -166,13 +166,6 @@ macro_rules! native_behaviors {
                 }
             }
 
-            pub(crate) fn start_count_over(&mut self) {
-                match self {
-                    $(Self::$world(state) => <$state>::start_count_over(state),)*
-                    Self::Pattern(state) => pattern_music::stand_at(state, 0),
-                }
-            }
-
             pub(crate) fn pass_step(&mut self) {
                 match self {
                     $(Self::$world(state) => <$state>::pass_step(state),)*
@@ -379,15 +372,6 @@ impl NativeBehaviorState {
     pub fn page_in_view(&self) -> Option<(usize, usize)> {
         match self {
             NativeBehaviorState::Sequencer(state) => Some((state.page_x, state.page_y)),
-            _ => None,
-        }
-    }
-
-    /// The setting rows that show the page in view, as their keys and values; None for a behavior
-    /// without pages.
-    pub fn page_rows(&self) -> Option<[(&'static str, usize); 2]> {
-        match self {
-            NativeBehaviorState::Sequencer(state) => Some(state.page_rows()),
             _ => None,
         }
     }

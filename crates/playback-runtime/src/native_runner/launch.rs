@@ -338,6 +338,6 @@ impl NativeRunner {
         self.take_up_waiting_step_rate(index);
         self.take_up_waiting_scan(index);
         self.start_layer_steps(index, pulse, pulse);
-        self.layers[index].engine.start_count_over();
+        self.layers[index].engine.stand_at(0);
     }
 }

@@ -179,3 +179,42 @@ fn kuramoto_follows_seed_and_the_unseeded_stream() {
         kuramoto(RandomSeed::Unseeded(20))
     );
 }
+
+/// A Seeded world started over in time, at a later step of its count, repeats as from its first: no
+/// world that counts through an Interval draws from the count itself.
+#[test]
+fn a_seeded_world_with_an_interval_repeats_wherever_its_count_stands() {
+    let mut worlds = 0;
+    for id in crate::list_native_behavior_ids() {
+        let behavior = crate::get_native_behavior(id).unwrap();
+        let world = behavior.init(Value::Null).unwrap();
+        let rows = behavior.config_menu(&world).unwrap().unwrap_or_default();
+        let mut config = serde_json::json!({ "randomCellsPerTick": 1 });
+        for row in rows.iter().filter(|row| row.key.ends_with("Interval")) {
+            config[&row.key] = 4.into();
+        }
+        if config.as_object().unwrap().len() == 1 {
+            continue;
+        }
+        worlds += 1;
+        for cell_life in [0, 128] {
+            config["cellLife"] = cell_life.into();
+            let from = |step| {
+                let mut engine = NativeLayerEngine::new(NativeLayerEngineConfig {
+                    behavior,
+                    behavior_config: config.clone(),
+                    random_seed: Some(RandomSeed::Seeded(7)),
+                    ..base_config()
+                })
+                .unwrap();
+                engine.stand_at(step);
+                run(&mut engine, 200)
+            };
+            let first = from(0);
+            for step in [4, 16, 20, 32] {
+                assert!(from(step) == first, "{id} from {step}, life {cell_life}");
+            }
+        }
+    }
+    assert_eq!(worlds, 12);
+}

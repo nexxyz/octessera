@@ -245,23 +245,26 @@ fn default_tail_stays_bounded_and_non_terminal() {
 }
 
 #[test]
-fn a_full_grid_breaks_off_a_crystal_at_once_and_a_nearly_full_one_every_three_ticks() {
+fn a_full_grid_breaks_off_a_crystal_at_once_and_a_nearly_full_one_every_few_ticks() {
     let mut context = context();
     let mut state = empty_state("cross");
     state.growth_chance_pct = 0;
     state.cells = vec![1; TILE_COUNT];
-    for _ in 0..3 {
+    let holes =
+        |state: &CrystalGrowthState| state.cells.iter().filter(|cell| **cell == EMPTY).count();
+    let mut broken_off = 0;
+    for _ in 0..100 {
+        let nearly_full = (0..TILE_COUNT).map(|index| u8::from(index > 0));
+        state.cells = nearly_full.collect();
         state = CrystalGrowthState::on_tick(state, &mut context);
-        assert_eq!(state.cells.iter().filter(|cell| **cell == EMPTY).count(), 1);
+        let ended = state.trigger_types.iter();
+        let ended = ended.filter(|trigger| **trigger == TileTriggerType::Deactivate);
+        assert_eq!(ended.count(), holes(&state) - 1, "at most one a tick");
+        broken_off += holes(&state) - 1;
     }
-    let state = CrystalGrowthState::on_tick(state, &mut context);
-    assert_eq!(state.cells.iter().filter(|cell| **cell == EMPTY).count(), 2);
-    let deactivated = state
-        .trigger_types
-        .iter()
-        .filter(|trigger| **trigger == TileTriggerType::Deactivate)
-        .count();
-    assert_eq!(deactivated, 1);
+    assert!((20..=47).contains(&broken_off), "{broken_off}");
+    state.cells = vec![1; TILE_COUNT];
+    assert_eq!(holes(&CrystalGrowthState::on_tick(state, &mut context)), 1);
 }
 
 #[test]

@@ -433,3 +433,32 @@ fn a_seeded_layer_repeats_its_phrase_at_each_restart_and_launch() {
         }
     }
 }
+
+/// A Seeded world repeats at each Restart Layer, at Change At Beat and Bar as at Step, though its
+/// Interval stays in time there.
+#[test]
+fn a_seeded_world_repeats_at_each_restart_whatever_change_at_says() {
+    use crate::native_runner::ChangeAt;
+    for behavior in ["crystal_growth", "bounce", "raindrops"] {
+        for change_at in [ChangeAt::Step, ChangeAt::Beat, ChangeAt::Bar] {
+            let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+            select_behavior(&mut runner, behavior);
+            runner.layers[0].seeded = true;
+            runner.layers[0].link.change_at = change_at;
+            super::midi_note_in::press_play(&mut runner);
+            let mut world = || {
+                let step = runner.step_pulses_for_layer(0);
+                internal_pulses(&mut runner, step * 240);
+                restart_row(&mut runner);
+                (0..48)
+                    .map(|_| {
+                        internal_pulses(&mut runner, step);
+                        runner.layers[0].engine.model().unwrap().tiles
+                    })
+                    .collect::<Vec<_>>()
+            };
+            let first = world();
+            assert!(first == world(), "{behavior} at {change_at:?}");
+        }
+    }
+}

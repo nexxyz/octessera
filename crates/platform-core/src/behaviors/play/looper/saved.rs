@@ -11,13 +11,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-struct LooperConfig {
-    mode: Option<String>,
-    #[serde(rename = "lengthSteps")]
-    length_steps: Option<usize>,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 struct LooperSavedState {
     mode: Option<String>,
     #[serde(rename = "lengthSteps")]
@@ -27,18 +20,24 @@ struct LooperSavedState {
     steps: Option<Vec<Vec<LooperEvent>>>,
 }
 
-pub(super) fn fresh(config: Value) -> LooperState {
-    let config: LooperConfig = serde_json::from_value(config).unwrap_or_default();
-    let length_steps = normalize_length(config.length_steps.unwrap_or(DEFAULT_LENGTH_STEPS));
+/// An empty loop with the settings `data` holds.
+pub(super) fn fresh(data: &Value) -> LooperState {
+    let length_steps = number_field(
+        data,
+        "lengthSteps",
+        DEFAULT_LENGTH_STEPS as u64,
+        1,
+        MAX_LENGTH_STEPS as u64,
+    ) as usize;
     LooperState {
-        tiles: vec![false; TILE_COUNT],
+        tiles: no_tiles(),
         trigger_types: vec![TileTriggerType::None; TILE_COUNT],
-        held_tiles: vec![false; TILE_COUNT],
-        playback_tiles: vec![false; TILE_COUNT],
+        held_tiles: no_tiles(),
+        playback_tiles: no_tiles(),
         steps: vec![Vec::new(); length_steps],
         step_index: 0,
         length_steps,
-        mode: normalize_mode(config.mode.as_deref()),
+        mode: normalize_mode(text_field(data, "mode")),
         skip_once: Default::default(),
         recorded_presses: no_tiles(),
         recorded_press_steps: [0; TILE_COUNT],
@@ -59,35 +58,14 @@ pub(super) fn save(state: &LooperState) -> Result<Value, String> {
 }
 
 pub(super) fn restore(data: &Value) -> LooperState {
-    let length_steps = number_field(
-        data,
-        "lengthSteps",
-        DEFAULT_LENGTH_STEPS as u64,
-        1,
-        MAX_LENGTH_STEPS as u64,
-    ) as usize;
-    let mut steps = array_items(data, "steps").map_or_else(
-        || vec![Vec::new(); length_steps],
-        |steps| steps.iter().map(saved_step_events).collect(),
-    );
-    resize_steps(&mut steps, length_steps);
-    let step_index = field(data, "stepIndex").and_then(Value::as_u64);
-    LooperState {
-        tiles: vec![false; TILE_COUNT],
-        trigger_types: vec![TileTriggerType::None; TILE_COUNT],
-        held_tiles: vec![false; TILE_COUNT],
-        playback_tiles: vec![false; TILE_COUNT],
-        steps,
-        step_index: (step_index.unwrap_or(0) % length_steps as u64) as usize,
-        length_steps,
-        mode: normalize_mode(text_field(data, "mode")),
-        skip_once: Default::default(),
-        recorded_presses: no_tiles(),
-        recorded_press_steps: [0; TILE_COUNT],
-        released_after_press: no_tiles(),
-        keyboard_down: [0; TILE_COUNT],
-        tile_intensities: default_intensities(),
+    let mut state = fresh(data);
+    if let Some(steps) = array_items(data, "steps") {
+        state.steps = steps.iter().map(saved_step_events).collect();
+        resize_steps(&mut state.steps, state.length_steps);
     }
+    let step_index = field(data, "stepIndex").and_then(Value::as_u64);
+    state.step_index = (step_index.unwrap_or(0) % state.length_steps as u64) as usize;
+    state
 }
 
 pub(super) fn normalize_mode(mode: Option<&str>) -> LooperMode {

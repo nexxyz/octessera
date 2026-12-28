@@ -73,7 +73,7 @@ keys triggerTypes: f6113a93
 keys triggerTypes wrong kind: 5aae8a42
 
 looper base: 702f2d98
-looper lengthSteps: fae943aa
+looper lengthSteps: bfae0848
 looper lengthSteps wrong kind: d28f3ddb
 looper mode: cd1128ce
 looper mode wrong kind: 53e7b834
@@ -201,9 +201,9 @@ bounce maxBalls: 432c5388
 bounce maxBalls wrong kind: 3d9668dd
 bounce mode: 279585d8
 bounce mode wrong kind: acea98ee
-bounce spawnInterval: 6a654f53
+bounce spawnInterval: 66c095c1
 bounce spawnInterval wrong kind: 3d9668dd
-bounce spawnStep: 26de31a6
+bounce spawnStep: 3073060b
 bounce spawnStep wrong kind: 3d9668dd
 bounce tiles: ff0eca78
 bounce tiles wrong kind: c353cb15
@@ -636,25 +636,25 @@ coral tiles wrong kind: dba8fc43
 coral triggerTypes: f935724d
 coral triggerTypes wrong kind: 0c355907
 
-crystal_growth base: b9ac1936
-crystal_growth ages: 596d561a
-crystal_growth ages wrong kind: 7943c09a
-crystal_growth cellLife: 717d3848
-crystal_growth cellLife wrong kind: bb6bca35
-crystal_growth cells: 574fb2a7
-crystal_growth cells wrong kind: b225f551
-crystal_growth growthChancePct: b84e7a75
-crystal_growth growthChancePct wrong kind: bb6bca35
-crystal_growth mode: 58b2a369
-crystal_growth mode wrong kind: ccf000ed
-crystal_growth seedInterval: 2923dc72
-crystal_growth seedInterval wrong kind: bb6bca35
-crystal_growth seedStep: 5ac50df5
-crystal_growth seedStep wrong kind: bb6bca35
-crystal_growth symmetry: f4f9eca3
-crystal_growth symmetry wrong kind: ccf000ed
-crystal_growth triggerTypes: 73d7f36a
-crystal_growth triggerTypes wrong kind: e4bba929
+crystal_growth base: 04ef1803
+crystal_growth ages: fe5a9d13
+crystal_growth ages wrong kind: 25427ee2
+crystal_growth cellLife: b24a647d
+crystal_growth cellLife wrong kind: 7fd72996
+crystal_growth cells: c5ea7b84
+crystal_growth cells wrong kind: ee3cdc6c
+crystal_growth growthChancePct: ff864a08
+crystal_growth growthChancePct wrong kind: 7fd72996
+crystal_growth mode: b95195aa
+crystal_growth mode wrong kind: f29185f0
+crystal_growth seedInterval: 85870e47
+crystal_growth seedInterval wrong kind: 7fd72996
+crystal_growth seedStep: b096475a
+crystal_growth seedStep wrong kind: 7fd72996
+crystal_growth symmetry: 760a992c
+crystal_growth symmetry wrong kind: f29185f0
+crystal_growth triggerTypes: 48764e0c
+crystal_growth triggerTypes wrong kind: 657daf15
 
 dla base: 1ca4933f
 dla ages: 11e103d0

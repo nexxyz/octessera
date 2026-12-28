@@ -139,7 +139,7 @@ impl BehaviorWorld for BounceState {
         if balls.len() < state.max_balls
             && interval_due(state.tick_counter, state.spawn_interval, state.spawn_step)
         {
-            balls.push(scheduled_ball(tick_counter / state.spawn_interval));
+            balls.push(scheduled_ball(balls.len()));
         }
         for ball in &mut balls {
             ball.x += ball.vx;
@@ -246,8 +246,15 @@ fn nearest_ball(balls: &[Ball], x: f32, y: f32) -> Option<usize> {
     })
 }
 
-fn scheduled_ball(step: usize) -> Ball {
+/// The ball an Interval brings to a world of `balls` balls.
+fn scheduled_ball(balls: usize) -> Ball {
     let starts = [
+        Ball {
+            x: 5.0,
+            y: 5.0,
+            vx: -0.5,
+            vy: -0.7,
+        },
         Ball {
             x: 1.0,
             y: 1.0,
@@ -266,14 +273,8 @@ fn scheduled_ball(step: usize) -> Ball {
             vx: 0.6,
             vy: -0.5,
         },
-        Ball {
-            x: 5.0,
-            y: 5.0,
-            vx: -0.5,
-            vy: -0.7,
-        },
     ];
-    starts[step % starts.len()].clone()
+    starts[balls % starts.len()].clone()
 }
 
 #[cfg(test)]

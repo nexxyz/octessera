@@ -226,7 +226,6 @@ pub(super) const EXPECTED: &[(&str, &[&str])] = &[
             "crystal_growth: growthChancePct=1 untouched barely moves",
             "crystal_growth: growthChancePct=1 pressed barely moves",
             "crystal_growth: seedInterval=64 pressed barely moves",
-            "crystal_growth: seedInterval=64 untouched barely moves",
             "dla: spawnInterval=20 untouched barely moves",
             "dla: spawnInterval=20 pressed barely moves",
             "vines: growthPct=1 untouched barely moves",

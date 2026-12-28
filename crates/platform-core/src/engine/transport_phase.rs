@@ -140,17 +140,10 @@ impl NativeLayerEngine {
     }
 
     /// Puts the layer's scan line and what its behavior counts at step `step`, as if it had run up
-    /// to there.
+    /// to there. The tiles stay until the step to come.
     pub fn stand_at(&mut self, step: usize) {
         self.start_line_at(step);
         self.state.stand_at(step);
-    }
-
-    /// Starts the layer's scan line and what its behavior counts over with the step to come, until
-    /// which the tiles stay.
-    pub fn start_count_over(&mut self) {
-        self.start_line_at(0);
-        self.state.start_count_over();
     }
 
     /// Counts a step for which the world stands still.

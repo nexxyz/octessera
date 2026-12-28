@@ -69,14 +69,14 @@ ant
   tick 96 frame: S.SS..dS .ddS.S.S .ASS..S. SAdASAS. .SS..S.S .SS.AS.. SSS.dS.. S..SS..S
 
 bounce
-  ticks  1-16: c91e98c8 a94f2457 350526e7 c5211d2f 9fe0367f 0ef8b421 fd3cf58d 0f22de3c e3a4719e 4a0a8084 0cc17db6 05ebfcd6 b03c34cd 26461cde 7f1bb25f 4cc0c576
-  ticks 17-32: 6f5252fd b536b350 6b0e3523 1b1256f5 425fc7de fe4b9f39 253582c7 4ff112b7 fb81a658 ef9784f0 58dc0334 c72115bb 6457f6a3 5e238a41 24963010 05621f50
-  ticks 33-48: e7cadfd1 3f48c110 05dea89d c560b4dc b900c150 34fe8aa7 183afef0 a73bd751 be5487e7 746358d4 bfc135c4 48d6738d 705524b2 0d10f78f 53217919 a1046635
-  ticks 49-64: 350caacf f1409adb 0def0b09 7dbbd2fa b29bca56 a512f8d9 0a7658de 3a5a8b58 8a48bcb9 f3f381bf 38da68db b317d22d ea278f66 3ca13772 721dd53b 9fd116a9
-  ticks 65-80: e651a429 055d89e5 7fb596d6 a7600e75 6b43ea7d 5b0dc221 b1912b12 fd8aaa87 fbe718cd 4a7159ae 77a18553 7271d377 91a6f867 f553b434 fbb9f7b3 c7e2d9cd
-  ticks 81-96: dba66ecb 4364151a 6baf6742 56ff3729 6ebe19d9 806dcd1b 58ecbdde db7b37c7 c8dc7c3e 42892d5e 6de2ac8f d252ed73 aaca1456 ef695e28 1f2300e9 ee53cbc2
-  tick  8 frame: ........ ........ ..A..... ........ ...S.... ........ ......Ad ........
-  tick 96 frame: ........ ........ ....A... ...d.... ..A...dA .ddA.... dA..S.S. .A.dA...
+  ticks  1-16: c91e98c8 a94f2457 350526e7 c5211d2f 9fe0367f 0ef8b421 fd3cf58d a0555021 17de438d 16df1f1b 70d1356d 340fbae4 68c5c02d 56e2f5f4 b71662e8 6e66c23b
+  ticks 17-32: c1c4f803 620376f3 bb36dbd6 a2b59cdd ece9b2d5 faefd715 011d6bb1 b5e7eff9 519589c2 c4330b6f 8fe97cf0 0d27e93b 24598132 8180a2ac 256c8985 fa78e831
+  ticks 33-48: 3bd19884 5521a197 73c9ad9f dba0dff3 b7be50de 8c755d0a 6c2c5c63 699c324a d9ac065f 47274c4f 0b0caf32 f18728f4 d2925d6f 19d602dd 0e70d9b6 d9990191
+  ticks 49-64: dfe1e149 1601810e fcca2a26 1f7eb786 c3af28c6 d4605532 a8262130 c44915e5 e3e05211 c783cbe6 242ef8d6 2831bade 3e34fa5b 1325a908 16d9bb6c 79bf9260
+  ticks 65-80: f2dd7590 c2cb9325 e99790f8 f023f128 a04cd376 1b97c35d 4512c7da b4aede1f f3710dcd ad68617c 35ddcaa2 475b48d7 6be27478 b4adda80 246668bc 5263e799
+  ticks 81-96: 71f15b59 a9853798 b210591f 544d3ad6 8219db7b 941089ef 04098761 ed44c75c 0a03d1fc 96d26092 2ea69e3b 6b86984f c69db762 a56f526c 9608dcaf fa511697
+  tick  8 frame: ........ ........ ........ .....A.. ...S.... ........ ......Ad ........
+  tick 96 frame: ........ .S...... ..A..... ...d.... ....S... ..dA.A.. ..dAS... ...SA...
 
 bubbles
   ticks  1-16: 2e5e762b 5be39632 5fe7dbae d1643f80 48dc4638 2cad58fb be0e54ce f888233f 4a53cf31 285d6a4d df26d642 ac146963 5af3fc54 4b4159fa d55fd85f 663bf419
@@ -269,14 +269,14 @@ coral
   tick 96 frame: SSSS..dS SSSS..SS SSSS.... SSSSS.SS SSSS.SSS SSSSS.SS SSSSSS.. SSSSSSdS
 
 crystal_growth
-  ticks  1-16: dc4454d9 ef430d48 7423a4cd 85d2dcc1 2574da4b b6a8a3a3 b6a8a3a3 1de1c0c9 1de1c0c9 3e29ad8e dd6e3121 27d0bf8e aed7f4c8 bdd1739f bdd1739f bdd1739f
-  ticks 17-32: 7a14ed64 0a9dabab 0a9dabab 0a9dabab 0a9dabab f015c4df 0e62020e 56d44089 56d44089 0e62020e 0e62020e 0e62020e 0e62020e 0e62020e 0e62020e 0e62020e
-  ticks 33-48: 130d32f4 c188c24c c188c24c 662f4ac3 20125ddc 55f1dd77 3b85b136 3b85b136 3b85b136 3b85b136 3b85b136 3b85b136 3b85b136 3b85b136 3b85b136 3b85b136
-  ticks 49-64: be8c80b6 2f0a5d74 0d80ad2f 1cf29453 fa5324fd 923c3083 923c3083 923c3083 923c3083 923c3083 923c3083 923c3083 923c3083 923c3083 923c3083 923c3083
-  ticks 65-80: 0e7ad643 eec07ac6 eec07ac6 eec07ac6 eec07ac6 eec07ac6 eec07ac6 eec07ac6 eec07ac6 eec07ac6 eec07ac6 eec07ac6 eec07ac6 eec07ac6 eec07ac6 eec07ac6
-  ticks 81-96: 025570d1 fbf930c0 fbf930c0 fbf930c0 fbf930c0 fbf930c0 fbf930c0 fbf930c0 fbf930c0 fbf930c0 fbf930c0 fbf930c0 fbf930c0 fbf930c0 fbf930c0 fbf930c0
-  tick  8 frame: ..SSSSSS ...SSSSS .SSSSSSS ..SSS..S ...SS... ........ ........ ........
-  tick 96 frame: S.SSSSSS S..SSSSS .SSSSSSS S.SSS..S S..SS.S. S.SS.SS. SS.S.SSS SSS.SSS.
+  ticks  1-16: 0e1793c6 c2eb5b3b 9100a5f6 f58fc121 e2c2c047 1fa530e0 ca023e88 90c60a0b 90c60a0b ca023e88 ca023e88 ca023e88 ca023e88 ca023e88 ca023e88 ca023e88
+  ticks 17-32: 6bd73ff5 1d4c17e7 e887c87e bdef5aa2 7b82cbca badafe1b badafe1b 37adbf03 37adbf03 badafe1b badafe1b badafe1b badafe1b badafe1b badafe1b badafe1b
+  ticks 33-48: 3eaf632b 7e625cff 7e625cff 7e625cff 7e625cff 7e625cff 7e625cff 7e625cff 7e625cff 7e625cff 7e625cff 7e625cff 7e625cff 7e625cff 7e625cff 7e625cff
+  ticks 49-64: daec1a19 795b0fa0 f4642878 92d18cc6 eb2f5408 9947aeca 22b1d45e 22b1d45e 22b1d45e 22b1d45e 22b1d45e 22b1d45e 22b1d45e 22b1d45e 22b1d45e 22b1d45e
+  ticks 65-80: a4e4cf2e 4e090ca5 4e090ca5 4e090ca5 4e090ca5 4e090ca5 4e090ca5 4e090ca5 4e090ca5 4e090ca5 4e090ca5 4e090ca5 4e090ca5 4e090ca5 4e090ca5 4e090ca5
+  ticks 81-96: dd1522fc 1cb7e474 1cb7e474 1cb7e474 1cb7e474 1cb7e474 1cb7e474 1cb7e474 1cb7e474 1cb7e474 1cb7e474 1cb7e474 1cb7e474 1cb7e474 1cb7e474 1cb7e474
+  tick  8 frame: ..S..... .SS..... .SSS.... ..SS.... .SSSSS.. ..SSS... .S.S.... SSSSSS..
+  tick 96 frame: S.S.SSS. .SS.SSSS .SSS.SS. S.SS...S .SSSSS.S S.SSS.SS .S.S..SS SSSSSS.S
 
 dla
   ticks  1-16: e62349da 926e4343 d58723d4 acc790b2 a7363304 abd0b234 462c6337 bc2e960e 52aeb61a 8ffbeb19 5d86a4ff dfb8bbfa c51d92ee bef84b83 23081709 091f150c
@@ -664,16 +664,16 @@ ant actions
   ticks 1-96 by 16: 6216503d 751d1734 93ad55a4 a05f97d7 2632c1e5 f07b28b6
 
 bounce spawnInterval=23
-  ticks 1-96 by 16: d901f4b6 bf3e9350 beb74c6f 4d0aef1a 3268a4fd bdd944d5
+  ticks 1-96 by 16: 3e245dee a71b140e 457ee758 aeae932f 3f450a3b 6586d39f
 
 bounce spawnStep=35
-  ticks 1-96 by 16: 22a88944 87b37849 5b106c2e e5b790f9 225f53dc b092c7ff
+  ticks 1-96 by 16: 22a88944 f6c61b85 7e1b7a3e 589c2dbb 225f53dc b092c7ff
 
 bounce maxBalls=2
   ticks 1-96 by 16: 36234719 01b1eee1 3243092a 844e8ae0 ecc5c2a2 791c82ff
 
 bounce actions
-  ticks 1-96 by 16: d901f4b6 ae74e2d6 55722077 0a33ac37 ecc5c2a2 d0913708
+  ticks 1-96 by 16: 3e245dee f5378771 d7190da8 154d3b67 ecc5c2a2 d0913708
 
 bubbles spawnInterval=16
   ticks 1-96 by 16: d4f2e7a9 ffc7686e d735143d 16fadbbe 8936b224 a110e929
@@ -997,25 +997,25 @@ coral actions
   ticks 1-96 by 16: 348dedf0 a25e04aa ec12896c 674f0754 45e1987d f955e798
 
 crystal_growth growthChancePct=72
-  ticks 1-96 by 16: acbe81c4 135bd9e1 57dd4745 2c03b67d f83066f0 869fce7d
+  ticks 1-96 by 16: 73ca5c54 e0ff1dec 93515d99 33ccd7d6 2683425a 3ed9ce0e
 
 crystal_growth seedInterval=40
-  ticks 1-96 by 16: 2debf63f bb017027 25d22541 18df51a8 18df51a8 18977ab5
+  ticks 1-96 by 16: e1ee6515 82215e61 f830e158 7081c4e8 7081c4e8 91021808
 
 crystal_growth seedStep=31
-  ticks 1-96 by 16: c58e3681 0dc1939c d34386c4 5248f99b cb32d404 fbbf412d
+  ticks 1-96 by 16: b1b90745 75f1c431 0097f459 d8d21c29 5bda1862 f419b9af
 
 crystal_growth cellLife=24
-  ticks 1-96 by 16: 2debf63f 9554d40e cf301944 ee16a6b2 c528c357 9bee8ca4
+  ticks 1-96 by 16: e1ee6515 67044ca6 0c0c83e6 3ca5e9d6 4beddc14 9b32b874
 
 crystal_growth symmetry="diagonal"
-  ticks 1-96 by 16: 24bc953c fd386384 7dece421 e6a2f7d3 aeaa2854 621e2d50
+  ticks 1-96 by 16: b98d4ae1 ee981982 eed48d6d 13990e7d 62662789 c2898b00
 
 crystal_growth symmetry="snowflake"
-  ticks 1-96 by 16: 5eed8a98 bbeedea6 b25fd57e 7e7e609b af7f310c 857cd073
+  ticks 1-96 by 16: 309f9767 18d3d61d d5455345 1a597dba 20f4f75a 952a8b7d
 
 crystal_growth actions
-  ticks 1-96 by 16: 2debf63f 289412b4 f90203e0 904c595f 54b56b28 3a4bdbb7
+  ticks 1-96 by 16: e1ee6515 3f5a3b9b 6d1b8a0d c4d1b06a 85ca9259 917db5be
 
 dla spawnInterval=11
   ticks 1-96 by 16: b0e5f7f1 58740a67 3a27960d ef5d4abf a82d7db3 ea56069e

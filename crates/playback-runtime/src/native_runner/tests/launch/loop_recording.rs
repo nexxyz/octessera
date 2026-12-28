@@ -174,3 +174,26 @@ fn a_press_ahead_of_a_jump_is_recorded_where_it_sounded() {
         }
     }
 }
+
+/// A tap just ahead of a step, let go only once the transport is paused, moves whole with a loop
+/// that restarts there and stays as short as it was; without a restart it stays on its step.
+#[test]
+fn a_tap_ahead_let_go_in_a_pause_goes_whole_with_the_restart() {
+    for (restarts, step) in [(true, 0), (false, 16)] {
+        let mut runner = recording(32);
+        runner.layers[LOOPER].link.change_at = Step;
+        run_to(&mut runner, 93);
+        touch(&mut runner, "grid_press");
+        play_key(&mut runner);
+        assert_eq!(runner.transport.transport, RuntimeTransportState::Paused);
+        touch(&mut runner, "grid_release");
+        if restarts {
+            runner.restart_layer(LOOPER).unwrap();
+        }
+        assert_eq!(
+            recorded(&runner),
+            [vec![step], vec![step + 1]],
+            "restarts {restarts}"
+        );
+    }
+}
