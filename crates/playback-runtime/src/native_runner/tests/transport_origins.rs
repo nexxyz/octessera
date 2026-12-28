@@ -84,20 +84,38 @@ pub(crate) fn pause_continue_and_manual_single_step_preserve_phase_but_stop_star
         &mut runner,
         json!({ "type": "encoder_turn", "delta": 1, "id": "main" }),
     );
-    assert_eq!(runner.transport.layer_ticks[runner.active_layer_index], 1);
+    assert_eq!(
+        runner.transport.layer_clocks[runner.active_layer_index]
+            .behavior
+            .ticks,
+        1
+    );
     assert_eq!(runner.transport.transport, RuntimeTransportState::Paused);
 
     runner.display.ui.fn_held = false;
     device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
     assert_eq!(runner.transport.transport, RuntimeTransportState::Playing);
-    assert_eq!(runner.transport.layer_ticks[runner.active_layer_index], 1);
+    assert_eq!(
+        runner.transport.layer_clocks[runner.active_layer_index]
+            .behavior
+            .ticks,
+        1
+    );
 
     runner.send(HostMessage::MidiRealtimeStop).unwrap();
-    assert_eq!(runner.transport.layer_ticks[runner.active_layer_index], 0);
+    assert_eq!(
+        runner.transport.layer_clocks[runner.active_layer_index]
+            .behavior
+            .ticks,
+        0
+    );
     device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
     assert_eq!(runner.transport.transport, RuntimeTransportState::Playing);
     assert_eq!(
-        runner.transport.layer_ticks[runner.active_layer_index], 1,
+        runner.transport.layer_clocks[runner.active_layer_index]
+            .behavior
+            .ticks,
+        1,
         "Play from stop sounds step 0 at once"
     );
 }

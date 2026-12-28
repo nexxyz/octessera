@@ -15,9 +15,11 @@ fn scanning_runner(behavior_id: &str) -> NativeRunner {
     runner.layers[0].link.y.pitch_steps = 1;
     runner.refresh_all_layer_links();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.transport.layer_ticks[runner.active_layer_index] = 3;
-    runner.transport.layer_ticks[0] = 3;
-    runner.transport.layer_pulse_accumulators[0] = 5;
+    runner.transport.layer_algorithm_step_pulses[0] = 6;
+    let clocks = &mut runner.transport.layer_clocks[0];
+    for count in [&mut clocks.behavior, &mut clocks.line] {
+        (count.ticks, count.pulses) = (3, 5);
+    }
     runner
 }
 
@@ -50,7 +52,7 @@ fn generic_scanning_replacement_restores_transport_cursor() {
     let canonical_notes = next_boundary_notes(&mut runner);
 
     let mut zero_cursor = scanning_runner(behavior_id);
-    zero_cursor.transport.layer_ticks[0] = 0;
+    zero_cursor.transport.layer_clocks[0].line.ticks = 0;
     replace_with_current_behavior(&mut zero_cursor, None);
     let zero_notes = next_boundary_notes(&mut zero_cursor);
 
@@ -59,8 +61,8 @@ fn generic_scanning_replacement_restores_transport_cursor() {
         canonical_notes, zero_notes,
         "{behavior_id} ignored scan cursor"
     );
-    assert_eq!(runner.transport.layer_ticks[0], 4);
-    assert_eq!(runner.transport.layer_pulse_accumulators[0], 0);
+    assert_eq!(runner.transport.layer_clocks[0].line.ticks, 4);
+    assert_eq!(runner.transport.layer_clocks[0].line.pulses, 0);
     assert!(matches!(
         runner.active_engine().state(),
         platform_core::NativeBehaviorState::Pattern(state) if state.phase == 1
@@ -90,24 +92,24 @@ fn behavior_owned_state_contracts_remain_separate_from_scan_cursor_replacement()
         .unwrap();
     let recorded = looper.active_engine().serialized_state().unwrap()["steps"].clone();
     let saved_state = looper.active_engine().serialized_state().unwrap();
-    looper.transport.layer_ticks[0] = 3;
+    looper.transport.layer_clocks[0].behavior.ticks = 3;
     replace_with_current_behavior(&mut looper, Some(saved_state));
     assert_eq!(
         looper.active_engine().serialized_state().unwrap()["steps"],
         recorded
     );
-    assert_eq!(looper.transport.layer_ticks[0], 3);
+    assert_eq!(looper.transport.layer_clocks[0].behavior.ticks, 3);
 }
 
 #[test]
 fn non_sequencer_scanning_origins_keep_zero_accumulators() {
     for behavior_id in ["looper", "weave", "life"] {
         let mut runner = scanning_runner(behavior_id);
-        runner.transport.layer_pulse_accumulators[0] = 0;
+        runner.transport.layer_clocks[0].line.pulses = 0;
         runner.test_set_midi_enabled(true);
         runner.send(HostMessage::MidiRealtimeStart).unwrap();
         assert_eq!(
-            runner.transport.layer_pulse_accumulators[0], 0,
+            runner.transport.layer_clocks[0].line.pulses, 0,
             "{behavior_id}"
         );
     }
@@ -167,11 +169,7 @@ fn external_resync_batch_partitioning_preserves_current_semantics() {
         partitioned.transport.current_ppqn_pulse
     );
     assert_eq!(
-        batched.transport.layer_ticks,
-        partitioned.transport.layer_ticks
-    );
-    assert_eq!(
-        batched.transport.layer_pulse_accumulators,
-        partitioned.transport.layer_pulse_accumulators
+        batched.transport.layer_clocks,
+        partitioned.transport.layer_clocks
     );
 }

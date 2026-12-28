@@ -52,11 +52,11 @@ pub(crate) fn triplet_scan_unit_advances_at_expected_pulse_count() {
 
     let before_unit = internal_pulses(&mut runner, 7);
     assert!(musical_note_ons(&before_unit).is_empty());
-    assert_eq!(runner.transport.layer_pulse_accumulators[0], 7);
+    assert_eq!(runner.transport.layer_clocks[0].line.pulses, 7);
 
     let on_unit = internal_pulses(&mut runner, 1);
     assert!(!musical_note_ons(&on_unit).is_empty());
-    assert_eq!(runner.transport.layer_pulse_accumulators[0], 0);
+    assert_eq!(runner.transport.layer_clocks[0].line.pulses, 0);
 }
 
 #[test]
@@ -78,7 +78,7 @@ pub(crate) fn changing_layer_four_behavior_does_not_reset_layer_two_playback_pha
     runner.refresh_all_layer_links();
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     internal_pulses(&mut runner, 3);
-    assert_eq!(runner.transport.layer_pulse_accumulators[1], 3);
+    assert_eq!(runner.transport.layer_clocks[1].line.pulses, 3);
     let ppqn_before = runner.transport.current_ppqn_pulse;
 
     runner.select_active_layer(3).unwrap();
@@ -86,9 +86,9 @@ pub(crate) fn changing_layer_four_behavior_does_not_reset_layer_two_playback_pha
     select_behavior(&mut runner, "none");
 
     assert_eq!(runner.transport.current_ppqn_pulse, ppqn_before);
-    assert_eq!(runner.transport.layer_pulse_accumulators[1], 3);
+    assert_eq!(runner.transport.layer_clocks[1].line.pulses, 3);
     internal_pulses(&mut runner, 3);
-    assert_eq!(runner.transport.layer_pulse_accumulators[1], 0);
+    assert_eq!(runner.transport.layer_clocks[1].line.pulses, 0);
 }
 
 #[test]
@@ -108,11 +108,18 @@ pub(crate) fn switching_to_scanning_layer_restores_its_visual_scan_tick() {
     runner.select_active_layer(1).unwrap();
     runner.select_active_layer(0).unwrap();
     internal_pulses(&mut runner, 12);
-    assert_eq!(runner.transport.layer_ticks[1], 2);
+    assert_eq!(runner.transport.layer_clocks[1].line.ticks, 2);
 
-    runner.transport.layer_ticks[runner.active_layer_index] = 99;
+    runner.transport.layer_clocks[runner.active_layer_index]
+        .line
+        .ticks = 99;
     runner.select_active_layer(1).unwrap();
-    assert_eq!(runner.transport.layer_ticks[runner.active_layer_index], 2);
+    assert_eq!(
+        runner.transport.layer_clocks[runner.active_layer_index]
+            .line
+            .ticks,
+        2
+    );
 }
 
 #[test]
@@ -207,7 +214,12 @@ pub(crate) fn fn_encoder_single_step_consumes_the_fn_hint() {
         device_input(&mut runner, input);
     }
 
-    assert_eq!(runner.transport.layer_ticks[runner.active_layer_index], 1);
+    assert_eq!(
+        runner.transport.layer_clocks[runner.active_layer_index]
+            .line
+            .ticks,
+        1
+    );
     assert_eq!(
         runner.display.modifier_hint_started_at, None,
         "a step used Fn, so no `Fn: nav/alt` hint follows"

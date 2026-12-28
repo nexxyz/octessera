@@ -39,8 +39,8 @@ platform_core::wire_name_enum! {
 }
 
 impl super::NativeLinkLayer {
-    /// Whether what the layer counts keeps its place in time, also when it starts over; at `step` it
-    /// may start on any step.
+    /// Whether the line and what the behavior counts keep their place in time, also when they start
+    /// over; at `step` they may start on any step.
     pub(super) fn keeps_time(&self) -> bool {
         self.change_at != super::ChangeAt::Step
     }

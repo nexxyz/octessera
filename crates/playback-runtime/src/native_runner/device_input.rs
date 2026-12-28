@@ -1,6 +1,7 @@
 use crate::protocol::{RunnerMessage, RuntimePlatformEffect};
 use std::time::Instant;
 
+use super::algorithm::DueSteps;
 use super::{DeviceInput, NativeRunner, RuntimeTransportState, SyncSource};
 
 impl NativeRunner {
@@ -396,7 +397,7 @@ impl NativeRunner {
         }
         let transpose_offset = self.play_transpose_offset_for_layer(index);
         let mut events = self.take_layer_drain(index);
-        let (step, intents) = self.layer_step(index, transpose_offset)?;
+        let (step, intents) = self.layer_step(index, DueSteps::ONE_EACH, transpose_offset)?;
         events.extend(step);
         self.apply_step_modulation(vec![(index, intents)]);
         let mut messages = self.messages_with_routed_events(events)?;

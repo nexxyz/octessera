@@ -251,7 +251,8 @@ Your levels are still there when you switch back.
 **Longer patterns.** The canvas can hold up to 4x4 pages of the grid. Set its
 size with **Pages X** and **Pages Y**, and pick the page you see and hear with
 **Page X** and **Page Y**. **Advance** turns the pages for you, every so many
-steps: with steps of 1/8, Advance 8 turns once a bar. Your pages
+steps: with a Step Rate of 1/8, Advance 8 turns once a bar, however fast a scan
+line reads the page. Your pages
 then play as one long sequence that stays in time, like a loop does. Restart Layer
 leaves it where it is, or with [Change
 At](link.md#change-at-now-or-on-the-bar) at `step` sends it back to the first page.

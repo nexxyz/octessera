@@ -26,7 +26,9 @@ pub(super) fn scan_runner(note_mode: &str, lit: &[usize]) -> NativeRunner {
     runner
 }
 
+/// The behavior steps with the line, so what it plays at its step the line reads at once.
 pub(super) fn scan_layer(runner: &mut NativeRunner, layer: usize) {
+    runner.transport.layer_algorithm_step_pulses[layer] = 6;
     let link = &mut runner.layers[layer].link;
     link.scan_mode = ScanMode::Scanning;
     link.scan_axis = ScanAxis::Columns;

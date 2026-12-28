@@ -38,7 +38,7 @@ fn has_landed(runner: &NativeRunner, action: LaunchAction, layer: usize) -> bool
         Freeze => state.frozen,
         Launch | RestartScan => {
             runner.transport.layer_origins[layer] == pulse
-                && runner.transport.layer_ticks[layer] == 1
+                && runner.transport.layer_clocks[layer].behavior.ticks == 1
         }
         Sync => runner.transport.layer_origins[layer] == 0 && runner.layer_is_in_time(layer),
     }

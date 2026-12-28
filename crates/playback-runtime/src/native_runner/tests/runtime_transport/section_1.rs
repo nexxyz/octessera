@@ -149,19 +149,24 @@ pub(crate) fn configured_scanning_sequencer_runner() -> NativeRunner {
 #[test]
 pub(crate) fn startup_playback_resets_scan_accumulators() {
     let mut runner = configured_scanning_sequencer_runner();
-    runner.transport.layer_pulse_accumulators[0] = 5;
-    runner.transport.layer_ticks[runner.active_layer_index] = 7;
+    runner.transport.layer_clocks[0].behavior.pulses = 5;
+    runner.transport.layer_clocks[runner.active_layer_index]
+        .behavior
+        .ticks = 7;
     runner.transport.current_ppqn_pulse = 42;
 
     device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
 
     assert_eq!(runner.transport.transport, RuntimeTransportState::Playing);
     assert_eq!(
-        runner.transport.layer_ticks[runner.active_layer_index], 1,
+        runner.transport.layer_clocks[runner.active_layer_index]
+            .behavior
+            .ticks,
+        1,
         "Play sounds step 0 on the downbeat"
     );
     assert_eq!(runner.transport.current_ppqn_pulse, 0);
-    assert_eq!(runner.transport.layer_pulse_accumulators[0], 0);
+    assert_eq!(runner.transport.layer_clocks[0].behavior.pulses, 0);
 }
 
 #[test]
@@ -192,25 +197,33 @@ pub(crate) fn stop_then_start_restarts_scanning_from_zero_accumulator() {
 
     runner.transport.transport = RuntimeTransportState::Playing;
     let _ = internal_pulses(&mut runner, 3);
-    assert!(runner.transport.layer_pulse_accumulators[0] > 0);
+    assert!(runner.transport.layer_clocks[0].behavior.pulses > 0);
 
     runner.display.ui.shift_held = true;
     device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
     runner.display.ui.shift_held = false;
 
     assert_eq!(runner.transport.transport, RuntimeTransportState::Stopped);
-    assert_eq!(runner.transport.layer_ticks[runner.active_layer_index], 0);
-    assert_eq!(runner.transport.layer_pulse_accumulators[0], 0);
+    assert_eq!(
+        runner.transport.layer_clocks[runner.active_layer_index]
+            .behavior
+            .ticks,
+        0
+    );
+    assert_eq!(runner.transport.layer_clocks[0].behavior.pulses, 0);
 
     device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
 
     assert_eq!(runner.transport.transport, RuntimeTransportState::Playing);
     assert_eq!(
-        runner.transport.layer_ticks[runner.active_layer_index], 1,
+        runner.transport.layer_clocks[runner.active_layer_index]
+            .behavior
+            .ticks,
+        1,
         "Play sounds step 0 on the downbeat"
     );
     assert_eq!(runner.transport.current_ppqn_pulse, 0);
-    assert_eq!(runner.transport.layer_pulse_accumulators[0], 0);
+    assert_eq!(runner.transport.layer_clocks[0].behavior.pulses, 0);
 }
 
 #[test]
@@ -218,7 +231,9 @@ pub(crate) fn fn_encoder_turn_positive_single_steps_while_staying_paused() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.transport.transport = RuntimeTransportState::Paused;
     runner.display.ui.fn_held = true;
-    let before_tick = runner.transport.layer_ticks[runner.active_layer_index];
+    let before_tick = runner.transport.layer_clocks[runner.active_layer_index]
+        .behavior
+        .ticks;
 
     let messages = device_input(
         &mut runner,
@@ -227,7 +242,9 @@ pub(crate) fn fn_encoder_turn_positive_single_steps_while_staying_paused() {
 
     assert_eq!(runner.transport.transport, RuntimeTransportState::Paused);
     assert_eq!(
-        runner.transport.layer_ticks[runner.active_layer_index],
+        runner.transport.layer_clocks[runner.active_layer_index]
+            .behavior
+            .ticks,
         before_tick + 1
     );
     assert!(messages
@@ -278,7 +295,7 @@ pub(crate) fn an_event_routed_while_paused_plays_at_once_and_a_single_step_finds
 
     assert!(musical_note_ons(&stepped).is_empty());
     assert_eq!(
-        runner.transport.layer_ticks[0], 1,
+        runner.transport.layer_clocks[0].behavior.ticks, 1,
         "the single step stepped"
     );
 }
@@ -288,7 +305,9 @@ pub(crate) fn fn_encoder_turn_negative_is_consumed_without_step_or_menu_turn() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.transport.transport = RuntimeTransportState::Paused;
     runner.display.ui.fn_held = true;
-    let before_tick = runner.transport.layer_ticks[runner.active_layer_index];
+    let before_tick = runner.transport.layer_clocks[runner.active_layer_index]
+        .behavior
+        .ticks;
     let before_path = runner.menu.current_focus_path();
 
     device_input(
@@ -297,7 +316,9 @@ pub(crate) fn fn_encoder_turn_negative_is_consumed_without_step_or_menu_turn() {
     );
 
     assert_eq!(
-        runner.transport.layer_ticks[runner.active_layer_index],
+        runner.transport.layer_clocks[runner.active_layer_index]
+            .behavior
+            .ticks,
         before_tick
     );
     assert_eq!(runner.menu.current_focus_path(), before_path);
@@ -308,7 +329,9 @@ pub(crate) fn fn_encoder_turn_asks_to_pause_first_while_playing() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.display.ui.fn_held = true;
-    let before_tick = runner.transport.layer_ticks[runner.active_layer_index];
+    let before_tick = runner.transport.layer_clocks[runner.active_layer_index]
+        .behavior
+        .ticks;
 
     let messages = device_input(
         &mut runner,
@@ -317,7 +340,9 @@ pub(crate) fn fn_encoder_turn_asks_to_pause_first_while_playing() {
 
     assert_eq!(runner.transport.transport, RuntimeTransportState::Playing);
     assert_eq!(
-        runner.transport.layer_ticks[runner.active_layer_index],
+        runner.transport.layer_clocks[runner.active_layer_index]
+            .behavior
+            .ticks,
         before_tick
     );
     assert_eq!(snapshot_from(&messages)["display"]["toast"], "Pause first");
@@ -330,13 +355,20 @@ pub(crate) fn fn_encoder_turn_asks_to_pause_first_while_playing() {
 pub(crate) fn fn_play_reset_stops_before_sample_preview() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.transport.layer_ticks[runner.active_layer_index] = 4;
+    runner.transport.layer_clocks[runner.active_layer_index]
+        .behavior
+        .ticks = 4;
     runner.display.ui.fn_held = true;
 
     let messages = device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
 
     assert_eq!(runner.transport.transport, RuntimeTransportState::Stopped);
-    assert_eq!(runner.transport.layer_ticks[runner.active_layer_index], 0);
+    assert_eq!(
+        runner.transport.layer_clocks[runner.active_layer_index]
+            .behavior
+            .ticks,
+        0
+    );
     assert!(messages.iter().all(|message| !matches!(
         message,
         RunnerMessage::PlatformEffects { effects }
@@ -349,13 +381,17 @@ pub(crate) fn combined_modifier_play_is_reserved_no_op() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.transport.transport = RuntimeTransportState::Paused;
     runner.display.ui.combined_modifier_held = true;
-    let before_tick = runner.transport.layer_ticks[runner.active_layer_index];
+    let before_tick = runner.transport.layer_clocks[runner.active_layer_index]
+        .behavior
+        .ticks;
 
     let messages = device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
 
     assert_eq!(runner.transport.transport, RuntimeTransportState::Paused);
     assert_eq!(
-        runner.transport.layer_ticks[runner.active_layer_index],
+        runner.transport.layer_clocks[runner.active_layer_index]
+            .behavior
+            .ticks,
         before_tick
     );
     assert!(messages.iter().all(|message| !matches!(

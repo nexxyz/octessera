@@ -129,7 +129,7 @@ fn a_waited_change_neither_drops_nor_adds_a_step_of_the_world() {
                 let world = |runner: &NativeRunner| {
                     (
                         runner.serialized_state_for_layer(0).unwrap(),
-                        runner.transport.layer_pulse_accumulators[0],
+                        runner.transport.layer_clocks[0].behavior.pulses,
                     )
                 };
                 let case = format!("{clock:?}, {setting:?}, pulse {pulse}");
@@ -154,7 +154,9 @@ fn a_waited_change_lands_on_the_layers_own_beat_or_bar() {
         press_play(&mut runner);
         internal_pulses(&mut runner, 30);
         runner.transport.layer_origins[0] = 18;
-        runner.count_layer_steps(0);
+        for clock in LayerClock::ALL {
+            runner.count_steps(0, clock);
+        }
         set_change_at(&mut runner, to);
         assert_eq!(waits(&runner), from == Step, "{from:?} to {to:?}");
         change(&mut runner, ("scanSections", 1));
@@ -172,7 +174,10 @@ fn a_waited_change_lands_on_the_layers_own_beat_or_bar() {
         );
         let played = runner.layers[0].engine.interpretation_tick();
         assert_eq!(played, step as usize + 1);
-        assert_eq!(runner.transport.layer_ticks[0], u64::from(step) + 1);
+        assert_eq!(
+            runner.transport.layer_clocks[0].behavior.ticks,
+            u64::from(step) + 1
+        );
     }
 }
 

@@ -45,7 +45,9 @@ fn numeric_edit_uses_precision_without_interfering_with_playback() {
     );
 
     runner.transport.transport = RuntimeTransportState::Playing;
-    let tick = runner.transport.layer_ticks[runner.active_layer_index];
+    let tick = runner.transport.layer_clocks[runner.active_layer_index]
+        .behavior
+        .ticks;
     let playing_coarse_start = runner.menu.number_for_key("masterVolume").unwrap();
     turn(&mut runner, "main", 1);
     assert_eq!(
@@ -61,7 +63,9 @@ fn numeric_edit_uses_precision_without_interfering_with_playback() {
         Some(playing_start + 1)
     );
     assert_eq!(
-        runner.transport.layer_ticks[runner.active_layer_index],
+        runner.transport.layer_clocks[runner.active_layer_index]
+            .behavior
+            .ticks,
         tick
     );
 }
@@ -75,7 +79,9 @@ fn fn_edit_keeps_enum_and_bool_turn_semantics() {
     let NativeMenuValue::Enum { selected, .. } = before.value else {
         panic!("enum target");
     };
-    let tick = runner.transport.layer_ticks[runner.active_layer_index];
+    let tick = runner.transport.layer_clocks[runner.active_layer_index]
+        .behavior
+        .ticks;
     button(&mut runner, "button_fn", true);
     turn(&mut runner, "main", 1);
     button(&mut runner, "button_fn", false);
@@ -84,7 +90,9 @@ fn fn_edit_keeps_enum_and_bool_turn_semantics() {
         matches!(after.value, NativeMenuValue::Enum { selected: next, .. } if next == selected + 1)
     );
     assert_eq!(
-        runner.transport.layer_ticks[runner.active_layer_index],
+        runner.transport.layer_clocks[runner.active_layer_index]
+            .behavior
+            .ticks,
         tick
     );
 
@@ -98,7 +106,9 @@ fn fn_edit_keeps_enum_and_bool_turn_semantics() {
         Some("false".into())
     );
     assert_eq!(
-        runner.transport.layer_ticks[runner.active_layer_index],
+        runner.transport.layer_clocks[runner.active_layer_index]
+            .behavior
+            .ticks,
         tick
     );
 }
@@ -106,16 +116,22 @@ fn fn_edit_keeps_enum_and_bool_turn_semantics() {
 #[test]
 fn fn_browse_step_and_help_priorities_remain_unchanged() {
     let mut runner = runner();
-    let tick = runner.transport.layer_ticks[runner.active_layer_index];
+    let tick = runner.transport.layer_clocks[runner.active_layer_index]
+        .behavior
+        .ticks;
     button(&mut runner, "button_fn", true);
     turn(&mut runner, "main", 1);
     assert_eq!(
-        runner.transport.layer_ticks[runner.active_layer_index],
+        runner.transport.layer_clocks[runner.active_layer_index]
+            .behavior
+            .ticks,
         tick + 1
     );
     turn(&mut runner, "main", -1);
     assert_eq!(
-        runner.transport.layer_ticks[runner.active_layer_index],
+        runner.transport.layer_clocks[runner.active_layer_index]
+            .behavior
+            .ticks,
         tick + 1
     );
     button(&mut runner, "button_fn", false);
@@ -131,10 +147,14 @@ fn fn_browse_step_and_help_priorities_remain_unchanged() {
             .map(|toast| toast.message.as_str()),
         Some("Pause first")
     );
-    let playing_tick = runner.transport.layer_ticks[runner.active_layer_index];
+    let playing_tick = runner.transport.layer_clocks[runner.active_layer_index]
+        .behavior
+        .ticks;
     turn(&mut runner, "main", -1);
     assert_eq!(
-        runner.transport.layer_ticks[runner.active_layer_index],
+        runner.transport.layer_clocks[runner.active_layer_index]
+            .behavior
+            .ticks,
         playing_tick
     );
     button(&mut runner, "button_fn", false);

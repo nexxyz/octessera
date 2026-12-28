@@ -244,10 +244,8 @@ impl NativeRunner {
         self.transport.swung_ppqn_pulse = source.transport.swung_ppqn_pulse;
         self.transport.applied_swing = source.transport.applied_swing;
         self.transport.swing_before = source.transport.swing_before;
-        self.transport.layer_ticks = source.transport.layer_ticks.clone();
+        self.transport.layer_clocks = source.transport.layer_clocks;
         self.transport.layer_origins = source.transport.layer_origins;
-        self.transport.layer_pulse_accumulators = source.transport.layer_pulse_accumulators.clone();
-        self.transport.layer_counted_steps = source.transport.layer_counted_steps;
     }
 
     fn commit_transaction_candidate(

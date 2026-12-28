@@ -235,12 +235,9 @@ impl NativeRunner {
                 grid,
             },
             transport: self.transport.clone(),
-            tick: self
-                .transport
-                .layer_ticks
-                .get(self.active_layer_index)
-                .copied()
-                .unwrap_or(0),
+            tick: self.transport.layer_clocks[self.active_layer_index]
+                .behavior
+                .ticks,
             play_mode: self.play_mode,
             active_play_mode: self.active_play_mode,
             momentary_grid: self

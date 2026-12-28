@@ -5,16 +5,21 @@ use super::super::bound_behavior_actions::select_layer;
 use super::*;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) enum Clock {
+pub(in crate::native_runner::tests) enum Clock {
     Internal,
     Swung,
     External,
 }
 
-pub(super) const CLOCKS: [Clock; 3] = [Clock::Internal, Clock::Swung, Clock::External];
+pub(in crate::native_runner::tests) const CLOCKS: [Clock; 3] =
+    [Clock::Internal, Clock::Swung, Clock::External];
 
 /// L1 playing `behavior` at the default rates, scanning or not, before Play.
-pub(super) fn default_rates(clock: Clock, behavior: &str, scan_mode: ScanMode) -> NativeRunner {
+pub(in crate::native_runner::tests) fn default_rates(
+    clock: Clock,
+    behavior: &str,
+    scan_mode: ScanMode,
+) -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     for layer in 1..runner.layers.len() {
         runner.select_layer_behavior(layer, "none").unwrap();
@@ -36,7 +41,7 @@ pub(super) fn default_rates(clock: Clock, behavior: &str, scan_mode: ScanMode) -
     runner
 }
 
-pub(super) fn set_scan_mode(runner: &mut NativeRunner, to: ScanMode) {
+pub(in crate::native_runner::tests) fn set_scan_mode(runner: &mut NativeRunner, to: ScanMode) {
     if runner.layers[0].link_as_set().scan_mode != to {
         let delta = if to == ScanMode::Scanning { 1 } else { -1 };
         turn_row(runner, "layers.0.link.scanMode", delta);
@@ -45,7 +50,11 @@ pub(super) fn set_scan_mode(runner: &mut NativeRunner, to: ScanMode) {
 }
 
 /// Play, up to clock pulse `pulse`; on an external clock `None` stops before its first clock.
-pub(super) fn play_to(runner: &mut NativeRunner, clock: Clock, pulse: Option<u32>) {
+pub(in crate::native_runner::tests) fn play_to(
+    runner: &mut NativeRunner,
+    clock: Clock,
+    pulse: Option<u32>,
+) {
     if matches!(clock, Clock::External) {
         runner.send(HostMessage::MidiRealtimeStart).unwrap();
         if pulse.is_some() {
@@ -57,7 +66,11 @@ pub(super) fn play_to(runner: &mut NativeRunner, clock: Clock, pulse: Option<u32
     pulses(runner, clock, pulse.unwrap_or(0));
 }
 
-pub(super) fn pulses(runner: &mut NativeRunner, clock: Clock, count: u32) -> Vec<RunnerMessage> {
+pub(in crate::native_runner::tests) fn pulses(
+    runner: &mut NativeRunner,
+    clock: Clock,
+    count: u32,
+) -> Vec<RunnerMessage> {
     (0..count)
         .flat_map(|_| {
             if matches!(clock, Clock::External) {
@@ -129,7 +142,7 @@ fn a_sequencer_picked_on_the_third_beat_stands_on_the_first_column() {
         play_to(&mut runner, Clock::Internal, Some(48));
         select_behavior(&mut runner, "sequencer");
         assert_eq!(column(&runner, 0), 0, "the ninth 1/16 step, over {from}");
-        assert_eq!(runner.transport.layer_ticks[0], 9);
+        assert_eq!(runner.transport.layer_clocks[0].line.ticks, 9);
     }
 }
 

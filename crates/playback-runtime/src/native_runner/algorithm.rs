@@ -1,8 +1,6 @@
 use super::modulation::RoutedMusicalEvents;
 use super::trigger_probability::trigger_probability_allows;
-use super::{
-    NativeRunner, RuntimeTransportState, ScanMode, SyncSource, TransportFlash, GRID_HEIGHT,
-};
+use super::{NativeRunner, RuntimeTransportState, SyncSource, TransportFlash};
 use crate::pulse_stage_profile::PulseStage;
 use crate::timing_units::{BAR_PULSES, BEAT_PULSES};
 use platform_core::{DeviceInput, StepPhase};
@@ -10,9 +8,11 @@ use swing::Swing;
 
 pub(super) use super::link_routing::LinkRoutingInput;
 
+mod layer_clocks;
 mod layer_steps;
 pub(super) mod swing;
 mod tick_groups;
+pub(super) use layer_clocks::{DueSteps, LayerClock, LayerClocks};
 pub(super) use tick_groups::{LandingRounds, LayerTick, OrderedTick, TickPhase};
 
 impl NativeRunner {
@@ -77,83 +77,21 @@ impl NativeRunner {
         Ok(events)
     }
 
-    /// Starts every layer with its first step due: step n falls n step lengths after Play.
-    pub(super) fn prime_layer_origins(&mut self) {
-        for index in 0..self.layers.len() {
-            self.transport.layer_pulse_accumulators[index] = self.step_pulses_for_layer(index);
-        }
-        let swing_lead = self.consume_swung_pulses();
-        if swing_lead > 0 {
-            self.accumulate_layer_pulses(swing_lead);
-        }
-    }
-
-    /// Counts layer `index`'s steps as if it had run with its present step length since Play, or
-    /// since the bar it started over on, and puts its next step on that grid. Before an external
-    /// Start's first clock no step has played yet; stopped, Play starts every layer over.
-    pub(super) fn count_layer_steps(&mut self, index: usize) {
-        if self.transport.transport == RuntimeTransportState::Stopped {
-            return;
-        }
-        let transport = &self.transport;
-        if transport.awaiting_external_downbeat {
-            self.transport.layer_pulse_accumulators[index] =
-                self.step_pulses_for_layer(index).max(1);
-            return;
-        }
-        let origin = transport.layer_origins[index];
-        let stepped = transport.swung_ppqn_pulse - u64::from(transport.unstepped_pulses);
-        self.start_layer_steps(index, origin, stepped.max(origin) + 1);
-    }
-
-    /// Whether what layer `index` counts goes on: on a paused scan with Change At at `step` it
-    /// stops with the line.
-    pub(super) fn layer_counts_on(&self, index: usize) -> bool {
-        let link = &self.layers[index].link;
-        !self.play_live.launch[index].paused
-            || link.keeps_time()
-            || link.scan_mode != ScanMode::Scanning
-    }
-
-    /// Where `index` is inside its current step: in which half while its steps go on, else
+    /// Where `index`'s behavior is inside its current step: in which half while its steps go on, else
     /// stopped, as on a paused layer whose behavior only plays what is pressed.
     pub(super) fn layer_step_phase(&self, index: usize) -> StepPhase {
         let paused = self.play_live.launch[index].paused;
         if self.transport.transport != RuntimeTransportState::Playing
-            || !self.layer_counts_on(index)
             || paused && !self.layers[index].engine.state().moves_by_itself()
         {
             return StepPhase::Stopped;
         }
-        let elapsed = self
-            .transport
-            .layer_pulse_accumulators
-            .get(index)
-            .copied()
-            .unwrap_or(0);
-        if elapsed.saturating_mul(2) < self.step_pulses_for_layer(index) {
+        let elapsed = self.transport.layer_clocks[index].behavior.pulses;
+        if elapsed.saturating_mul(2) < self.step_pulses(index, LayerClock::Behavior) {
             StepPhase::FirstHalf
         } else {
             StepPhase::SecondHalf
         }
-    }
-
-    pub(super) fn step_pulses_for_layer(&self, index: usize) -> u32 {
-        if let Some(layer) = self.layers.get(index).map(|layer| &layer.link) {
-            if layer.scan_mode == ScanMode::Scanning {
-                return crate::timing_units::note_unit_to_pulses(&layer.scan_unit);
-            }
-        }
-        self.layer_step_rate_pulses(index)
-    }
-
-    /// The Build Step Rate the layer plays at, or would if it did not scan.
-    pub(super) fn layer_step_rate_pulses(&self, index: usize) -> u32 {
-        self.transport
-            .layer_algorithm_step_pulses
-            .get(index)
-            .copied()
-            .unwrap_or(super::DEFAULT_ALGORITHM_STEP_RED)
     }
 
     /// Flashes the beat or bar the coming `pulses` cross, once for the read: one display instant
@@ -171,27 +109,6 @@ impl NativeRunner {
             self.display
                 .transients
                 .trigger_transport_flash(TransportFlash::Beat, now);
-        }
-    }
-
-    /// A layer whose step length changed since its last pulses counts its steps anew, so its next
-    /// step lands on the next multiple of the new length. Its scan line goes on from where it is.
-    fn accumulate_layer_pulses(&mut self, pulses: u32) {
-        if self.transport.layer_pulse_accumulators.len() < GRID_HEIGHT {
-            self.transport
-                .layer_pulse_accumulators
-                .resize(GRID_HEIGHT, 0);
-        }
-        self.transport.unstepped_pulses = pulses;
-        for layer in 0..GRID_HEIGHT {
-            let step = self.step_pulses_for_layer(layer).max(1);
-            let counted = std::mem::replace(&mut self.transport.layer_counted_steps[layer], step);
-            if counted != 0 && counted != step {
-                self.count_layer_steps(layer);
-            } else {
-                let accumulator = &mut self.transport.layer_pulse_accumulators[layer];
-                *accumulator = accumulator.saturating_add(pulses);
-            }
         }
     }
 
@@ -238,9 +155,9 @@ impl NativeRunner {
         }
     }
 
-    /// How long after this pulse step's stamp a layer step sounds whose accumulator now holds
-    /// `accumulator` warped pulses.
-    pub(super) fn swing_offset_nanos(&self, accumulator: u32) -> u64 {
+    /// How long after this pulse step's stamp a layer step sounds that fell `rest` warped
+    /// pulses ago.
+    pub(super) fn swing_offset_nanos(&self, rest: u32) -> u64 {
         let swing = self.transport.applied_swing;
         if swing.is_straight() {
             return 0;
@@ -248,7 +165,7 @@ impl NativeRunner {
         let warped = self
             .transport
             .swung_ppqn_pulse
-            .saturating_sub(u64::from(accumulator));
+            .saturating_sub(u64::from(rest));
         swing.offset_nanos(warped, self.transport.current_ppqn_pulse, self.clock_bpm())
     }
 }

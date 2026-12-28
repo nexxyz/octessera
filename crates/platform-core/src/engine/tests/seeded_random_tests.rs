@@ -207,7 +207,8 @@ fn a_seeded_world_with_an_interval_repeats_wherever_its_count_stands() {
                     ..base_config()
                 })
                 .unwrap();
-                engine.stand_at(step);
+                engine.start_world_at(step);
+                engine.start_line_at(step);
                 run(&mut engine, 200)
             };
             let first = from(0);

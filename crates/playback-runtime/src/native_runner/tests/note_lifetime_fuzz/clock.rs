@@ -165,7 +165,7 @@ impl Run {
                 request_snapshot: Some(false),
             }
         };
-        let ticks = self.runner.transport.layer_ticks.clone();
+        let steps = self.runner.note_steps();
         let drains = self.runner.test_layer_drains.len();
         let shared = sinks::holders(&self.runner);
         let turns = self.arp_turn_places();
@@ -184,25 +184,24 @@ impl Run {
             }
         }
         let transport = &self.runner.transport;
-        let after = &transport.layer_ticks;
+        let after = self.runner.note_steps();
         // The swung pulse each layer that stepped once stepped at.
-        let step_times = ticks
+        let step_times = steps
             .iter()
-            .zip(after)
-            .zip(&transport.layer_pulse_accumulators)
-            .filter(|((before, after), _)| before != after)
-            .map(|(_, rest)| transport.swung_ppqn_pulse - u64::from(*rest))
+            .zip(&after)
+            .filter(|(before, after)| before.0 != after.0)
+            .map(|(_, (_, rest))| transport.swung_ppqn_pulse - u64::from(*rest))
             .collect::<std::collections::BTreeSet<_>>();
         // A read of several pulses plays at once what fell due across them, so a note may start
         // and end in it, as does an external clock's pulse that swing squeezes several step
         // times into, since each step sounds at the first clock at or after its time.
         let steps_twice = pulses > 1
-            || ticks
+            || steps
                 .iter()
-                .zip(after)
-                .any(|(before, after)| after.saturating_sub(*before) > 1)
+                .zip(&after)
+                .any(|(before, after)| after.0.saturating_sub(before.0) > 1)
             || self.external && step_times.len() > 1;
-        let plain_stepped = ticks.get(PLAIN) != after.get(PLAIN);
+        let plain_stepped = steps[PLAIN].0 != after[PLAIN].0;
         self.watch_births(drains, shared);
         if steps_twice {
             self.sinks.watch_births = None;

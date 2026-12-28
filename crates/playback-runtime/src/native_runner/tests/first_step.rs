@@ -102,7 +102,7 @@ fn resume_plays_no_step_of_its_own() {
     assert_eq!(cells(&runner), TURNED);
     internal_pulses(&mut runner, STEP - 5);
     assert_eq!(cells(&runner), BLINKER);
-    assert_eq!(runner.transport.layer_ticks[0], 2);
+    assert_eq!(runner.transport.layer_clocks[0].behavior.ticks, 2);
 }
 
 /// Tiles pressed while stopped sound at the press and not once more at Play, whether they stay lit
@@ -177,7 +177,7 @@ fn layers_on_different_step_rates_start_together_at_every_play() {
     }
     runner.refresh_all_layer_links();
     let steps = |runner: &NativeRunner| {
-        std::array::from_fn::<_, 8, _>(|layer| runner.transport.layer_ticks[layer])
+        std::array::from_fn::<_, 8, _>(|layer| runner.transport.layer_clocks[layer].behavior.ticks)
     };
     for _ in 0..2 {
         press_play(&mut runner);

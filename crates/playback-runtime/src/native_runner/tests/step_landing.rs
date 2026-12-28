@@ -3,6 +3,22 @@
 
 use super::*;
 
+impl NativeRunner {
+    /// The length of the steps `layer` plays its notes in: Scan Unit while it scans, else Step Rate.
+    pub(super) fn step_pulses_for_layer(&self, layer: usize) -> u32 {
+        self.step_pulses(layer, self.note_clock(layer))
+    }
+
+    /// How many of those steps each layer has played, and the swung pulses since the last.
+    pub(super) fn note_steps(&self) -> Vec<(u64, u32)> {
+        let clocks = self.transport.layer_clocks.iter().enumerate();
+        clocks
+            .map(|(layer, clocks)| clocks.count(self.note_clock(layer)))
+            .map(|count| (count.ticks, count.pulses))
+            .collect()
+    }
+}
+
 /// The Link Delay named `name`, a fraction of a step such as `1/2`.
 pub(super) fn link_delay(name: &str) -> crate::timing_units::LinkDelay {
     crate::timing_units::LinkDelay::from_wire_name(name).unwrap()

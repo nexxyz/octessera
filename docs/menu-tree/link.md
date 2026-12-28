@@ -235,15 +235,15 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   of the Launch page follow that page's `Launch At` instead. `Lanes` never waits. A step always lands
   on the layer's step grid.
   - `beat` and `bar`: the menu shows and saves the new value at once, while the layer plays on as it
-    was up to its next beat or bar. There everything that waits takes effect together, and the
-    layer goes to where it would be had it run this way since its beats and bars count: its steps, its
-    scan line and what its behavior counts (see below). The world goes on from its tiles. Of
+    was up to its next beat or bar. There everything that waits takes effect together. A new
+    `Step Rate` puts what the behavior counts, and a new scan the line, where it would be had it run this
+    way since the layer's beats and bars count (see below); neither touches the other. The world goes on from its tiles. Of
     several changes the last one counts, and a setting turned back in time changes nothing. For
     example, at `bar` and Scan Unit 1/8, Scan Dir turned to `reverse` on beat 2 plays the rest of the
     bar forward, then the next bar from the last column. At `beat` the line turns on beat 3, at the
     column it would play there had it always run in reverse.
   - A picked page moves nothing but the page: the scan line and the count of steps go on where they
-    are. On its beat or bar it wins over an `Advance` turn and over the page a new rate or scan would go
+    are. On its beat or bar it wins over an `Advance` turn and over the page a new rate would go
     to there; a launch, a `Restart Scan` or a `Sync Layer` on the same beat still goes to the page due.
     Picking the page that plays takes a waiting one back. With [`Prepare`](build.md#behavior-notes) on,
     `Page X` and `Page Y` turn only the page seen, at once, and switching `Prepare` off with `Advance`
@@ -252,19 +252,25 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
     turns the line round where it is; one that changes to `ping-pong` goes on the way it was going.
     Scan Mode switched on starts the line at its first position. A new Scan Unit or Step Rate keeps
     the line's place, so passes may then start off the bar.
-  - What a behavior counts of its layer's steps, the Looper's position, a pattern's `Cycle`, the
+  - `Step Rate` and `Scan Unit` are two clocks, both counted from the layer's start. Step Rate alone
+    moves the behavior: its world, a loop, a `Cycle`, an `Interval` and `Advance`. Scan Unit alone moves
+    the line, which reads the tiles as they stand and compares them with those it read one step before.
+    So a Life at Step Rate 1/1 under a scan at 1/8 plays one generation through the eight columns of a bar.
+    Where both step at one time the behavior goes first, and the line reads the new tiles. Notes, with
+    their Delay, Retrig and drains, go by the line's steps on a scanning layer, else by the behavior's; that
+    is the layer's next step wherever something waits for it.
+  - What a behavior counts of its own steps, the Looper's position, a pattern's `Cycle`, the
     Sequencer's `Advance` and the `Interval` of a world that spawns, keeps time as the scan line of a
     scanned Sequencer does, on a scanning layer or not:
-    - A change that comes at a beat or bar puts the count where it would be had the layer always run
-      this way, as `Sync Layer` does. So a new Scan Dir, Scan Axis or Mapping leaves a loop that is in
-      time where it is, however long it is, and a loop of 32 steps, set from 1/8 to 1/16 in its first bar, goes on
-      from step 17 on the next bar. The world's tiles stay. With `Advance` on, the Sequencer's pages
+    - No scan setting moves it. A new `Step Rate` that comes at a beat or bar puts the count where it
+      would be had the layer always had it, as `Sync Layer` does: a loop of 32 steps, set from 1/8 to 1/16
+      in its first bar, goes on from step 17 on the next bar. The world's tiles stay. With `Advance` on, the Sequencer's pages
       are a sequence and it goes to the page due there; with `Advance` `Off` the page is the player's
       pick, which none of these turns. With `Advance` on, the pages turn on from a picked page at the
-      next `Advance` turn, until the next of them, or a sync or a restart, goes to the page due, or a
+      next `Advance` turn, until a new Step Rate, a sync or a restart goes to the page due, or a
       launch to page 1, 1.
-    - At `step` the count goes on, only faster or slower. Turning the line round or switching the scan
-      on does not move it, so pages may then turn in the middle of a pass.
+    - At `step` the count goes on from where it is, only faster or slower, so pages may then turn off the
+      bar.
     - `Restart Layer` and a behavior picked while playing join in time at `beat` and `bar`, so a loop or
       a pattern plays on from where it is in the bar and fresh Raindrops drop with it. At `step` they
       start at the first step.
@@ -292,7 +298,6 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
     Play goes on. A layer paused or frozen on the Launch page keeps to its beats and bars. A launch takes
     a waiting change along, as does a restart of the scan. Stop, an external Start or resync and a
     patch load leave nothing waiting and start the line in time; how far a line is out of time is never saved.
-  - A scanning layer steps at its Scan Unit, so its Step Rate is only saved, at once.
 - `Lanes` (`layers.N.link.scanLanes`, saved with the patch, default `poly`). In `poly` every
   scanned tile plays its own mapped pitch: an Off releases the key of the tile it fires on, so
   with X or Y Steps along the lane notes stack and may keep sounding, as intended. In `mono` each
@@ -573,7 +578,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   line is the pool for as long as its tiles are down, so a Speed faster than the Scan Unit
   arpeggiates the column inside its step, and the line moving on empties it.
 - `Speed` is a note value, `1/64` to `1/1` with the triplets `1/32T`, `1/16T`, `1/8T`, `1/4T`,
-  `1/2T` and `1/1T`, default `1/16`; faster than the layer's Step Rate it plays several turns a step.
+  `1/2T` and `1/1T`, default `1/16`; faster than the layer's steps (its Step Rate, or its Scan Unit on a scan) it plays several turns a step.
   `Timing` `synced` (default) plays turns on the Speed's grid from Play, on the layer's warped
   clock, so swung like the layer; `free` starts the grid with the first key into an empty pool,
   which plays at once. On an external clock a turn plays on the first clock pulse at or after

@@ -1,14 +1,14 @@
 //! When a change of a layer's speed, scan or page takes effect. While the transport runs, a scan
 //! setting, a Step Rate or a page the player picks is shown and saved at once, but with the layer's
 //! Change At at `beat` or `bar` it plays on as it was up to its next beat or bar. There all that waits
-//! takes effect together: for a new speed or scan the layer's steps, its scan line and what its
-//! behavior counts go to where they would be had it run this way since it started, while the world
-//! goes on; then the picked page plays, and moves none of them. At `step`, or stopped, a change acts
+//! takes effect together: a new Step Rate puts what the behavior counts, and a new scan the scan line,
+//! where it would be had it run this way since the layer started, while the world and the other clock
+//! go on; then the picked page plays, and moves none of them. At `step`, or stopped, a change acts
 //! at once, as a page picked while paused does.
 //! What the Launch and Rate pages leave waiting lands here too, each at its own moment (see
 //! `launch`).
 
-use super::algorithm::{LandingRounds, LayerTick, LayerTicks, TickPhase};
+use super::algorithm::{LandingRounds, LayerClock, LayerTick, LayerTicks, TickPhase};
 use super::launch::{DueLaunch, Landed, WaitingLaunch};
 use super::link_retarget::LinkRouting;
 use super::link_step_span::POSITIONS_PER_PULSE;
@@ -150,15 +150,13 @@ impl NativeRunner {
             && !self.transport.awaiting_external_downbeat
     }
 
-    /// Sets layer `index`'s Build Step Rate, which waits as a scan setting does unless the layer
-    /// scans, as it then steps at its Scan Unit; true when it changed.
+    /// Sets layer `index`'s Build Step Rate, which waits as a scan setting does; true when it changed.
     pub(super) fn set_layer_step_rate_pulses(&mut self, index: usize, pulses: u32) -> bool {
         if index >= self.layers.len() || self.step_rate_as_set(index) == pulses {
             return false;
         }
         let layer = &self.layers[index];
         let waits = self.steps_are_running()
-            && layer.link.scan_mode != ScanMode::Scanning
             && layer.change_at_as_set() != ChangeAt::Step
             && self.layer_step_rate_pulses(index) != pulses;
         self.layers[index].waiting_step_rate = Some(pulses);
@@ -245,36 +243,23 @@ impl NativeRunner {
         self.refresh_layer_link(index);
     }
 
-    /// The swung pulse the layers' steps have played up to.
-    fn stepped_pulse(&self) -> u64 {
-        let transport = &self.transport;
-        transport
-            .swung_ppqn_pulse
-            .saturating_sub(u64::from(transport.unstepped_pulses))
-    }
-
-    /// The swung pulse of layer `index`'s next step.
-    fn next_step_pulse(&self, index: usize) -> u64 {
-        let ahead = self.transport.swung_ppqn_pulse + u64::from(self.step_pulses_for_layer(index));
-        ahead.saturating_sub(u64::from(self.transport.layer_pulse_accumulators[index]))
-    }
-
-    /// The swung pulses layer `index`'s waiting Link change and page land on: its own next beat or
-    /// bar, by its Change At, or for the Link by Launch At when the Launch page set it.
-    fn waited_changes(&self, index: usize) -> [Option<u64>; 2] {
+    /// The swung pulses layer `index`'s waiting Step Rate, scan and page land on: its own next beat or
+    /// bar, by its Change At, or for the scan by Launch At when the Launch page set it.
+    fn waited_changes(&self, index: usize) -> [Option<u64>; 3] {
         let layer = &self.layers[index];
         let lands = |at: ChangeAt| {
             let own = at.next_after(self.stepped_pulse(), self.transport.layer_origins[index]);
-            own.unwrap_or_else(|| self.next_step_pulse(index))
+            own.unwrap_or_else(|| self.note_step_pulses(index).1)
         };
-        let link_at = match layer.scan_waits_for_launch() {
+        let change_at = layer.change_at_as_set();
+        let scan_at = match layer.scan_waits_for_launch() {
             true => self.launch_at,
-            false => layer.change_at_as_set(),
+            false => change_at,
         };
-        let link_waits = layer.waiting_scan.is_some() || layer.waiting_step_rate.is_some();
         [
-            link_waits.then(|| lands(link_at)),
-            layer.waiting_page.map(|_| lands(layer.change_at_as_set())),
+            layer.waiting_step_rate.map(|_| lands(change_at)),
+            layer.waiting_scan.map(|_| lands(scan_at)),
+            layer.waiting_page.map(|_| lands(change_at)),
         ]
     }
 
@@ -286,16 +271,16 @@ impl NativeRunner {
         let stepped = self.stepped_pulse();
         let starts_or_stops = waiting.starts_or_stops().then(|| {
             let song = self.launch_at.next_after(stepped, 0);
-            song.unwrap_or_else(|| self.next_step_pulse(index))
+            song.unwrap_or_else(|| self.note_step_pulses(index).1)
         });
         let sync = waiting.sync.then(|| {
-            let step = u64::from(self.step_pulses_for_layer(index).max(1));
+            let step = u64::from(self.step_pulses(index, self.note_clock(index)));
             let song = self.launch_at.next_after(stepped, 0);
             song.unwrap_or((stepped / step + 1) * step)
         });
         let rate_sync = waiting.rate_sync.then(|| {
             let song = self.layers[index].change_at_as_set().next_after(stepped, 0);
-            song.unwrap_or_else(|| self.next_step_pulse(index))
+            song.unwrap_or_else(|| self.note_step_pulses(index).1)
         });
         [starts_or_stops, sync, rate_sync]
     }
@@ -343,7 +328,7 @@ impl NativeRunner {
         let rest = (self.transport.swung_ppqn_pulse - pulse) as u32;
         let mut landed = Landed::default();
         for (index, ticks) in layer_ticks.iter_mut().enumerate() {
-            let [link, page] = self.waited_changes(index).map(|at| at == Some(pulse));
+            let [rate, scan, page] = self.waited_changes(index).map(|at| at == Some(pulse));
             let [starts_or_stops, sync, rate_sync] =
                 self.waited_launches(index).map(|at| at == Some(pulse));
             let due = DueLaunch {
@@ -351,7 +336,7 @@ impl NativeRunner {
                 sync,
                 rate_sync,
             };
-            if !link && !page && due == DueLaunch::default() {
+            if !rate && !scan && !page && due == DueLaunch::default() {
                 continue;
             }
             if self.transport.sync_source != SyncSource::External {
@@ -362,8 +347,11 @@ impl NativeRunner {
                 self.land_link_events(index, Self::step_landing_limit(pulse), landing, ticks);
             }
             self.transport.step_modulation = true;
-            if link {
-                self.land_link_change(index, pulse);
+            if rate {
+                self.land_step_rate(index, pulse);
+            }
+            if scan {
+                self.land_scan(index, pulse);
             }
             if page {
                 self.take_up_waiting_page(index);
@@ -382,41 +370,31 @@ impl NativeRunner {
         Ok(())
     }
 
-    /// A Scan Dir from the Launch page that comes to land at `step` turns the line where it is, and
-    /// a Scan Unit that waited with it goes on in the layer's time;
-    /// every other change puts the layer where it would be had it run this way since its origin.
-    fn land_link_change(&mut self, index: usize, pulse: u64) {
+    /// Lands layer `index`'s waiting Step Rate, which puts what its behavior counts where it would be
+    /// had it always run at it. The scan line stays.
+    fn land_step_rate(&mut self, index: usize, pulse: u64) {
+        self.take_up_waiting_step_rate(index);
+        let origin = self.transport.layer_origins[index];
+        self.put_in_time(index, LayerClock::Behavior, origin, pulse);
+    }
+
+    /// Lands layer `index`'s waiting scan, which puts the line where it would be had it always run
+    /// this way. What the behavior counts stays, unless Change At leaves `step`, where that may be out
+    /// of time. A Scan Dir from the Launch page that comes at `step` turns the line where it is.
+    fn land_scan(&mut self, index: usize, pulse: u64) {
+        let origin = self.transport.layer_origins[index];
         if self.layers[index].scan_waits_for_launch() && self.launch_at == ChangeAt::Step {
             self.play_live.scan_edits_at_launch = true;
             self.take_up_waiting_scan(index);
             self.play_live.scan_edits_at_launch = false;
-            self.start_layer_steps(index, self.transport.layer_origins[index], pulse);
-        } else {
-            self.take_up_waiting_step_rate(index);
-            self.take_up_waiting_scan(index);
-            self.put_layer_in_time(index, self.transport.layer_origins[index], pulse);
+            self.start_steps(index, LayerClock::Line, origin, pulse);
+            return;
         }
-    }
-
-    /// Puts layer `index`'s steps, scan line and what its behavior counts where they would be on
-    /// `pulse` had it run as it is now since `origin`.
-    pub(super) fn put_layer_in_time(&mut self, index: usize, origin: u64, pulse: u64) {
-        let step = self.start_layer_steps(index, origin, pulse);
-        self.layers[index].engine.stand_at(step as usize);
-    }
-
-    /// Counts layer `index`'s steps from `origin`, with the next one the first from `pulse` on,
-    /// which this pulse step reached but not played. Returns that step's number.
-    pub(super) fn start_layer_steps(&mut self, index: usize, origin: u64, pulse: u64) -> u64 {
-        let step = self.step_pulses_for_layer(index).max(1);
-        let transport = &mut self.transport;
-        let next = (pulse - origin).div_ceil(u64::from(step));
-        let next_pulse = origin + next * u64::from(step);
-        transport.layer_origins[index] = origin;
-        transport.layer_ticks[index] = next;
-        transport.layer_counted_steps[index] = step;
-        transport.layer_pulse_accumulators[index] =
-            (u64::from(step) + transport.swung_ppqn_pulse - next_pulse) as u32;
-        next
+        let kept_time = self.layers[index].link.keeps_time();
+        self.take_up_waiting_scan(index);
+        self.put_in_time(index, LayerClock::Line, origin, pulse);
+        if !kept_time && self.layers[index].link.keeps_time() {
+            self.put_in_time(index, LayerClock::Behavior, origin, pulse);
+        }
     }
 }

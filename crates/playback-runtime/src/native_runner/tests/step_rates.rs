@@ -66,12 +66,12 @@ pub(crate) fn per_layer_step_rates_round_trip_and_drive_non_scanning_layers() {
 
     restored.transport.transport = RuntimeTransportState::Playing;
     let _first = internal_pulses(&mut restored, 6);
-    assert_eq!(restored.transport.layer_pulse_accumulators[0], 0);
-    assert_eq!(restored.transport.layer_pulse_accumulators[1], 6);
+    assert_eq!(restored.transport.layer_clocks[0].behavior.pulses, 0);
+    assert_eq!(restored.transport.layer_clocks[1].behavior.pulses, 6);
 
     let _second = internal_pulses(&mut restored, 18);
-    assert_eq!(restored.transport.layer_pulse_accumulators[0], 0);
-    assert_eq!(restored.transport.layer_pulse_accumulators[1], 0);
+    assert_eq!(restored.transport.layer_clocks[0].behavior.pulses, 0);
+    assert_eq!(restored.transport.layer_clocks[1].behavior.pulses, 0);
 }
 
 #[test]
@@ -119,14 +119,14 @@ pub(crate) fn a_step_rate_set_before_an_external_starts_first_clock_keeps_its_gr
     runner.set_layer_step_rate_pulses(0, 3);
     let steps = (0..12)
         .filter(|_| {
-            let before = runner.transport.layer_ticks[0];
+            let before = runner.transport.layer_clocks[0].behavior.ticks;
             runner
                 .send(HostMessage::MidiRealtimeClock {
                     pulses: 1,
                     arrival: None,
                 })
                 .unwrap();
-            runner.transport.layer_ticks[0] != before
+            runner.transport.layer_clocks[0].behavior.ticks != before
         })
         .collect::<Vec<_>>();
     assert_eq!(steps, [0, 3, 6, 9]);

@@ -130,47 +130,40 @@ impl NativeLayerEngine {
         self.state.keep_presses(&replaced.state);
     }
 
-    /// Whether the layer plays step `step` next, as one that ran since Play would: its scan line
-    /// and what its behavior counts, each within its own cycle.
-    pub fn stands_at(&self, step: usize) -> bool {
-        let same = |at: usize, cycle: usize| at % cycle.max(1) == step % cycle.max(1);
+    /// Whether the behavior plays its step `step` next and the scan line its step `line`, each within
+    /// its own cycle.
+    pub fn stands_at(&self, step: usize, line: usize) -> bool {
+        let same = |at: usize, step: usize, cycle: usize| at % cycle.max(1) == step % cycle.max(1);
         let pass = scan_pass(
             GRID_WIDTH,
             GRID_HEIGHT,
             &self.interpretation_profile.state.tick,
         );
-        (!self.interpretation_profile.scans() || same(self.tick + self.missed_by_line, pass))
+        (!self.interpretation_profile.scans() || same(self.tick + self.missed_by_line, line, pass))
             && self
                 .state
                 .step_in_cycle()
-                .is_none_or(|(at, cycle)| same(at, cycle))
+                .is_none_or(|(at, cycle)| same(at, step, cycle))
     }
 
-    /// Puts the layer's scan line and what its behavior counts at step `step`, as if it had run up
-    /// to there. The tiles stay until the step to come.
-    pub fn stand_at(&mut self, step: usize) {
-        self.start_line_at(step);
+    /// Puts what the behavior counts at its step `step`, as if it had run up to there. The tiles stay
+    /// until the step to come.
+    pub fn start_world_at(&mut self, step: usize) {
         self.state.stand_at(step);
     }
 
-    /// Counts a step for which the world stands still.
+    /// Counts a step of the behavior for which the world stands still.
     pub fn pass_world_step(&mut self) {
         self.state.pass_step();
     }
 
-    /// Counts a step for which the whole layer stands still, the line where it shows.
-    pub fn pass_step(&mut self) {
+    /// Counts a step of the scan line for which it stands still where it shows.
+    pub fn pass_line_step(&mut self) {
         self.missed_by_line += 1;
-        self.state.pass_step();
     }
 
     /// The scan line goes on where it would be had it stood still for no step.
     pub fn catch_up(&mut self) {
         self.tick += std::mem::take(&mut self.missed_by_line);
-    }
-
-    /// Counts one step without ticking the behavior.
-    pub fn advance_interpretation_tick(&mut self) {
-        self.tick = self.tick.saturating_add(1);
     }
 }

@@ -6,6 +6,7 @@
 //! Other Arp edits leave its pools going: each turn plays the Arp as it is then; a Mode or Octaves
 //! change only forgets where the note played last sorts, as the new order ranks notes another way.
 
+use super::algorithm::LayerClock;
 use super::{
     scan_line_strategy, ArpMode, NativeLinkLayer, NativeRunner, ScanAxis, ScanDirection, ScanLanes,
     ScanMapping, ScanMode, TriggerAction, TriggerProbabilityMode,
@@ -157,8 +158,7 @@ impl NativeRunner {
             self.drain_layer_for_closed_gate(index, before.target_slots());
         }
         if new_mode {
-            let step = self.next_step_in_time(index);
-            self.layers[index].engine.start_line_at(step);
+            self.join_clock_in_time(index, LayerClock::Line);
         }
         self.queue_slot_bends();
         let off = |kind: usize| before.lanes_on[kind] && !after.lanes_on[kind];

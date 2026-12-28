@@ -111,7 +111,7 @@ fn play_from_stopped_keeps_the_keys_under_the_fingers() {
 fn play_from_stopped_ends_old_notes_before_the_first_steps_notes() {
     let mut runner = scan_runner("hold", &[0, 1, 2, 3, 4, 5, 6, 7]);
     runner.transport.transport = RuntimeTransportState::Stopped;
-    let (mut events, _) = runner.layer_step(0, 0).unwrap();
+    let (mut events, _) = runner.layer_step(0, DueSteps::ONE_EACH, 0).unwrap();
     runner.sound_keys(&mut events);
     assert_eq!(runner.held_keys.held_count(), 1);
     let played = note_events(&play(&mut runner));

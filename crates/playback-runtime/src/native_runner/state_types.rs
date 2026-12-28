@@ -232,17 +232,11 @@ pub(super) struct NativeTransportState {
     pub(super) layer_tick_buffers: Vec<super::algorithm::LayerTicks>,
     /// Those ticks put in time order, kept between pulse steps for their room.
     pub(super) tick_order_buffer: Vec<super::algorithm::OrderedTick>,
-    /// The steps each layer has played since its origin, as if its present step length and
-    /// behavior had run all along. With Change At at `step` its scan line may stand elsewhere,
-    /// which only its engine knows.
-    pub(super) layer_ticks: Vec<u64>,
+    pub(super) layer_clocks: [super::algorithm::LayerClocks; LAYER_COUNT],
     pub(super) layer_origins: [u64; LAYER_COUNT],
     /// While a pulse step steps the layers: how many of its swung pulses they have yet to reach.
     pub(super) unstepped_pulses: u32,
     pub(super) layer_algorithm_step_pulses: Vec<u32>,
-    pub(super) layer_pulse_accumulators: Vec<u32>,
-    /// The step length each accumulator last counted against; 0 until the first pulses after Play.
-    pub(super) layer_counted_steps: [u32; LAYER_COUNT],
     /// When the internal clock's last pulse arrived, and the step inside it the short LFOs are at.
     pub(super) lfo_pulse_at: Option<std::time::Instant>,
     pub(super) lfo_sub_pulse: u8,
@@ -279,12 +273,10 @@ impl NativeTransportState {
             swung_events: Vec::new(),
             layer_tick_buffers: vec![Vec::new(); LAYER_COUNT],
             tick_order_buffer: Vec::new(),
-            layer_ticks: vec![0; LAYER_COUNT],
+            layer_clocks: Default::default(),
             layer_origins: Default::default(),
             unstepped_pulses: 0,
             layer_algorithm_step_pulses: vec![algorithm_step_pulses; LAYER_COUNT],
-            layer_pulse_accumulators: vec![0; LAYER_COUNT],
-            layer_counted_steps: [0; LAYER_COUNT],
             lfo_pulse_at: None,
             lfo_sub_pulse: 0,
             tempo_lfo: Default::default(),

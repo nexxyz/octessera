@@ -311,9 +311,9 @@ fn step_modulation_after_several_step_times_leaves_nothing_due_before_the_next_p
     (runner.transport.swing_a, runner.transport.swing_b) = (7, 1);
     let mut several = 0;
     for _ in 0..96 {
-        let steps_before = runner.transport.layer_ticks[0];
+        let steps_before = runner.transport.layer_clocks[0].line.ticks;
         internal_pulses(&mut runner, 1);
-        several += usize::from(runner.transport.layer_ticks[0] - steps_before > 1);
+        several += usize::from(runner.transport.layer_clocks[0].line.ticks - steps_before > 1);
         let pulse = runner.transport.current_ppqn_pulse;
         let mut ticks = Vec::new();
         for layer in 0..2 {
@@ -358,10 +358,10 @@ fn arp_flips_left_for_the_next_pulse(modes: &[&str]) -> Vec<u64> {
     (runner.transport.swing_a, runner.transport.swing_b) = (7, 1);
     let mut left = Vec::new();
     for _ in 0..96 {
-        let steps_before = runner.transport.layer_ticks[0];
+        let steps_before = runner.transport.layer_clocks[0].line.ticks;
         internal_pulses(&mut runner, 1);
         if runner.layers[1].pending_drain.is_some() && due_before_next_pulse(&runner, 1) {
-            left.push(runner.transport.layer_ticks[0] - steps_before);
+            left.push(runner.transport.layer_clocks[0].line.ticks - steps_before);
             internal_pulses(&mut runner, 1);
             assert_eq!(runner.layers[1].pending_drain, None, "{left:?}");
             assert!(super::arp_fixtures::arp_pool_keys(&runner, 1).is_empty());

@@ -16,7 +16,7 @@ mod edits;
 mod landing;
 mod page_picks;
 mod page_turns;
-mod picks;
+pub(super) mod picks;
 mod ping_pong;
 mod step_rate;
 
@@ -140,7 +140,7 @@ fn every_restart_follows_change_at_and_stays_on_the_step_grid() {
                 "{case}"
             );
             assert_eq!(column(&runner, 1), 4, "{case}: the other layer");
-            assert_eq!(runner.transport.layer_ticks[0], 5, "{case}");
+            assert_eq!(runner.transport.layer_clocks[0].behavior.ticks, 5, "{case}");
         }
     }
 }
@@ -318,7 +318,7 @@ fn a_loaded_patch_keeps_the_setting_and_drops_the_shift() {
     assert_eq!(runner.layers[0].link.change_at, Step);
     assert_eq!(
         runner.layers[0].engine.interpretation_tick() as u64,
-        runner.transport.layer_ticks[0]
+        runner.transport.layer_clocks[0].behavior.ticks
     );
 }
 

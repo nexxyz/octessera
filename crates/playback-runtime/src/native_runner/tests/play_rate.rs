@@ -202,7 +202,9 @@ fn pressing_the_lit_step_rate_tile_syncs_the_layer_at_its_change_at() {
         runner.layers[1].link.change_at = change_at;
         press_play(&mut runner);
         let _ = internal_pulses(&mut runner, 90);
-        runner.start_layer_steps(1, 90, 90);
+        for clock in LayerClock::ALL {
+            runner.start_steps(1, clock, 90, 90);
+        }
         let _ = internal_pulses(&mut runner, 10);
         assert!(!runner.layer_is_in_time(1));
 
@@ -233,7 +235,9 @@ fn a_second_press_of_the_lit_tile_or_a_layer_in_time_leaves_nothing_waiting() {
     assert_eq!(toast(&runner), "L2 in time");
     assert!(!runner.play_live.launch[1].waiting.rate_sync);
 
-    runner.start_layer_steps(1, 90, 90);
+    for clock in LayerClock::ALL {
+        runner.start_steps(1, clock, 90, 90);
+    }
     let _ = press(&mut runner, 6, 1);
     assert!(runner.play_live.launch[1].waiting.rate_sync);
     let _ = press(&mut runner, 6, 1);

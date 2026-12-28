@@ -175,7 +175,7 @@ fn put_off_time(runner: &mut NativeRunner, layer: usize) {
     let pulse = runner.transport.swung_ppqn_pulse;
     runner.start_layer_over(layer, pulse);
     if layer != SCAN {
-        runner.layers[layer].engine.stand_at(2);
+        runner.layers[layer].engine.start_world_at(2);
     }
     assert!(!runner.layer_is_in_time(layer), "L{}", layer + 1);
 }
@@ -186,7 +186,7 @@ fn place(runner: &NativeRunner, layer: usize) -> (Vec<bool>, Vec<usize>, u32) {
     (
         engine.model().unwrap().tiles,
         engine.shown_scan_line().collect(),
-        runner.transport.layer_pulse_accumulators[layer],
+        runner.transport.layer_clocks[layer].behavior.pulses,
     )
 }
 

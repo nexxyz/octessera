@@ -76,11 +76,10 @@ fn routed_events(messages: &[RunnerMessage]) -> Vec<(bool, platform_core::Musica
         .collect()
 }
 
-fn state_signature(runner: &NativeRunner) -> (u64, Vec<u64>, Vec<u32>, bool) {
+fn state_signature(runner: &NativeRunner) -> (u64, Vec<(u64, u32)>, bool) {
     (
         runner.transport.current_ppqn_pulse,
-        runner.transport.layer_ticks.clone(),
-        runner.transport.layer_pulse_accumulators.clone(),
+        runner.note_steps(),
         runner.transport.pending_resync,
     )
 }
@@ -206,10 +205,10 @@ fn active_and_inactive_sequencers_emit_origin_ticks_after_releasing_their_held_k
     let audio = lane_events(&messages, false);
     let midi = lane_events(&messages, true);
     assert_eq!(runner.transport.current_ppqn_pulse, 0);
-    assert_eq!(runner.transport.layer_ticks[0], 1);
-    assert_eq!(runner.transport.layer_ticks[1], 1);
-    assert_eq!(runner.transport.layer_pulse_accumulators[0], 0);
-    assert_eq!(runner.transport.layer_pulse_accumulators[1], 0);
+    assert_eq!(runner.transport.layer_clocks[0].behavior.ticks, 1);
+    assert_eq!(runner.transport.layer_clocks[1].behavior.ticks, 1);
+    assert_eq!(runner.transport.layer_clocks[0].behavior.pulses, 0);
+    assert_eq!(runner.transport.layer_clocks[1].behavior.pulses, 0);
     assert_eq!(audio.len(), 2);
     assert_eq!(midi.len(), 2);
     assert!(matches!(
@@ -264,9 +263,14 @@ fn muted_sequencer_consumes_origin_tick_without_events() {
 
     assert!(routed_events(&messages).is_empty());
     assert_eq!(runner.transport.current_ppqn_pulse, 0);
-    assert_eq!(runner.transport.layer_ticks[0], 1);
-    assert_eq!(runner.transport.layer_ticks[runner.active_layer_index], 1);
-    assert_eq!(runner.transport.layer_pulse_accumulators[0], 0);
+    assert_eq!(runner.transport.layer_clocks[0].behavior.ticks, 1);
+    assert_eq!(
+        runner.transport.layer_clocks[runner.active_layer_index]
+            .behavior
+            .ticks,
+        1
+    );
+    assert_eq!(runner.transport.layer_clocks[0].behavior.pulses, 0);
 }
 
 #[test]
@@ -334,9 +338,12 @@ fn every_layer_takes_its_first_step_at_the_boundary() {
 
         let plays = !routed_events(&messages).is_empty();
         assert_eq!(plays, behavior_id != "weave", "{behavior_id}");
-        assert_eq!(runner.transport.layer_ticks[0], 1, "{behavior_id}");
         assert_eq!(
-            runner.transport.layer_pulse_accumulators[0], 0,
+            runner.transport.layer_clocks[0].behavior.ticks, 1,
+            "{behavior_id}"
+        );
+        assert_eq!(
+            runner.transport.layer_clocks[0].behavior.pulses, 0,
             "{behavior_id}"
         );
         match runner.active_engine().state() {
@@ -370,7 +377,7 @@ fn resync_plays_the_looper_step_one_at_the_boundary() {
     assert!(routed_events(&messages)
         .iter()
         .any(|(_, event)| matches!(event, platform_core::MusicalEvent::NoteOn { .. })));
-    assert_eq!(runner.transport.layer_ticks[0], 1);
+    assert_eq!(runner.transport.layer_clocks[0].behavior.ticks, 1);
     match runner.active_engine().state() {
         platform_core::NativeBehaviorState::Looper(state) => assert_eq!(state.step_index, 1),
         state => panic!("unexpected state: {state:?}"),

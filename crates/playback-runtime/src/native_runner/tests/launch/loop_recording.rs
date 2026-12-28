@@ -72,9 +72,9 @@ fn a_press_the_loop_jumps_under_keeps_the_length_it_had() {
 /// paused scan with Change At at Step, whose loop stopped with its line, all on the step it waits on.
 #[test]
 fn taps_on_a_still_loop_are_recorded_in_time() {
-    let taps = |still: Option<LaunchAction>, stops: bool| {
+    let taps = |still: Option<LaunchAction>, scans_at_step: bool| {
         let mut runner = recording(32);
-        if stops {
+        if scans_at_step {
             let link = &mut runner.layers[LOOPER].link;
             link.scan_mode = ScanMode::Scanning;
             link.change_at = Step;
@@ -95,12 +95,7 @@ fn taps_on_a_still_loop_are_recorded_in_time() {
     assert_eq!(played, [vec![8, 12, 16, 20], vec![10, 14, 18, 22]]);
     assert_eq!(taps(Some(Pause), false), played);
     assert_eq!(taps(Some(Freeze), false), played);
-    let [presses, _] = taps(Some(Pause), true);
-    assert_eq!(presses.len(), 4);
-    assert!(
-        presses.iter().all(|step| *step == presses[0]),
-        "{presses:?}"
-    );
+    assert_eq!(taps(Some(Pause), true), played, "only its scan line stops");
 }
 
 /// A pad tapped just ahead of the step where its loop lands, restarts or syncs sounded for

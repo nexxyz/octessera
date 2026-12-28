@@ -36,7 +36,7 @@ fn the_step_after_a_jump_plays_each_tiles_change_since_before_it() {
                 engine.tick().unwrap();
             }
             let before = engine.model().unwrap().tiles;
-            engine.stand_at(1);
+            engine.start_world_at(1);
             let step = engine.tick().unwrap();
             let after = &step.model.tiles;
             let offs = played(&step, TileTriggerKind::Deactivate);
@@ -132,17 +132,24 @@ fn a_layer_that_missed_steps_catches_up_with_one_that_missed_none() {
                             engine.pass_world_step();
                             engine.tick_over_still_world(|_| true).unwrap();
                         } else {
-                            engine.pass_step();
+                            engine.pass_world_step();
+                            engine.pass_line_step();
                         }
                     }
                     let case = format!("{case}, {missed} after {before}, freezes {freezes}");
                     assert!(
-                        engine.stands_at(before + missed),
+                        engine.stands_at(before + missed, before + missed),
                         "{case}: counts the missed"
                     );
                     engine.catch_up();
-                    assert!(engine.stands_at(before + missed), "{case}: caught up");
-                    assert!(!engine.stands_at(before + missed + 1), "{case}");
+                    assert!(
+                        engine.stands_at(before + missed, before + missed),
+                        "{case}: caught up"
+                    );
+                    assert!(
+                        !engine.stands_at(before + missed + 1, before + missed + 1),
+                        "{case}"
+                    );
                     assert_eq!(next_steps(&mut engine), next_steps(&mut twin), "{case}");
                 }
             }
@@ -188,8 +195,9 @@ fn a_layer_stood_at_a_step_goes_on_like_one_that_ran_there() {
             for _ in 0..6 {
                 engine.tick().unwrap();
             }
-            engine.stand_at(at);
-            assert!(engine.stands_at(at), "{case} at {at}");
+            engine.start_world_at(at);
+            engine.start_line_at(at);
+            assert!(engine.stands_at(at, at), "{case} at {at}");
             assert_eq!(
                 next_steps(&mut engine),
                 next_steps(&mut twin),
@@ -232,17 +240,18 @@ fn every_world_with_an_interval_counts_its_steps() {
         }
         assert_eq!(engine.state().step_in_cycle(), Some((4, cycle)), "{id}");
         assert!(
-            engine.stands_at(4 + 2 * cycle) && !engine.stands_at(5),
+            engine.stands_at(4 + 2 * cycle, 4 + 2 * cycle) && !engine.stands_at(5, 5),
             "{id}"
         );
         let tiles = engine.model().unwrap().tiles;
         for _ in 0..7 {
-            engine.pass_step();
+            engine.pass_world_step();
+            engine.pass_line_step();
         }
-        assert!(engine.stands_at(11), "{id}");
+        assert!(engine.stands_at(11, 11), "{id}");
         engine.catch_up();
         assert_eq!(engine.state().step_in_cycle(), Some((11, cycle)), "{id}");
-        engine.stand_at(40);
+        engine.start_world_at(40);
         assert_eq!(engine.state().step_in_cycle(), Some((40, cycle)), "{id}");
         assert_eq!(engine.model().unwrap().tiles, tiles, "{id}");
         counted.push(*id);

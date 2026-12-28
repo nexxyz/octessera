@@ -1,6 +1,7 @@
-//! One rule for all that a behavior counts of its layer's steps, a loop, a pattern's Cycle, page
-//! turns and an Interval: at Beat and Bar a Link change, a restart and a pick join in time; at Step a
-//! Link change leaves it going, and a restart or a pick starts it over.
+//! One rule for all that a behavior counts of its own steps, a loop, a pattern's Cycle, page turns and
+//! an Interval, whatever the speed of a scan line over it: at Beat and Bar a new Step Rate, a restart
+//! and a pick join in time; at Step a new rate leaves it going, and a restart or a pick starts it over.
+//! No scan setting moves it.
 
 use super::*;
 
@@ -18,7 +19,7 @@ const COUNTS: [(&str, &str, usize); 8] = [
 
 const LAYER: usize = PAGES;
 
-/// L5 with `id`, whose `key` is `cycle`, at 1/8, playing.
+/// L5 with `id`, whose `key` is `cycle`, at 1/8, playing, under a slower line if it `scans`.
 fn counting((id, key, cycle): (&str, &str, usize), scans: bool, at: ChangeAt) -> NativeRunner {
     let mut runner = band();
     runner.select_layer_behavior(LAYER, id).unwrap();
@@ -35,7 +36,7 @@ fn counting((id, key, cycle): (&str, &str, usize), scans: bool, at: ChangeAt) ->
     } else {
         ScanMode::None
     };
-    link.scan_unit = "1/8".into();
+    link.scan_unit = "1/4T".into();
     link.change_at = at;
     runner.refresh_all_layer_links();
     runner.rebuild_menu();
@@ -43,11 +44,12 @@ fn counting((id, key, cycle): (&str, &str, usize), scans: bool, at: ChangeAt) ->
     runner
 }
 
-/// The steps L5's line and count have played, both alike, within the count's `cycle`.
-fn played(runner: &NativeRunner, cycle: usize) -> usize {
+/// Where L5's count, within its `cycle`, and its line stand.
+fn places(runner: &NativeRunner, cycle: usize) -> [usize; 2] {
     let engine = &runner.layers[LAYER].engine;
-    let step = (0..200).find(|step| engine.stands_at(*step));
-    step.expect("the line and the count go together") % cycle
+    let line = engine.interpretation_tick();
+    let count = (0..200).find(|step| engine.stands_at(*step, line));
+    [count.expect("a count") % cycle, line]
 }
 
 fn each_count(check: impl Fn((&str, &str, usize), bool, ChangeAt, &str)) {
@@ -70,29 +72,38 @@ fn speed_up(runner: &mut NativeRunner, scans: bool) {
     set_menu_enum(runner, key, "1/16");
 }
 
+/// A new Step Rate moves the count and a new Scan Unit the line: at Beat and Bar to where it would be
+/// had it run so since Play, at Step on from where it is. The other runs on untouched.
 #[test]
-fn a_link_change_puts_every_count_in_time_at_beat_and_bar_and_leaves_it_going_at_step() {
+fn a_new_speed_moves_its_own_clock_and_leaves_the_other() {
     each_count(|count, scans, at, case| {
         let cycle = count.2;
-        let mut runner = counting(count, scans, at);
-        run_to(&mut runner, 20);
-        speed_up(&mut runner, scans);
-        if at == Step {
-            let before = played(&runner, cycle);
-            run_to(&mut runner, 24 + 6 * 9);
-            assert_eq!(played(&runner, cycle), (before + 10) % cycle, "{case}");
-            return;
-        }
-        let landing = if at == Beat { 24 } else { 96 };
-        run_to(&mut runner, landing);
-        let step = landing as usize / 6;
-        assert_eq!(played(&runner, cycle), (step + 1) % cycle, "{case}");
-        assert!(runner.layer_is_in_time(LAYER), "{case}");
-        run_to(&mut runner, landing + 6 * 9);
-        assert_eq!(played(&runner, cycle), (step + 10) % cycle, "{case}");
-        if scans {
-            let column = place(&runner, LAYER).1[0] % GRID_WIDTH;
-            assert_eq!(column, (step + 9) % GRID_WIDTH);
+        for (moved, sets_scan) in [(0, false), (1, true)] {
+            if sets_scan && !scans {
+                continue;
+            }
+            let case = format!("{case}, sets Scan Unit {sets_scan}");
+            let mut runner = counting(count, scans, at);
+            let mut twin = counting(count, scans, at);
+            run_to(&mut runner, 20);
+            let before = places(&runner, cycle)[moved];
+            speed_up(&mut runner, sets_scan);
+            let landing = if at == Bar { 96 } else { 24 };
+            for one in [&mut runner, &mut twin] {
+                run_to(one, landing + 6 * 9);
+            }
+            let (ours, theirs) = (places(&runner, cycle), places(&twin, cycle));
+            let stood = if at == Step {
+                before
+            } else {
+                landing as usize / 6
+            };
+            let within = if sets_scan { usize::MAX } else { cycle };
+            assert_eq!(ours[moved], (stood + 10) % within, "{case}");
+            if scans {
+                assert_eq!(ours[1 - moved], theirs[1 - moved], "{case}: the other");
+            }
+            assert!(at == Step || runner.layer_is_in_time(LAYER), "{case}");
         }
     });
 }
@@ -117,13 +128,13 @@ fn a_restart_and_a_pick_in_mid_bar_keep_every_count_in_time_but_at_step() {
             run_to(&mut twin, 132);
             let expected = match at {
                 Step => 1 % cycle,
-                Beat | Bar => played(&twin, cycle),
+                Beat | Bar => places(&twin, cycle)[0],
             };
-            assert_eq!(played(&runner, cycle), expected, "{case}, picks {picks}");
+            assert_eq!(places(&runner, cycle)[0], expected, "{case}, picks {picks}");
             assert_eq!(runner.layer_is_in_time(LAYER) || picks, at != Step || picks);
             assert_eq!(
-                runner.transport.layer_pulse_accumulators[LAYER],
-                twin.transport.layer_pulse_accumulators[LAYER]
+                runner.transport.layer_clocks[LAYER].behavior.pulses,
+                twin.transport.layer_clocks[LAYER].behavior.pulses
             );
         }
     });
@@ -172,7 +183,7 @@ fn a_new_scan_dir_leaves_every_count_where_it_is() {
             for pulse in 130..400 {
                 internal_pulses(&mut runner, 1);
                 internal_pulses(&mut twin, 1);
-                let [ours, theirs] = [&runner, &twin].map(|one| played(one, count.2));
+                let [ours, theirs] = [&runner, &twin].map(|one| places(one, count.2)[0]);
                 assert_eq!(ours, theirs, "{}, {at:?}, {pulse}", count.0);
             }
             let direction = runner.layers[LAYER].link.scan_direction;
@@ -219,11 +230,8 @@ fn a_new_scan_dir_after_restart_scan_leaves_every_count_where_it_is() {
         set_menu_enum(&mut runner, "layers.4.link.scanDirection", "reverse");
         run_to(&mut runner, 600);
         run_to(&mut twin, 600);
-        let counted = |one: &NativeRunner| {
-            let engine = &one.layers[LAYER].engine;
-            (0..200).find(|step| engine.stands_at(*step))
-        };
-        assert_eq!(counted(&runner), counted(&twin), "{case}");
+        let [ours, theirs] = [&runner, &twin].map(|one| places(one, count.2)[0]);
+        assert_eq!(ours, theirs, "{case}");
     });
 }
 
@@ -233,7 +241,7 @@ fn a_new_scan_dir_after_restart_scan_leaves_every_count_where_it_is() {
 fn only_advance_puts_a_page_elsewhere() {
     type Act = fn(&mut NativeRunner);
     let acts: [(&str, Act, u64, (usize, usize)); 5] = [
-        ("Scan Unit", |r| speed_up(r, true), 192, (1, 1)),
+        ("Scan Unit", |r| speed_up(r, true), 192, (3, 1)),
         ("Restart Scan", |r| tap(r, RestartScan, LAYER), 192, (1, 1)),
         ("Launch Layer", |r| tap(r, Launch, LAYER), 192, (1, 1)),
         ("Sync Layer", |r| tap(r, Sync, LAYER), 192, (3, 1)),
@@ -318,7 +326,7 @@ fn a_page_edit_on_a_still_sequencer_keeps_its_place() {
         ("pagesX", 2),
         ("pagesX", 1),
         ("pagesY", 2),
-        ("pageX", 2),
+        ("pageX", 1),
     ];
     for (row, value) in edits {
         for scans in [false, true] {
@@ -329,11 +337,12 @@ fn a_page_edit_on_a_still_sequencer_keeps_its_place() {
                     set_menu_number(runner, "layers.4.build.sequencer.pagesX", 3);
                 }
                 let page = |runner: &NativeRunner| playing_page(runner, LAYER);
-                run_to(&mut runner, 20);
+                run_to(&mut runner, 26);
                 stop_at_once(&mut runner, still, LAYER);
+                assert_eq!(page(&runner), (2, 1));
                 run_to(&mut runner, 130);
                 run_to(&mut twin, 130);
-                assert_ne!(page(&runner), page(&twin));
+                assert_eq!(page(&twin), (3, 1));
                 for runner in [&mut runner, &mut twin] {
                     runner.catch_up_menu();
                     let edit = [(row.to_string(), json!(value))];

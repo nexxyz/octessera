@@ -215,7 +215,7 @@ fn a_key_brought_back_by_a_swung_step_is_clocked_from_the_step() {
     let mut runner = arp_keys(ArpMode::Up, "1/64");
     runner.layers[0].link.arp.timing = ArpTiming::Synced;
     runner.transport.swung_ppqn_pulse = 20;
-    runner.transport.layer_pulse_accumulators[0] = 2;
+    runner.transport.layer_clocks[0].behavior.pulses = 2;
     let mut press = arp_key(0, 60);
     press.arp_gap = Some(crate::native_runner::link_arp_pool::ArpGap {
         gap: 6 * positions,

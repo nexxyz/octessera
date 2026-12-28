@@ -1,5 +1,5 @@
-//! Build's Step Rate waits for the layer's beat or bar as its scan does: the layer steps on at the
-//! old rate and at the new one from there, in time, while its world goes on.
+//! Build's Step Rate waits for the layer's beat or bar as its scan does, also while it scans: the
+//! behavior steps on at the old rate and at the new one from there, in time, while its world goes on.
 
 use super::super::bound_behavior_actions::select_layer;
 use super::picks::{default_rates, play_to, pulses, x_binding, Clock, CLOCKS};
@@ -7,21 +7,26 @@ use super::*;
 
 const RATE: &str = "layers.0.algorithmStep";
 
-/// The pulses L1 steps on from the one after `from` to `to`, one step each, counted on or, where
-/// a change lands, as if it had stepped so since Play.
+/// The pulses L1's behavior steps on from the one after `from` to `to`, one step each, counted where a
+/// change lands as if it had stepped so since Play.
 fn step_pulses(runner: &mut NativeRunner, clock: Clock, from: u32, to: u32) -> Vec<u32> {
     let mut stepped = Vec::new();
     for pulse in from + 1..=to {
-        let counted = |runner: &NativeRunner| runner.layers[0].engine.interpretation_tick();
-        let (before, rate) = (counted(runner), runner.step_pulses_for_layer(0));
+        let place = |runner: &NativeRunner| {
+            let count = runner.transport.layer_clocks[0].behavior;
+            let swung = runner.transport.swung_ppqn_pulse;
+            let last_step = swung.saturating_sub(u64::from(count.pulses));
+            (count.ticks, swung, last_step)
+        };
+        let ((before, played, _), rate) = (place(runner), runner.layer_step_rate_pulses(0));
         pulses(runner, clock, 1);
-        let (steps, new_rate) = (counted(runner), runner.step_pulses_for_layer(0));
-        if new_rate != rate {
-            let since_play = runner.transport.swung_ppqn_pulse / u64::from(new_rate) + 1;
-            assert_eq!(steps as u64, since_play, "pulse {pulse}");
-            stepped.push(pulse);
-        } else if steps != before {
-            assert_eq!(steps, before + 1, "pulse {pulse}");
+        let ((steps, now, last_step), new_rate) = (place(runner), runner.layer_step_rate_pulses(0));
+        if last_step > played {
+            let expected = match new_rate == rate {
+                true => before + 1,
+                false => now / u64::from(new_rate) + 1,
+            };
+            assert_eq!(steps, expected, "pulse {pulse}");
             stepped.push(pulse);
         }
     }
@@ -40,12 +45,17 @@ fn a_new_step_rate_starts_on_the_layers_beat_or_bar() {
             (Beat, vec![36, 48, 72, 96, 120]),
             (Bar, vec![36, 48, 60, 72, 84, 96, 120]),
         ] {
-            let mut runner = default_rates(clock, behavior, ScanMode::None);
-            set_change_at(&mut runner, change_at);
-            play_to(&mut runner, clock, Some(27));
-            set_menu_enum(&mut runner, "algorithmStep", "1/4");
-            let stepped = step_pulses(&mut runner, clock, 27, 125);
-            assert_eq!(stepped, expected, "{clock:?}, {behavior}, {change_at:?}");
+            for scan in [ScanMode::None, ScanMode::Scanning] {
+                let mut runner = default_rates(clock, behavior, scan);
+                set_change_at(&mut runner, change_at);
+                play_to(&mut runner, clock, Some(27));
+                set_menu_enum(&mut runner, "algorithmStep", "1/4");
+                let stepped = step_pulses(&mut runner, clock, 27, 125);
+                assert_eq!(
+                    stepped, expected,
+                    "{clock:?}, {behavior}, {change_at:?}, {scan:?}"
+                );
+            }
         }
     }
 }
@@ -67,8 +77,8 @@ fn a_new_step_rate_of_any_length_lands_in_time() {
                 play_to(&mut since_play, clock, Some(lands));
                 for pulse in lands..lands + 300 {
                     let [ours, theirs] = [&runner, &since_play].map(|one| {
-                        let played = one.layers[0].engine.interpretation_tick();
-                        (played, one.transport.layer_pulse_accumulators[0])
+                        let count = one.transport.layer_clocks[0].behavior;
+                        (count.ticks, count.pulses)
                     });
                     assert_eq!(ours, theirs, "{clock:?}, {change_at:?}, {rate}, {pulse}");
                     pulses(&mut runner, clock, 1);
@@ -225,17 +235,27 @@ fn a_waiting_step_rate_follows_the_rules_of_a_waiting_scan() {
     assert_eq!(runner.layer_step_rate_pulses(0), 24);
 }
 
-/// A scanning layer steps at its Scan Unit, so its Step Rate is only saved, at once.
+/// On a scanning layer a new Step Rate waits and shows its Q as on any other, and the line reads on as
+/// one never touched.
 #[test]
-fn a_scanning_layer_only_saves_its_step_rate() {
-    let mut runner = two_scans();
-    press_play(&mut runner);
-    internal_pulses(&mut runner, 27);
+fn a_new_step_rate_waits_on_a_scanning_layer_and_leaves_its_line() {
+    let [mut runner, mut untouched] = [(); 2].map(|_| {
+        let mut runner = two_scans();
+        press_play(&mut runner);
+        internal_pulses(&mut runner, 27);
+        runner
+    });
     set_menu_enum(&mut runner, "algorithmStep", "1/4");
-    assert_eq!(runner.layers[0].waiting_step_rate, None);
+    assert_eq!(runner.layers[0].waiting_step_rate, Some(24));
+    assert!(runner.change_is_queued());
+    for pulse in 28..300 {
+        internal_pulses(&mut runner, 1);
+        internal_pulses(&mut untouched, 1);
+        let [ours, theirs] = [&runner, &untouched].map(|one| one.transport.layer_clocks[0].line);
+        assert_eq!(ours, theirs, "{pulse}");
+        assert_eq!(runner.change_is_queued(), pulse < 96, "{pulse}");
+    }
     assert_eq!(runner.layer_step_rate_pulses(0), 24);
-    internal_pulses(&mut runner, 96);
-    assert_eq!(runner.transport.layer_origins[0], 0);
 }
 
 /// Change At shows for a layer that scans and one that does not, but not for one without a

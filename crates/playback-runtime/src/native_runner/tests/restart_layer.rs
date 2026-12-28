@@ -292,7 +292,7 @@ fn a_restarted_sequencer_starts_from_its_first_page_with_every_page_kept() {
     for _ in 0..10 {
         runner.layers[0].engine.tick().unwrap();
     }
-    runner.transport.layer_ticks[0] = 10;
+    runner.transport.layer_clocks[0].behavior.ticks = 10;
     shift_back(&mut runner);
     assert_eq!(runner.layers[0].engine.interpretation_tick(), 0);
     runner.layers[0].engine.tick().unwrap();
@@ -387,9 +387,9 @@ fn a_sequencer_picked_mid_pass_turns_its_pages_with_the_bar() {
     for _ in 0..3 {
         super::looper::pulse_step(&mut runner);
     }
+    runner.layers[0].link.scan_unit = "1/8".into();
     select_behavior(&mut runner, "sequencer");
     assert_eq!(runner.layers[0].link.scan_mode, ScanMode::Scanning);
-    runner.layers[0].link.scan_unit = "1/8".into();
     turn_two_pages(&mut runner);
 
     assert_pages_turn_with_the_bar(&mut runner, "picked");

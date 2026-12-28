@@ -85,9 +85,9 @@ line across the grid, and the tiles it passes play. Slow, sculptural worlds like
 
 Set `Link > Lx > Scanning > Scan Mode` to `scanning`, then:
 
-- **Scan Unit** is the time per step of the line, from `1/32T` to `1/1`. The
-  world steps at this rate too, instead of its Step Rate in Build, so a slow
-  scan is a slow world.
+- **Scan Unit** is the time per step of the line, from `1/32T` to `1/1`. It moves
+  the line and nothing else. The world underneath keeps changing at its own
+  **Step Rate** in Build, and the line plays whatever it finds.
 - **Scan Axis** picks the line: `columns` moves a grid column from left to
   right, `rows` moves a grid row from bottom to top.
 - **Scan Dir** is the way it runs: `forward`, `reverse`, or `ping-pong`, which
@@ -133,6 +133,23 @@ So with only **Tile On** at `note on`, several lit tiles next to each other
 sound once, at the start. For a drum pattern you usually want every tile to
 sound: set **Stays On** to `note on` as well.
 
+### Recipe: a slow world under a quick line
+
+The world and the line each go at their own speed, and it's fun when they
+disagree. Try it on a `life` layer:
+
+1. In `Build > Lx`, set **Step Rate** to `1/1`: Life takes one step per bar.
+2. In `Link > Lx > Scanning`, set **Scan Mode** to `scanning` and **Scan Unit** to
+   `1/8`: the line crosses the grid once per bar.
+3. Light a few cells, or click **Add Glider**, and press Play.
+
+Each bar plays one generation from left to right, like a little riff. On the next
+one Life has moved on, and the riff comes back changed. You get a melody that
+rewrites itself, slowly enough to follow.
+
+Now flip it: Step Rate `1/16`, Scan Unit `1/4`. The world hurries along, and the
+line only catches a glimpse of it on every beat.
+
 ## Change At: now, or on the bar
 
 Change the speed, the scan or the page of a layer while it plays, and **Change
@@ -176,10 +193,11 @@ lit tile on the [Rate page](play.md#rate).
 
 Lots of worlds count their steps: a Looper through its loop, a pattern through its
 **Cycle**, a Sequencer to its next page, Raindrops to the next drop of its
-**Interval**. They all keep time the way a scan line does:
+**Interval**. They count steps of the **Step Rate**, so no scan setting moves them:
+flip the Scan Dir over a four-bar loop, and the loop plays on as if nothing
+happened. And they keep time the way a scan line does:
 
-- A new speed or scan at `bar` or `beat` keeps the count in time. Flip the Scan Dir
-  under a four-bar loop, and the loop plays on as if nothing happened. Double its
+- A new Step Rate at `bar` or `beat` keeps the count in time. Double a four-bar loop's
   speed during the first bar, and on the second it's in the middle, right where it
   would be if it had always been that fast. Want it from the top? Press **Launch
   Layer**.
@@ -325,8 +343,8 @@ single tiles while the rest of the layer plays straight.
 Each layer has four stamps under `Link > Lx > Delay Stamps`, and each stamp
 holds two settings:
 
-- **Delay** plays the tile later, by a fraction of the layer's step: `1/8` to
-  `7/8`, triplet-friendly values included.
+- **Delay** plays the tile later, by a fraction of the layer's step (on a scan,
+  the line's): `1/8` to `7/8`, triplet-friendly values included.
 - **Retrig** repeats it, evenly spread over the rest of the step. Retrig 1 gives
   you two hits, Retrig 3 four.
 

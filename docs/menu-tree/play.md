@@ -421,7 +421,7 @@ Starts, holds and realigns single layers against the others. `Pause Layer`, `Lau
 
 - `Launch At` (`play.launch.launchAt`, saved with the patch as `runtimeConfig.launchAt`, default
   `bar`, a mapping target) says when a press comes while the transport plays: `beat` and `bar` on the
-  song's next beat or bar, `step` on the layer's next step. `Sync Layer` at `step` comes on the next
+  song's next beat or bar, `step` on the layer's next step, on a scanning layer the line's. `Sync Layer` at `step` comes on the next
   step of the song's grid instead. A layer's Link `Change At` has no say in it. Stopped, or
   while Play waits for an external clock's first pulse, a press acts at once.
 - A press that waits toasts `L3 waits for bar` and its tile blinks. Another press of the same action
@@ -439,7 +439,8 @@ Starts, holds and realigns single layers against the others. `Pause Layer`, `Lau
   if it is still down. Its steps are counted
   on, so when it goes on, its line, page turns, loop, pattern and the `Interval` of a world such as Life
   or Raindrops are where they would be without the pause. The world's tiles go on from what they
-  were. Only a scan with `Change At` at `step` goes on where it stopped.
+  were. Only the line of a scan with `Change At` at `step` goes on where it
+  stopped.
 - `Launch Layer`: the world and the line start over from their first step, as at Play, whatever `Change At`
   says; what the player made stays, and pressed tiles and Notes In keys play on, as at `Restart Layer`; a key
   held at Quantize `step` sounds again from the first step. The layer's beats and bars count from
@@ -527,8 +528,8 @@ Starts, holds and realigns single layers against the others. `Pause Layer`, `Lau
   lands on the next multiple of the new rate, counted from Play or from a `Launch Layer` or `Restart Scan`
   since, so a rate longer than a beat may take its first step a little later, and a switch to a slower rate stays on the beat unless the layer was launched off it. Toast
   `L3 rate 1/8` when it acts at once, `L3 waits for bar` when it waits.
-- Scanning layers step at their `Link > Lx > Scanning > Scan Unit`, not at Step Rate, so Step Rate
-  tiles on a scanning layer change the saved Step Rate without changing when it steps.
+- On a scanning layer the Step Rate tiles set how often its world moves, and Scan Unit in the Shift view
+  how often the line does. Neither moves the other.
 - Shift view: while Shift is held the same columns show and set each layer's Scan Unit instead,
   through the same menu edit path, so it is saved and autosaved with the patch. Toast
   `L3 scan 1/8`, or `L3 waits for bar`. Layers whose Scan Mode is `none` are dim; a press on one toasts `L3 not scanning`

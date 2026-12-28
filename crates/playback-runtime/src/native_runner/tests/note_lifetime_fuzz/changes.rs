@@ -253,7 +253,13 @@ impl Run {
                 let slot = [0, 2, 3, 4, 5][rng.below(5) as usize];
                 pick_if_shown(runner, &format!("instruments.{slot}.noteOff"), rng.below(2));
             }
-            11 => link_setting(runner, rng, layer, "scanUnit", &["1/16", "1/8", "1/32"]),
+            11 => link_setting(
+                runner,
+                rng,
+                layer,
+                "scanUnit",
+                &["1/16", "1/8", "1/32", "1/8T", "1/4"],
+            ),
             12 => {
                 let key = format!("{prefix}.notePreview");
                 let on = rng.chance(50);
@@ -369,7 +375,7 @@ impl Run {
             // A new Build Step Rate, on the Build page with the layer selected or by a binding,
             // whose steps then carry the layer's presses and releases.
             26 => {
-                let rates = ["1/16", "1/8", "1/32", "1/16T", "1/8T"];
+                let rates = ["1/16", "1/8", "1/32", "1/16T", "1/8T", "1/4"];
                 let rate = rates[rng.below(rates.len() as u64) as usize];
                 if rng.chance(50) {
                     runner.select_active_layer(layer).unwrap();

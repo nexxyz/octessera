@@ -43,14 +43,14 @@ fn clearing_running_sequencer_preserves_section_and_fractional_phase() {
     let mut runner = scanning_runner(2, "1/16");
     start(&mut runner);
     internal_pulses(&mut runner, 56);
-    assert_eq!(runner.transport.layer_ticks[0], 10);
-    assert_eq!(runner.transport.layer_pulse_accumulators[0], 2);
+    assert_eq!(runner.transport.layer_clocks[0].line.ticks, 10);
+    assert_eq!(runner.transport.layer_clocks[0].line.pulses, 2);
 
     runner.display.ui.shift_held = true;
     device_input(&mut runner, json!({ "type": "button_a", "pressed": true }));
     runner.display.ui.shift_held = false;
-    assert_eq!(runner.transport.layer_ticks[0], 10);
-    assert_eq!(runner.transport.layer_pulse_accumulators[0], 2);
+    assert_eq!(runner.transport.layer_clocks[0].line.ticks, 10);
+    assert_eq!(runner.transport.layer_clocks[0].line.pulses, 2);
 
     add_tile(&mut runner, 4, 2);
     let messages = internal_pulses(&mut runner, 4);
@@ -73,24 +73,26 @@ fn active_and_inactive_sequencer_replacements_keep_canonical_phase() {
     add_tile(&mut runner, 0, 7);
     runner.select_active_layer(0).unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.transport.layer_ticks[runner.active_layer_index] = 9;
-    runner.transport.layer_ticks[0] = 9;
-    runner.transport.layer_ticks[1] = 7;
-    runner.transport.layer_pulse_accumulators[0] = 2;
-    runner.transport.layer_pulse_accumulators[1] = 11;
+    runner.transport.layer_clocks[runner.active_layer_index]
+        .line
+        .ticks = 9;
+    runner.transport.layer_clocks[0].line.ticks = 9;
+    runner.transport.layer_clocks[1].line.ticks = 7;
+    runner.transport.layer_clocks[0].line.pulses = 2;
+    runner.transport.layer_clocks[1].line.pulses = 11;
 
     replace_sequencer_layer(&mut runner, 0);
     replace_sequencer_layer(&mut runner, 1);
 
-    assert_eq!(runner.transport.layer_ticks[0], 9);
-    assert_eq!(runner.transport.layer_ticks[1], 7);
-    assert_eq!(runner.transport.layer_pulse_accumulators[0], 2);
-    assert_eq!(runner.transport.layer_pulse_accumulators[1], 11);
+    assert_eq!(runner.transport.layer_clocks[0].line.ticks, 9);
+    assert_eq!(runner.transport.layer_clocks[1].line.ticks, 7);
+    assert_eq!(runner.transport.layer_clocks[0].line.pulses, 2);
+    assert_eq!(runner.transport.layer_clocks[1].line.pulses, 11);
 
     let messages = internal_pulses(&mut runner, 1);
     assert_eq!(musical_note_ons(&messages).len(), 1);
-    assert_eq!(runner.transport.layer_ticks[1], 8);
-    assert_eq!(runner.transport.layer_pulse_accumulators[1], 0);
+    assert_eq!(runner.transport.layer_clocks[1].line.ticks, 8);
+    assert_eq!(runner.transport.layer_clocks[1].line.pulses, 0);
 }
 
 #[test]
@@ -105,18 +107,18 @@ fn origin_prime_uses_each_scanning_layer_rate() {
     runner.select_active_layer(0).unwrap();
 
     start(&mut runner);
-    assert_eq!(runner.transport.layer_ticks[0], 1);
-    assert_eq!(runner.transport.layer_ticks[1], 1);
-    assert_eq!(runner.transport.layer_pulse_accumulators[0], 0);
-    assert_eq!(runner.transport.layer_pulse_accumulators[1], 0);
+    assert_eq!(runner.transport.layer_clocks[0].line.ticks, 1);
+    assert_eq!(runner.transport.layer_clocks[1].line.ticks, 1);
+    assert_eq!(runner.transport.layer_clocks[0].line.pulses, 0);
+    assert_eq!(runner.transport.layer_clocks[1].line.pulses, 0);
     internal_pulses(&mut runner, 5);
-    assert_eq!(runner.transport.layer_ticks[0], 1);
+    assert_eq!(runner.transport.layer_clocks[0].line.ticks, 1);
     internal_pulses(&mut runner, 1);
-    assert_eq!(runner.transport.layer_ticks[0], 2);
-    assert_eq!(runner.transport.layer_ticks[1], 1);
+    assert_eq!(runner.transport.layer_clocks[0].line.ticks, 2);
+    assert_eq!(runner.transport.layer_clocks[1].line.ticks, 1);
     internal_pulses(&mut runner, 6);
-    assert_eq!(runner.transport.layer_ticks[0], 3);
-    assert_eq!(runner.transport.layer_ticks[1], 2);
+    assert_eq!(runner.transport.layer_clocks[0].line.ticks, 3);
+    assert_eq!(runner.transport.layer_clocks[1].line.ticks, 2);
 }
 
 /// The pattern sequencers scan from their pick, so like the Sequencer their first step sounds at
@@ -136,8 +138,9 @@ fn a_scanning_pattern_sequencer_plays_its_first_step_at_play() {
         runner.select_layer_behavior(1, behavior).unwrap();
         assert_eq!(runner.layers[1].link.scan_mode, ScanMode::Scanning);
         start(&mut runner);
+        let played = [0, 1].map(|layer| runner.transport.layer_clocks[layer].line.ticks);
         assert_eq!(
-            runner.transport.layer_ticks[..2],
+            played,
             [1, 1],
             "{behavior} steps at Play with the Sequencer"
         );
@@ -151,22 +154,22 @@ fn play_steps_every_layer_and_scans_tick_zero() {
     add_tile(&mut runner, 0, 0);
     let start_messages = device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
     assert_eq!(musical_note_ons(&start_messages).len(), 1);
-    assert_eq!(runner.transport.layer_pulse_accumulators[0], 0);
+    assert_eq!(runner.transport.layer_clocks[0].line.pulses, 0);
     assert!(musical_note_ons(&internal_pulses(&mut runner, 1)).is_empty());
 
     let restart = start(&mut runner);
     assert_eq!(musical_note_ons(&restart).len(), 1);
-    assert_eq!(runner.transport.layer_pulse_accumulators[0], 0);
+    assert_eq!(runner.transport.layer_clocks[0].line.pulses, 0);
     assert!(musical_note_ons(&internal_pulses(&mut runner, 1)).is_empty());
 
     runner.send(HostMessage::MidiRealtimeStop).unwrap();
     let continued = runner.send(HostMessage::MidiRealtimeContinue).unwrap();
     assert_eq!(musical_note_ons(&continued).len(), 1);
-    assert_eq!(runner.transport.layer_pulse_accumulators[0], 0);
+    assert_eq!(runner.transport.layer_clocks[0].line.pulses, 0);
     runner.transport.transport = RuntimeTransportState::Paused;
-    runner.transport.layer_pulse_accumulators[0] = 1;
+    runner.transport.layer_clocks[0].line.pulses = 1;
     runner.send(HostMessage::MidiRealtimeContinue).unwrap();
-    assert_eq!(runner.transport.layer_pulse_accumulators[0], 1);
+    assert_eq!(runner.transport.layer_clocks[0].line.pulses, 1);
 
     let mut immediate = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "sequencer".into(),
@@ -174,7 +177,7 @@ fn play_steps_every_layer_and_scans_tick_zero() {
     })
     .unwrap();
     immediate.send(HostMessage::MidiRealtimeStart).unwrap();
-    assert_eq!(immediate.transport.layer_pulse_accumulators[0], 0);
+    assert_eq!(immediate.transport.layer_clocks[0].line.pulses, 0);
 }
 
 #[test]
@@ -196,12 +199,8 @@ fn sequencer_origin_batch_partitioning_is_invariant() {
 
     assert_eq!(batched_notes, partitioned_notes);
     assert_eq!(
-        batched.transport.layer_pulse_accumulators,
-        partitioned.transport.layer_pulse_accumulators
-    );
-    assert_eq!(
-        batched.transport.layer_ticks,
-        partitioned.transport.layer_ticks
+        batched.transport.layer_clocks,
+        partitioned.transport.layer_clocks
     );
 }
 
@@ -233,12 +232,12 @@ fn pause_resume_and_combined_trigger_gate_preserve_sequencer_phase() {
 
     runner.display.ui.combined_modifier_held = true;
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
-    assert_eq!(runner.transport.layer_pulse_accumulators[0], 0);
+    assert_eq!(runner.transport.layer_clocks[0].line.pulses, 0);
     runner.display.ui.combined_modifier_held = false;
     assert!(musical_note_ons(&internal_pulses(&mut runner, 5)).is_empty());
-    assert_eq!(runner.transport.layer_pulse_accumulators[0], 5);
+    assert_eq!(runner.transport.layer_clocks[0].line.pulses, 5);
     assert!(musical_note_ons(&internal_pulses(&mut runner, 1)).is_empty());
-    assert_eq!(runner.transport.layer_ticks[0], 3);
+    assert_eq!(runner.transport.layer_clocks[0].line.ticks, 3);
     runner.display.ui.combined_modifier_held = true;
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     runner.display.ui.combined_modifier_held = false;
@@ -264,7 +263,7 @@ fn external_resync_boundary_emits_origin_tick_at_zero_without_following_duplicat
     assert_eq!(origin_notes.len(), 1);
 
     runner.transport.current_ppqn_pulse = 95;
-    runner.transport.layer_pulse_accumulators[0] = 5;
+    runner.transport.layer_clocks[0].line.pulses = 5;
     runner.transport.pending_resync = true;
     let boundary = runner
         .send(HostMessage::MidiRealtimeClock {
@@ -274,9 +273,14 @@ fn external_resync_boundary_emits_origin_tick_at_zero_without_following_duplicat
         .unwrap();
     assert_eq!(musical_note_ons(&boundary), origin_notes);
     assert_eq!(runner.transport.current_ppqn_pulse, 0);
-    assert_eq!(runner.transport.layer_ticks[0], 1);
-    assert_eq!(runner.transport.layer_ticks[runner.active_layer_index], 1);
-    assert_eq!(runner.transport.layer_pulse_accumulators[0], 0);
+    assert_eq!(runner.transport.layer_clocks[0].line.ticks, 1);
+    assert_eq!(
+        runner.transport.layer_clocks[runner.active_layer_index]
+            .line
+            .ticks,
+        1
+    );
+    assert_eq!(runner.transport.layer_clocks[0].line.pulses, 0);
     assert!(boundary.iter().any(|message| matches!(
         message,
         RunnerMessage::RuntimeStatus { status } if status.current_ppqn_pulse == 0
@@ -290,7 +294,7 @@ fn external_resync_boundary_emits_origin_tick_at_zero_without_following_duplicat
         .unwrap();
     assert!(musical_note_ons(&following).is_empty());
     assert_eq!(runner.transport.current_ppqn_pulse, 1);
-    assert_eq!(runner.transport.layer_ticks[0], 1);
+    assert_eq!(runner.transport.layer_clocks[0].line.ticks, 1);
 }
 
 #[test]

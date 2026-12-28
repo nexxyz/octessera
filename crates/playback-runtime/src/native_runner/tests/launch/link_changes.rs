@@ -48,7 +48,10 @@ fn assert_changes_land_alike(
     for action in still {
         stop_at_once(&mut runner, *action, layer);
     }
-    let now = runner.transport.current_ppqn_pulse;
+    // The tiles stand until the world's next step, which a scan line may read more than once.
+    let world_step = u64::from(runner.step_pulses(layer, LayerClock::Behavior));
+    let now = runner.transport.current_ppqn_pulse + world_step;
+    run_to(&mut runner, now);
     run_to(&mut twin, now);
     let left = &twin.layers[layer];
     assert!(
@@ -56,11 +59,11 @@ fn assert_changes_land_alike(
         "{case}: they landed"
     );
     assert_eq!(runner.transport.layer_origins, twin.transport.layer_origins);
-    assert_eq!(runner.transport.layer_ticks, twin.transport.layer_ticks);
+    assert_eq!(runner.transport.layer_clocks, twin.transport.layer_clocks);
     if layer == WORLD {
         // Its tiles stood still, so only its Interval and its line are where the twin's are.
         let next = |one: &NativeRunner| {
-            (0..7 * GRID_WIDTH).find(|step| one.layers[WORLD].engine.stands_at(*step))
+            (0..7 * GRID_WIDTH).find(|step| one.layers[WORLD].engine.stands_at(*step, *step))
         };
         assert!(next(&runner).is_some(), "{case}");
         assert_eq!(next(&runner), next(&twin), "{case}");
@@ -155,29 +158,30 @@ fn loops_patterns_and_intervals_survive_link_changes_on_a_still_layer() {
     }
 }
 
-/// On a paused scan with Change At at Step the page count stops with the line, so pages still turn
-/// where the line starts a pass.
+/// At Change At `step` a paused scan line goes on where it stopped, while the pages, which only Step
+/// Rate counts, turn where they would have.
 #[test]
-fn a_page_count_stops_with_a_paused_line_at_step() {
-    let mut runner = band();
-    turn_pages(&mut runner, 8);
-    let link = &mut runner.layers[PAGES].link;
-    link.scan_mode = ScanMode::Scanning;
-    link.change_at = Step;
-    press_play(&mut runner);
-    run_to(&mut runner, 40);
+fn a_paused_line_at_step_stops_and_the_page_count_runs_on() {
+    let [mut runner, mut twin] = [(); 2].map(|_| {
+        let mut runner = band();
+        turn_pages(&mut runner, 8);
+        let link = &mut runner.layers[PAGES].link;
+        link.scan_mode = ScanMode::Scanning;
+        link.change_at = Step;
+        press_play(&mut runner);
+        run_to(&mut runner, 40);
+        runner
+    });
     stop_at_once(&mut runner, Pause, PAGES);
-    let stands = |runner: &NativeRunner| {
-        let engine = &runner.layers[PAGES].engine;
-        let state = engine.serialized_state().unwrap();
-        (engine.interpretation_tick(), state["tickCounter"].clone())
-    };
-    let before = stands(&runner);
-    assert_eq!(json!(before.0), before.1);
     run_to(&mut runner, 130);
     tap(&mut runner, Pause, PAGES);
     run_to(&mut runner, 192);
-    let after = stands(&runner);
-    assert!(after.0 >= before.0);
-    assert_eq!(json!(after.0), after.1, "line and count part");
+    run_to(&mut twin, 192);
+    let [ours, theirs] = [&runner, &twin].map(|runner| {
+        let engine = &runner.layers[PAGES].engine;
+        let state = engine.serialized_state().unwrap();
+        (engine.interpretation_tick(), state["tickCounter"].clone())
+    });
+    assert_eq!(ours.1, theirs.1, "the count");
+    assert!(ours.0 < theirs.0, "the line");
 }

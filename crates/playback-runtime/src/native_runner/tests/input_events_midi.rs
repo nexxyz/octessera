@@ -154,7 +154,9 @@ pub(crate) fn midi_enabled_user_edit_marks_system_dirty() {
 #[test]
 pub(crate) fn pausing_keeps_a_held_fingers_midi_note_without_resetting_transport_phase() {
     let mut runner = midi_hold_runner();
-    runner.transport.layer_ticks[runner.active_layer_index] = 7;
+    runner.transport.layer_clocks[runner.active_layer_index]
+        .behavior
+        .ticks = 7;
     runner.transport.current_ppqn_pulse = 13;
     let _ = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
 
@@ -170,7 +172,12 @@ pub(crate) fn pausing_keeps_a_held_fingers_midi_note_without_resetting_transport
         .count();
 
     assert_eq!(runner.transport.transport, RuntimeTransportState::Paused);
-    assert_eq!(runner.transport.layer_ticks[runner.active_layer_index], 7);
+    assert_eq!(
+        runner.transport.layer_clocks[runner.active_layer_index]
+            .behavior
+            .ticks,
+        7
+    );
     assert_eq!(runner.transport.current_ppqn_pulse, 13);
     assert_eq!(note_off_count, 0);
     let released = device_input(
@@ -198,7 +205,9 @@ pub(crate) fn a_held_fingers_midi_note_ends_once_at_its_finger_up_after_pause() 
         ..RuntimeConfig::default()
     });
     let mut runner = midi_hold_runner();
-    runner.transport.layer_ticks[runner.active_layer_index] = 7;
+    runner.transport.layer_clocks[runner.active_layer_index]
+        .behavior
+        .ticks = 7;
     runner.transport.current_ppqn_pulse = 13;
     let mut host = FakeHost::default();
     runtime
@@ -225,7 +234,12 @@ pub(crate) fn a_held_fingers_midi_note_ends_once_at_its_finger_up_after_pause() 
         .unwrap();
 
     assert_eq!(runner.transport.transport, RuntimeTransportState::Paused);
-    assert_eq!(runner.transport.layer_ticks[runner.active_layer_index], 7);
+    assert_eq!(
+        runner.transport.layer_clocks[runner.active_layer_index]
+            .behavior
+            .ticks,
+        7
+    );
     assert_eq!(runner.transport.current_ppqn_pulse, 13);
     let note_offs = |host: &FakeHost| {
         host.midi_messages

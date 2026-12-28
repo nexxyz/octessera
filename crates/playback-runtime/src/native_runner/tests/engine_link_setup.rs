@@ -384,9 +384,9 @@ fn a_root_moved_on_a_none_layer_ends_its_held_key_at_its_next_step() {
 
         send_cc(&mut runner, 1, 40);
         assert_ne!(runner.layers[2].link.root, "C");
-        let stepped = runner.transport.layer_ticks[2];
+        let stepped = runner.transport.layer_clocks[2].behavior.ticks;
         let (mut pulses, mut played) = (0, Vec::new());
-        while runner.transport.layer_ticks[2] == stepped {
+        while runner.transport.layer_clocks[2].behavior.ticks == stepped {
             assert_eq!(played, [], "L{} selected", selected + 1);
             played = audio(&internal_pulses(&mut runner, 1));
             pulses += 1;

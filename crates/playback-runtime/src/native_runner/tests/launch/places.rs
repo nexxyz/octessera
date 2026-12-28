@@ -161,6 +161,6 @@ fn a_sync_of_a_layer_in_place_puts_its_bars_back_on_the_song() {
         }
         assert_same_from_here(&mut runner, &mut twin, SCAN, says);
         assert_eq!(runner.transport.layer_origins, [0; GRID_HEIGHT]);
-        assert_eq!(runner.transport.layer_ticks, twin.transport.layer_ticks);
+        assert_eq!(runner.transport.layer_clocks, twin.transport.layer_clocks);
     }
 }

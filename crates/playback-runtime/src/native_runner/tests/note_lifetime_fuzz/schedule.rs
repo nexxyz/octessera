@@ -297,7 +297,8 @@ impl Run {
                 self.runner.layers[2].link.delay_stamp_tiles[index] = u8::from(lit);
                 self.set_tile(at, 2, index, lit, step);
             }
-            for offset in 0..STEP {
+            // The press lands within a step and its Delay takes half of one more.
+            for offset in 0..STEP.max(self.runner.step_pulses_for_layer(2) * 3 / 2) {
                 self.pulse(&format!("{at}{offset}"));
             }
             let expected = tiles
@@ -423,7 +424,7 @@ impl Run {
         for index in lit {
             self.set_tile(at, layer, index, false, step);
         }
-        for offset in 0..12 {
+        for offset in 0..self.runner.step_pulses_for_layer(layer).max(12) {
             self.pulse(&format!("{at}{offset}"));
         }
     }

@@ -50,7 +50,7 @@ Data sources the spec relies on:
 | Shift + Fn | Combined modifier | Acts as its own logical button. Fn and Shift functions are inactive while both physical buttons are held. |
 | Combined modifier + Main press | Context help | Opens help for the highlighted menu entry. |
 | Fn + Main press | Aux mappings modal | Opens the scrollable mappings modal from anywhere, stopped or playing. Holding Fn alone does not open it. |
-| Fn + Main turn right, outside edit | Single step | While paused or stopped, advances exactly one behavior generation and stays paused/stopped. While playing, shows `Pause first`. Turning left is consumed with no action. A layer frozen on Play's Launch page only toasts `L3 is frozen`. Numeric edit takes priority over this gesture. |
+| Fn + Main turn right, outside edit | Single step | While paused or stopped, advances exactly one behavior generation, and a scan line one step, and stays paused/stopped. While playing, shows `Pause first`. Turning left is consumed with no action. A layer frozen on Play's Launch page only toasts `L3 is frozen`. Numeric edit takes priority over this gesture. |
 | Hold a Sequencer tile + Main turn | Tile level | While a Sequencer layer in `Levels` `low/med/high` holds a grid press (no Fn, Shift or combined modifier down), Main steps that tile through off, `Low`, `Med` and `High`, every held tile at once, and toasts the last one (`Tile 4,2: High`, x and y from the lower left, 1-based); the turn takes priority over menu navigation, value edits, the performance view and a Shape signal view, and the lit tile stays on at its release. After a turn of the page seen while the finger stays down, the turn steps the tile under it on the new page. In `on/off`, and over a held tile of any other behavior, Main keeps its meaning and a tap on a lit tile still switches it off at its release. |
 | Main numeric edit turn | Normal/fine value change | A plain turn moves in normal steps, Fn in fine steps, with or without Shift: Shift+Main is normal and Shift+Fn+Main is fine. Fn does not change enum, bool, or text edit turns. |
 | Aux1–3 numeric turn | Normal/fine bound value change | In the normal custom/auto-map target, a plain turn moves in normal steps and an Fn turn in fine steps. In the shifted custom/auto-map target, Shift is normal and Shift+Fn is fine. |
@@ -276,8 +276,11 @@ Aux mappings modal:
   [Change At](menu-tree/link.md#events-and-scanning)).
 - The Sequencer's grid stands still between edits and page turns: page 1 step 1 plays on the
   downbeat, empty leading tiles are timed rests, and later pages continue without restarting.
-- A layer's step goes in this order: its world moves (the behavior's step), then the result plays
-  (Link reads the grid or the scan line). Step n comes n step lengths after Play, counted from 0, so
+- A layer has two clocks: Build Step Rate moves its world, and while it scans Link Scan Unit moves its
+  line. Each step of the world goes in this order: the world moves, then the result plays. On a scanning
+  layer the line's steps play instead, reading the tiles as they stand; where both fall on one time
+  the world moves first, and between two steps of the line it moves in silence. On either clock step n
+  comes n step lengths after Play, counted from 0, so
   every layer takes a full first step on the downbeat, scanning or not, whatever its behavior. A layer
   paused on Play's Launch page plays none, and a frozen one's world stands still. A
   spawn with `Step` 0 lands there.

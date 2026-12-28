@@ -65,7 +65,7 @@ impl NativeRunner {
         (now < end).then(|| StepSpan::of_pulses(now, end))
     }
 
-    /// Now, and where layer `index`'s step starts and ends, in warped pulses, while the transport
+    /// Now, and where the step layer `index`'s notes play in starts and ends, in warped pulses, while the transport
     /// plays; before an external clock's first pulse after Start no step has begun.
     fn layer_step_bounds(&self, index: usize) -> Option<(u64, u64, u64)> {
         if self.transport.transport != RuntimeTransportState::Playing
@@ -73,15 +73,8 @@ impl NativeRunner {
         {
             return None;
         }
-        let now = self.transport.swung_ppqn_pulse;
-        let into = self
-            .transport
-            .layer_pulse_accumulators
-            .get(index)
-            .copied()?;
-        let step_start = now.saturating_sub(u64::from(into));
-        let end = step_start + u64::from(self.step_pulses_for_layer(index));
-        Some((now, step_start, end))
+        let (step_start, end) = self.note_step_pulses(index);
+        Some((self.transport.swung_ppqn_pulse, step_start, end))
     }
 
     /// How far layer `index`'s landing reaches at clock pulse `pulse`: on the internal clock what
@@ -92,12 +85,7 @@ impl NativeRunner {
         if self.transport.sync_source != SyncSource::External {
             return LandingLimit::Pulse(pulse + 1);
         }
-        let into = self.transport.layer_pulse_accumulators[index];
-        let next_step = self
-            .transport
-            .swung_ppqn_pulse
-            .saturating_sub(u64::from(into))
-            + u64::from(self.step_pulses_for_layer(index));
+        let (_, next_step) = self.note_step_pulses(index);
         if self.transport.applied_swing.sounding_pulse(next_step) <= pulse + 1 {
             LandingLimit::Step(next_step * POSITIONS_PER_PULSE)
         } else {

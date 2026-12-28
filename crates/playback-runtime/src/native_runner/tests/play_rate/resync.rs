@@ -76,7 +76,7 @@ fn pressing_the_lit_tile_in_either_view_brings_the_scan_back_in_time() {
             heard += notes.len();
         }
         assert!(heard > 0);
-        assert_eq!(runner.transport.layer_ticks, twin.transport.layer_ticks);
+        assert_eq!(runner.transport.layer_clocks, twin.transport.layer_clocks);
         assert_eq!(runner.transport.layer_origins, twin.transport.layer_origins);
     }
 }
@@ -93,7 +93,9 @@ fn stop_and_clear_all_drop_a_waiting_sync() {
     let arm = |runner: &mut NativeRunner| {
         play(runner);
         let _ = internal_pulses(runner, 50);
-        runner.start_layer_steps(1, 50, 50);
+        for clock in LayerClock::ALL {
+            runner.start_steps(1, clock, 50, 50);
+        }
         let _ = press(runner, 6, 1);
         assert!(runner.play_live.launch[1].waiting.rate_sync);
     };
@@ -236,7 +238,7 @@ fn looper_with(steps: Vec<Value>) -> NativeRunner {
 
 /// Puts the Looper of layer 1 at step `step` of its loop for its next step, off the song.
 fn stand_layer_one_off(runner: &mut NativeRunner, step: usize) {
-    runner.layers[0].engine.stand_at(step);
+    runner.layers[0].engine.start_world_at(step);
     assert!(!runner.layer_is_in_time(0));
 }
 
@@ -306,14 +308,16 @@ fn a_launch_goes_back_to_page_one_and_a_sync_keeps_the_page() {
         if launches {
             runner.play_live.launch[0].waiting.launch = true;
             let _ = internal_pulses(&mut runner, 6);
-            assert_eq!(runner.transport.layer_ticks[0], 1);
+            assert_eq!(runner.transport.layer_clocks[0].behavior.ticks, 1);
             assert_eq!(page(&runner), (1, 1));
             assert_eq!(runner.held_keys.held(0), Vec::<u8>::new());
             let _ = internal_pulses(&mut runner, 6 * 12);
             assert_eq!(page(&runner), (2, 1), "six steps after the launch");
             assert_eq!(runner.held_keys.held(0), held_on_page_two);
         } else {
-            runner.start_layer_steps(0, 90, 90);
+            for clock in LayerClock::ALL {
+                runner.start_steps(0, clock, 90, 90);
+            }
             stand_layer_one_off(&mut runner, 1);
             let _ = sync_layer_one_at_the_bar(&mut runner);
             assert_eq!(page(&runner), (2, 1));

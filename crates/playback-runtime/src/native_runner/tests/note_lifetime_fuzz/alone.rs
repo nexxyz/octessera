@@ -136,12 +136,13 @@ impl Run {
                 self.notes_in(at, channel, note, 0);
             }
         }
-        let ticks = self.runner.transport.layer_ticks.clone();
+        let ticks = self.runner.note_steps();
         for offset in 0..32 * STEP {
             if [1, 2].iter().all(|layer| {
                 let shown = self.runner.layers[*layer].engine.model().unwrap().tiles;
-                let stepped =
-                    self.runner.transport.layer_ticks[*layer].saturating_sub(ticks[*layer]);
+                let stepped = self.runner.note_steps()[*layer]
+                    .0
+                    .saturating_sub(ticks[*layer].0);
                 stepped >= 2
                     && self.runner.delayed_link_events[*layer].is_empty()
                     && shown[..] == self.lit[*layer][..]

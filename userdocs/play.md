@@ -157,8 +157,9 @@ For speeding a layer up or slowing it down mid-groove. Each grid row is a layer,
 Layer 1 at the bottom, and the columns are step rates from 1/32 to 1/2:
 straight ones green, triplets blue.
 
-A [scanning](link.md#scanning-a-playhead-over-the-grid) layer goes by its Scan
-Unit instead. Hold *Shift* to change that; the straight ones turn white.
+A [scanning](link.md#scanning-a-playhead-over-the-grid) layer has two
+speeds. This one is how fast its world changes; hold *Shift* for its Scan Unit, how
+fast the line reads it. The straight ones turn white.
 
 A new rate comes in on the layer's next bar, unless its [Change
 At](link.md#change-at-now-or-on-the-bar) says `beat` or `step`. Its tile blinks

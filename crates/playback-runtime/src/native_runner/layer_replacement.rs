@@ -3,6 +3,7 @@ use platform_core::{
 };
 use serde_json::{Map, Value};
 
+use super::algorithm::LayerClock;
 use super::held_keys::Spares;
 use super::NativeRunner;
 
@@ -54,8 +55,8 @@ impl NativeRunner {
             Some(state) => NativeLayerEngine::from_serialized_state(config, state)?,
             None => NativeLayerEngine::new(config)?,
         };
-        let layer_tick = self.transport.layer_ticks[layer_index];
-        next_engine.start_line_at(usize::try_from(layer_tick).unwrap_or(usize::MAX));
+        let line_step = self.transport.layer_clocks[layer_index].line.ticks;
+        next_engine.start_line_at(usize::try_from(line_step).unwrap_or(usize::MAX));
         #[cfg(test)]
         {
             self.layer_behavior_rebuilds = self.layer_behavior_rebuilds.saturating_add(1);
@@ -170,19 +171,17 @@ impl NativeRunner {
 
     /// Puts layer `layer_index`'s scan line and what its behavior counts at its next step.
     pub(super) fn join_in_time(&mut self, layer_index: usize) {
-        let step = self.next_step_in_time(layer_index);
-        self.layers[layer_index].engine.stand_at(step);
+        for clock in LayerClock::ALL {
+            self.join_clock_in_time(layer_index, clock);
+        }
     }
 
-    /// The step layer `layer_index` plays next had it run as it is now since its origin, or with
-    /// Change At at `step` its first.
-    pub(super) fn next_step_in_time(&mut self, layer_index: usize) -> usize {
-        self.count_layer_steps(layer_index);
-        if self.layers[layer_index].link.keeps_time() {
-            usize::try_from(self.transport.layer_ticks[layer_index]).unwrap_or(usize::MAX)
-        } else {
-            0
-        }
+    /// Has layer `layer_index`'s scan line, or what its behavior counts, play next the step it would
+    /// had it run as it does now since the layer's origin, or with Change At at `step` its first.
+    pub(super) fn join_clock_in_time(&mut self, layer_index: usize, clock: LayerClock) {
+        let step = self.count_steps(layer_index, clock);
+        let keeps_time = self.layers[layer_index].link.keeps_time();
+        self.go_to_step(layer_index, clock, if keeps_time { step } else { 0 });
     }
 }
 

@@ -68,7 +68,7 @@ fn a_picked_page_comes_in_at_change_at_and_moves_nothing_else() {
                 assert_eq!(page(&runner), expected, "{case}, pulse {pulse}");
                 let stands = |one: &NativeRunner| {
                     let count = one.serialized_state_for_layer(0).unwrap()["tickCounter"].clone();
-                    let accumulated = one.transport.layer_pulse_accumulators[0];
+                    let accumulated = one.transport.layer_clocks[0].behavior.pulses;
                     (line(one, 0), count, accumulated)
                 };
                 assert_eq!(stands(&runner), stands(&untouched), "{case}, pulse {pulse}");
@@ -196,8 +196,7 @@ fn a_pick_wins_over_an_advance_turn() {
         assert_eq!(page(&runner), (1, 2), "{at:?}");
         turn_row(&mut runner, "layers.0.link.scanSections", 1);
         internal_pulses(&mut runner, 96);
-        let expected = if at == Bar { (4, 1) } else { (2, 2) };
-        assert_eq!(page(&runner), expected, "{at:?}: the page due");
+        assert_eq!(page(&runner), (2, 2), "{at:?}: a new scan turns no page");
     }
 }
 

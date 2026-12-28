@@ -55,7 +55,7 @@ impl NativeRunner {
         self.transport.swung_ppqn_pulse = 0;
         self.transport.applied_swing = self.swing();
         self.transport.swing_before = (0, self.transport.applied_swing);
-        self.transport.layer_ticks.fill(0);
+        self.transport.layer_clocks = Default::default();
         self.transport.layer_origins = Default::default();
         let now = self.display.transients.now();
         self.display.transients.reset(now);
@@ -67,7 +67,5 @@ impl NativeRunner {
         for layer_index in 0..self.layers.len() {
             self.sync_page_rows(layer_index);
         }
-        self.transport.layer_pulse_accumulators.fill(0);
-        self.transport.layer_counted_steps = [0; LAYER_COUNT];
     }
 }

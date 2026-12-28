@@ -5,6 +5,7 @@
 //! a waiting one back. Stopped, or before an external Start's first clock, an action acts at once.
 //! Pause, Freeze and what waits are live state, never saved; Launch At is saved with the patch.
 
+use super::algorithm::LayerClock;
 use super::{ChangeAt, NativeRunner, ScanMode, GRID_HEIGHT};
 
 pub(crate) const LAUNCH_AT_KEY: &str = "play.launch.launchAt";
@@ -151,16 +152,13 @@ impl NativeRunner {
     }
 
     /// Whether layer `index` is where it would be had it run as it is now since Play, judged by
-    /// its place and not by when it started: its steps, scan line, and what its behavior counts of
-    /// them, each within its own cycle. Stopped, every layer is: Play starts them all together.
+    /// its place and not by when it started: its scan line and what its behavior counts, each
+    /// within its own cycle. Stopped, every layer is: Play starts them all together.
     pub(super) fn layer_is_in_time(&self, index: usize) -> bool {
         if !self.steps_are_running() {
             return true;
         }
-        let step = u64::from(self.step_pulses_for_layer(index).max(1));
-        let next = self.transport.swung_ppqn_pulse / step + 1;
-        self.transport.layer_origins[index].is_multiple_of(step)
-            && self.layers[index].engine.stands_at(next as usize)
+        self.layer_stands_in_time(index)
     }
 
     /// A press of `action` on layer `index`, or with `all` on every layer it applies to: it waits
@@ -220,7 +218,9 @@ impl NativeRunner {
     /// Puts the beats and bars of layer `index`, which is in time, back on the song's.
     pub(super) fn count_from_the_song(&mut self, index: usize) {
         self.transport.layer_origins[index] = 0;
-        self.count_layer_steps(index);
+        for clock in LayerClock::ALL {
+            self.count_steps(index, clock);
+        }
     }
 
     /// Says what a press came to on layer `index` or on `all`: taken back, waiting for `at`, or
@@ -335,7 +335,6 @@ impl NativeRunner {
         self.take_up_waiting_step_rate(index);
         self.take_up_waiting_scan(index);
         self.take_up_waiting_page(index);
-        self.start_layer_steps(index, pulse, pulse);
-        self.layers[index].engine.stand_at(0);
+        self.put_layer_in_time(index, pulse, pulse);
     }
 }
