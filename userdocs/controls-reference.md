@@ -50,6 +50,7 @@ fonts (`Original`).
 | Red disc | You're recording. It pulses so you don't forget. |
 | Play, pause or stop icon | What the transport is doing. While playing, it blinks yellow on beats and green at the start of a bar. |
 | Diamond | Lights up whenever something triggers. |
+| `Q` around the diamond | Queued: something you changed is waiting for its step, beat or bar. It goes away when the change comes in. |
 
 Short messages cover the Aux labels for a moment. One you may meet is
 `May flicker`: you've turned `System > Display > Grid Bright` above 20,

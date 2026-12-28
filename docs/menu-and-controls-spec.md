@@ -1202,10 +1202,14 @@ behavior primary red), so a mute never reads as a section color.
 
 ### Status icons and transport indicators
 
-- Footer icons, 2 px apart on `y=119..123`: the recording disc at `x=109..113`, the transport slot
-  at `x=116..120` and the event diamond at `x=123..127`. Play is a 3×5 triangle at `x=117..119`
+- Footer icons on `y=119..123`: the recording disc at `x=109..113`, the transport slot
+  at `x=115..119` and the event diamond at `x=123..127`. Play is a 3×5 triangle at `x=117..119`
   (white, green on a measure flash, yellow on a beat flash), stop a 5×5 magenta square, pause two
   2×5 blue bars. The disc's slot is always reserved, and a toast never draws over the icons.
+- While something the player set waits for its step, beat or bar on any layer, a white 7×7 `Q` stands
+  around the event diamond at `x=121..127`, `y=118..124`, and the diamond inside it shrinks to 3×3:
+  a scan setting, Step Rate or page at `Change At`, a Launch or Rate page press, or a new swing,
+  which comes at the next beat. It goes once all of it has landed or was taken back.
 - Event-dot and transport-flash timing uses native monotonic deadlines. The event dot holds full
   brightness for 200 ms, then fades in 100 ms steps at 1/2, 1/4 and 1/8 brightness and goes dark
   (500 ms in all); every new event restarts the 200 ms hold, so events less than 200 ms apart keep

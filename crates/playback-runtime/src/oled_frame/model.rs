@@ -10,6 +10,8 @@ pub struct OledPresentationInput {
     pub selected_row: Option<usize>,
     pub transport: OledTransportInput,
     pub event_dot_level: u8,
+    /// Something the player set waits for a step, beat or bar.
+    pub change_queued: bool,
     pub display_brightness: u8,
     pub cpu_warn_percent: u8,
     pub save_flash: OledSaveFlash,

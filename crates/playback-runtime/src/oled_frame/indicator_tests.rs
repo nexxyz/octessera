@@ -48,15 +48,15 @@ fn transport_icons_share_one_slot_and_follow_state_colours() {
             OledTransportIcon::Stop,
             OledTransportFlash::Beat,
             palette::MAGENTA_RGB565,
-            (116, 119),
             (115, 119),
+            (120, 119),
         ),
         (
             OledTransportIcon::Pause,
             OledTransportFlash::Measure,
             palette::BLUE_RGB565,
-            (120, 123),
-            (118, 121),
+            (119, 123),
+            (117, 121),
         ),
         (
             OledTransportIcon::Play,
@@ -87,7 +87,34 @@ fn transport_icons_share_one_slot_and_follow_state_colours() {
         assert_eq!(pixel(&frame, off.0, off.1), 0, "{off:?}");
         assert!(lit(&frame, 114..=121, 113..=127)
             .iter()
-            .all(|(x, y)| (116..=120).contains(x) && (119..=123).contains(y)));
+            .all(|(x, y)| (115..=119).contains(x) && (119..=123).contains(y)));
+    }
+}
+
+/// The queued ring leaves the icons beside it and the diamond inside it a pixel each.
+#[test]
+fn a_queued_change_rings_the_event_diamond() {
+    for icon in [
+        OledTransportIcon::Play,
+        OledTransportIcon::Pause,
+        OledTransportIcon::Stop,
+    ] {
+        let mut input = base();
+        input.transport.icon = icon;
+        input.recording_active = true;
+        input.change_queued = true;
+        input.event_dot_level = 0;
+        let ring = render_oled_frame(&input);
+        assert!(lit(&ring, 120..=120, 113..=127).is_empty());
+        assert!(lit(&ring, 114..=114, 113..=127).is_empty());
+        assert!(lit(&ring, 122..=126, 120..=122).is_empty());
+        assert_eq!(lit(&ring, 121..=127, 113..=127).len(), 17);
+        input.event_dot_level = INDICATOR_FADE_LEVELS;
+        let sounding = render_oled_frame(&input);
+        assert_eq!(
+            lit(&sounding, 122..=126, 120..=122),
+            [(124, 120), (123, 121), (124, 121), (125, 121), (124, 122)]
+        );
     }
 }
 

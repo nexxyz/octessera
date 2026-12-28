@@ -42,6 +42,7 @@ pub(crate) fn canonical_oled_snapshot(title: &str) -> Value {
         "recordingActive": false,
         "recordingPulseDim": false,
         "eventDotLevel": 0,
+        "changeQueued": false,
         "transportIcon": "stop",
         "transportFlash": "none"
     })

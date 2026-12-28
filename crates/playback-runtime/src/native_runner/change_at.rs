@@ -299,6 +299,14 @@ impl NativeRunner {
         [starts_or_stops, sync, rate_sync]
     }
 
+    /// Whether something the player set waits for a step, beat or bar: a layer's change or launch, or
+    /// a new swing, which comes at the next beat.
+    pub(super) fn change_is_queued(&self) -> bool {
+        (0..self.layers.len()).any(|index| self.anything_waits(index))
+            || self.transport.transport == RuntimeTransportState::Playing
+                && self.swing() != self.transport.applied_swing
+    }
+
     fn anything_waits(&self, index: usize) -> bool {
         let layer = &self.layers[index];
         layer.waiting_scan.is_some()

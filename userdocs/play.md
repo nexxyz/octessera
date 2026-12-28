@@ -210,7 +210,7 @@ tiles or a MIDI keyboard play on through all of it.
 
 `Play > Launch > Launch At` says when a press comes in: on the song's next `bar`
 (the way it ships), its next `beat`, or the layer's next `step`. Until then the
-tile blinks. Press it again to take it back. While Octessera is stopped, a press
+tile blinks, and a `Q` sits at the bottom right of the screen. Press it again to take it back. While Octessera is stopped, a press
 works right away.
 
 The Scan Dir tiles wait for the layer's own bar or beat, so a layer you launched

@@ -103,6 +103,7 @@ impl PresentationScene {
             "voiceStealingMode": self.voice_stealing_mode,
             "neoKeyLeds": {"back": back, "space": space, "shift": shift, "fn": function},
             "eventDotLevel": self.transient.event_dot_level,
+            "changeQueued": self.change_queued,
             "transportIcon": match transport.transport {
                 RuntimeTransportState::Playing => "play",
                 RuntimeTransportState::Paused => "pause",

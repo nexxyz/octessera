@@ -143,6 +143,9 @@ for your knob turns:
 - `beat` waits for its next beat.
 - `step` doesn't wait.
 
+While a change waits, a little `Q` (for queued) circles the diamond at the bottom
+right of the screen. When it's gone, your change is in.
+
 It covers everything that sets the pace or the path: **Step Rate** in Build, a
 Sequencer's **Page X** and **Page Y**, and Scan Mode, Scan Axis, Scan Unit, Scan
 Dir, Sections and Mapping here. It doesn't

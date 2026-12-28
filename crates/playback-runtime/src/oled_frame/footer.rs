@@ -11,8 +11,10 @@ use super::OledPresentationInput;
 
 const ICON_Y: usize = 119;
 const RECORDING_X: usize = 109;
-const TRANSPORT_X: usize = 116;
+const TRANSPORT_X: usize = 115;
 const EVENT_DOT_X: usize = 123;
+const QUEUED_X: usize = 121;
+const QUEUED_Y: usize = ICON_Y - 1;
 /// Hints and the toast end at or before this column, left of the recording disc.
 pub(super) const HINT_RIGHT: usize = 107;
 pub(super) const HINT_SLOT_X: [usize; 3] = [0, 37, 74];
@@ -30,14 +32,33 @@ const TOAST_TEXT_Y: usize = 117;
 pub(super) const PLAY: [u8; 5] = [0b100, 0b110, 0b111, 0b110, 0b100];
 const DISC: [u8; 5] = [0b01110, 0b11111, 0b11111, 0b11111, 0b01110];
 const DIAMOND: [u8; 5] = [0b00100, 0b01110, 0b11111, 0b01110, 0b00100];
+/// The event diamond while the queued ring stands around it.
+const SMALL_DIAMOND: [u8; 5] = [0b00000, 0b01000, 0b11100, 0b01000, 0b00000];
+/// A `Q` around the event diamond, while a change waits for its step, beat or bar.
+const QUEUED: [u8; 7] = [
+    0b0011100, 0b0100010, 0b1000001, 0b1000001, 0b1000001, 0b0100010, 0b0011101,
+];
 
 pub(super) fn draw_footer(frame: &mut [u8], input: &OledPresentationInput) {
     draw_transport_icon(frame, input);
+    let diamond = if input.change_queued {
+        draw_mask(
+            frame,
+            &QUEUED,
+            7,
+            QUEUED_X,
+            QUEUED_Y,
+            rgb565(palette::WHITE),
+        );
+        &SMALL_DIAMOND
+    } else {
+        &DIAMOND
+    };
     let level = input.event_dot_level.min(INDICATOR_FADE_LEVELS);
     if level > 0 {
         let fade = 1.0 / f32::from(1_u8 << (INDICATOR_FADE_LEVELS - level));
         let color = rgb565(scale(palette::WHITE, fade));
-        draw_mask(frame, &DIAMOND, 5, EVENT_DOT_X, ICON_Y, color);
+        draw_mask(frame, diamond, 5, EVENT_DOT_X, ICON_Y, color);
     }
     let hints = if input.aux_shift_layer {
         &input.aux_hints.shift
@@ -86,7 +107,7 @@ fn draw_transport_icon(frame: &mut [u8], input: &OledPresentationInput) {
     };
     let color = rgb565(rgb);
     match input.transport.icon {
-        OledTransportIcon::Play => draw_mask(frame, &PLAY, 3, TRANSPORT_X + 1, ICON_Y, color),
+        OledTransportIcon::Play => draw_mask(frame, &PLAY, 3, TRANSPORT_X + 2, ICON_Y, color),
         OledTransportIcon::Pause => {
             fill_rect(frame, TRANSPORT_X, ICON_Y, 2, 5, color);
             fill_rect(frame, TRANSPORT_X + 3, ICON_Y, 2, 5, color);

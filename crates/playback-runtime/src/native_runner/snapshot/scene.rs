@@ -76,6 +76,7 @@ pub struct PresentationScene {
     audio_config_revision: u64,
     save_flash: OledSaveFlash,
     auto_save_flash_serial: u64,
+    change_queued: bool,
     cpu_warn_percent: u8,
     midi_enabled: bool,
     selected_midi_output_id: Option<String>,
@@ -261,6 +262,7 @@ impl NativeRunner {
                 OledSaveFlash::None
             },
             auto_save_flash_serial: self.display.auto_save_flash_serial,
+            change_queued: self.change_is_queued(),
             cpu_warn_percent: self.dsp_config.worker_warning_threshold.percent(),
             midi_enabled: self.midi.enabled,
             selected_midi_output_id: self.midi.output_id.clone(),
@@ -346,6 +348,7 @@ impl PresentationScene {
                 },
             },
             event_dot_level: self.transient.event_dot_level,
+            change_queued: self.change_queued,
             display_brightness: self.ui.display_brightness,
             cpu_warn_percent: self.cpu_warn_percent,
             save_flash: self.save_flash.clone(),

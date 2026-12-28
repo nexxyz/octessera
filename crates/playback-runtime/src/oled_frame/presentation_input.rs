@@ -90,6 +90,7 @@ pub(crate) fn presentation_input_from_snapshot(
     let settings = required::<OledSettingsDto>(snapshot, "settings")?;
     let selected_row = required_nullable_usize(snapshot, "selectedRow")?;
     let event_dot_level = required::<u8>(snapshot, "eventDotLevel")?;
+    let change_queued = required::<bool>(snapshot, "changeQueued")?;
     let transport_icon = required_string(snapshot, "transportIcon")?;
     let transport_flash = required_string(snapshot, "transportFlash")?;
     let aux_hints = required::<OledAuxHints>(snapshot, "auxHints")?;
@@ -159,6 +160,7 @@ pub(crate) fn presentation_input_from_snapshot(
             flash: transport_flash_from_name(&transport_flash),
         },
         event_dot_level,
+        change_queued,
         display_brightness: settings.display_brightness,
         cpu_warn_percent: settings.cpu_warn_percent,
         save_flash: save_flash_from_name(&settings.auto_save_flash),

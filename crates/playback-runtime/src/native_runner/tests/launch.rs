@@ -20,6 +20,7 @@ mod loop_jumps;
 mod loop_recording;
 mod page;
 mod places;
+mod queued;
 mod settings;
 mod shared_notes;
 mod still;
