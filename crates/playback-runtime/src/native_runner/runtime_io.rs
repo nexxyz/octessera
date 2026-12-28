@@ -65,6 +65,9 @@ impl NativeRunner {
             return self.messages_with_snapshot();
         }
         let was_stopped = self.transport.transport == RuntimeTransportState::Stopped;
+        if was_stopped {
+            self.rewind_keeping_live_keys()?;
+        }
         self.transport.transport = RuntimeTransportState::Playing;
         if was_stopped {
             self.prime_layer_origins();
