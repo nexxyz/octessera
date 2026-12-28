@@ -31,7 +31,8 @@ tile, the four keys, the encoders and a test tone, then tells you what it saw.
    instrument, not at `None`.
 4. Hold *Fn*. A magenta tile in the left column is a layer whose gate is
    closed; *Shift* + *Fn* + that tile opens it again. A red one is paused: press
-   its first tile on the [Launch page](play.md#launch) to let it go on.
+   its first tile on the [Launch page](play.md#launch) to let it go on. No red, but
+   still silent? Look for a red tile on that page: one part may be paused by itself.
 5. Still quiet? Load a patch that's known to work:
    `System > Maintenance > Reset > Factory Patch`. It replaces what you're
    playing, so save that as a preset first if you like it.

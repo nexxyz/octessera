@@ -155,7 +155,7 @@ Hold *Fn* and the edges of the grid show where you can go.
 |---|---|
 | Bright blue | The one you're on. With a Play page open, every layer with a behavior is blue. |
 | Dim green | Another layer with a behavior. |
-| Red | A layer you paused on the [Launch page](play.md#launch): bright for the current one, dim for the others. With a Play page open, bright on all of them. |
+| Red | A layer with everything paused on the [Launch page](play.md#launch): bright for the current one, dim for the others. With a Play page open, bright on all of them. |
 | Magenta | A layer whose Trigger Gate is closed: bright for the current one, dim for the others. With a Play page open, bright on all of them. |
 | Dim gray | Empty. |
 

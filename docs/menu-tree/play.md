@@ -405,7 +405,7 @@ The `ms` menu rows use the curved time steps from
 ## Launch
 
 Pauses, restarts and syncs single layers, their behaviors or their scan lines, and turns scan lines
-round. A layer has two parts, each with its own steps, its own start and its own pause: the behavior,
+around. A layer has two parts, each with its own steps, its own start and its own pause: the behavior,
 which [Step Rate](link.md#events-and-scanning) moves, and while the layer scans the scan line, which Scan Unit moves.
 
 - Columns 1 to 7: grid rows are layers in Fn-navigation orientation, the bottom grid row is layer 1.
@@ -437,7 +437,7 @@ which [Step Rate](link.md#events-and-scanning) moves, and while the layer scans 
 - `Sync`: the part goes to where it would be had it run as it is now since Play, and its start is the song's
   again. A paused part goes on. Tiles stay, also a growing world's: only its `Interval` is put
   in time, and with Advance on a Sequencer goes to the page due.
-- `Scan Dir`: the line turns round where it is, at `step`, `beat` and `bar` alike, and reads the column (or grid row)
+- `Scan Dir`: the line turns around where it is, at `step`, `beat` and `bar` alike, and reads the column (or grid row)
   it just read again, as a ping-pong does at its ends. So a line at Scan Unit 1/8 turned on every bar plays what
   `ping-pong` plays. Each press goes one direction on from the one that waits; back at the one that plays
   nothing waits. It edits `Link > Lx > Scanning > Scan Dir`, whose menu row follows when it lands. In
@@ -463,7 +463,7 @@ which [Step Rate](link.md#events-and-scanning) moves, and while the layer scans 
 - While All is held, a press acts on every layer it applies to (`All wait for bar`, then `4 layers paused`).
   The pressed tile decides: with Pause every layer goes to the state the pressed one goes to, and with Scan Dir to
   its direction. Leaving the page lets go of All.
-- What a part stops or starts over ends the notes it had sounding. Tiles and Notes In keys that are down,
+- Pausing the part that plays the layer's notes, and restarting the behavior, end the layer's own notes. Tiles and Notes In keys that are down,
   and the Arp on them, play on. A key held on Keys at Quantize `step` sounds again from the next step.
 - Stop puts every part at the top, and Play starts them together, in time. Pauses last over
   Stop, Play and a behavior pick; they are never saved, and a patch load clears them. A part paused through

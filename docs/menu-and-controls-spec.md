@@ -2316,8 +2316,8 @@ Keys (instruments in either Note Mode):
   end too. A Scan Dir change moves only the scan line and is no drain. A behavior pick also sets Scan Dir forward. Panic, a patch load (the patch that
   already plays included) and Stop release every key, drop every queued note and forget every
   live key, so a finger still down ends nothing when it lets go; Pause, Play from Stopped, an
-  external Start and a resync do the same but keep the live keys still down. Pause Layer,
-  Restart Layer and a setting that restarts the world end only the notes their own layer played, and keep
+  external Start and a resync do the same but keep the live keys still down. Pausing the part that plays the layer's notes (the scan line while it scans, otherwise the behavior), Pause Layer,
+  Restart Layer, Restart Behavior and a setting that restarts the world end only the notes their own layer played, and keep
   live keys too; a pitch two layers share on one instrument is the last one's to strike it, on one step the loudest one's. A note-off still
   waiting for its tile's Delay Stamp lands with the drain, and a drain ends every sound, whatever the
   instrument's Note Off says, except that one keeping the live keys sends plain note-offs, so a

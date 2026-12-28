@@ -157,7 +157,7 @@ line only catches a glimpse of it on every beat.
 ## Changing things while it plays
 
 Turn a knob while a layer plays, and you hear it from the next step on. That goes
-for its speed, everything under Scanning, and all the rest here. And you can't knock
+for its speed and everything under Scanning. And you can't knock
 the layer out of time that way: it goes on where it would be if it had
 always been set like that.
 
@@ -165,8 +165,8 @@ Say a line runs forward and you flip Scan Dir to `reverse` on beat 2. A line run
 reverse would be near the right-hand side by then, so that's where it goes on. Turn it
 back, and it's as if nothing happened.
 
-That isn't always an edge of the grid: a `ping-pong` at 1/8 takes two bars for the round
-trip, so on the second bar it's on its way back.
+A `ping-pong` works the same way. At 1/8 its round trip takes two bars, so if you switch to
+it during the second bar, the line is already on its way back.
 
 For changes with better timing than your fingers, use the Play pages. The [Launch
 page](play.md#launch) starts, pauses and turns things on the next bar or beat, and the [Rate
@@ -184,8 +184,8 @@ happened. And they keep time the way a scan line does:
   middle, right where it would be if it had always been that fast. Want it from the top?
   Press Restart Layer on the [Launch page](play.md#launch).
 - **Restart Layer** in Build and a freshly picked behavior join in time.
-- A Sequencer page you pick yourself waits for the bar, and the line just runs
-  on across it. To draw that page first, see
+- A Sequencer page you pick yourself comes in at Launch At, on the next bar unless you
+  changed it, and the line just runs on across it. To draw that page first, see
   [Prepare](behaviors.md#sequencer-accents-and-pages).
 - Play always starts from the top.
 

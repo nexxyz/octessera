@@ -192,15 +192,16 @@ For bringing layers in and out like players in a band. Let the beat run, start
 the bass on the next bar, pause the pads for eight bars, hold on to a melody you
 like, then bring everyone back together.
 
-A layer has two parts: its **behavior**, the world that moves, and its **scan
-line**, if it has one. Here you can work on the whole layer or on one part. There
+A layer has two parts: its **behavior**, the world that moves, and, if you
+switched it on, its **[scan line](link.md#scanning-a-line-that-plays-the-grid)**,
+which runs across the grid and plays the tiles it finds. Here you can work on the whole layer or on one part. There
 are three things to do to it:
 
 | | What happens | Reach for it when |
 |---|---|---|
 | **Pause** | It stands still. Press again, and it goes on exactly where it stopped. | You want a breakdown, or a Life just grew a great riff: pause only the behavior, and the scan line loops it. |
 | **Restart** | It starts from the top. | The bass should start on the next bar, not somewhere in its middle. |
-| **Sync** | It goes to where it would be if you had never touched it. | You had your fun off the beat, and now everyone should lock again. |
+| **Sync** | It goes to where it would be if it had played like this ever since you pressed Play. | You had your fun off the beat, and now everyone should lock again. |
 
 So a pause leaves a layer as late as the pause was long. Pause for a full bar or
 four and you may not notice. Pause for a beat, and it's a beat behind until you
@@ -216,16 +217,18 @@ Each grid row is a layer, Layer 1 at the bottom. From left to right:
 | 4 | Restart Layer | Sync Layer |
 | 5 | Restart Behavior | Sync Behavior |
 | 6 | Restart Scan | Sync Scan |
-| 7 | Next Scan Dir | Previous Scan Dir |
+| 7 | Next Scan Dir (which way the line runs) | Previous Scan Dir |
 
-The last column is for the whole page. Hold its **top tile** and your next press
-goes to all layers at once. The **bottom three** set *Launch At*, which says when a
+The last column is for the whole page. While you hold its **top tile**, whatever you
+press goes to every layer. The **bottom three** set *Launch At*, which says when a
 press comes in: from top to bottom on the song's next `bar` (the way it ships), its
 next `beat`, or the next `step`.
 
 Until its moment comes, the tile you pressed blinks, and a `Q` (for queued) sits at the bottom
-right of the screen. Press it again to take it back. Press something else for the
-same part, and that comes in instead. While Octessera is stopped, a press works right away.
+right of the screen. Changed your mind? The same press again takes it back (with *Shift*, if you
+held it). Press something else for the same part, and that comes in instead. Scan Dir goes
+one direction further with each press; once it's back at the one that's playing, nothing
+waits. While Octessera is paused or stopped, a press works right away.
 
 The colors: what runs is green, what's paused is red. A yellow Restart tile means
 that part is out of time, so *Shift* and that same tile brings it home. The Scan Dir
@@ -251,10 +254,14 @@ A few things worth knowing:
 - What's paused stays paused through Stop and Play, and when you pick another
   behavior. It isn't saved with the patch, so loading one lets everything
   go. Launch At and Scan Dir are saved.
-- Stop, then Play brings everything home: all layers start together from the top.
+- Stop, then Play brings everything back in time: whatever isn't paused starts together
+  from the top.
+- **Restart Layer** in Build, or *Shift* + *Back*, is a different one. It gives you a
+  fresh world right away, but the count and the scan line play on in time, and what's
+  paused stays paused.
 
-To see which layers are paused from anywhere, hold *Fn*: they're red in the
-left-hand column. All nine actions also work from an [Aux
+Hold *Fn* anywhere, and a layer with both parts paused is red in the left-hand column.
+If only one part is paused, you see it on this page. All nine actions also work from an [Aux
 click](controls-reference.md) or a Faders tile: pick one from the `Launch` group.
 
 ## Play FX

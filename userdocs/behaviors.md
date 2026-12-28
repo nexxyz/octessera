@@ -20,9 +20,9 @@ moves. Every world takes its first step right when you press Play.
 Many worlds that feed themselves have an **Interval** and a **Step**: how many
 steps from one spawn to the next, and which step of those it lands on. The count
 starts when you press Play, so Step 0 is the downbeat. With a Step Rate of 1/8
-and Interval 8, Step 0 spawns on every bar, and Step 2 one beat later. A new
-Step Rate comes in on the bar and counts as if you'd had it all along, so your
-drops stay on the beat. [The rule for all counts](link.md#what-happens-to-loops-and-page-turns)
+and Interval 8, Step 0 spawns on every bar, and Step 2 one beat later. Change
+the Step Rate while it plays, and you hear it from the next step. The count goes on
+as if you'd had that rate all along, so your drops stay in time. [The rule for all counts](link.md#what-happens-to-loops-and-page-turns)
 has the rest.
 
 These five make a good first tour:
@@ -259,9 +259,8 @@ back to the first page. Turn to another page by hand, and Advance turns on from 
 restart or new speed goes back to the page that's due.
 With Advance `Off`, each page is a pattern of its own, and only you turn it.
 
-A page you pick while the music plays waits for the bar.
-Too slow for you? Set Launch At on the [Launch page](play.md#launch) to `beat`
-or `step`. Until it comes in, you can still pick another one, or go back to the
+A page you pick while the music plays waits for the bar, unless you set Launch At on the
+[Launch page](play.md#launch) to `beat` or `step`. Until it comes in, you can still pick another one, or go back to the
 page that's playing. While you're paused or stopped, a page you pick is there at
 once, ready to draw on.
 
