@@ -17,6 +17,24 @@ that sometimes have opinions.
 If a word stops you, the [glossary](#glossary) is at the bottom of this page.
 If something isn't working, try [troubleshooting](troubleshooting.md).
 
+## How it fits together
+
+![The layer model: a behavior changes the tiles, a scan head can read them, Link turns that into notes, Shape turns notes into sound, and Play controls it all](print/layer-model.svg)
+
+- **Build** is where a behavior lives on its 8x8 tiles. It moves at its **Step
+  Rate** and does its own thing. It has never heard of a note.
+- **Link** turns tiles into notes. Either you hear the behavior's own changes as
+  they happen, or a scan head walks over the grid at its **Scan Unit** and plays
+  the tiles it finds.
+- **Shape** makes the sound.
+- **Play** is your remote control while it all runs.
+
+Build and Link together are a **layer**, and you have eight of them.
+
+The behavior and the scan head never push each other around, and that's where
+the fun starts. Let a Life take one step a bar while the head reads a column
+every 1/8, and you hear each generation for exactly one bar.
+
 ## Make music
 
 Once you've had your first ten minutes, roughly in the order you'll want them:

@@ -10,6 +10,26 @@ User-visible behavior is specified in
 (accounts, paths, routes, buses) are in [`board-profiles.md`](board-profiles.md)
 and the [Orange production reference](../hardware/docs/orange-pi-production-reference.md).
 
+## The ten rules
+
+![The layer model](../userdocs/print/layer-model.svg)
+
+These come first, for every change and every review. If code, a test, the help or
+a doc breaks one of them, that is a bug.
+
+1. **Each section does its own job.** Build makes tiles, Link makes notes, Shape makes sound. Each hands its result on and knows nothing about what comes after it.
+2. **A layer is Build and Link together:** one behavior on 8x8 tiles, and the way it is played.
+3. **A behavior does its own thing.** It knows tiles, never notes, scales or instruments.
+4. **Step Rate alone moves the behavior,** and everything it counts.
+5. **A behavior speaks in events:** Tile On, Stays On, Tile Off. It decides when to emit which.
+6. **A layer plays in one of two ways.** Not scanning, the behavior's own events play. Scanning, a scan head reads the tiles as they are at that moment and finds the events itself, by comparing with what it read before.
+7. **Scan Unit alone moves the scan head.** Behavior and head never move each other. If both move at the same moment, the behavior goes first.
+8. **Link decides what a tile plays:** which note, how hard, on which instrument, and what modulates it. How it sounds is not its business.
+9. **Shape knows only notes and audio:** instruments, effects, mix and routing. No behaviors, no layers.
+10. **Play is the remote control.** It changes the settings of the others just as their menus do, and adds only what exists live.
+
+*Example: Life steps once a bar, and the head reads one grid column every 1/8. The head reads the whole grid in one bar, then Life takes its step. You hear each generation for exactly one bar.*
+
 ## Board runtime loop
 
 - Both boards run one runtime loop (`apps/pi-zero/src/runtime_loop.rs`) on an
