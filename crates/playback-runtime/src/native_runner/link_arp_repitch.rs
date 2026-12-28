@@ -8,7 +8,7 @@
 //! flushes as at its step: the releases still waiting let their keys go first, and a Retrig key
 //! whose later hits go stays until its Off, or comes back if its window closed already.
 
-use super::held_keys::KeyEvent;
+use super::held_keys::{KeyEvent, Spares};
 use super::instrument_runtime::trigger_target;
 use super::link_arp_order::{rank, NoteId};
 use super::link_arp_pool::PassNotes;
@@ -65,39 +65,15 @@ impl NativeRunner {
         self.layers[layer_index]
             .mono_lanes
             .repitch(|slot, tile, pitch| renamed(slot, tile, pitch, None).map(|(pitch, _)| pitch));
-        let mut drained = RoutedMusicalEvents::default();
-        let live_keys = std::mem::take(&mut self.live_keys);
-        let kept = |slot: u8, pitch, pad_voice| {
-            slots >> slot & 1 == 0
-                || live_keys.iter().any(|key| {
-                    key.layer != layer_index
-                        && self.layers[key.layer].link.arp.mode == ArpMode::None
-                        && key.holds(slot, pitch, pad_voice)
-                })
-        };
-        self.held_keys.release_all_but(kept, &mut drained);
-        // A turn at an old pitch may still be on its way out of this pulse, after the keys above: of a
-        // key that moved, or of one the queue let go.
-        let moved = moved.iter().map(|moved| KeyEvent::Release {
-            slot: moved.slot,
-            pitch: moved.from.0,
-            pad_voice: moved.from.1,
-            tile: Some(moved.tile as u8),
-            finger: None,
-        });
-        drained
-            .keys
-            .extend(moved.chain(waiting).filter(|event| match event {
-                KeyEvent::Release {
-                    slot,
-                    pitch,
-                    pad_voice,
-                    ..
-                } => !kept(*slot, *pitch, *pad_voice),
-                _ => false,
-            }));
-        self.live_keys = live_keys;
-        drained
+        // After the keys above in this pulse, so it ends a turn at an old pitch still on its way out too.
+        RoutedMusicalEvents {
+            keys: vec![KeyEvent::ReleaseAll {
+                layer: layer_index as u8,
+                slots,
+                spares: Spares::HeldLive,
+            }],
+            ..RoutedMusicalEvents::default()
+        }
     }
 
     /// Moves each tile's key in the layer's pools to the pitch its tile plays now, keeping each

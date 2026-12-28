@@ -138,6 +138,8 @@ pub(in crate::native_runner) struct KeySource {
 pub(in crate::native_runner) enum Spares {
     #[default]
     Nothing,
+    /// The live keys of layers without an Arp, as a pitch move that keeps an Arp's pools does.
+    HeldLive,
     /// The Notes In keys, as a closing Trigger Gate does.
     Keyboard,
     /// Those, the fingers' keys and every other layer's own, as a pausing layer does.
