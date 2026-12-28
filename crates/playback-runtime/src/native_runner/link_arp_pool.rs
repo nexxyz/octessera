@@ -317,7 +317,8 @@ impl ArpPool {
     }
 
     /// Puts `press`'s key down at `now`, or presses a key already down again in its place, over
-    /// another holder's, which stays down under it; its Retrig hit, if it is an earlier one, keeps it only for the Gate of its gap.
+    /// another holder's, which stays down under it; its Retrig hit, if it is an earlier one, keeps
+    /// it only for the Gate of its gap.
     pub(super) fn join(&mut self, press: KeyPress, arp: &NativeLinkArp, now: Option<ArpTime>) {
         let until = match (now, press.arp_gap) {
             (Some(ArpTime::At(now)), Some(hit)) => hit.until(now, arp.gate_pct),

@@ -75,8 +75,7 @@ impl NativeLinkLayer {
 
 impl NativeRunner {
     /// Plays `layer_index`'s live tiles in order: an `Activate` puts its tile's key down, its
-    /// Retrig splitting `span`, the rest of the step from a press or a step's own span from that
-    /// step; a `Deactivate` lets it up. Also returns the events the presses started a note with,
+    /// Retrig splitting `span`, the rest of the step; a `Deactivate` lets it up. Also returns the events the presses started a note with,
     /// as their mapping made them, for runtime modulation.
     pub(super) fn play_live_tiles(
         &mut self,
@@ -349,7 +348,8 @@ impl NativeRunner {
         self.play_through_arp(layer_index, released, self.arp_now())
     }
 
-    /// Whether `finger`'s live key on `layer_index` pressed `slot`'s key `pitch` on `pad_voice` when it went down.
+    /// Whether `finger`'s live key on `layer_index` pressed `slot`'s key `pitch` on `pad_voice`
+    /// when it went down.
     #[cfg(test)]
     pub(super) fn live_key_sounded(
         &self,

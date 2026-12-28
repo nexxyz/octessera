@@ -101,7 +101,7 @@ impl BehaviorContext {
         Self::default()
     }
 
-    /// The live avenue, any behavior's way to play a tile at once, from an input or from a step:
+    /// The live avenue, any behavior's way to play a tile at once from an input:
     /// with `down` the tile's key goes down on its layer's Live Inst now, with the layer's pitch
     /// mapping, velocity and modulation, and its Arp and its Delay Stamp's Retrig play while it is
     /// down; with `down` false it goes up again, as a finger letting go of the tile also lets it.

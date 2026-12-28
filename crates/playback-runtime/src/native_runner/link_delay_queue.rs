@@ -65,8 +65,8 @@ impl NativeRunner {
         (now < end).then(|| StepSpan::of_pulses(now, end))
     }
 
-    /// Now, and where the step layer `index`'s notes play in starts and ends, in warped pulses, while the transport
-    /// plays; before an external clock's first pulse after Start no step has begun.
+    /// Now, and where the step layer `index`'s notes play in starts and ends, in warped pulses, while
+    /// the transport plays; before an external clock's first pulse after Start no step has begun.
     fn layer_step_bounds(&self, index: usize) -> Option<(u64, u64, u64)> {
         if self.transport.transport != RuntimeTransportState::Playing
             || self.transport.awaiting_external_downbeat

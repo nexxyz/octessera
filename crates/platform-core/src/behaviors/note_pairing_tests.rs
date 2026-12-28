@@ -102,9 +102,6 @@ fn unpaired_activates(
         for intent in result.event_intents.iter().flatten() {
             track(&mut dark_steps, intent.x, intent.y, intent.kind);
         }
-        for intent in result.live_tiles {
-            track(&mut dark_steps, intent.x, intent.y, intent.kind);
-        }
         for (index, lit) in result.model.tiles.iter().enumerate() {
             dark_steps[index] = dark_steps[index].map(|steps| if *lit { 0 } else { steps + 1 });
             if dark_steps[index] > Some(allowed_dark_steps) {
@@ -189,9 +186,6 @@ fn unmatched_notes(behavior: NativeBehavior, seed: u64, holds: bool) -> Vec<Stri
         let result = engine.tick().unwrap();
         for intent in result.event_intents.iter().flatten() {
             follow(step, intent.y * GRID_WIDTH + intent.x, intent.kind, false);
-        }
-        for intent in result.live_tiles {
-            follow(step, intent.y * GRID_WIDTH + intent.x, intent.kind, true);
         }
     }
     unmatched

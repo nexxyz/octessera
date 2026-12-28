@@ -15,7 +15,7 @@ impl NativeLayerEngine {
         &mut self,
         filter_intent: impl FnMut(&TileTriggerIntent) -> bool,
     ) -> Result<NativeTickResult, String> {
-        self.tick_in(Some(BehaviorContext::new()), filter_intent)
+        self.step_and_play(true, filter_intent)
     }
 
     /// A step whose world stands still, as it is frozen or steps at another time: the scan line
@@ -25,59 +25,33 @@ impl NativeLayerEngine {
         &mut self,
         filter_intent: impl FnMut(&TileTriggerIntent) -> bool,
     ) -> Result<NativeTickResult, String> {
-        self.tick_in(None, filter_intent)
+        self.step_and_play(false, filter_intent)
     }
 
     /// Steps the behavior between two steps of the layer's scan line, which reads what it finds when
-    /// it comes: returns only what the behavior plays live.
-    pub fn move_world(&mut self) -> Result<Vec<TileTriggerIntent>, String> {
-        let live = self.step_behavior(BehaviorContext::new())?;
-        if live.is_empty() {
-            return Ok(Vec::new());
-        }
-        let model = self.behavior.render_model(&self.state)?;
-        let mut live_tiles = self.live_tile_intents(&live, &model);
-        self.tile_notes.note_live(
-            &mut live_tiles,
-            &self.mapping_config,
-            &self.interpretation_profile,
-        );
-        Ok(live_tiles)
-    }
-
-    /// Steps the behavior in `context` and returns the tiles it plays live.
-    fn step_behavior(
-        &mut self,
-        mut context: BehaviorContext,
-    ) -> Result<Vec<(usize, usize, bool)>, String> {
+    /// it comes.
+    pub fn move_world(&mut self) -> Result<(), String> {
         let behavior = self.behavior;
         let state = self.state.clone();
         self.state = self
             .random
-            .scope(|| behavior.on_tick(state, &mut context))?;
-        Ok(context.live_tiles)
+            .scope(|| behavior.on_tick(state, &mut BehaviorContext::new()))?;
+        Ok(())
     }
 
-    /// A step of the layer that plays: the world moves first, in `context`, or without one stays as it
-    /// is; then the scan line reads it, or without a line its changes play. What the behavior plays
-    /// live comes back as live tiles, as an input's do.
-    pub(super) fn tick_in(
+    /// A step of the layer that plays: the world `moves` first or stays as it is; then the scan line
+    /// reads it, or without a line its changes play.
+    fn step_and_play(
         &mut self,
-        context: Option<BehaviorContext>,
+        moves: bool,
         mut filter_intent: impl FnMut(&TileTriggerIntent) -> bool,
     ) -> Result<NativeTickResult, String> {
         let mut before = self.behavior.render_model(&self.state)?;
-        let steps = context.is_some();
-        let live = match context {
-            Some(context) => self.step_behavior(context)?,
-            None => {
-                before.trigger_types = None;
-                Vec::new()
-            }
-        };
-        let after = if steps {
+        let after = if moves {
+            self.move_world()?;
             self.behavior.render_model(&self.state)?
         } else {
+            before.trigger_types = None;
             before.clone()
         };
 
@@ -123,7 +97,6 @@ impl NativeLayerEngine {
             })
             .filter(|intent| filter_intent(intent))
             .collect::<Vec<_>>();
-        let mut live_tiles = self.live_tile_intents(&live, &after);
         let mut mapped = map_intents_to_musical_events(&intents, &self.mapping_config);
         if scanning {
             self.tile_notes.forget_dark(&after.tiles);
@@ -135,17 +108,11 @@ impl NativeLayerEngine {
                 .note_played(&mut mapped, &self.mapping_config, true);
         }
         self.tile_notes.note_unstamped_offs(&mapped.unstamped_offs);
-        self.tile_notes.note_live(
-            &mut live_tiles,
-            &self.mapping_config,
-            &self.interpretation_profile,
-        );
         self.tick = self.tick.saturating_add(1);
         Ok(NativeTickResult {
             events: mapped.events,
             mapped_intents: mapped.intents,
             event_intents: mapped.event_intents.into_iter().map(Some).collect(),
-            live_tiles,
             unstamped_offs: mapped.unstamped_offs,
             model: after,
         })

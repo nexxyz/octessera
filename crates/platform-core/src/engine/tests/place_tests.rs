@@ -268,7 +268,6 @@ fn a_frozen_world_keeps_its_tiles_while_the_line_plays_them() {
         for step in 1..9 {
             let played = engine.tick_over_still_world(|_| true).unwrap();
             assert_eq!(played.model.tiles, tiles, "{case} at {step}");
-            assert!(played.live_tiles.is_empty(), "{case}");
             if case.ends_with("false") && step > 1 {
                 assert!(played.events.is_empty(), "{case}: nothing changes");
             }

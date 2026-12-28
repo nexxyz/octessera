@@ -241,7 +241,7 @@ fn engine_run(case: &Case) -> Run {
             &result.events,
             &result.event_intents,
             &result.mapped_intents,
-            &result.live_tiles,
+            &[],
             &mut bytes,
         );
         let hash = fnv1a(&bytes, 0xCBF2_9CE4_8422_2325);
