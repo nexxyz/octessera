@@ -83,6 +83,11 @@ Others are drawn like a pattern and want to be read like one. Scanning sends a
 line across the grid, and the tiles it passes play. Slow, sculptural worlds like
 `dla`, `coral` and `vines` turn into sequences this way.
 
+So there are two ways to play a world: hear its own changes as they happen, or
+let the line read its tiles.
+
+![A layer up close: the behavior changes the tiles at its Step Rate. Without scanning, its own events become notes. With scanning, the scan line reads the tiles at its Scan Unit, and what it reads becomes notes](print/layer-model.svg)
+
 Set `Link > Lx > Scanning > Scan Mode` to `scanning`, then:
 
 - **Scan Unit** is the time per step of the line, from `1/32T` to `1/1`. It moves
