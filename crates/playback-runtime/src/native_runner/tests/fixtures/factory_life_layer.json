@@ -160,7 +160,7 @@
     "scanDirection": "forward",
     "scanMode": "none",
     "scanSections": 1,
-    "scanUnit": "1/16",
+    "scanUnit": "1/8",
     "triggerProbabilityHighPct": 75,
     "triggerProbabilityLowPct": 25,
     "triggerProbabilityMap": [

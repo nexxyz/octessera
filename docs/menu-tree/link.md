@@ -12,7 +12,7 @@ Link
 │   ├── Scanning (group)
 │   │   ├── Scan Mode: [none | scanning]          ← the menu rows below show only while scanning
 │   │   ├── Scan Axis: [rows | columns]           ← columns: a column moving left to right; rows: a grid row moving bottom to top
-│   │   ├── Scan Unit: [1/32T | 1/32 | 1/16T | 1/16 | 1/8T | 1/8 | 1/4T | 1/4 | 1/2T | 1/2 | 1/1T | 1/1]
+│   │   ├── Scan Unit: [1/32T | 1/32 | 1/16T | 1/16 | 1/8T | 1/8 | 1/4T | 1/4 | 1/2T | 1/2 | 1/1T | 1/1]  default 1/8
 │   │   ├── Scan Dir: [forward | reverse | ping-pong]  default forward; stored as `ping_pong`
 │   │   ├── Sections: [1 | 2 | 4 | 8]
 │   │   ├── Mapping: [continue | repeat]          ← while Sections is above 1; default continue

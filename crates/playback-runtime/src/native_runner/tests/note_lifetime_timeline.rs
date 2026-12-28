@@ -253,6 +253,7 @@ fn hold_trig(script: &mut Script) {
 fn scanning_arp(script: &mut Script) {
     script.set("algorithmStep", "1/16");
     script.set("layers.0.link.scanMode", "scanning");
+    script.set("layers.0.link.scanUnit", "1/16");
     script.set("layers.0.link.arp.mode", "chord_strike");
     // The line starts over with the second step.
     script.pulses(5);

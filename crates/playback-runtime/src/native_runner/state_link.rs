@@ -9,7 +9,7 @@ impl Default for NativeLinkLayer {
         Self {
             scan_mode: ScanMode::None,
             scan_axis: ScanAxis::Columns,
-            scan_unit: "1/16".into(),
+            scan_unit: "1/8".into(),
             scan_direction: ScanDirection::Forward,
             scan_sections: 1,
             scan_mapping: ScanMapping::Continue,
