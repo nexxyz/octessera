@@ -484,3 +484,9 @@ pub(crate) fn select_behavior(runner: &mut NativeRunner, behavior_id: &str) {
         ))
         .unwrap();
 }
+
+/// The page `layer` plays, across and up.
+pub(crate) fn playing_page(runner: &NativeRunner, layer: usize) -> (usize, usize) {
+    let pages = runner.layers[layer].engine.state().pages();
+    pages.expect("a behavior with pages").playing
+}

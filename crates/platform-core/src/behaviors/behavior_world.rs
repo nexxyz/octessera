@@ -34,7 +34,8 @@ pub(crate) trait BehaviorWorld: Sized + Serialize + DeserializeOwned {
     fn render_model(state: &Self) -> BehaviorRenderModel;
 
     /// The pages of a world that plays one page of a larger canvas; None for every other. It lists
-    /// the settings `PAGE_X`, `PAGE_Y` and `PREPARE`.
+    /// the settings `PAGE_X`, `PAGE_Y` and `PREPARE`; the first two turn only the page Prepare shows,
+    /// and the page that plays is picked with `turn_page`.
     fn pages(_state: &Self) -> Option<Pages> {
         None
     }

@@ -4,7 +4,7 @@
 //! takes effect together: for a new speed or scan the layer's steps, its scan line and what its
 //! behavior counts go to where they would be had it run this way since it started, while the world
 //! goes on; then the picked page plays, and moves none of them. At `step`, or stopped, a change acts
-//! at once.
+//! at once, as a page picked while paused does.
 //! What the Launch and Rate pages leave waiting lands here too, each at its own moment (see
 //! `launch`).
 
@@ -182,15 +182,17 @@ impl NativeRunner {
     }
 
     /// Has layer `index` play page `page`, which the player picked: it waits as a scan setting does,
-    /// and the page that plays takes a waiting one back.
+    /// but acts at once while the transport is paused, and the page that plays takes a waiting one
+    /// back.
     pub(super) fn pick_page(&mut self, index: usize, page: (usize, usize)) {
-        let runs = self.steps_are_running();
+        let plays =
+            self.steps_are_running() && self.transport.transport != RuntimeTransportState::Paused;
         let layer = &mut self.layers[index];
         let pages = layer.engine.state().pages();
         layer.waiting_page = pages
             .map(|pages| (pages.fitted(page), pages.playing))
             .and_then(|(page, playing)| (page != playing).then_some(page));
-        if !runs || layer.change_at_as_set() == ChangeAt::Step {
+        if !plays || layer.change_at_as_set() == ChangeAt::Step {
             self.take_up_waiting_page(index);
         }
     }
@@ -198,9 +200,8 @@ impl NativeRunner {
     /// Lets layer `index` play the page that waited, if one did.
     pub(super) fn take_up_waiting_page(&mut self, index: usize) {
         let layer = &mut self.layers[index];
-        let pages = layer.engine.state().pages();
-        if let Some((page, pages)) = layer.waiting_page.take().zip(pages) {
-            layer.engine.turn_page(pages.fitted(page));
+        if let Some(page) = layer.waiting_page.take() {
+            layer.engine.turn_page(page);
         }
     }
 

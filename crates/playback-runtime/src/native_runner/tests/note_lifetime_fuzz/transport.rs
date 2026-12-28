@@ -102,7 +102,7 @@ impl Run {
         // it, which plays it in its lane; only a Note Preview press still under its finger keeps
         // sounding through it.
         let layer = &self.runner.layers[0];
-        let (link, line) = (&layer.link, layer.engine.shown_scan_line());
+        let (link, line) = (&layer.link, layer.engine.playing_scan_line());
         let line = line.filter(|tile| self.lit[0][*tile]);
         let strategy = scan_line_strategy(
             link.scan_axis,

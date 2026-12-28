@@ -21,7 +21,7 @@ use pages::{next_page, page_after, store_page, turns_to, StoredPage, MAX_PAGES_P
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use turns::{
-    fit_pages, page_tiles, pick_page, prepare, show_page, turn_is_due, turn_to, turns_before,
+    fit_pages, look_at, page_tiles, prepare, show_page, turn_is_due, turn_to, turns_before,
 };
 
 const TILE_COUNT: usize = GRID_WIDTH * GRID_HEIGHT;
@@ -239,12 +239,7 @@ impl BehaviorWorld for SequencerState {
     }
 
     fn pages(state: &SequencerState) -> Option<Pages> {
-        Some(Pages {
-            count: (state.pages_x, state.pages_y),
-            playing: (state.page_x, state.page_y),
-            prepared: state.prepared,
-            advances: state.advance_steps > 0,
-        })
+        Some(state.canvas())
     }
 
     fn turn_page(state: &mut SequencerState, page: (usize, usize)) {
@@ -278,8 +273,8 @@ impl BehaviorWorld for SequencerState {
                 state.pages_y = number;
                 fit_pages(state);
             }
-            PAGE_X => pick_page(state, (number, state.page_seen().1)),
-            PAGE_Y => pick_page(state, (state.page_seen().0, number)),
+            PAGE_X => look_at(state, (number, state.page_seen().1)),
+            PAGE_Y => look_at(state, (state.page_seen().0, number)),
             PREPARE => {
                 let on = value == true && state.pages_x * state.pages_y > 1;
                 prepare(state, on.then(|| state.page_seen()));

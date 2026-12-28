@@ -271,6 +271,9 @@ Aux mappings modal:
   first step instead.
 - With `Prepare` on, the Sequencer's grid shows another page than the one that plays, silent and without
   the scan line (see [the Sequencer](menu-tree/build.md)).
+- A Sequencer page picked while the transport is stopped or paused, or handed over by `Prepare` going off,
+  turns at once whatever `Change At` says, and the next step plays it (see
+  [Change At](menu-tree/link.md#events-and-scanning)).
 - The Sequencer's grid stands still between edits and page turns: page 1 step 1 plays on the
   downbeat, empty leading tiles are timed rests, and later pages continue without restarting.
 - A layer's step goes in this order: its world moves (the behavior's step), then the result plays

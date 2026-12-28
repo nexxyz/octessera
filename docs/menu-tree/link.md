@@ -260,8 +260,9 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
       time where it is, however long it is, and a loop of 32 steps, set from 1/8 to 1/16 in its first bar, goes on
       from step 17 on the next bar. The world's tiles stay. With `Advance` on, the Sequencer's pages
       are a sequence and it goes to the page due there; with `Advance` `Off` the page is the player's
-      pick, which none of these turns. With `Advance` on, a picked page plays until the next of them, or
-      a sync, a restart or a launch, goes to the page due.
+      pick, which none of these turns. With `Advance` on, the pages turn on from a picked page at the
+      next `Advance` turn, until the next of them, or a sync or a restart, goes to the page due, or a
+      launch to page 1, 1.
     - At `step` the count goes on, only faster or slower. Turning the line round or switching the scan
       on does not move it, so pages may then turn in the middle of a pass.
     - `Restart Layer` and a behavior picked while playing join in time at `beat` and `bar`, so a loop or
@@ -286,7 +287,9 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
     Scan Unit 1/4, `reverse` landing on the second bar plays on from column 4 down.
   - Going from `step` to `beat` or `bar` lines the layer up in time at that beat or bar, scanning or not; going
     back to `step` lets what waits act at once. Between `beat` and `bar` nothing moves.
-  - Stopped, every change acts at once. Paused, a waiting one lands after Play goes on. A launch takes
+  - Stopped, every change acts at once. Paused, a picked page does too, also one `Prepare` hands over as it
+    goes off, and settles a pick that waited; a scan setting or Step Rate waits, and what waits lands after
+    Play goes on. A layer paused or frozen on the Launch page keeps to its beats and bars. A launch takes
     a waiting change along, as does a restart of the scan. Stop, an external Start or resync and a
     patch load leave nothing waiting and start the line in time; how far a line is out of time is never saved.
   - A scanning layer steps at its Scan Unit, so its Step Rate is only saved, at once.

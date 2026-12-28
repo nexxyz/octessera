@@ -3,9 +3,20 @@
 
 use super::levels::fitted;
 use super::pages::stored_page;
-use super::{BehaviorWorld, SequencerState, TILE_COUNT};
+use super::{SequencerState, TILE_COUNT};
+use crate::behaviors::Pages;
 
 impl SequencerState {
+    pub(super) fn canvas(&self) -> Pages {
+        let count = (self.pages_x, self.pages_y);
+        Pages {
+            count,
+            playing: (self.page_x, self.page_y),
+            prepared: self.prepared,
+            advances: self.advance_steps > 0 && count != (1, 1),
+        }
+    }
+
     /// The page the grid shows and presses edit.
     pub(super) fn page_seen(&self) -> (usize, usize) {
         self.prepared.unwrap_or((self.page_x, self.page_y))
@@ -17,22 +28,21 @@ pub(super) fn prepare(state: &mut SequencerState, page: Option<(usize, usize)>) 
     see(state, |state| state.prepared = page);
 }
 
-/// The player picks `page`: under Prepare the one seen, else the one that plays.
-pub(super) fn pick_page(state: &mut SequencerState, (x, y): (usize, usize)) {
-    let page = (x.min(state.pages_x), y.min(state.pages_y));
-    match state.prepared {
-        Some(_) => prepare(state, Some(page)),
-        None => SequencerState::turn_page(state, page),
+/// Turns the page seen under Prepare to `page`; without it a page is picked with `turn_page`.
+pub(super) fn look_at(state: &mut SequencerState, page: (usize, usize)) {
+    if state.prepared.is_some() {
+        prepare(state, Some(state.canvas().fitted(page)));
     }
 }
 
 /// Brings every page the state names onto the canvas; on one of a single page Prepare ends.
 pub(super) fn fit_pages(state: &mut SequencerState) {
-    let fit = |(x, y): (usize, usize)| (x.min(state.pages_x), y.min(state.pages_y));
-    let (playing, due) = (fit((state.page_x, state.page_y)), fit(state.page_due));
-    let several = state.pages_x * state.pages_y > 1;
-    let prepared = state.prepared.filter(|_| several).map(fit);
-    turn_to(state, playing);
+    let pages = state.canvas();
+    let due = pages.fitted(state.page_due);
+    let several = pages.count != (1, 1);
+    let prepared = pages.prepared.filter(|_| several);
+    let prepared = prepared.map(|page| pages.fitted(page));
+    turn_to(state, pages.fitted(pages.playing));
     state.page_due = due;
     prepare(state, prepared);
 }

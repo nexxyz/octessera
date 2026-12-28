@@ -222,9 +222,9 @@ fn a_page_put_in_view_plays_its_change_on_the_next_step() {
     config.mapping_config.deactivate.action = crate::TriggerAction::NoteOff;
     let saved = json!({ "pagesX": 3, "pageX": 3, "tiles": [], "pages": pages });
     let mut sequencer = NativeLayerEngine::from_serialized_state(config, saved).unwrap();
-    assert!(sequencer.set_behavior_setting("pageX", &json!(1)));
+    sequencer.turn_page((1, 1));
     sequencer.tick().unwrap();
-    assert!(sequencer.set_behavior_setting("pageX", &json!(2)));
+    sequencer.turn_page((2, 1));
     let mut played = sequencer
         .tick()
         .unwrap()

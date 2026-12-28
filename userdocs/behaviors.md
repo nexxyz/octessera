@@ -255,14 +255,15 @@ steps: with steps of 1/8, Advance 8 turns once a bar. Your pages
 then play as one long sequence that stays in time, like a loop does. Restart Layer
 leaves it where it is, or with [Change
 At](link.md#change-at-now-or-on-the-bar) at `step` sends it back to the first page.
-Turn to another page by hand, and the next sync, restart or new speed goes back
-to the page that's due.
+Turn to another page by hand, and Advance turns on from there. The next sync,
+restart or new speed goes back to the page that's due.
 With Advance `Off`, each page is a pattern of its own, and only you turn it.
 
 A page you pick while the music plays waits for the bar, like a new speed does.
 Too slow for you? Set [Change At](link.md#change-at-now-or-on-the-bar) to `beat`
 or `step`. Until it comes in, you can still pick another one, or go back to the
-page that's playing.
+page that's playing. While you're paused or stopped, a page you pick is there at
+once, ready to draw on.
 
 **Prepare the next page.** Say page 1 is playing and you want to build the drop on
 page 2 without anybody hearing you work:

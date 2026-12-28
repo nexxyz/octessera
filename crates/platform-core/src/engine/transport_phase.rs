@@ -25,11 +25,17 @@ impl NativeLayerEngine {
         }
     }
 
-    /// The tiles under the scan bar at the step that sounded last, before the first step those it
-    /// plays first; none when the layer does not scan, or while the grid shows a page that does not
+    /// The tiles under the scan bar as the grid shows them: none while it shows a page that does not
     /// play.
     pub fn shown_scan_line(&self) -> impl Iterator<Item = usize> {
-        let tiles = if self.interpretation_profile.scans() && self.plays_the_page_seen() {
+        let shown = self.plays_the_page_seen();
+        self.playing_scan_line().filter(move |_| shown)
+    }
+
+    /// The tiles under the scan bar at the step that sounded last, before the first step those it
+    /// plays first; none when the layer does not scan.
+    pub fn playing_scan_line(&self) -> impl Iterator<Item = usize> {
+        let tiles = if self.interpretation_profile.scans() {
             scan_line(
                 GRID_WIDTH,
                 GRID_HEIGHT,

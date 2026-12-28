@@ -293,36 +293,30 @@ fn a_launch_goes_back_to_page_one_and_a_sync_keeps_the_page() {
         let mut runner =
             direct_hold_runner(NativeBehavior::Sequencer, Value::Null, Some(saved.clone()));
         runner.layers[0].behavior_config = json!({ "pagesX": 2, "advanceSteps": 6 });
-        let page = |runner: &NativeRunner| {
-            runner.layers[0]
-                .engine
-                .state()
-                .pages()
-                .map(|pages| pages.playing)
-        };
+        let page = |runner: &NativeRunner| playing_page(runner, 0);
         let mut held_on_page_two = Vec::new();
         for _ in 0..90 {
             let _ = internal_pulses(&mut runner, 1);
-            if page(&runner) == Some((2, 1)) {
+            if page(&runner) == (2, 1) {
                 held_on_page_two = runner.held_keys.held(0);
             }
         }
-        assert_eq!(page(&runner), Some((2, 1)), "page 2 in view before the bar");
+        assert_eq!(page(&runner), (2, 1), "page 2 in view before the bar");
         assert_eq!(held_on_page_two.len(), 1, "page 2's tile sounds");
         if launches {
             runner.play_live.launch[0].waiting.launch = true;
             let _ = internal_pulses(&mut runner, 6);
             assert_eq!(runner.transport.layer_ticks[0], 1);
-            assert_eq!(page(&runner), Some((1, 1)));
+            assert_eq!(page(&runner), (1, 1));
             assert_eq!(runner.held_keys.held(0), Vec::<u8>::new());
             let _ = internal_pulses(&mut runner, 6 * 12);
-            assert_eq!(page(&runner), Some((2, 1)), "six steps after the launch");
+            assert_eq!(page(&runner), (2, 1), "six steps after the launch");
             assert_eq!(runner.held_keys.held(0), held_on_page_two);
         } else {
             runner.start_layer_steps(0, 90, 90);
             stand_layer_one_off(&mut runner, 1);
             let _ = sync_layer_one_at_the_bar(&mut runner);
-            assert_eq!(page(&runner), Some((2, 1)));
+            assert_eq!(page(&runner), (2, 1));
             assert_eq!(runner.held_keys.held(0), held_on_page_two);
         }
     }

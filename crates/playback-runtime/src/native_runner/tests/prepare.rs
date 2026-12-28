@@ -392,6 +392,77 @@ fn prepare_is_never_saved_and_ends_with_its_pages() {
     assert_eq!(stands(&runner), [1, 1]);
 }
 
+/// Prepare switched off on the page that plays picks that page, over an older pick that waits.
+#[test]
+fn prepare_off_on_the_playing_page_takes_a_waiting_pick_back() {
+    let mut runner = paged(0);
+    press_play(&mut runner);
+    internal_pulses(&mut runner, 3);
+    look_at(&mut runner, 3);
+    set_prepare(&mut runner, true);
+    assert_eq!(stands(&runner), [1, 1]);
+    assert!(runner.change_is_queued());
+    set_prepare(&mut runner, false);
+    assert!(!runner.change_is_queued());
+    internal_pulses(&mut runner, 96);
+    assert_eq!(stands(&runner), [1, 1]);
+}
+
+/// While the transport is paused a page picked in any way, or handed over by Prepare, is the one that
+/// plays at once: silent, open to presses, stepped by hand and played on from.
+#[test]
+fn a_page_picked_while_paused_plays_at_once() {
+    let ways: [(&str, Act); 4] = [
+        ("menu", |r| look_at(r, 2)),
+        ("CC", |r| drop(send_cc(r, 1, 42))),
+        ("Aux", |r| {
+            let turn = json!({ "type": "encoder_turn", "id": "aux1", "delta": 1 });
+            device_input(r, turn);
+        }),
+        ("Prepare off", |r| {
+            set_prepare(r, true);
+            look_at(r, 2);
+            set_prepare(r, false);
+        }),
+    ];
+    let play = json!({ "type": "button_s", "pressed": true });
+    for (way, pick) in ways {
+        let mut runner = paged(0);
+        runner.test_set_midi_enabled(true);
+        map_cc(&mut runner, 0, PAGE_X);
+        runner.aux_bindings[0] = Some(NativeAuxBinding {
+            turn_key: Some(PAGE_X.into()),
+            press_action: None,
+        });
+        press_play(&mut runner);
+        internal_pulses(&mut runner, 27);
+        device_input(&mut runner, play.clone());
+        pick(&mut runner);
+        assert_eq!(stands(&runner), [2, 2], "{way}");
+        assert!(!runner.change_is_queued(), "{way}");
+        let messages = runner.messages_without_snapshot().unwrap();
+        assert!(musical_note_ons(&messages).is_empty(), "{way}");
+        assert_eq!(runner.held_keys.held(0), Vec::<u8>::new(), "{way}");
+
+        grid_tap(&mut runner, 3, 0);
+        assert_eq!(shown_tiles(&runner, 0), [3], "{way}");
+        assert_eq!(runner.held_keys.held(0), Vec::<u8>::new(), "{way}");
+        held(&mut runner, "button_fn", |runner| {
+            let messages = turn_main(runner, 1);
+            assert_eq!(
+                musical_note_ons(&messages).len(),
+                1,
+                "{way}: a step by hand"
+            );
+        });
+        device_input(&mut runner, play.clone());
+        let on = musical_note_ons(&internal_pulses(&mut runner, 12));
+        assert_eq!(on.len(), 1, "{way}: column 4 of page 2");
+        internal_pulses(&mut runner, 96);
+        assert_eq!(stands(&runner), [2, 2], "{way}");
+    }
+}
+
 /// A CC and an Aux turn Prepare, and a CC Page X under it, as the menu does.
 #[test]
 fn prepare_is_bindable() {

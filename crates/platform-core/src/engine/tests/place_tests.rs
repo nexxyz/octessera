@@ -289,7 +289,7 @@ fn a_page_turned_between_steps_strikes_its_first_column() {
                 engine.tick().unwrap();
             }
             for turn in &turns {
-                assert!(engine.set_behavior_setting("pageX", &(*turn).into()));
+                engine.turn_page((*turn, 1));
             }
             let step = if still {
                 engine.tick_over_still_world(|_| true).unwrap()

@@ -296,12 +296,8 @@ fn a_restarted_sequencer_starts_from_its_first_page_with_every_page_kept() {
     shift_back(&mut runner);
     assert_eq!(runner.layers[0].engine.interpretation_tick(), 0);
     runner.layers[0].engine.tick().unwrap();
-    let page = runner.layers[0]
-        .engine
-        .state()
-        .pages()
-        .map(|pages| pages.playing);
-    assert_eq!(page, Some((1, 1)), "stopped, it starts over whole");
+    let page = playing_page(&runner, 0);
+    assert_eq!(page, (1, 1), "stopped, it starts over whole");
 }
 
 #[test]

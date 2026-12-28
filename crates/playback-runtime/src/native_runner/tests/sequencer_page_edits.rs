@@ -46,23 +46,12 @@ fn page_rows_follow_advance_and_a_settings_edit_keeps_the_page_in_view() {
     internal_pulses(&mut runner, step * (advance + 1));
     let page_row =
         |runner: &NativeRunner| runner.menu.number_for_key("layers.0.build.sequencer.pageX");
-    assert_eq!(
-        runner.layers[0]
-            .engine
-            .state()
-            .pages()
-            .map(|pages| pages.playing),
-        Some((2, 1))
-    );
+    assert_eq!(playing_page(&runner, 0), (2, 1));
     assert_eq!(page_row(&runner), Some(2), "the row shows the page playing");
     edit_page_setting(&mut runner, "advanceSteps", 1);
     assert_eq!(
-        runner.layers[0]
-            .engine
-            .state()
-            .pages()
-            .map(|pages| pages.playing),
-        Some((2, 1)),
+        playing_page(&runner, 0),
+        (2, 1),
         "an Advance edit keeps the page in view"
     );
     assert_eq!(page_row(&runner), Some(2));
@@ -86,21 +75,15 @@ fn a_launch_takes_an_advancing_sequencer_back_to_its_first_page() {
         .unwrap() as u32;
     let step = runner.step_pulses_for_layer(0);
     internal_pulses(&mut runner, step * (advance + 1));
-    let page = |runner: &NativeRunner| {
-        runner.layers[0]
-            .engine
-            .state()
-            .pages()
-            .map(|pages| pages.playing)
-    };
-    assert_eq!(page(&runner), Some((2, 1)));
+    let page = |runner: &NativeRunner| playing_page(runner, 0);
+    assert_eq!(page(&runner), (2, 1));
 
     runner.play_live.launch[0].waiting.launch = true;
     while runner.play_live.launch[0].waiting.launch {
         internal_pulses(&mut runner, 1);
     }
 
-    assert_eq!(page(&runner), Some((1, 1)));
+    assert_eq!(page(&runner), (1, 1));
     let row = "layers.0.build.sequencer.pageX";
     assert_eq!(runner.menu.number_for_key(row), Some(1));
 }
@@ -153,13 +136,6 @@ fn a_cc_past_the_canvas_shows_the_page_in_view() {
     map_cc(&mut runner, 0, row);
     send_cc(&mut runner, 1, 127);
     internal_pulses(&mut runner, 2);
-    assert_eq!(
-        runner.layers[0]
-            .engine
-            .state()
-            .pages()
-            .map(|pages| pages.playing),
-        Some((2, 1))
-    );
+    assert_eq!(playing_page(&runner, 0), (2, 1));
     assert_eq!(runner.menu.number_for_key(row), Some(2));
 }

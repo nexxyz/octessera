@@ -124,7 +124,7 @@ impl Run {
         Shown {
             tiles,
             scans: engine.interpretation_profile().scans(),
-            line: engine.shown_scan_line().collect(),
+            line: engine.playing_scan_line().collect(),
             keys,
             poly: self.runner.layers[layer].link.scan_lanes == ScanLanes::Poly,
             strategy: engine.interpretation_profile().state.tick.clone(),

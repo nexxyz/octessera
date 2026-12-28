@@ -2,17 +2,19 @@
 //! waits, and moves nothing but the page.
 
 use super::super::bound_behavior_actions::select_layer;
+use super::super::in_place_menu_actions::confirm_key;
 use super::picks::{default_rates, play_to, pulses, x_binding, Clock, CLOCKS};
 use super::*;
 use crate::native_runner::launch::LaunchAction;
 
 const PAGE_X: &str = "layers.0.build.sequencer.pageX";
+const PAGES_X: &str = "layers.0.build.sequencer.pagesX";
 const PAGE_Y: &str = "layers.0.build.sequencer.pageY";
 const ADVANCE: &str = "layers.0.build.sequencer.advanceSteps";
 
 /// L1's pages, 4 across and 2 up, on `runner`.
 fn paged(mut runner: NativeRunner) -> NativeRunner {
-    set_menu_number(&mut runner, "layers.0.build.sequencer.pagesX", 4);
+    set_menu_number(&mut runner, PAGES_X, 4);
     set_menu_number(&mut runner, "layers.0.build.sequencer.pagesY", 2);
     runner
 }
@@ -26,7 +28,7 @@ fn playing(at: ChangeAt) -> NativeRunner {
 }
 
 fn page(runner: &NativeRunner) -> (usize, usize) {
-    runner.layers[0].engine.state().pages().unwrap().playing
+    playing_page(runner, 0)
 }
 
 fn shown(runner: &mut NativeRunner) -> Option<i32> {
@@ -242,8 +244,8 @@ fn a_pick_over_a_waiting_scan_or_step_rate_stays() {
     }
 }
 
-/// Stopped a pick acts at once, paused it comes after Play goes on, and on a layer paused or frozen
-/// from the Launch page it comes at its bar.
+/// Stopped or paused a pick acts at once, while one that waited before the pause comes after Play
+/// goes on; on a layer paused or frozen from the Launch page a pick comes at its bar.
 #[test]
 fn a_pick_on_a_still_layer() {
     let mut runner = paged(two_scans());
@@ -251,12 +253,31 @@ fn a_pick_on_a_still_layer() {
     assert_eq!(page(&runner), (2, 1));
 
     let mut runner = playing(Bar);
-    play_key(&mut runner);
     pick(&mut runner, 2);
+    play_key(&mut runner);
     assert_eq!(page(&runner), (1, 1));
+    assert!(runner.change_is_queued());
     play_key(&mut runner);
     internal_pulses(&mut runner, 96 - 27);
     assert_eq!(page(&runner), (2, 1));
+
+    for (picked, lands) in [(3, (3, 1)), (1, (1, 1))] {
+        let mut runner = playing(Bar);
+        pick(&mut runner, 2);
+        turn_row(&mut runner, "layers.0.link.scanSections", 1);
+        play_key(&mut runner);
+        pick(&mut runner, picked);
+        assert_eq!(page(&runner), lands);
+        assert_eq!(runner.layers[0].waiting_page, None);
+        assert!(
+            runner.layers[0].waiting_scan.is_some(),
+            "a scan still waits"
+        );
+        play_key(&mut runner);
+        internal_pulses(&mut runner, 96);
+        assert_eq!(page(&runner), lands);
+        assert!(!runner.change_is_queued());
+    }
 
     for action in [LaunchAction::Pause, LaunchAction::Freeze] {
         let mut runner = playing(Bar);
@@ -334,4 +355,88 @@ fn what_ends_a_waiting_pick() {
         .apply_patch_payload_preserving_device(picked)
         .unwrap();
     assert_eq!(page(&runner), (2, 1), "saved as set");
+}
+
+/// A smaller canvas keeps a waiting pick on its nearest page, also once it grows again, and drops it
+/// where that page plays, as Load Defaults does.
+#[test]
+fn a_waiting_pick_follows_the_canvas() {
+    let resize = |runner: &mut NativeRunner, pages: i32| {
+        runner.catch_up_menu();
+        set_menu_number(runner, PAGES_X, pages);
+        runner.catch_up_menu();
+    };
+    let mut runner = playing(Bar);
+    pick(&mut runner, 4);
+    resize(&mut runner, 2);
+    resize(&mut runner, 4);
+    assert_eq!(shown(&mut runner), Some(2));
+    assert!(runner.change_is_queued());
+    internal_pulses(&mut runner, 96 - 27);
+    assert_eq!(page(&runner), (2, 1));
+    pick(&mut runner, 4);
+    resize(&mut runner, 2);
+    assert!(!runner.change_is_queued(), "page 2 plays");
+
+    type Act = fn(&mut NativeRunner);
+    let acts: [(&str, Act); 2] = [
+        ("Pages X", |r| set_menu_number(r, PAGES_X, 1)),
+        ("Load Defaults", |r| {
+            drop(confirm_key(r, "behavior.typeDefaults"))
+        }),
+    ];
+    for (name, act) in acts {
+        for advance in [0, 8] {
+            let mut runner = playing(Bar);
+            if advance != 0 {
+                set_menu_number(&mut runner, ADVANCE, advance);
+            }
+            pick(&mut runner, 4);
+            act(&mut runner);
+            assert!(!runner.change_is_queued(), "{name}, Advance {advance}");
+            resize(&mut runner, 4);
+            assert_eq!(shown(&mut runner), Some(1), "{name}, Advance {advance}");
+        }
+    }
+}
+
+/// Advance that turns to the waiting page before its bar leaves the pick waiting, until Advance goes
+/// off there.
+#[test]
+fn a_pick_outlasts_an_advance_turn_to_its_page() {
+    for goes_off in [false, true] {
+        let mut runner = playing(Bar);
+        set_menu_number(&mut runner, ADVANCE, 2);
+        pick(&mut runner, 3);
+        internal_pulses(&mut runner, 74 - 27);
+        assert_eq!(page(&runner), (3, 1));
+        assert!(runner.change_is_queued());
+        if goes_off {
+            runner.catch_up_menu();
+            set_menu_number(&mut runner, ADVANCE, 0);
+        }
+        assert_eq!(runner.change_is_queued(), !goes_off);
+        internal_pulses(&mut runner, 96 - 74);
+        assert_eq!(page(&runner), (3, 1));
+    }
+}
+
+/// With Advance on a launch starts at page 1, 1 over a waiting pick, also on a layer that stands
+/// still.
+#[test]
+fn a_launch_over_a_waiting_pick_starts_at_the_first_page() {
+    for still in [None, Some(LaunchAction::Pause), Some(LaunchAction::Freeze)] {
+        let mut runner = playing(Bar);
+        set_menu_number(&mut runner, ADVANCE, 8);
+        let launch = &mut runner.play_live.launch[0];
+        launch.paused = still == Some(LaunchAction::Pause);
+        launch.frozen = still == Some(LaunchAction::Freeze);
+        launch.waiting.launch = true;
+        runner.launch_at = Step;
+        pick(&mut runner, 3);
+        internal_pulses(&mut runner, STEP);
+        assert!(!runner.change_is_queued(), "{still:?}");
+        assert_eq!(page(&runner), (1, 1), "{still:?}");
+        assert_eq!(shown(&mut runner), Some(1), "{still:?}");
+    }
 }

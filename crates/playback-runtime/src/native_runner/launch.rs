@@ -323,6 +323,7 @@ impl NativeRunner {
     /// Launch Layer: the world and the line start over from their first step on `pulse`.
     fn launch_layer(&mut self, index: usize, pulse: u64) -> Result<(), String> {
         self.start_world_over(index, |runner| {
+            runner.take_up_waiting_page(index);
             runner.layers[index].engine.reset_transport_phase();
             runner.start_layer_over(index, pulse);
         })
