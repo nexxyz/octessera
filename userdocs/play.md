@@ -218,8 +218,8 @@ off the beat keeps its distance. If another scan setting is waiting on that laye
 say a new Scan Unit, it comes in together with the new direction.
 
 Launch At times what you press on this page. [Change
-At](link.md#change-at-now-or-on-the-bar) times a new speed or scan you set
-anywhere else.
+At](link.md#change-at-now-or-on-the-bar) times a new speed, scan or Sequencer page you
+set anywhere else.
 
 The colors: a running layer is green and a paused one red. Freeze is bright blue
 while it holds. A bright yellow Sync tile means the layer is out of time, a dim

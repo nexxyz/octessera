@@ -18,7 +18,7 @@ impl NativeRunner {
             return Value::Null;
         };
         let world = layer.engine.state().full_state().ok();
-        let config = std::mem::take(&mut layer.behavior_config);
+        let config = layer.behavior_config_as_set();
         let old_config = full_behavior_block(&layer.behavior_id, &config, world.as_ref());
         layer.behavior_memory.switch(
             &layer.behavior_id,
@@ -154,9 +154,7 @@ impl NativeRunner {
         }
         let engine_config = next_config.clone();
         let in_place = fields.iter().all(|field| {
-            self.layers[layer_index]
-                .engine
-                .set_behavior_setting(field, &engine_config[field.as_str()])
+            self.set_running_behavior_setting(layer_index, field, &engine_config[field.as_str()])
         });
         if !in_place {
             self.restart_layer_world(layer_index, &engine_config, |_| {})?;
@@ -188,18 +186,20 @@ impl NativeRunner {
         layer_index: usize,
         deltas: &[(String, Value)],
     ) -> Option<bool> {
-        let layer = self.layers.get_mut(layer_index)?;
+        self.layers.get(layer_index)?;
         let mut changed = Vec::with_capacity(deltas.len());
         for (field, value) in deltas.iter().chain(deltas) {
+            let layer = &self.layers[layer_index];
             let value = layer.engine.state().fit_setting(field, value)?;
             if layer.behavior_config.get(field) == Some(&value) {
                 continue;
             }
-            if !layer.engine.set_behavior_setting(field, &value) {
+            if !self.set_running_behavior_setting(layer_index, field, &value) {
                 return None;
             }
             changed.push((field.clone(), value));
         }
+        let layer = &mut self.layers[layer_index];
         if !layer.behavior_config.is_object() {
             layer.behavior_config = Value::Object(Default::default());
         }

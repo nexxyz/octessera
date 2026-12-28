@@ -232,7 +232,7 @@ impl NativeConfigSnapshot {
             .map(|(index, layer)| NativeLayerConfigSnapshot {
                 behavior_id: layer.behavior_id.clone(),
                 step_pulses: runner.step_rate_as_set(index),
-                behavior_config: layer.behavior_config.clone(),
+                behavior_config: layer.behavior_config_as_set(),
                 behavior_memory: layer.behavior_memory.clone(),
                 seeded: layer.seeded,
                 name: if layer.auto_name {

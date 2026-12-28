@@ -83,6 +83,9 @@ fn play(seed: u64, selected: usize, pace: Pace) -> (Sinks, usize) {
             let messages = run.runner.messages_without_snapshot().unwrap();
             run.hear(&format!("{step}*"), &messages);
         }
+        if run.rng.chance(20) {
+            run.turn_pages(&format!("{step}~"), step);
+        }
         if run.rng.chance(8) {
             let before = run.fingerprints();
             run.transport_or_midi(step);
@@ -284,6 +287,7 @@ fn finish(run: &mut Run) {
         let (x, y) = (index % GRID_WIDTH, index / GRID_WIDTH);
         run.press("dark", LIFE, DeviceInput::GridPress { x, y });
     }
+    run.let_pages_turn();
     // Each Sequencer page goes dark as it comes into view, until both pages have shown dark: a
     // page turns every 8 of the layer's Build steps, which a scan's Scan Unit does not set.
     let mut dark_pulses = 0;

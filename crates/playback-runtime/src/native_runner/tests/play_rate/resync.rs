@@ -293,7 +293,13 @@ fn a_launch_goes_back_to_page_one_and_a_sync_keeps_the_page() {
         let mut runner =
             direct_hold_runner(NativeBehavior::Sequencer, Value::Null, Some(saved.clone()));
         runner.layers[0].behavior_config = json!({ "pagesX": 2, "advanceSteps": 6 });
-        let page = |runner: &NativeRunner| runner.layers[0].engine.state().page_in_view();
+        let page = |runner: &NativeRunner| {
+            runner.layers[0]
+                .engine
+                .state()
+                .pages()
+                .map(|pages| pages.playing)
+        };
         let mut held_on_page_two = Vec::new();
         for _ in 0..90 {
             let _ = internal_pulses(&mut runner, 1);

@@ -152,6 +152,7 @@ pub(super) const EXPECTED: &[(&str, &[&str])] = &[
             "sequencer: pageY=1 and 2 play the same",
             "sequencer: pageY=2 and 3 play the same",
             "sequencer: pageY=3 and 4 play the same",
+            "sequencer: prepare=false and true play the same",
             "sequencer: advanceSteps=0 and 16 play the same",
             "sequencer: advanceSteps=16 and 32 play the same",
             "sequencer: advanceSteps=32 and 48 play the same",

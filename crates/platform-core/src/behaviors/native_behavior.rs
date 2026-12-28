@@ -4,7 +4,7 @@ use super::pattern_music::{
     pattern_render_model, pattern_restore, pattern_save,
 };
 use super::{cellular, fields, games, geometry, growth, motion};
-use super::{play, BehaviorWorld, KeptAtRestart, PatternBehaviorState};
+use super::{play, BehaviorWorld, KeptAtRestart, Pages, PatternBehaviorState};
 use crate::behavior::{
     ActionAnswer, BehaviorConfigItem, BehaviorConfigItemType, BehaviorContext, BehaviorRenderModel,
     DeviceInput, StepPhase,
@@ -109,6 +109,29 @@ macro_rules! native_behaviors {
                 match self {
                     $(Self::$world(state) => <$state>::render_model(state),)*
                     Self::Pattern(state) => pattern_render_model(state),
+                }
+            }
+
+            /// What the grid shows: the page seen, where the behavior has pages.
+            pub(crate) fn seen_model(&self) -> BehaviorRenderModel {
+                match self {
+                    $(Self::$world(state) => <$state>::seen_model(state),)*
+                    Self::Pattern(state) => pattern_render_model(state),
+                }
+            }
+
+            /// The behavior's pages; None for one that has a single grid.
+            pub fn pages(&self) -> Option<Pages> {
+                match self {
+                    $(Self::$world(state) => <$state>::pages(state),)*
+                    Self::Pattern(_) => None,
+                }
+            }
+
+            pub(crate) fn turn_page(&mut self, page: (usize, usize)) {
+                match self {
+                    $(Self::$world(state) => <$state>::turn_page(state, page),)*
+                    Self::Pattern(_) => {}
                 }
             }
 
@@ -368,14 +391,6 @@ impl NativeBehavior {
 }
 
 impl NativeBehaviorState {
-    /// The page of a Sequencer canvas in view; None for every other behavior.
-    pub fn page_in_view(&self) -> Option<(usize, usize)> {
-        match self {
-            NativeBehaviorState::Sequencer(state) => Some((state.page_x, state.page_y)),
-            _ => None,
-        }
-    }
-
     /// The level a Sequencer's tile `x`, `y` plays, for the OLED; None for every other behavior.
     pub fn tile_level_label(&self, x: usize, y: usize) -> Option<&'static str> {
         match self {

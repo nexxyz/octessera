@@ -167,7 +167,10 @@ fn the_step_after_a_catch_up_plays_the_page_it_turned_to() {
     }
     engine.catch_up();
     let step = engine.tick().unwrap();
-    assert_eq!(engine.state().page_in_view(), Some((3, 1)));
+    assert_eq!(
+        engine.state().pages().map(|pages| pages.playing),
+        Some((3, 1))
+    );
     assert_eq!(played(&step, TileTriggerKind::Deactivate), [17]);
     assert_eq!(played(&step, TileTriggerKind::Activate), [34]);
 }

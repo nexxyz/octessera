@@ -14,6 +14,7 @@ use ScanDirection::{Forward, PingPong, Reverse};
 
 mod edits;
 mod landing;
+mod page_picks;
 mod page_turns;
 mod picks;
 mod ping_pong;

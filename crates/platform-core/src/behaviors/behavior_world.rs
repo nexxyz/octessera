@@ -1,5 +1,5 @@
 use super::native_impl::state_codec;
-use super::KeptAtRestart;
+use super::{KeptAtRestart, Pages};
 use crate::behavior::{
     ActionAnswer, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput, StepPhase,
 };
@@ -30,7 +30,23 @@ pub(crate) trait BehaviorWorld: Sized + Serialize + DeserializeOwned {
 
     fn on_tick(state: Self, context: &mut BehaviorContext) -> Self;
 
+    /// The tiles the layer plays, which the grid shows too unless `seen_model` says otherwise.
     fn render_model(state: &Self) -> BehaviorRenderModel;
+
+    /// The pages of a world that plays one page of a larger canvas; None for every other. It lists
+    /// the settings `PAGE_X`, `PAGE_Y` and `PREPARE`.
+    fn pages(_state: &Self) -> Option<Pages> {
+        None
+    }
+
+    /// Plays page `page` from the step to come on, as the player picked it: a turn the behavior has
+    /// due on that step does not come on top.
+    fn turn_page(_state: &mut Self, _page: (usize, usize)) {}
+
+    /// What the grid shows while the page seen is not the one that plays.
+    fn seen_model(state: &Self) -> BehaviorRenderModel {
+        Self::render_model(state)
+    }
 
     /// The behavior's settings rows. An empty list means the behavior has no Settings entry at
     /// all, so a behavior whose actions turn saved settings (`action_setting_keys`) must list rows.

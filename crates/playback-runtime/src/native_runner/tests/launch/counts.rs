@@ -255,7 +255,11 @@ fn only_advance_puts_a_page_elsewhere() {
             }
             run_to(&mut runner, 130);
             let page = |one: &NativeRunner| {
-                let page = one.layers[LAYER].engine.state().page_in_view();
+                let page = one.layers[LAYER]
+                    .engine
+                    .state()
+                    .pages()
+                    .map(|pages| pages.playing);
                 page.unwrap()
             };
             assert_eq!(page(&runner), (2, 1), "{name}, Advance {advance}");
@@ -287,7 +291,7 @@ fn advance_at_zero_drops_a_turn_that_waits() {
     stop_at_once(&mut runner, Freeze, LAYER);
     run_to(&mut runner, 300);
     let state = runner.layers[LAYER].engine.state();
-    assert_eq!(state.page_in_view(), Some((1, 1)));
+    assert_eq!(state.pages().map(|pages| pages.playing), Some((1, 1)));
 }
 
 /// A press on a frozen pattern edits the page the grid shows, wherever the count has gone since,
@@ -333,7 +337,12 @@ fn a_page_edit_on_a_still_sequencer_keeps_its_place() {
                     set_menu_number(runner, "layers.4.build.sequencer.pagesX", 3);
                 }
                 let page = |runner: &NativeRunner| {
-                    runner.layers[LAYER].engine.state().page_in_view().unwrap()
+                    runner.layers[LAYER]
+                        .engine
+                        .state()
+                        .pages()
+                        .map(|pages| pages.playing)
+                        .unwrap()
                 };
                 run_to(&mut runner, 20);
                 stop_at_once(&mut runner, still, LAYER);

@@ -165,7 +165,12 @@ fn a_sequencer_of_one_page_hides_what_moves_between_pages() {
     select_behavior(&mut runner, "sequencer");
     let row = |field: &str| format!("layers.0.build.sequencer.{field}");
     for (count, page) in [("pagesX", "pageX"), ("pagesY", "pageY")] {
-        let rows = [row(page), row("advanceSteps"), row("clearAllPages")];
+        let rows = [
+            row(page),
+            row("prepare"),
+            row("advanceSteps"),
+            row("clearAllPages"),
+        ];
         let rows = rows.each_ref().map(String::as_str);
         assert_hides(&mut runner, &row(count), ["1", "2"], &rows);
         turned_to(&mut runner, &row(count), "1");

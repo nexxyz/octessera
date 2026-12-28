@@ -97,7 +97,8 @@ fn classify_layer_key(
         match super::super::behavior_settings::behavior_setting_kind(behavior_id, field)? {
             platform_core::BehaviorConfigItemType::Number => TargetValueKind::Numeric,
             platform_core::BehaviorConfigItemType::Enum => TargetValueKind::Enum,
-            _ => return None,
+            platform_core::BehaviorConfigItemType::Bool => TargetValueKind::Bool,
+            platform_core::BehaviorConfigItemType::Action => return None,
         }
     } else {
         let field = field.strip_prefix("link.")?;

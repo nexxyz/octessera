@@ -51,7 +51,7 @@ Data sources the spec relies on:
 | Combined modifier + Main press | Context help | Opens help for the highlighted menu entry. |
 | Fn + Main press | Aux mappings modal | Opens the scrollable mappings modal from anywhere, stopped or playing. Holding Fn alone does not open it. |
 | Fn + Main turn right, outside edit | Single step | While paused or stopped, advances exactly one behavior generation and stays paused/stopped. While playing, shows `Pause first`. Turning left is consumed with no action. A layer frozen on Play's Launch page only toasts `L3 is frozen`. Numeric edit takes priority over this gesture. |
-| Hold a Sequencer tile + Main turn | Tile level | While a Sequencer layer in `Levels` `low/med/high` holds a grid press (no Fn, Shift or combined modifier down), Main steps that tile through off, `Low`, `Med` and `High`, every held tile at once, and toasts the last one (`Tile 4,2: High`, x and y from the lower left, 1-based); the turn takes priority over menu navigation, value edits, the performance view and a Shape signal view, and the lit tile stays on at its release. After an Advance page turn while the finger stays down, the turn steps the tile under it on the new page. In `on/off`, and over a held tile of any other behavior, Main keeps its meaning and a tap on a lit tile still switches it off at its release. |
+| Hold a Sequencer tile + Main turn | Tile level | While a Sequencer layer in `Levels` `low/med/high` holds a grid press (no Fn, Shift or combined modifier down), Main steps that tile through off, `Low`, `Med` and `High`, every held tile at once, and toasts the last one (`Tile 4,2: High`, x and y from the lower left, 1-based); the turn takes priority over menu navigation, value edits, the performance view and a Shape signal view, and the lit tile stays on at its release. After a turn of the page seen while the finger stays down, the turn steps the tile under it on the new page. In `on/off`, and over a held tile of any other behavior, Main keeps its meaning and a tap on a lit tile still switches it off at its release. |
 | Main numeric edit turn | Normal/fine value change | A plain turn moves in normal steps, Fn in fine steps, with or without Shift: Shift+Main is normal and Shift+Fn+Main is fine. Fn does not change enum, bool, or text edit turns. |
 | Aux1–3 numeric turn | Normal/fine bound value change | In the normal custom/auto-map target, a plain turn moves in normal steps and an Fn turn in fine steps. In the shifted custom/auto-map target, Shift is normal and Shift+Fn is fine. |
 | Fn + Space | Reset stop | Stops/resets as Shift + Space does, under any sync. Takes priority over sample preview. |
@@ -269,6 +269,8 @@ Aux mappings modal:
   keeps the transport-owned interpretation cursor, fractional accumulator, and page/section phase. With
   Link `Change At` at `step`, a picked behavior that scans starts its line and page count at the
   first step instead.
+- With `Prepare` on, the Sequencer's grid shows another page than the one that plays, silent and without
+  the scan line (see [the Sequencer](menu-tree/build.md)).
 - The Sequencer's grid stands still between edits and page turns: page 1 step 1 plays on the
   downbeat, empty leading tiles are timed rests, and later pages continue without restarting.
 - A layer's step goes in this order: its world moves (the behavior's step), then the result plays
@@ -1468,9 +1470,9 @@ is one of the keys under test.
   - `reverse` runs the same step sequence backwards. `ping-pong` runs each section forward, then
     back, before the next one, with both ends played twice: twice the total steps.
   - `Change At` decides when a changed scan setting takes effect while playing: at the layer's next
-    beat or bar (the default), where the line goes to where it would be had it always run so, or at once (`step`). A Scan Dir from
-    Play's Launch page follows that page's `Launch At` instead. Steps always
-    land on the Scan Unit grid; see [link.md](menu-tree/link.md#events-and-scanning).
+    beat or bar (the default), where the line goes to where it would be had it always run so, or at once
+    (`step`). A picked Sequencer page waits the same way and leaves the line where it is. A Scan Dir from
+    Play's Launch page follows that page's `Launch At` instead. Steps always land on the Scan Unit grid; see [link.md](menu-tree/link.md#events-and-scanning).
 - A sectioned scanner just walks through every section in turn, triggering events as the tile
   mapping defines them. Each step compares the tiles under the bar with the tiles the bar held one
   step before, position by position along it; a lane, mono lanes included, is one such position.
@@ -2083,6 +2085,9 @@ table in `crates/platform-core/src/behaviors/native_behavior.rs` plus its Build 
 - serialization/deserialization of saved state
 - optional config menu items; a behavior that lists none gets no Settings entry, so one whose
   actions turn saved settings must list menu rows for them
+- optional pages, for a behavior that plays one page of a larger canvas: `Page X`, `Page Y` and
+  `Prepare` then work the same for each. Only the Sequencer has them: the pattern behaviors work out
+  each `Cycle` from the step they are on and have no pages to pick or draw ahead
 - an optional answer to an action it ran: a toast, and the setting the action turned, if any. A
   bound click toasts its own label over the answer unless a setting turned, and the runtime keeps
   that setting with the layer's settings
@@ -2097,7 +2102,7 @@ Input events:
   holding a press when a layer switch, Play page or grid assignment takes the grid from it; a
   host never sends it.
   The Sequencer switches an unlit tile on at the press, at Med; a lit tile goes off at its
-  release, unless a `grid_adjust` or a page turn came while it was held. `keys` uses press→activate and release→deactivate; `looper` uses the same live
+  release, unless a `grid_adjust` or a turn of the page seen came while it was held. `keys` uses press→activate and release→deactivate; `looper` uses the same live
   semantics and can overdub step-quantized press/release events into its loop. Grid presses and
   keyboard notes record by one rule. While playing, an event goes to the nearest step: in the first
   half of a step, that step (it already sounded live, so it plays from the next pass); in the
@@ -2152,7 +2157,7 @@ A press plays live, at once, on the layer's `Live Inst`: Keys at `immediate` qua
 Looper always, Keys at `step` while the transport is stopped or paused (a tap still waiting for
 a step when Stop comes is dropped, so none sounds at the next Play, while a resync or an
 accepted MIDI Start plays it on its first step), a grid sequencer or generative world with `Note Preview` (default on) on, a game
-never. Its key goes down at the press and up when the finger lets go, playing, paused or
+never, nor a press on a page that does not play (`Prepare`). Its key goes down at the press and up when the finger lets go, playing, paused or
 stopped, whatever the tile shows. A finger-up goes only to the layer that took the press, so its
 Looper or Keys lets the tile up and an overdub records the release, and never to a layer that
 did not. A layer switch (Fn layer select or entering a layer's menu group), opening or switching a

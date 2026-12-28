@@ -135,16 +135,17 @@ sound: set **Stays On** to `note on` as well.
 
 ## Change At: now, or on the bar
 
-Change the speed or the scan of a layer while it plays, and **Change At** (at the
-top of the layer's Link page) decides when you hear it. Think of it as quantize
+Change the speed, the scan or the page of a layer while it plays, and **Change
+At** (at the top of the layer's Link page) decides when you hear it. Think of it as quantize
 for your knob turns:
 
 - `bar`, the default, waits for the layer's next bar.
 - `beat` waits for its next beat.
 - `step` doesn't wait.
 
-It covers everything that sets the pace or the path: **Step Rate** in Build, and
-Scan Mode, Scan Axis, Scan Unit, Scan Dir, Sections and Mapping here. It doesn't
+It covers everything that sets the pace or the path: **Step Rate** in Build, a
+Sequencer's **Page X** and **Page Y**, and Scan Mode, Scan Axis, Scan Unit, Scan
+Dir, Sections and Mapping here. It doesn't
 matter where you turn them: menu, Rate page or an Aux knob. Only the Scan Dir
 tiles on the [Launch page](play.md#launch) go by that page's own Launch At.
 
@@ -180,6 +181,9 @@ Lots of worlds count their steps: a Looper through its loop, a pattern through i
   would be if it had always been that fast. Want it from the top? Press **Launch
   Layer**.
 - At `step` the count just goes on, faster or slower.
+- A Sequencer page you pick yourself comes in on the bar too, but the line just runs
+  on across it. To draw that page first, see
+  [Prepare](behaviors.md#sequencer-accents-and-pages).
 - **Restart Layer** and a freshly picked behavior join in time. At `step` they
   start from the top.
 - Play and **Launch Layer** always start from the top.

@@ -9,6 +9,7 @@ mod growth;
 mod motion;
 mod native_behavior;
 mod native_impl;
+mod pages;
 mod particle_world;
 mod pattern_music;
 mod play;
@@ -55,4 +56,5 @@ pub use native_behavior::{
     get_native_behavior, list_native_behavior_ids, NativeBehavior, NativeBehaviorState,
 };
 pub use native_impl::{unreadable_fields, world_setting, KeysQuantize};
+pub use pages::{Pages, PAGE_X, PAGE_Y, PREPARE};
 pub use pattern_music::PatternBehaviorState;

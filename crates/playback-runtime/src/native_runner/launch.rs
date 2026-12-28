@@ -329,10 +329,11 @@ impl NativeRunner {
     }
 
     /// Restart Scan, and the line of a launch: the layer's steps count from `pulse` with a fresh
-    /// pass, under the Link and Step Rate the player set, also those that waited.
+    /// pass, under the Link, Step Rate and page the player set, also those that waited.
     pub(super) fn start_layer_over(&mut self, index: usize, pulse: u64) {
         self.take_up_waiting_step_rate(index);
         self.take_up_waiting_scan(index);
+        self.take_up_waiting_page(index);
         self.start_layer_steps(index, pulse, pulse);
         self.layers[index].engine.stand_at(0);
     }

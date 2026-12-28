@@ -49,6 +49,13 @@ pub(crate) fn enum_item(key: &str, label: &str, options: &[&str]) -> BehaviorCon
     }
 }
 
+pub(crate) fn bool_item(key: &str, label: &str) -> BehaviorConfigItem {
+    BehaviorConfigItem {
+        item_type: BehaviorConfigItemType::Bool,
+        ..action_item(key, label)
+    }
+}
+
 pub(crate) fn action_item(key: &str, label: &str) -> BehaviorConfigItem {
     BehaviorConfigItem {
         key: key.into(),

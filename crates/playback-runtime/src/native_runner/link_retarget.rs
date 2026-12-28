@@ -225,6 +225,7 @@ impl NativeRunner {
         };
         let before = LinkRouting::of(&layer.link);
         layer.open_link();
+        layer.waiting_page = None;
         self.take_up_waiting_step_rate(index);
         let layer = &mut self.layers[index];
         let link = &mut layer.link;

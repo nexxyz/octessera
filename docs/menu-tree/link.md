@@ -227,11 +227,13 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   lit there was lit one step before, so it fires Stays On, as two lit tiles in a row do. With Stays
   On at `none` a Hold note sounds on through both steps; at `note on` the note sounds again.
 - `Change At` (`layers.N.link.changeAt`, saved with the patch as `step`, `beat` or `bar`, default
-  `bar`, hidden for a layer with behavior `none`) decides when a change of the layer's speed or scan
-  takes effect while the transport plays, like the quantize of a clip launcher. It covers Scan Mode,
-  Scan Axis, Scan Unit, Scan Dir, Sections and Mapping here and `Step Rate` in Build, wherever they
-  are set: a menu row, the Rate page, an Aux, CC, fader or XY binding, a layer's X, Y or Intensity
-  slot. Only the Scan Dir tiles of the Launch page follow that page's `Launch At` instead. `Lanes` never waits. A step always lands on the layer's step grid.
+  `bar`, hidden for a layer with behavior `none`) decides when a change of the layer's speed or scan,
+  or a page picked by hand, takes effect while the transport plays, like the quantize of a clip
+  launcher. It covers Scan Mode, Scan Axis, Scan Unit, Scan Dir, Sections and Mapping here, and `Step
+  Rate` and a Sequencer's `Page X` and `Page Y` in Build, wherever they are set: a menu row, the
+  Rate page, an Aux, CC, fader or XY binding, a layer's X, Y or Intensity slot. Only the Scan Dir tiles
+  of the Launch page follow that page's `Launch At` instead. `Lanes` never waits. A step always lands
+  on the layer's step grid.
   - `beat` and `bar`: the menu shows and saves the new value at once, while the layer plays on as it
     was up to its next beat or bar. There everything that waits takes effect together, and the
     layer goes to where it would be had it run this way since its beats and bars count: its steps, its
@@ -240,6 +242,12 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
     example, at `bar` and Scan Unit 1/8, Scan Dir turned to `reverse` on beat 2 plays the rest of the
     bar forward, then the next bar from the last column. At `beat` the line turns on beat 3, at the
     column it would play there had it always run in reverse.
+  - A picked page moves nothing but the page: the scan line and the count of steps go on where they
+    are. On its beat or bar it wins over an `Advance` turn and over the page a new rate or scan would go
+    to there; a launch, a `Restart Scan` or a `Sync Layer` on the same beat still goes to the page due.
+    Picking the page that plays takes a waiting one back. With [`Prepare`](build.md#behavior-notes) on,
+    `Page X` and `Page Y` turn only the page seen, at once, and switching `Prepare` off with `Advance`
+    `Off` picks that page.
   - `step`: a change takes effect at once and is heard from the layer's next step. A new Scan Dir
     turns the line round where it is; one that changes to `ping-pong` goes on the way it was going.
     Scan Mode switched on starts the line at its first position. A new Scan Unit or Step Rate keeps
@@ -252,7 +260,8 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
       time where it is, however long it is, and a loop of 32 steps, set from 1/8 to 1/16 in its first bar, goes on
       from step 17 on the next bar. The world's tiles stay. With `Advance` on, the Sequencer's pages
       are a sequence and it goes to the page due there; with `Advance` `Off` the page is the player's
-      pick, which nothing here turns.
+      pick, which none of these turns. With `Advance` on, a picked page plays until the next of them, or
+      a sync, a restart or a launch, goes to the page due.
     - At `step` the count goes on, only faster or slower. Turning the line round or switching the scan
       on does not move it, so pages may then turn in the middle of a pass.
     - `Restart Layer` and a behavior picked while playing join in time at `beat` and `bar`, so a loop or
@@ -265,7 +274,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
     scan keeps the line's place, and a picked behavior joins in time; at `step` both start the line
     at its first position, and what the behavior counts at its first step, on the layer's next step. A restart leaves a waiting change waiting. A
     pick sets its own Scan Mode and Scan Dir (a grid sequencer also Scan Axis), and whatever else was
-    waiting takes effect with it, a new Step Rate included.
+    waiting takes effect with it, a new Step Rate included; a waiting page goes with the behavior it was picked on.
   - The beats and bars are the layer's own: they count from Play, or from a `Launch Layer` or
     `Restart Scan` on Play's [Launch](play.md#launch) page. No change of speed or scan moves them, nor
     does a `Restart Layer`. So a layer launched off the song's bar keeps that offset through every

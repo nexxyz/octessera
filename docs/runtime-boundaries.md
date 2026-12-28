@@ -98,8 +98,10 @@ Each section hands the next one a finished answer and knows nothing further down
 
 - Build knows tiles and their intensity, no notes and no instruments.
 - Link turns them into events for its target instrument, and a tile into a pad, 1:1, in one place
-  (`native_runner/pad.rs`). Its Change At also says when a new Build Step Rate takes effect
-  (`native_runner/change_at.rs`). What the Launch and Rate pages leave waiting
+  (`native_runner/pad.rs`). Its Change At also says when a new Build Step Rate or a page the
+  player picks takes effect (`native_runner/change_at.rs`). A behavior with pages says so through
+  `BehaviorWorld::pages`; the runner turns them and handles Prepare (`native_runner/page_rows.rs`)
+  without knowing which behavior it is. What the Launch and Rate pages leave waiting
   (`native_runner/launch.rs`) lands in the same place, before a step at its moment plays; when
   nothing waits, a pulse only asks each layer whether something does.
 - Shape turns events and pads into sound. A Sampler, Drum or MIDI Drum assigns its pads

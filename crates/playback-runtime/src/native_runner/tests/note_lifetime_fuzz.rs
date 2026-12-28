@@ -63,6 +63,7 @@ mod fingers;
 mod launches;
 mod live;
 mod menu_edits;
+mod page_turns;
 mod pools;
 mod rewinds;
 mod schedule;

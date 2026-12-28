@@ -1,8 +1,10 @@
-//! When a change of a layer's speed or scan takes effect. While the transport runs, a scan setting
-//! or a Step Rate is shown and saved at once, but with the layer's Change At at `beat` or `bar` it
-//! plays on as it was up to its next beat or bar. There all that waits takes effect together: the
-//! layer's steps, its scan line and what its behavior counts go to where they would be had it run
-//! this way since it started, while the world goes on. At `step`, or stopped, a change acts at once.
+//! When a change of a layer's speed, scan or page takes effect. While the transport runs, a scan
+//! setting, a Step Rate or a page the player picks is shown and saved at once, but with the layer's
+//! Change At at `beat` or `bar` it plays on as it was up to its next beat or bar. There all that waits
+//! takes effect together: for a new speed or scan the layer's steps, its scan line and what its
+//! behavior counts go to where they would be had it run this way since it started, while the world
+//! goes on; then the picked page plays, and moves none of them. At `step`, or stopped, a change acts
+//! at once.
 //! What the Launch and Rate pages leave waiting lands here too, each at its own moment (see
 //! `launch`).
 
@@ -179,10 +181,33 @@ impl NativeRunner {
         }
     }
 
+    /// Has layer `index` play page `page`, which the player picked: it waits as a scan setting does,
+    /// and the page that plays takes a waiting one back.
+    pub(super) fn pick_page(&mut self, index: usize, page: (usize, usize)) {
+        let runs = self.steps_are_running();
+        let layer = &mut self.layers[index];
+        let pages = layer.engine.state().pages();
+        layer.waiting_page = pages
+            .map(|pages| (pages.fitted(page), pages.playing))
+            .and_then(|(page, playing)| (page != playing).then_some(page));
+        if !runs || layer.change_at_as_set() == ChangeAt::Step {
+            self.take_up_waiting_page(index);
+        }
+    }
+
+    /// Lets layer `index` play the page that waited, if one did.
+    pub(super) fn take_up_waiting_page(&mut self, index: usize) {
+        let layer = &mut self.layers[index];
+        let pages = layer.engine.state().pages();
+        if let Some((page, pages)) = layer.waiting_page.take().zip(pages) {
+            layer.engine.turn_page(pages.fitted(page));
+        }
+    }
+
     /// Closes an edit of layer `index`'s Link: a changed scan waits while the layer goes on as it
-    /// played, or holds from now on. At `step` no Step Rate goes on waiting either. A Scan Dir from
-    /// the Launch page waits for Launch At instead, with all that waits, until another is set. An
-    /// edit that leaves the scan alone leaves what waits alone.
+    /// played, or holds from now on. At `step` no Step Rate or page goes on waiting either. A Scan
+    /// Dir from the Launch page waits for Launch At instead, with a scan and Step Rate that wait,
+    /// until another is set. An edit that leaves the scan alone leaves what waits alone.
     pub(super) fn settle_scan(&mut self, index: usize, open: OpenScan) {
         let runs = self.steps_are_running();
         let playing = open.playing;
@@ -203,6 +228,7 @@ impl NativeRunner {
             layer.waiting_scan = Some(WaitingScan { set, at_launch });
         } else if set.change_at == ChangeAt::Step {
             self.take_up_waiting_step_rate(index);
+            self.take_up_waiting_page(index);
         }
     }
 
@@ -232,19 +258,23 @@ impl NativeRunner {
         ahead.saturating_sub(u64::from(self.transport.layer_pulse_accumulators[index]))
     }
 
-    /// The swung pulse layer `index`'s waiting Link change lands on: its own next beat or bar, by
-    /// its Change At, or by Launch At when the Launch page set it.
-    fn waited_change(&self, index: usize) -> Option<u64> {
+    /// The swung pulses layer `index`'s waiting Link change and page land on: its own next beat or
+    /// bar, by its Change At, or for the Link by Launch At when the Launch page set it.
+    fn waited_changes(&self, index: usize) -> [Option<u64>; 2] {
         let layer = &self.layers[index];
-        if layer.waiting_scan.is_none() && layer.waiting_step_rate.is_none() {
-            return None;
-        }
-        let at = match layer.scan_waits_for_launch() {
+        let lands = |at: ChangeAt| {
+            let own = at.next_after(self.stepped_pulse(), self.transport.layer_origins[index]);
+            own.unwrap_or_else(|| self.next_step_pulse(index))
+        };
+        let link_at = match layer.scan_waits_for_launch() {
             true => self.launch_at,
             false => layer.change_at_as_set(),
         };
-        let own = at.next_after(self.stepped_pulse(), self.transport.layer_origins[index]);
-        Some(own.unwrap_or_else(|| self.next_step_pulse(index)))
+        let link_waits = layer.waiting_scan.is_some() || layer.waiting_step_rate.is_some();
+        [
+            link_waits.then(|| lands(link_at)),
+            layer.waiting_page.map(|_| lands(layer.change_at_as_set())),
+        ]
     }
 
     /// The swung pulses layer `index`'s waiting presses land on, those that start or stop it, a
@@ -273,6 +303,7 @@ impl NativeRunner {
         let layer = &self.layers[index];
         layer.waiting_scan.is_some()
             || layer.waiting_step_rate.is_some()
+            || layer.waiting_page.is_some()
             || self.play_live.launch[index].waiting != WaitingLaunch::default()
     }
 
@@ -282,16 +313,17 @@ impl NativeRunner {
             .filter(|index| self.anything_waits(*index))
             .flat_map(|index| {
                 let launches = self.waited_launches(index);
-                launches.into_iter().chain([self.waited_change(index)])
+                launches.into_iter().chain(self.waited_changes(index))
             })
             .flatten()
             .min()
             .filter(|pulse| *pulse <= self.transport.swung_ppqn_pulse)
     }
 
-    /// Lands what every layer waits for at `pulse`, before any step there plays: a Link change,
-    /// then the presses of the Launch and Rate pages. The notes that ends stop on `pulse`, after
-    /// what the layer still had to play before it; `earlier` is the round of the last step time.
+    /// Lands what every layer waits for at `pulse`, before any step there plays: a Link change, a
+    /// page after it, so that it stays, then the presses of the Launch and Rate pages. The notes that
+    /// ends stop on `pulse`, after what the layer still had to play before it; `earlier` is the round
+    /// of the last step time.
     pub(super) fn land_what_waits(
         &mut self,
         pulse: u64,
@@ -302,7 +334,7 @@ impl NativeRunner {
         let rest = (self.transport.swung_ppqn_pulse - pulse) as u32;
         let mut landed = Landed::default();
         for (index, ticks) in layer_ticks.iter_mut().enumerate() {
-            let changes = self.waited_change(index) == Some(pulse);
+            let [link, page] = self.waited_changes(index).map(|at| at == Some(pulse));
             let [starts_or_stops, sync, rate_sync] =
                 self.waited_launches(index).map(|at| at == Some(pulse));
             let due = DueLaunch {
@@ -310,7 +342,7 @@ impl NativeRunner {
                 sync,
                 rate_sync,
             };
-            if !changes && due == DueLaunch::default() {
+            if !link && !page && due == DueLaunch::default() {
                 continue;
             }
             if self.transport.sync_source != SyncSource::External {
@@ -321,8 +353,11 @@ impl NativeRunner {
                 self.land_link_events(index, Self::step_landing_limit(pulse), landing, ticks);
             }
             self.transport.step_modulation = true;
-            if changes {
+            if link {
                 self.land_link_change(index, pulse);
+            }
+            if page {
+                self.take_up_waiting_page(index);
             }
             let launched = self.land_launch(index, pulse, due, &mut landed);
             self.transport.step_modulation = false;

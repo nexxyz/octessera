@@ -210,7 +210,7 @@ fn sequencer_defaults_goes_back_to_one_page_and_keeps_every_drawn_page() {
 }
 
 #[test]
-fn a_patch_saves_every_setting_of_the_behavior_a_layer_plays() {
+fn a_patch_saves_every_setting_of_the_behavior_a_layer_plays_but_prepare() {
     for behavior in platform_core::list_native_behavior_ids()
         .iter()
         .filter(|behavior| **behavior != "none")
@@ -232,8 +232,9 @@ fn a_patch_saves_every_setting_of_the_behavior_a_layer_plays() {
             .iter()
             .filter(|row| row.item_type != BehaviorConfigItemType::Action)
         {
-            assert!(
+            assert_eq!(
                 block.get(&row.key).is_some(),
+                row.key != platform_core::PREPARE,
                 "{behavior} saves {}: {block}",
                 row.key
             );

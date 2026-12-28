@@ -1,24 +1,28 @@
-//! Hand-drawn step patterns on a canvas of 8x8 pages. The grid is a viewport onto one page; the
-//! layer's Link scanning plays whatever is in view. Advance turns the page every N of the
-//! layer's own steps (its Step Rate), counted from Play, independent of scanning. Each lit tile
-//! plays at its level (see `levels`); a tap on a lit tile switches it off at the release, unless
-//! a turn of Main while it is held stepped its level.
+//! Hand-drawn step patterns on a canvas of 8x8 pages, one of which plays: the layer's Link scanning
+//! reads it. Advance turns the page every N of the layer's own steps (its Step Rate), counted from
+//! Play, independent of scanning. The grid shows and edits that page, or another one while Prepare
+//! holds it (see `turns`). Each lit tile plays at its level (see `levels`); a tap on a lit tile
+//! switches it off at the release, unless a turn of Main while it is held stepped its level.
 mod levels;
 mod pages;
+mod turns;
 
 use crate::behavior::{
     ActionAnswer, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput, ShownWhile,
 };
-use crate::behaviors::native_impl::config_items::{action_item, clear_grid_item, number_item};
+use crate::behaviors::native_impl::config_items::{
+    action_item, bool_item, clear_grid_item, number_item,
+};
 use crate::behaviors::native_impl::state_codec::{array_items, number_field};
-use crate::behaviors::{BehaviorWorld, KeptAtRestart};
+use crate::behaviors::{BehaviorWorld, KeptAtRestart, Pages, PAGE_X, PAGE_Y, PREPARE};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use levels::{all_default, fitted, LevelRows, MED, OFF};
-use pages::{
-    next_page, page_after, store_page, stored_page, turns_to, StoredPage, MAX_PAGES_PER_AXIS,
-};
+use pages::{next_page, page_after, store_page, turns_to, StoredPage, MAX_PAGES_PER_AXIS};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use turns::{
+    fit_pages, page_tiles, pick_page, prepare, show_page, turn_is_due, turn_to, turns_before,
+};
 
 const TILE_COUNT: usize = GRID_WIDTH * GRID_HEIGHT;
 const MAX_ADVANCE_STEPS: usize = 64;
@@ -32,7 +36,7 @@ fn one() -> usize {
 pub struct SequencerState {
     pub width: usize,
     pub height: usize,
-    /// The page in view: what the grid shows and scanning plays.
+    /// The page that plays, `page_x`, `page_y`.
     pub tiles: Vec<bool>,
     /// Each tile's level beside `tiles`, left out while every lit tile is at Med.
     #[serde(default, skip_serializing_if = "all_default")]
@@ -56,10 +60,17 @@ pub struct SequencerState {
     /// Steps played since Play; cleared when the transport restarts.
     #[serde(default, rename = "tickCounter")]
     pub tick_counter: usize,
-    /// The page the next step shows: the one in view, or on a page that stands still the one its
-    /// turns have come to.
+    /// The page the next step plays, a turn due on it aside: the one that plays, or on a page that
+    /// stands still the one its turns have come to.
     #[serde(skip)]
     page_due: (usize, usize),
+    /// Whether the player picked `page_due` since the last step, so that Advance does not turn it on
+    /// the next one.
+    #[serde(skip)]
+    picked: bool,
+    /// The page Prepare shows and edits; none while it is off, where that is the one that plays.
+    #[serde(skip)]
+    prepared: Option<(usize, usize)>,
     /// The held lit tiles whose presses wait for their releases to switch them off.
     #[serde(skip)]
     pending_offs: Vec<usize>,
@@ -110,7 +121,7 @@ impl BehaviorWorld for SequencerState {
         match input {
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
                 let index = grid_index(x, y);
-                if next.tiles[index] {
+                if page_tiles(&next, next.page_seen()).0[index] {
                     next.pending_offs.push(index);
                 } else {
                     next.set_tile(index, MED);
@@ -126,13 +137,15 @@ impl BehaviorWorld for SequencerState {
             DeviceInput::GridAdjust { x, y, delta } if x < GRID_WIDTH && y < GRID_HEIGHT => {
                 let index = grid_index(x, y);
                 next.pending_offs.retain(|tile| *tile != index);
-                let stepped = next.level_rows.stepped(next.levels[index], delta);
+                let (_, levels) = page_tiles(&next, next.page_seen());
+                let stepped = next.level_rows.stepped(levels[index], delta);
                 if let Some(code) = stepped.filter(|_| delta != 0) {
                     next.set_tile(index, code);
                 }
             }
             DeviceInput::BehaviorAction(action) if action.action_type == CLEAR_ALL_PAGES => {
                 next.pages = Some(Vec::new());
+                next.pending_offs.clear();
                 show_page(&mut next);
             }
             _ => {}
@@ -151,11 +164,12 @@ impl BehaviorWorld for SequencerState {
         next
     }
 
-    /// Empties the page in view; the other pages stay.
+    /// Empties the page seen; the other pages stay.
     fn clear_grid(state: &mut SequencerState) {
-        let in_view = (state.page_x, state.page_y);
+        let seen = state.page_seen();
         let pages = state.pages.get_or_insert_with(Vec::new);
-        pages.retain(|page| (page.x, page.y) != in_view);
+        pages.retain(|page| (page.x, page.y) != seen);
+        state.pending_offs.clear();
         show_page(state);
     }
 
@@ -169,6 +183,7 @@ impl BehaviorWorld for SequencerState {
     /// Stop or reset restarts the count and, while Advance turns pages, the song from page 1, 1.
     fn reset_transport_phase(state: &mut SequencerState) {
         state.tick_counter = 0;
+        state.picked = false;
         state.page_due = (state.page_x, state.page_y);
         if state.advance_steps > 0 {
             turn_to(state, (1, 1));
@@ -180,63 +195,70 @@ impl BehaviorWorld for SequencerState {
     fn step_in_cycle(state: &SequencerState) -> Option<(usize, usize)> {
         let pages = state.pages_x * state.pages_y;
         (state.advance_steps > 0 && pages > 1).then(|| {
-            let turns_ahead = pages + turns_to(state.page_due, state.pages_x)
-                - turns_before(state, state.tick_counter) % pages;
+            let turned = turns_before(state, state.tick_counter)
+                + usize::from(state.picked && turn_is_due(state));
+            let turns_ahead = pages + turns_to(state.page_due, state.pages_x) - turned % pages;
             let step = state.tick_counter + turns_ahead % pages * state.advance_steps;
             (step, pages * state.advance_steps)
         })
     }
 
-    /// With Advance at 0 the page is the player's pick and stays.
+    /// With Advance off the page is the player's pick and stays.
     fn stand_at(state: &mut SequencerState, step: usize) {
         state.tick_counter = step;
+        state.picked = false;
         if state.advance_steps > 0 {
             state.page_due = page_after(turns_before(state, step), state.pages_x, state.pages_y);
         }
     }
 
     fn pass_step(state: &mut SequencerState) {
-        if turn_is_due(state) {
+        if turn_is_due(state) && !state.picked {
             state.page_due = next_page(state.page_due, state.pages_x, state.pages_y);
         }
+        state.picked = false;
         state.tick_counter += 1;
     }
 
-    /// A tap on a lit tile still switches it off at its release while its page stays in view.
+    /// Prepare goes on, and a tap on a lit tile still switches it off at its release while its page
+    /// stays seen.
     fn keep_presses(state: &mut SequencerState, before: &SequencerState) {
-        if (state.page_x, state.page_y) == (before.page_x, before.page_y) {
+        state.prepared = before.prepared;
+        if state.page_seen() == before.page_seen() {
             state.pending_offs.clone_from(&before.pending_offs);
         }
     }
 
-    /// The drawn pages as it is.
-    fn restart_with(_state: &Self, config: Value) -> (KeptAtRestart, Value) {
+    /// The drawn pages as it is, on the page that plays, also while the settings show another.
+    fn restart_with(state: &Self, mut config: Value) -> (KeptAtRestart, Value) {
+        if let Value::Object(config) = &mut config {
+            config.insert(PAGE_X.into(), state.page_x.into());
+            config.insert(PAGE_Y.into(), state.page_y.into());
+        }
         (KeptAtRestart::World, config)
     }
 
-    /// Lit tiles in the palette's stable color, in Low/Med/High in their level's color.
+    fn pages(state: &SequencerState) -> Option<Pages> {
+        Some(Pages {
+            count: (state.pages_x, state.pages_y),
+            playing: (state.page_x, state.page_y),
+            prepared: state.prepared,
+            advances: state.advance_steps > 0,
+        })
+    }
+
+    fn turn_page(state: &mut SequencerState, page: (usize, usize)) {
+        turn_to(state, page);
+        state.picked = true;
+    }
+
     fn render_model(state: &SequencerState) -> BehaviorRenderModel {
-        let rows = &state.level_rows;
-        let stable = crate::palette::YELLOW;
-        BehaviorRenderModel {
-            tiles: state.tiles.clone(),
-            palette: crate::BehaviorRenderPalette {
-                active: crate::palette::WHITE,
-                inactive: crate::palette::BLACK,
-                stable,
-            },
-            trigger_types: None,
-            tile_colors: (rows.mode == levels::LevelMode::LowMedHigh).then(|| {
-                state
-                    .levels
-                    .iter()
-                    .map(|code| levels::color(*code))
-                    .collect()
-            }),
-            tile_intensities: Some(std::array::from_fn(|tile| {
-                rows.tile_intensity(state.levels.get(tile).copied().unwrap_or(MED))
-            })),
-        }
+        state.model_of(&state.tiles, &state.levels)
+    }
+
+    fn seen_model(state: &SequencerState) -> BehaviorRenderModel {
+        let (tiles, levels) = page_tiles(state, state.page_seen());
+        state.model_of(&tiles, &levels)
     }
 
     fn set_setting(state: &mut Self, key: &str, value: &Value) -> bool {
@@ -256,8 +278,12 @@ impl BehaviorWorld for SequencerState {
                 state.pages_y = number;
                 fit_pages(state);
             }
-            "pageX" => turn_to(state, (number.min(state.pages_x), state.page_y)),
-            "pageY" => turn_to(state, (state.page_x, number.min(state.pages_y))),
+            PAGE_X => pick_page(state, (number, state.page_seen().1)),
+            PAGE_Y => pick_page(state, (state.page_seen().0, number)),
+            PREPARE => {
+                let on = value == true && state.pages_x * state.pages_y > 1;
+                prepare(state, on.then(|| state.page_seen()));
+            }
             _ => return state.level_rows.set(key, value),
         }
         true
@@ -268,8 +294,9 @@ impl BehaviorWorld for SequencerState {
         vec![
             number_item("pagesX", "Pages X", 1, max, 1),
             number_item("pagesY", "Pages Y", 1, max, 1),
-            while_paged(&[&["pagesX"]], number_item("pageX", "Page X", 1, max, 1)),
-            while_paged(&[&["pagesY"]], number_item("pageY", "Page Y", 1, max, 1)),
+            while_paged(&[&["pagesX"]], number_item(PAGE_X, "Page X", 1, max, 1)),
+            while_paged(&[&["pagesY"]], number_item(PAGE_Y, "Page Y", 1, max, 1)),
+            while_paged(SEVERAL_PAGES, bool_item(PREPARE, "Prepare")),
             while_paged(
                 SEVERAL_PAGES,
                 number_item("advanceSteps", "Advance", 0, MAX_ADVANCE_STEPS as i32, 1),
@@ -354,6 +381,8 @@ impl BehaviorWorld for SequencerState {
             }),
             tick_counter: number_field(&data, "tickCounter", 0, 0, u64::from(u32::MAX)) as usize,
             page_due: (1, 1),
+            picked: false,
+            prepared: None,
             pending_offs: Vec::new(),
         }))
     }
@@ -380,36 +409,6 @@ fn normalized(mut state: SequencerState) -> SequencerState {
     state
 }
 
-/// Brings the page in view and the one due onto the canvas, so the view may turn.
-fn fit_pages(state: &mut SequencerState) {
-    let fit = |(x, y): (usize, usize)| (x.min(state.pages_x), y.min(state.pages_y));
-    let (in_view, due) = (fit((state.page_x, state.page_y)), fit(state.page_due));
-    turn_to(state, in_view);
-    state.page_due = due;
-}
-
-/// Brings page `page` into view, from where the turns go on.
-fn turn_to(state: &mut SequencerState, page: (usize, usize)) {
-    state.page_due = page;
-    if (state.page_x, state.page_y) != page {
-        (state.page_x, state.page_y) = page;
-        show_page(state);
-    }
-}
-
-/// Shows the page in view, whose turn lets a held lit tile stay on at its release.
-fn show_page(state: &mut SequencerState) {
-    let page = stored_page(
-        state.pages.as_deref().unwrap_or_default(),
-        state.page_x,
-        state.page_y,
-    );
-    state.tiles = page.map(|page| page.tiles.clone()).unwrap_or_default();
-    state.tiles.resize(TILE_COUNT, false);
-    state.levels = fitted(&state.tiles, page.map_or(&[][..], |page| &page.levels));
-    state.pending_offs.clear();
-}
-
 /// The saved levels, an unreadable one read as missing.
 fn level_items(data: &Value) -> Vec<u8> {
     array_items(data, "levels")
@@ -419,25 +418,37 @@ fn level_items(data: &Value) -> Vec<u8> {
         .collect()
 }
 
-/// Whether the coming step turns the page, more than one or not.
-fn turn_is_due(state: &SequencerState) -> bool {
-    state.advance_steps > 0
-        && state.tick_counter > 0
-        && state.tick_counter.is_multiple_of(state.advance_steps)
-}
-
-/// How many turns come before step `step`, one due on it not counted.
-fn turns_before(state: &SequencerState, step: usize) -> usize {
-    step.saturating_sub(1) / state.advance_steps.max(1)
-}
-
 impl SequencerState {
-    /// Sets tile `index` to level `code`, lit unless off, on the page in view.
+    /// Sets tile `index` to level `code`, lit unless off, on the page seen.
     fn set_tile(&mut self, index: usize, code: u8) {
-        self.tiles[index] = code != OFF;
-        self.levels[index] = code;
+        let page = self.page_seen();
+        let (mut tiles, mut levels) = page_tiles(self, page);
+        tiles[index] = code != OFF;
+        levels[index] = code;
         let pages = self.pages.get_or_insert_with(Vec::new);
-        store_page(pages, self.page_x, self.page_y, &self.tiles, &self.levels);
+        store_page(pages, page.0, page.1, &tiles, &levels);
+        if page == (self.page_x, self.page_y) {
+            (self.tiles, self.levels) = (tiles, levels);
+        }
+    }
+
+    /// `tiles` in the palette's stable color, in Low/Med/High in the color of their `levels`.
+    fn model_of(&self, tiles: &[bool], levels: &[u8]) -> BehaviorRenderModel {
+        let rows = &self.level_rows;
+        BehaviorRenderModel {
+            tiles: tiles.to_vec(),
+            palette: crate::BehaviorRenderPalette {
+                active: crate::palette::WHITE,
+                inactive: crate::palette::BLACK,
+                stable: crate::palette::YELLOW,
+            },
+            trigger_types: None,
+            tile_colors: (rows.mode == levels::LevelMode::LowMedHigh)
+                .then(|| levels.iter().map(|code| levels::color(*code)).collect()),
+            tile_intensities: Some(std::array::from_fn(|tile| {
+                rows.tile_intensity(levels.get(tile).copied().unwrap_or(MED))
+            })),
+        }
     }
 
     /// Whether Main turns held tiles' levels: in Low/Med/High, not in On/Off.
@@ -445,10 +456,11 @@ impl SequencerState {
         self.level_rows.mode == levels::LevelMode::LowMedHigh
     }
 
-    /// The level tile `x`, `y` plays, for the OLED.
+    /// The level tile `x`, `y` of the page seen plays, for the OLED.
     pub fn tile_level_label(&self, x: usize, y: usize) -> Option<&'static str> {
         let index = (x < GRID_WIDTH && y < GRID_HEIGHT).then(|| grid_index(x, y))?;
-        Some(self.level_rows.label(self.tiles[index], self.levels[index]))
+        let (tiles, levels) = page_tiles(self, self.page_seen());
+        Some(self.level_rows.label(tiles[index], levels[index]))
     }
 }
 

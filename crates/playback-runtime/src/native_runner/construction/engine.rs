@@ -45,6 +45,7 @@ impl NativeRunner {
         for index in 0..self.layers.len() {
             self.take_up_waiting_step_rate(index);
             self.take_up_waiting_scan(index);
+            self.take_up_waiting_page(index);
         }
         self.clear_lfo_audio();
         self.transport.pending_resync = false;

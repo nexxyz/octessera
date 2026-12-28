@@ -443,7 +443,8 @@ Starts, holds and realigns single layers against the others. `Pause Layer`, `Lau
 - `Launch Layer`: the world and the line start over from their first step, as at Play, whatever `Change At`
   says; what the player made stays, and pressed tiles and Notes In keys play on, as at `Restart Layer`; a key
   held at Quantize `step` sounds again from the first step. The layer's beats and bars count from
-  there. A Link change that still waits comes with it. A paused or frozen layer starts over but stays
+  there. A Link change or a picked page that still waits comes with it, though with `Advance` on a launch
+  plays from page 1, 1 all the same. A paused or frozen layer starts over but stays
   paused or frozen.
 - `Freeze Grid`: the world gets no steps and its page turns stand still, while presses reach it as
   usual and the line and its notes go on. So a frozen Life loops under a scan line; a frozen layer that
@@ -465,7 +466,9 @@ Starts, holds and realigns single layers against the others. `Pause Layer`, `Lau
   one `Cycle` to the next, so launched, or put on another rate with `Change At` at `step`, it is out of time until a sync. On a
   layer in time, `Sync Layer` changes nothing you hear: it only counts the layer's beats and bars from
   the song again, at once.
-- `Pause Layer`, `Freeze Grid` and `Sync Layer` leave a Link change that waits waiting.
+- `Pause Layer`, `Freeze Grid` and `Sync Layer` leave a Link change or page that waits waiting, and it
+  lands at its time also on a paused or frozen layer.
+- With a Sequencer's `Prepare` on, all of these act on the page that plays; the page seen stays.
 - `Scan Dir` edits `Link > Lx > Scanning > Scan Dir` as its menu row does, so it is saved and both show the
   same at once, but it is heard at `Launch At`, not at `Change At`: at `step` the line turns where it is, at
   `beat` and `bar` the line runs the new way from the layer's own next beat or bar, where it would be had

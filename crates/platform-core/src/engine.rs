@@ -128,8 +128,8 @@ impl NativeLayerEngine {
 
     /// Runs `input` on the behavior. A press or release it plays live comes back as a live tile;
     /// with Note Preview on, a grid sequencer or generative world plays every press and release
-    /// of the grid live. Every other change waits for the next step, which plays it on a layer
-    /// that does not scan.
+    /// of the grid live, but for a press on a page that does not play. Every other change waits for
+    /// the next step, which plays it on a layer that does not scan.
     pub fn on_input_result(&mut self, input: DeviceInput) -> Result<NativeInputResult, String> {
         let before = self.behavior.render_model(&self.state)?;
         let grid_tile = match input {
@@ -150,7 +150,9 @@ impl NativeLayerEngine {
                 self.behavior.play_style(),
                 PlayStyle::GridSequencer | PlayStyle::Generative
             );
-        if let Some((x, y, down)) = grid_tile.filter(|_| previews) {
+        let seen_plays = self.plays_the_page_seen();
+        let preview = grid_tile.filter(|(_, _, down)| previews && (seen_plays || !down));
+        if let Some((x, y, down)) = preview {
             context.play_tile(x, y, down);
         }
         let mut live_tiles = self.live_tile_intents(&context.live_tiles, &after);
@@ -298,7 +300,7 @@ impl NativeLayerEngine {
 
         let scanning = self.interpretation_profile.scans();
         // A new page's first lit column is a downbeat, not a Hold; the old page's Offs still go.
-        let page = self.state.page_in_view();
+        let page = self.state.pages().map(|pages| pages.playing);
         let page_turned = page != std::mem::replace(&mut self.page_played, page) && scanning;
         let stable = page_turned
             || (scanning || self.behavior.reports_stable_tiles())
@@ -428,22 +430,6 @@ impl NativeLayerEngine {
         self.step_phase = phase;
     }
 
-    /// See `NativeBehaviorState::set_setting`; the world keeps its place and sounding notes, and the
-    /// next step plays the tiles another page changed.
-    pub fn set_behavior_setting(&mut self, key: &str, value: &Value) -> bool {
-        let paged = self.state.page_in_view().is_some();
-        let before = paged.then(|| self.state.render_model());
-        let state = &mut self.state;
-        let set = self.random.scope(|| state.set_setting(key, value));
-        if let Some(before) = before {
-            let after = self.state.render_model();
-            if after.tiles != before.tiles {
-                self.remember_unplayed(&before, &after, &mut Vec::new());
-            }
-        }
-        set
-    }
-
     /// Records a press of `tile` at intensity `press`, or with None its release, played elsewhere,
     /// which already sounded, so the next step does not play it again. None when it records nothing; otherwise the Offs its press
     /// ends at once, of a tile whose Off still waits for the step, as after Clear Loop.
@@ -481,6 +467,7 @@ fn to_snapshot(model: &BehaviorRenderModel) -> GridSnapshot {
 mod tile_notes;
 mod transport_phase;
 mod unplayed_presses;
+mod world_settings;
 
 #[cfg(test)]
 mod tests;

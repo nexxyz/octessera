@@ -107,7 +107,7 @@ impl NativeRunner {
         }
         let now = self.display.transients.now();
         let transient = self.display.transients.presentation(now);
-        let model = self.active_engine().model()?;
+        let model = self.active_engine().seen_model();
         let active_tiles = display_active_tiles(&model.tiles);
         let mut leds = base_led_snapshot(&model);
         self.apply_ghost_tiles(&mut leds, &model);

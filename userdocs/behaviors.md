@@ -259,6 +259,24 @@ Turn to another page by hand, and the next sync, restart or new speed goes back
 to the page that's due.
 With Advance `Off`, each page is a pattern of its own, and only you turn it.
 
+A page you pick while the music plays waits for the bar, like a new speed does.
+Too slow for you? Set [Change At](link.md#change-at-now-or-on-the-bar) to `beat`
+or `step`. Until it comes in, you can still pick another one, or go back to the
+page that's playing.
+
+**Prepare the next page.** Say page 1 is playing and you want to build the drop on
+page 2 without anybody hearing you work:
+
+1. Switch **Prepare** to `On`. Nothing changes yet.
+2. Set **Page X** to 2. Now you see page 2, while page 1 plays on.
+3. Draw. Your presses are silent here, and the scan line is gone, because it's busy
+   on the other page.
+4. Switch Prepare `Off`. Page 2 takes over on the next bar.
+
+With Advance on, the pages keep turning while you work, and switching Prepare off
+takes you back to the one that's playing. Prepare works nicely on an Aux knob. It's
+never saved, but everything you drew is.
+
 **Clear Grid** empties the page you see. With more than one page there's also
 **Clear All Pages**. It asks first, because it really means all of them, also
 pages you hid by making the canvas smaller.
