@@ -87,6 +87,7 @@ impl NativeRunner {
                     pitch: from.0,
                     pad_voice: from.1,
                     tile: Some(*tile as u8),
+                    finger: None,
                 });
             }
         }
