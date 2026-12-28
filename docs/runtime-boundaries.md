@@ -120,11 +120,11 @@ Each section hands the next one a finished answer and knows nothing further down
 - Link turns them into events for its target instrument, and a tile into a pad, 1:1, in one place
   (`native_runner/pad.rs`). A layer's Step Rate and Scan Unit are separate clocks
   (`native_runner/algorithm/layer_clocks.rs`): the first moves only the behavior, the second only the scan line.
-  Link's Change At also says when a new Build Step Rate or a page the
-  player picks takes effect (`native_runner/change_at.rs`). A behavior with pages says so through
+  Each clock owns where its steps count from and whether it stands still; an edit recounts it from there, so
+  it goes on in time. A behavior with pages says so through
   `BehaviorWorld::pages`; the runner turns them and handles Prepare (`native_runner/page_rows.rs`)
-  without knowing which behavior it is. What the Launch and Rate pages leave waiting
-  (`native_runner/launch.rs`) lands in the same place, before a step at its moment plays; when
+  without knowing which behavior it is. What waits for Launch At, a press on the Launch and Rate pages or
+  a picked page (`native_runner/launch.rs`), lands before a step at its moment plays; when
   nothing waits, a pulse only asks each layer whether something does.
 - Shape turns events and pads into sound. A Sampler, Drum or MIDI Drum assigns its pads
   (`pad_assignment.rs`, `drum_pads.rs`, `midi_drum.rs`) and plays them (`pad_hits.rs`) without
@@ -133,7 +133,7 @@ Each section hands the next one a finished answer and knows nothing further down
 - Play is a remote control over the other sections: it controls playback, shows their settings, and
   changes them through their own edit path or the modulation path of LFOs, X/Y and CC, so a setting has
   one owner and both places show the same. Only what is live belongs to Play, such as mutes, the
-  Transpose offset and a layer's pause, freeze and waiting presses (`PlayLiveState`), with the few
+  Transpose offset and a layer's pauses and waiting presses, with the few
   settings of its pages, such as Launch At. There are no other exceptions.
 
 ### Code layers

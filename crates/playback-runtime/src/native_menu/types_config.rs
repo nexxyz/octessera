@@ -15,7 +15,7 @@ pub struct NativeMenuConfig<'a> {
     pub behavior_target_items: Vec<Vec<NativeMenuItem>>,
     pub dsp_config: DspRuntimeConfig,
     pub layer_labels: Vec<String>,
-    pub link_layers: Vec<std::borrow::Cow<'a, NativeLinkLayer>>,
+    pub link_layers: Vec<&'a NativeLinkLayer>,
     pub active_layer_index: usize,
     pub link_lfos: [NativeLinkLfoConfig; 8],
     pub midi_cc_mappings: [NativeMidiCcConfig; 8],
@@ -92,7 +92,7 @@ pub struct NativeMenuConfig<'a> {
     pub xy_release: String,
     pub xy_smoothing_ms: u16,
     pub bend_glide_ms: u16,
-    pub launch_at: crate::native_runner::ChangeAt,
+    pub launch_at: crate::native_runner::LaunchAt,
     pub xy_invert_x: bool,
     pub xy_invert_y: bool,
     /// The set BPM, shown on the BPM row.

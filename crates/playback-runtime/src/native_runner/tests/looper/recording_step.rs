@@ -1,5 +1,5 @@
 //! Grid presses and keyboard notes land on the same Looper step: the nearest one while
-//! playing, the one the playhead waits on while stopped.
+//! playing, the one the loop waits on while stopped.
 
 use super::super::midi_note_in::{playing_looper, press_play, send_note, tile_notes};
 use super::*;
@@ -129,7 +129,7 @@ fn single_step(runner: &mut NativeRunner) {
 }
 
 #[test]
-fn a_tap_while_stopped_lands_on_the_step_the_playhead_waits_on() {
+fn a_tap_while_stopped_lands_on_the_step_the_loop_waits_on() {
     let notes = tile_notes();
     for keyboard in [false, true] {
         let mut runner = playing_looper();

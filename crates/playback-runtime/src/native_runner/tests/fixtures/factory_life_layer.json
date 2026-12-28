@@ -158,7 +158,6 @@
     },
     "scanAxis": "columns",
     "scanDirection": "forward",
-    "changeAt": "bar",
     "scanMode": "none",
     "scanSections": 1,
     "scanUnit": "1/16",

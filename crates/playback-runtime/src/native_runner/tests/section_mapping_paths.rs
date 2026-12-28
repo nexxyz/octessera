@@ -147,7 +147,6 @@ fn a_notes_in_pad_key_lets_go_after_its_tile_was_remapped() {
             let case = format!("{kind:?} restamp {restamp}");
             let mut runner = repeating_looper();
             let key = assign_one_voice(&mut runner, kind, &[(5, 1), (1, 3)]);
-            runner.layers[0].link.change_at = ChangeAt::Step;
             runner.rebuild_menu();
             let held = runner.held_keys.held_count();
             let down = send_note(&mut runner, [0x90, key, 100]);

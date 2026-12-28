@@ -1,7 +1,7 @@
 //! The ping-pong Scan Dir: in step with the bar, both ends played twice.
 
-use super::super::scan_events::{scan_runner, set_actions, step};
 use super::*;
+use crate::native_runner::tests::scan_events::{scan_runner, set_actions, step};
 
 /// A ping-pong runs each section out and back, both ends twice: with 1, 2, 4 and 8 sections every
 /// way out and every way back starts with the bar the other layer starts, bar after bar.

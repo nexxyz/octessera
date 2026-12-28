@@ -39,6 +39,7 @@ fn runner(tile: Tile) -> NativeRunner {
         .unwrap();
     runner.set_layer_step_rate_pulses(0, 12);
     runner.transport.transport = RuntimeTransportState::Playing;
+    runner.wait_a_step_before_the_first();
     let link = &mut runner.layers[0].link;
     (link.scale, link.root) = ("major".into(), "C".into());
     link.arp.mode = ArpMode::Up;

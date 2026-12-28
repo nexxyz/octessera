@@ -112,11 +112,8 @@ fn assert_play_alike([runner, twin]: [&mut NativeRunner; 2], count: u32, case: &
     events
 }
 
-fn tap_launch(runner: &mut NativeRunner, action: LaunchAction) {
-    let column = LaunchAction::ALL.iter().position(|one| *one == action);
-    runner.active_play_mode = ActivePlayMode::Page(PlayMode::Launch);
-    grid_tap(runner, column.unwrap(), 0);
-    runner.active_play_mode = ActivePlayMode::None;
+fn launch(runner: &mut NativeRunner, action: LaunchAction) {
+    runner.press_launch(action, 0, false).unwrap();
 }
 
 type Act = fn(&mut NativeRunner);
@@ -127,11 +124,11 @@ type Act = fn(&mut NativeRunner);
 fn looking_around_leaves_what_plays_alone() {
     let acts: [(&str, Act); 8] = [
         ("nothing", |_| {}),
-        ("Launch", |r| tap_launch(r, LaunchAction::Launch)),
-        ("Pause", |r| tap_launch(r, LaunchAction::Pause)),
-        ("Freeze", |r| tap_launch(r, LaunchAction::Freeze)),
-        ("Restart Scan", |r| tap_launch(r, LaunchAction::RestartScan)),
-        ("Sync", |r| tap_launch(r, LaunchAction::Sync)),
+        ("Restart", |r| launch(r, LaunchAction::RestartLayer)),
+        ("Pause", |r| launch(r, LaunchAction::PauseLayer)),
+        ("Pause Behavior", |r| launch(r, LaunchAction::PauseBehavior)),
+        ("Restart Scan", |r| launch(r, LaunchAction::RestartScan)),
+        ("Sync", |r| launch(r, LaunchAction::SyncLayer)),
         ("Restart Layer", shift_back),
         ("Scan Dir", |r| {
             r.catch_up_menu();
@@ -144,7 +141,7 @@ fn looking_around_leaves_what_plays_alone() {
             let [mut runner, mut twin] = [paged(advance), paged(advance)];
             for one in [&mut runner, &mut twin] {
                 one.instruments[0].note_behavior = NoteBehavior::Hold;
-                set_menu_enum(one, "layers.0.link.changeAt", at);
+                set_menu_enum(one, "play.launch.launchAt", at);
                 press_play(one);
             }
             let mut events = assert_play_alike([&mut runner, &mut twin], 30, &case);
@@ -183,14 +180,14 @@ fn looking_around_leaves_what_plays_alone() {
     }
 }
 
-/// With Advance off the page seen takes over at Change At when Prepare goes off, and the line goes
+/// With Advance off the page seen takes over at Launch At when Prepare goes off, and the line goes
 /// on; what plays until then stays.
 #[test]
-fn prepare_off_plays_the_page_seen_at_change_at() {
-    for (at, lands) in [("step", 30), ("beat", 48), ("bar", 96)] {
+fn prepare_off_plays_the_page_seen_at_launch_at() {
+    for (at, lands) in [("step", 36), ("beat", 48), ("bar", 96)] {
         let [mut runner, mut twin] = [paged(0), paged(0)];
         for one in [&mut runner, &mut twin] {
-            set_menu_enum(one, "layers.0.link.changeAt", at);
+            set_menu_enum(one, "play.launch.launchAt", at);
             press_play(one);
             internal_pulses(one, 30);
         }
@@ -199,12 +196,10 @@ fn prepare_off_plays_the_page_seen_at_change_at() {
         set_prepare(&mut runner, false);
         assert!(!prepares(&mut runner));
         assert_eq!(runner.menu.number_for_key(PAGE_X), Some(3), "{at}");
-        if lands > 30 {
-            assert_eq!(stands(&runner), [1, 1], "{at}: the grid shows what plays");
-            assert_play_alike([&mut runner, &mut twin], lands - 1 - 30, at);
-            internal_pulses(&mut runner, 1);
-            internal_pulses(&mut twin, 1);
-        }
+        assert_eq!(stands(&runner), [1, 1], "{at}: the grid shows what plays");
+        assert_play_alike([&mut runner, &mut twin], lands - 1 - 30, at);
+        internal_pulses(&mut runner, 1);
+        internal_pulses(&mut twin, 1);
         assert_eq!(stands(&runner), [3, 3], "{at}");
         let lines = [&runner, &twin].map(|one| {
             let line = one.layers[0].engine.shown_scan_line();
@@ -477,7 +472,7 @@ fn prepare_is_bindable() {
     assert_eq!(stands(&runner), [1, 3]);
     send_cc(&mut runner, 1, 0);
     assert!(!prepares(&mut runner));
-    assert_eq!(runner.layers[0].waiting_page, Some((3, 1)));
+    assert_eq!(runner.layers[0].waiting_page, Some(((3, 1), 96)));
 
     runner.aux_bindings[0] = Some(NativeAuxBinding {
         turn_key: Some(PREPARE.into()),

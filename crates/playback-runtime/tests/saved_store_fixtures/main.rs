@@ -418,7 +418,6 @@ fn the_previous_releases_patch_keeps_its_saved_values() {
     for (index, layer) in runtime["layers"].as_array().unwrap().iter().enumerate() {
         let mapping = if index == 1 { "repeat" } else { "continue" };
         assert_eq!(layer["link"]["scanMapping"], mapping, "layer {index}");
-        assert_eq!(layer["link"]["changeAt"], "bar", "layer {index}");
     }
 }
 

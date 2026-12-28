@@ -1,7 +1,7 @@
 use crate::protocol::{RunnerMessage, RuntimePlatformEffect, RuntimeStatus, RuntimeStatusState};
 
 use super::super::restart_settings::DefaultSaveScope;
-use super::super::{NativeOledMode, NativeRunner};
+use super::super::{NativeOledMode, NativeRunner, RoutedMusicalEvents};
 
 impl NativeRunner {
     pub(in crate::native_runner) fn append_music_first_audio_commands(
@@ -352,8 +352,10 @@ impl NativeRunner {
         result: platform_core::NativeInputResult,
     ) -> Result<Vec<RunnerMessage>, String> {
         let mut messages = Vec::new();
-        let drain = self.take_layer_drain(layer_index);
-        let mut events = self.play_through_arp(layer_index, drain, self.arp_now());
+        // The drain's releases end what sounds and leave the pools to the keys it moved, as at a step.
+        let mut events = self.take_layer_drain(layer_index);
+        let turns = RoutedMusicalEvents::default();
+        events.extend(self.play_through_arp(layer_index, turns, self.arp_now()));
         events.extend(self.end_waiting_link_offs(layer_index, result.waiting_offs)?);
         let span = self.layer_rest_of_step(layer_index);
         // A press modulates only where it plays a note, by the event that note took.
@@ -376,7 +378,7 @@ impl NativeRunner {
 
     pub(in crate::native_runner) fn messages_with_routed_events(
         &mut self,
-        mut events: super::super::RoutedMusicalEvents,
+        mut events: RoutedMusicalEvents,
     ) -> Result<Vec<RunnerMessage>, String> {
         self.sound_keys(&mut events);
         let mut messages = Vec::new();

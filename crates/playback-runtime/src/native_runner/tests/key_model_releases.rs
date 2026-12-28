@@ -89,7 +89,6 @@ fn every_drain_releases_the_notes_on_the_layers_instruments_whoever_pressed_them
         }),
         ("scan axis", |runner| {
             runner.layers[0].link.scan_mode = ScanMode::Scanning;
-            runner.layers[0].link.change_at = ChangeAt::Step;
             runner.refresh_all_layer_links();
             runner.rebuild_menu();
             runner.edit_menu_key("layers.0.link.scanAxis", -1).unwrap();

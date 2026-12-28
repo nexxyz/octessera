@@ -5,7 +5,7 @@ use super::super::first_step::clocks;
 use super::super::midi_note_in::send_note;
 use super::*;
 
-const STOPS: [LaunchAction; 2] = [Pause, Launch];
+const STOPS: [LaunchAction; 2] = [PauseLayer, RestartLayer];
 
 fn finger(runner: &mut NativeRunner, down: bool) -> Vec<RunnerMessage> {
     let kind = if down { "grid_press" } else { "grid_release" };
@@ -70,8 +70,8 @@ fn a_layer_that_stops_leaves_another_layers_notes_on_a_shared_instrument() {
         assert_eq!(key.len(), 1, "{how}");
         assert!(!origin(&runner, WORLD).is_empty(), "{how}");
         match how {
-            "pause" => stop_at_once(&mut runner, Pause, WORLD),
-            "launch" => stop_at_once(&mut runner, Launch, WORLD),
+            "pause" => tap_and_land(&mut runner, PauseLayer, WORLD),
+            "launch" => tap_and_land(&mut runner, RestartLayer, WORLD),
             _ => runner.restart_layer(WORLD).unwrap(),
         }
         assert_eq!(origin(&runner, PATTERN), key, "{how}: cut");
@@ -187,10 +187,10 @@ fn a_notes_in_key_struck_on_the_clock_that_pauses_its_layer_sounds_on() {
     }
     assert_eq!(runner.transport.swung_ppqn_pulse, 44);
     set_launch_at(&mut runner, Beat);
-    tap(&mut runner, Pause, LOOPER);
+    tap(&mut runner, PauseLayer, LOOPER);
     send_note(&mut runner, [0x92, pitch, 90]);
     let messages = clocks(&mut runner, 1);
-    assert!(runner.play_live.launch[LOOPER].paused);
+    assert!(paused(&runner, LOOPER));
     assert_eq!(notes_of(&messages, LOOPER), [pitch]);
     assert_eq!(held_on(&runner, LOOPER), [pitch]);
     send_note(&mut runner, [0x82, pitch, 0]);
@@ -230,8 +230,8 @@ fn a_finger_keeps_the_midi_note_another_slot_lets_go_of() {
         assert_eq!(held_on(&runner, PATTERN), [pitch]);
         match how {
             "transport pause" => play_key(&mut runner),
-            "pause" => stop_at_once(&mut runner, Pause, SCAN),
-            "launch" => stop_at_once(&mut runner, Launch, SCAN),
+            "pause" => tap_and_land(&mut runner, PauseLayer, SCAN),
+            "launch" => tap_and_land(&mut runner, RestartLayer, SCAN),
             _ => close_gate(&mut runner, SCAN),
         }
         assert_eq!(held_on(&runner, PATTERN), [pitch], "{how}: cut");
@@ -249,7 +249,7 @@ fn a_quantized_press_let_go_during_a_pause_does_not_play_after_it() {
         let mut runner = keys_beside_a_world(WORLD);
         let toggle = |runner: &mut NativeRunner| {
             if pauses_layer {
-                stop_at_once(runner, Pause, PATTERN);
+                tap_and_land(runner, PauseLayer, PATTERN);
             } else {
                 play_key(runner);
             }

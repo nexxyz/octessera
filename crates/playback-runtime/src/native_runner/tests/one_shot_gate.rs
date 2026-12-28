@@ -12,6 +12,7 @@ fn keys_runner() -> NativeRunner {
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
+    runner.wait_a_step_before_the_first();
     runner
 }
 

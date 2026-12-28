@@ -111,6 +111,7 @@ fn runner_in(settings: Settings) -> NativeRunner {
     }
     runner.rebuild_menu();
     runner.transport.transport = RuntimeTransportState::Playing;
+    runner.wait_a_step_before_the_first();
     runner
 }
 

@@ -7,6 +7,7 @@ fn held_keys_runner() -> NativeRunner {
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
+    runner.wait_a_step_before_the_first();
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
     runner
 }

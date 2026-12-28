@@ -35,7 +35,7 @@ pub struct NativeConfigSnapshot {
     master_volume: u8,
     random_seed: u16,
     bend_glide_ms: u16,
-    launch_at: super::ChangeAt,
+    launch_at: super::LaunchAt,
     voice_stealing_mode: VoiceStealingMode,
     audio_io: super::audio_io_settings::NativeAudioIoSettings,
     dsp_config: DspRuntimeConfig,
@@ -231,7 +231,7 @@ impl NativeConfigSnapshot {
             .enumerate()
             .map(|(index, layer)| NativeLayerConfigSnapshot {
                 behavior_id: layer.behavior_id.clone(),
-                step_pulses: runner.step_rate_as_set(index),
+                step_pulses: runner.layer_step_rate_pulses(index),
                 behavior_config: layer.behavior_config_as_set(),
                 behavior_memory: layer.behavior_memory.clone(),
                 seeded: layer.seeded,
@@ -241,7 +241,7 @@ impl NativeConfigSnapshot {
                     layer.name.clone()
                 },
                 auto_name: layer.auto_name,
-                link: layer.link_as_set().into_owned(),
+                link: layer.link.clone(),
                 trigger_probability_map: layer.trigger_probability_map,
                 param_mods: layer.param_mods.clone(),
                 saved_state: (layer.behavior_id != "none")

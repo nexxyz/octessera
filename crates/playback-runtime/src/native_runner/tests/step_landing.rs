@@ -13,9 +13,49 @@ impl NativeRunner {
     pub(super) fn note_steps(&self) -> Vec<(u64, u32)> {
         let clocks = self.transport.layer_clocks.iter().enumerate();
         clocks
-            .map(|(layer, clocks)| clocks.count(self.note_clock(layer)))
-            .map(|count| (count.ticks, count.pulses))
+            .map(|(layer, clocks)| {
+                let clock = self.note_clock(layer);
+                (clocks.count(clock).ticks, self.since_step(layer, clock))
+            })
             .collect()
+    }
+
+    /// The swung pulses since `clock` last stepped on `layer`, or since the song's start.
+    pub(super) fn since_step(&self, layer: usize, clock: LayerClock) -> u32 {
+        let step = i64::from(self.step_pulses(layer, clock));
+        let last = (self.next_step_pulse(layer, clock) - step).max(0);
+        (self.transport.swung_ppqn_pulse as i64 - last) as u32
+    }
+
+    /// Has a runner a test set playing by hand, without Play and its first step, take the first step
+    /// of each clock one step length into the song.
+    pub(super) fn wait_a_step_before_the_first(&mut self) {
+        let transport = &self.transport;
+        let by_hand = transport.transport == RuntimeTransportState::Playing
+            && transport.unplayed_pulse == 0
+            && transport.swung_ppqn_pulse == 0;
+        if !by_hand {
+            return;
+        }
+        for layer in 0..self.layers.len() {
+            for clock in LayerClock::ALL {
+                self.transport.unplayed_pulse = u64::from(self.step_pulses(layer, clock));
+                self.start_clock_over(layer, clock);
+            }
+        }
+        self.transport.unplayed_pulse = 0;
+    }
+
+    /// Puts the transport on `pulse`, just played, and every layer in time there.
+    pub(super) fn stand_on(&mut self, pulse: u64) {
+        self.transport.current_ppqn_pulse = pulse;
+        self.transport.swung_ppqn_pulse = pulse;
+        self.transport.unplayed_pulse = pulse + 1;
+        for layer in 0..self.layers.len() {
+            for clock in LayerClock::ALL {
+                self.count_from_the_song(layer, clock);
+            }
+        }
     }
 }
 

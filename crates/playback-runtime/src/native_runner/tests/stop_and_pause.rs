@@ -30,6 +30,7 @@ impl Held {
         runner.layers[1].link.activate.slot = 1;
         runner.select_layer_behavior(1, "keys").unwrap();
         runner.transport.transport = RuntimeTransportState::Playing;
+        runner.wait_a_step_before_the_first();
         runner.rebuild_menu();
         let mut held = Self {
             runtime: PlaybackRuntime::new(RuntimeConfig::default()),
@@ -124,6 +125,7 @@ fn sampler_runner(note_behavior: NoteBehavior, note_off_cuts: bool) -> NativeRun
         tune_cents: 0,
     }];
     runner.transport.transport = RuntimeTransportState::Playing;
+    runner.wait_a_step_before_the_first();
     runner
 }
 
@@ -168,6 +170,7 @@ fn pause_and_stop_drop_a_press_waiting_for_its_delay() {
         .unwrap();
         runner.layers[0].link.stamp_every_tile("1/2", 0);
         runner.transport.transport = RuntimeTransportState::Playing;
+        runner.wait_a_step_before_the_first();
         let on = platform_core::TileTriggerKind::Activate;
         let pressed = layer_event(&mut runner, 0, (2, 3), on);
         assert!(musical_note_ons(&pressed).is_empty());
@@ -206,6 +209,7 @@ fn external_start_from_paused_and_bar_resync_keep_a_held_note() {
         runner.instruments[0].note_behavior = NoteBehavior::Hold;
         runner.transport.sync_source = SyncSource::External;
         runner.transport.transport = RuntimeTransportState::Playing;
+        runner.wait_a_step_before_the_first();
         device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
 
         let messages = if resync {
@@ -291,6 +295,7 @@ fn pause_ends_a_steps_note_as_its_note_off_does() {
         runner.instruments[0].note_off_cuts = cuts;
         runner.instruments[0].gate.ms = 30_000;
         runner.transport.transport = RuntimeTransportState::Playing;
+        runner.wait_a_step_before_the_first();
         let on = platform_core::TileTriggerKind::Activate;
         let struck = layer_event(&mut runner, 0, (2, 3), on);
         assert_eq!(musical_note_ons(&struck).len(), 1);
@@ -325,6 +330,7 @@ fn pause_keeps_a_one_shot_sound_under_a_finger_and_stop_cuts_it() {
         runner.instruments[0].note_off_cuts = cuts;
         runner.instruments[0].gate.ms = 30_000;
         runner.transport.transport = RuntimeTransportState::Playing;
+        runner.wait_a_step_before_the_first();
         device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
 
         let ended_by = if stop {

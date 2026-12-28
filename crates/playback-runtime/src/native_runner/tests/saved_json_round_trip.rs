@@ -300,10 +300,6 @@ fn typed_layer_values(index: usize) -> Vec<(String, Value)> {
         ("/link/scanUnit".into(), json!(unit)),
         ("/link/seeded".into(), json!(index.is_multiple_of(2))),
         ("/link/notePreview".into(), json!(index % 2 == 1)),
-        (
-            "/link/changeAt".into(),
-            json!(["bar", "step", "beat"][index % 3]),
-        ),
         ("/link/triggerProbabilityLowPct".into(), json!(10 + i)),
         ("/link/triggerProbabilityHighPct".into(), json!(70 + i)),
         ("/link/alwaysNoteOff".into(), json!(index % 3 == 2)),

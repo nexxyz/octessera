@@ -5,7 +5,7 @@ use super::{
 };
 use crate::native_runner::launch::LAUNCH_AT_KEY;
 use crate::native_runner::slot_bend::{BEND_GLIDE_KEY, MAX_BEND_GLIDE_MS};
-use crate::native_runner::ChangeAt;
+use crate::native_runner::LaunchAt;
 
 pub(crate) const XY_GLIDE_MAX_MS: i32 = 5000;
 
@@ -22,12 +22,12 @@ pub(super) fn transpose_settings_items(bend_glide_ms: u16) -> [NativeMenuItem; 1
 }
 
 /// The Launch page's own setting: Launch At.
-pub(super) fn launch_at_item(launch_at: ChangeAt) -> NativeMenuItem {
+pub(super) fn launch_at_item(launch_at: LaunchAt) -> NativeMenuItem {
     wire_enum_item(
         "Launch At",
         LAUNCH_AT_KEY,
-        ChangeAt::ALL,
-        ChangeAt::wire_name,
+        LaunchAt::ALL,
+        LaunchAt::wire_name,
         launch_at,
     )
 }

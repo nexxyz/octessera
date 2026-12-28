@@ -1,8 +1,8 @@
 use super::*;
 use crate::native_runner::{
-    ArpMode, ArpSpeed, ArpTiming, AudioOutputSet, ChangeAt, LaneCurve, NativeFxBus,
-    NativeInstrumentSlot, NativeLinkArp, NativeLinkAxis, NativeLinkEvent, NativeLinkIntensity,
-    NativeLinkLayer, NativeValueLane, ScanAxis, ScanDirection, ScanLanes, ScanMapping, ScanMode,
+    ArpMode, ArpSpeed, ArpTiming, AudioOutputSet, LaneCurve, NativeFxBus, NativeInstrumentSlot,
+    NativeLinkArp, NativeLinkAxis, NativeLinkEvent, NativeLinkIntensity, NativeLinkLayer,
+    NativeValueLane, ScanAxis, ScanDirection, ScanLanes, ScanMapping, ScanMode,
     TriggerProbabilityMode,
 };
 use platform_core::{RangeMode, TriggerAction};
@@ -62,7 +62,6 @@ pub(crate) fn link_layer() -> NativeLinkLayer {
         scan_axis: ScanAxis::Rows,
         scan_unit: "1/8".into(),
         scan_direction: ScanDirection::Forward,
-        change_at: ChangeAt::Bar,
         scan_sections: 1,
         scan_mapping: ScanMapping::Continue,
         scan_lanes: ScanLanes::Poly,
@@ -240,7 +239,7 @@ pub(crate) fn config() -> NativeMenuConfig<'static> {
         layer_labels: (0..LAYER_COUNT)
             .map(|index| format!("L{}: life", index + 1))
             .collect(),
-        link_layers: vec![std::borrow::Cow::Borrowed(&state.link_layer); LAYER_COUNT],
+        link_layers: vec![&state.link_layer; LAYER_COUNT],
         active_layer_index: 0,
         link_lfos: std::array::from_fn(|_| NativeLinkLfoConfig {
             enabled: false,
@@ -325,7 +324,7 @@ pub(crate) fn config() -> NativeMenuConfig<'static> {
         xy_release: "sample-hold".into(),
         xy_smoothing_ms: 80,
         bend_glide_ms: 80,
-        launch_at: crate::native_runner::ChangeAt::Bar,
+        launch_at: crate::native_runner::LaunchAt::Bar,
         xy_invert_x: false,
         xy_invert_y: false,
         bpm: 120,

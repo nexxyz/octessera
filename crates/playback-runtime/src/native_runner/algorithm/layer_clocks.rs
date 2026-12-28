@@ -1,9 +1,9 @@
 //! The two clocks of a layer, which know nothing of each other: Step Rate moves its behavior, and
-//! while it scans Scan Unit moves its scan line, which reads the tiles as they stand. Both count from
-//! the layer's origin, Play or the bar it started over on. Where both step at one time the behavior
-//! goes first.
+//! while it scans Scan Unit moves its scan line, which reads the tiles as they stand. Each counts its
+//! steps from its own origin, Play or where it started over, and can stand still by itself. Where
+//! both step at one time the behavior goes first.
 
-use crate::native_runner::{NativeRunner, ScanMode, LAYER_COUNT};
+use crate::native_runner::{NativeRunner, ScanMode};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::native_runner) enum LayerClock {
@@ -17,15 +17,12 @@ impl LayerClock {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(in crate::native_runner) struct StepCount {
-    /// The steps played since the layer's origin, as if the present step length had run all along.
-    /// With Change At at `step` the line, or what the behavior counts, may stand elsewhere, which
-    /// only the engine knows.
+    /// The swung pulse step 0 falls on. While paused, where it lies from the pulse the clock stands
+    /// on, the first it has not played.
+    origin: i64,
+    /// The number of the next step, which is also the one the engine plays then.
     pub(in crate::native_runner) ticks: u64,
-    /// The swung pulses since the last step.
-    pub(in crate::native_runner) pulses: u32,
-    /// The step length `pulses` last counted against; 0 until the first pulses after Play, and
-    /// while the line stands still as the layer does not scan.
-    counted: u32,
+    pub(in crate::native_runner) paused: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -48,22 +45,32 @@ impl LayerClocks {
             LayerClock::Line => &self.line,
         }
     }
+
+    /// Whether the whole layer is paused: both clocks are.
+    pub(in crate::native_runner) fn paused(&self) -> bool {
+        self.behavior.paused && self.line.paused
+    }
+
+    /// Puts both at the top, a paused one paused.
+    pub(in crate::native_runner) fn rewind(&mut self) {
+        for clock in LayerClock::ALL {
+            let count = self.count_mut(clock);
+            *count = StepCount {
+                paused: count.paused,
+                ..StepCount::default()
+            };
+        }
+    }
 }
 
 /// The clocks of a layer that step at one step time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::native_runner) struct DueSteps {
-    pub(super) behavior: bool,
-    pub(super) line: bool,
+    pub(in crate::native_runner) behavior: bool,
+    pub(in crate::native_runner) line: bool,
 }
 
 impl DueSteps {
-    /// A step of the behavior and one of the scan line, as a single step by hand takes.
-    pub(in crate::native_runner) const ONE_EACH: Self = Self {
-        behavior: true,
-        line: true,
-    };
-
     pub(super) fn has(self, clock: LayerClock) -> bool {
         match clock {
             LayerClock::Behavior => self.behavior,
@@ -73,8 +80,8 @@ impl DueSteps {
 }
 
 impl NativeRunner {
-    /// Whether layer `index` plays with a scan line now, whatever change of it waits.
-    pub(super) fn layer_scans(&self, index: usize) -> bool {
+    /// Whether layer `index` plays with a scan line.
+    pub(in crate::native_runner) fn layer_scans(&self, index: usize) -> bool {
         let layer = self.layers.get(index);
         layer.is_some_and(|layer| layer.link.scan_mode == ScanMode::Scanning)
     }
@@ -86,6 +93,13 @@ impl NativeRunner {
             true => LayerClock::Line,
             false => LayerClock::Behavior,
         }
+    }
+
+    /// Whether the clock that plays layer `index`'s notes stands still.
+    pub(in crate::native_runner) fn notes_are_paused(&self, index: usize) -> bool {
+        let clock = self.note_clock(index);
+        let clocks = self.transport.layer_clocks.get(index);
+        clocks.is_some_and(|clocks| clocks.count(clock).paused)
     }
 
     /// The length of the steps `clock` counts on layer `index`, which for the line is the one it has
@@ -109,105 +123,59 @@ impl NativeRunner {
             .unwrap_or(crate::native_runner::DEFAULT_ALGORITHM_STEP_RED)
     }
 
-    /// Starts every clock with its first step due: step n falls n step lengths after Play.
-    pub(in crate::native_runner) fn prime_layer_origins(&mut self) {
-        for index in 0..self.layers.len() {
-            for clock in LayerClock::ALL {
-                let step = self.step_pulses(index, clock);
-                self.transport.layer_clocks[index].count_mut(clock).pulses = step;
-            }
+    /// Sets layer `index`'s Build Step Rate; true when it changed.
+    pub(in crate::native_runner) fn set_layer_step_rate_pulses(
+        &mut self,
+        index: usize,
+        pulses: u32,
+    ) -> bool {
+        if index >= self.layers.len() || self.layer_step_rate_pulses(index) == pulses {
+            return false;
         }
-        let swing_lead = self.consume_swung_pulses();
-        if swing_lead > 0 {
-            self.accumulate_layer_pulses(swing_lead);
+        self.transport.layer_algorithm_step_pulses[index] = pulses;
+        self.count_in_time(index, LayerClock::Behavior);
+        true
+    }
+
+    /// The first swung pulse `clock` has not played on layer `index`, from where its origin counts.
+    fn stands_on(&self, index: usize, clock: LayerClock) -> i64 {
+        match self.transport.layer_clocks[index].count(clock).paused {
+            true => 0,
+            false => self.transport.unplayed_pulse as i64,
         }
     }
 
-    /// Counts `pulses` more on every clock that runs. One whose step length changed since its last
-    /// pulses counts its steps anew, so its next step lands on the next multiple of the new length;
-    /// the line and what the behavior counts go on from where they are.
-    pub(super) fn accumulate_layer_pulses(&mut self, pulses: u32) {
-        self.transport.unstepped_pulses = pulses;
-        for index in 0..LAYER_COUNT {
-            self.accumulate_pulses(index, LayerClock::Behavior, pulses);
-            if self.layer_scans(index) {
-                self.accumulate_pulses(index, LayerClock::Line, pulses);
-            } else {
-                self.transport.layer_clocks[index].line = StepCount::default();
-            }
-        }
+    /// The swung pulse `clock`'s next step on layer `index` falls on while it runs.
+    pub(in crate::native_runner) fn next_step_pulse(&self, index: usize, clock: LayerClock) -> i64 {
+        let count = self.transport.layer_clocks[index].count(clock);
+        count.origin + count.ticks as i64 * i64::from(self.step_pulses(index, clock))
     }
 
-    fn accumulate_pulses(&mut self, index: usize, clock: LayerClock, pulses: u32) {
-        let step = self.step_pulses(index, clock);
+    /// Puts `clock` on layer `index`, and what it moves, where it would be had it run as it does now
+    /// since its origin: its next step is the next multiple of its step length from there.
+    pub(in crate::native_runner) fn count_in_time(&mut self, index: usize, clock: LayerClock) {
+        let step = i64::from(self.step_pulses(index, clock));
+        let stands_on = self.stands_on(index, clock);
         let count = self.transport.layer_clocks[index].count_mut(clock);
-        let counted = std::mem::replace(&mut count.counted, step);
-        if counted != 0 && counted != step {
-            self.count_steps(index, clock);
-        } else {
-            count.pulses = count.pulses.saturating_add(pulses);
+        count.ticks = ((stands_on - count.origin + step - 1) / step).max(0) as u64;
+        self.play_next_step_counted(index, clock);
+    }
+
+    /// Both clocks of layer `index` as `count_in_time` puts one.
+    pub(in crate::native_runner) fn count_layer_in_time(&mut self, index: usize) {
+        for clock in LayerClock::ALL {
+            self.count_in_time(index, clock);
         }
     }
 
-    /// Counts `clock`'s steps on layer `index` as if they had run with their present length since the
-    /// layer's origin, and puts the next one on that grid. Returns that step's number. Stopped, or
-    /// before an external Start's first clock, the count stays as it is: Play starts every layer over.
-    pub(in crate::native_runner) fn count_steps(
+    /// Has what `clock` moves on layer `index` play the step it counts next.
+    pub(in crate::native_runner) fn play_next_step_counted(
         &mut self,
         index: usize,
         clock: LayerClock,
-    ) -> usize {
-        if !self.steps_are_running() {
-            let ticks = self.transport.layer_clocks[index].count(clock).ticks;
-            return usize::try_from(ticks).unwrap_or(usize::MAX);
-        }
-        let origin = self.transport.layer_origins[index];
-        let next = self.stepped_pulse().max(origin) + 1;
-        self.start_steps(index, clock, origin, next)
-    }
-
-    /// Counts `clock`'s steps on layer `index` from `origin`, with the next one the first from
-    /// `pulse` on, which this pulse step reached but not played. Returns that step's number.
-    pub(in crate::native_runner) fn start_steps(
-        &mut self,
-        index: usize,
-        clock: LayerClock,
-        origin: u64,
-        pulse: u64,
-    ) -> usize {
-        let step = self.step_pulses(index, clock);
-        let transport = &mut self.transport;
-        let next = (pulse - origin).div_ceil(u64::from(step));
-        let next_pulse = origin + next * u64::from(step);
-        transport.layer_origins[index] = origin;
-        *transport.layer_clocks[index].count_mut(clock) = StepCount {
-            ticks: next,
-            pulses: (u64::from(step) + transport.swung_ppqn_pulse - next_pulse) as u32,
-            counted: step,
-        };
-        usize::try_from(next).unwrap_or(usize::MAX)
-    }
-
-    /// Puts what `clock` moves on layer `index`, the scan line or what the behavior counts, where it
-    /// would be on `pulse` had it run as it does now since `origin`. The other clock's stays.
-    pub(in crate::native_runner) fn put_in_time(
-        &mut self,
-        index: usize,
-        clock: LayerClock,
-        origin: u64,
-        pulse: u64,
     ) {
-        let step = self.start_steps(index, clock, origin, pulse);
-        self.go_to_step(index, clock, step);
-    }
-
-    /// Lets what `clock` moves on layer `index` play its step `step` next.
-    pub(in crate::native_runner) fn go_to_step(
-        &mut self,
-        index: usize,
-        clock: LayerClock,
-        step: usize,
-    ) {
+        let ticks = self.transport.layer_clocks[index].count(clock).ticks;
+        let step = usize::try_from(ticks).unwrap_or(usize::MAX);
         let engine = &mut self.layers[index].engine;
         match clock {
             LayerClock::Behavior => engine.start_world_at(step),
@@ -215,58 +183,123 @@ impl NativeRunner {
         }
     }
 
-    /// Puts all of layer `index` where it would be on `pulse` had it run as it is now since `origin`.
-    pub(in crate::native_runner) fn put_layer_in_time(
+    /// `clock` on layer `index` stands still, or goes on where it stood. False when it did already.
+    pub(in crate::native_runner) fn set_clock_paused(
         &mut self,
         index: usize,
-        origin: u64,
-        pulse: u64,
+        clock: LayerClock,
+        paused: bool,
+    ) -> bool {
+        let unplayed = self.transport.unplayed_pulse as i64;
+        let count = self.transport.layer_clocks[index].count_mut(clock);
+        if count.paused == paused {
+            return false;
+        }
+        count.origin += if paused { -unplayed } else { unplayed };
+        count.paused = paused;
+        true
+    }
+
+    /// `clock` on layer `index` starts over with its step 0 on the pulse it stands on.
+    pub(in crate::native_runner) fn start_clock_over(&mut self, index: usize, clock: LayerClock) {
+        let stands_on = self.stands_on(index, clock);
+        self.transport.layer_clocks[index].count_mut(clock).origin = stands_on;
+        self.count_in_time(index, clock);
+    }
+
+    /// `clock` on layer `index` goes where it would be had it run as it does now since Play.
+    pub(in crate::native_runner) fn count_from_the_song(
+        &mut self,
+        index: usize,
+        clock: LayerClock,
     ) {
-        for clock in LayerClock::ALL {
-            self.put_in_time(index, clock, origin, pulse);
+        self.transport.layer_clocks[index].count_mut(clock).origin = 0;
+        self.count_in_time(index, clock);
+    }
+
+    /// The scan line of layer `index` was put elsewhere: it counts on from there, its next step at
+    /// the time it had.
+    pub(in crate::native_runner) fn count_on_from_the_line(&mut self, index: usize) {
+        let next = self.next_step_pulse(index, LayerClock::Line);
+        let step = i64::from(self.step_pulses(index, LayerClock::Line));
+        let ticks = self.layers[index].engine.interpretation_tick();
+        let count = &mut self.transport.layer_clocks[index].line;
+        count.ticks = ticks as u64;
+        count.origin = next - ticks as i64 * step;
+    }
+
+    /// The `steps` layer `index` just took by hand leave the next ones the time they had.
+    pub(in crate::native_runner) fn leave_the_next_step_its_time(
+        &mut self,
+        index: usize,
+        steps: DueSteps,
+    ) {
+        for clock in LayerClock::ALL
+            .into_iter()
+            .filter(|clock| steps.has(*clock))
+        {
+            let step = i64::from(self.step_pulses(index, clock));
+            self.transport.layer_clocks[index].count_mut(clock).origin -= step;
         }
     }
 
-    /// Whether every clock layer `index` runs on steps where it would had it run as now since Play,
-    /// and what they move stands there too.
-    pub(in crate::native_runner) fn layer_stands_in_time(&self, index: usize) -> bool {
-        let next = LayerClock::ALL.map(|clock| {
-            let step = u64::from(self.step_pulses(index, clock));
-            let on_grid = self.transport.layer_origins[index].is_multiple_of(step)
-                || clock == LayerClock::Line && !self.layer_scans(index);
-            on_grid.then_some((self.transport.swung_ppqn_pulse / step + 1) as usize)
-        });
-        let [Some(step), Some(line)] = next else {
-            return false;
-        };
-        self.layers[index].engine.stands_at(step, line)
+    /// Whether `clock` on layer `index` steps where it would had it run as it does now since Play,
+    /// and what it moves stands there too, each within its own cycle.
+    pub(in crate::native_runner) fn clock_stands_in_time(
+        &self,
+        index: usize,
+        clock: LayerClock,
+    ) -> bool {
+        let step = i64::from(self.step_pulses(index, clock));
+        let next = self.next_step_pulse(index, clock);
+        let song_step = usize::try_from(next / step).unwrap_or(0);
+        let engine = &self.layers[index].engine;
+        next % step == 0
+            && match clock {
+                LayerClock::Behavior => engine.world_stands_at(song_step),
+                LayerClock::Line => engine.line_stands_at(song_step),
+            }
     }
 
-    /// The swung pulse the layers' steps have played up to.
-    pub(in crate::native_runner) fn stepped_pulse(&self) -> u64 {
-        let transport = &self.transport;
-        transport
-            .swung_ppqn_pulse
-            .saturating_sub(u64::from(transport.unstepped_pulses))
+    /// Counts `pulses` more, which no layer has played yet.
+    pub(super) fn count_swung_pulses(&mut self, pulses: u32) {
+        let swung = self.transport.swung_ppqn_pulse;
+        self.transport.unplayed_pulse = (swung + 1).saturating_sub(u64::from(pulses));
     }
 
     /// The swung pulse layer `index`'s last step that played notes fell on, and the one its next falls
-    /// on.
-    pub(in crate::native_runner) fn note_step_pulses(&self, index: usize) -> (u64, u64) {
+    /// on; none while the clock that plays them stands still.
+    pub(in crate::native_runner) fn note_step_pulses(&self, index: usize) -> Option<(u64, u64)> {
+        if self.notes_are_paused(index) {
+            return None;
+        }
         let clock = self.note_clock(index);
-        let step = u64::from(self.step_pulses(index, clock));
-        let into = u64::from(self.transport.layer_clocks[index].count(clock).pulses);
-        let now = self.transport.swung_ppqn_pulse;
-        (now.saturating_sub(into), (now + step).saturating_sub(into))
+        let next = self.next_step_pulse(index, clock);
+        let last = next - i64::from(self.step_pulses(index, clock));
+        Some((last.max(0) as u64, next.max(0) as u64))
+    }
+
+    /// How far into its step layer `index`'s behavior is, out of how many pulses; none while it stands
+    /// still.
+    pub(super) fn since_behavior_step(&self, index: usize) -> Option<(u32, u32)> {
+        let clock = LayerClock::Behavior;
+        if self.transport.layer_clocks[index].behavior.paused {
+            return None;
+        }
+        let step = self.step_pulses(index, clock);
+        let left = self.next_step_pulse(index, clock) - self.transport.swung_ppqn_pulse as i64;
+        Some(((i64::from(step) - left).max(0) as u32, step))
     }
 
     /// How many pulses ago `clock`'s next step on layer `index` fell, if it is due.
     fn rest_after_next_step(&self, index: usize, clock: LayerClock) -> Option<u32> {
-        if clock == LayerClock::Line && !self.layer_scans(index) {
+        if self.transport.layer_clocks[index].count(clock).paused
+            || clock == LayerClock::Line && !self.layer_scans(index)
+        {
             return None;
         }
-        let into = self.transport.layer_clocks[index].count(clock).pulses;
-        into.checked_sub(self.step_pulses(index, clock))
+        let rest = self.transport.swung_ppqn_pulse as i64 - self.next_step_pulse(index, clock);
+        u32::try_from(rest).ok()
     }
 
     /// How many pulses ago the earliest step fell that is due on any layer.

@@ -23,7 +23,7 @@ fn played(step: &NativeTickResult, kind: TileTriggerKind) -> Vec<usize> {
         .collect()
 }
 
-/// Sync Layer can put a direct pattern at another step of its cycle between steps; the next step
+/// Sync can put a direct pattern at another step of its cycle between steps; the next step
 /// plays each tile's change since: an Off for a tile lit before and dark after the step, an On for
 /// one the other way round, and no second strike for a tile lit throughout.
 #[test]
@@ -113,76 +113,7 @@ fn next_steps(engine: &mut NativeLayerEngine) -> Vec<(Vec<bool>, Option<usize>)>
         .collect()
 }
 
-/// A layer that stood still, whole or only its world, goes on where one that never did is.
-#[test]
-fn a_layer_that_missed_steps_catches_up_with_one_that_missed_none() {
-    for missed in [1, 3, 7, 26] {
-        for before in [1, 6] {
-            for freezes in [false, true] {
-                for ((case, mut twin), (_, mut engine)) in
-                    counting_layers().into_iter().zip(counting_layers())
-                {
-                    for _ in 0..before {
-                        twin.tick().unwrap();
-                        engine.tick().unwrap();
-                    }
-                    for _ in 0..missed {
-                        twin.tick().unwrap();
-                        if freezes {
-                            engine.pass_world_step();
-                            engine.tick_over_still_world(|_| true).unwrap();
-                        } else {
-                            engine.pass_world_step();
-                            engine.pass_line_step();
-                        }
-                    }
-                    let case = format!("{case}, {missed} after {before}, freezes {freezes}");
-                    assert!(
-                        engine.stands_at(before + missed, before + missed),
-                        "{case}: counts the missed"
-                    );
-                    engine.catch_up();
-                    assert!(
-                        engine.stands_at(before + missed, before + missed),
-                        "{case}: caught up"
-                    );
-                    assert!(
-                        !engine.stands_at(before + missed + 1, before + missed + 1),
-                        "{case}"
-                    );
-                    assert_eq!(next_steps(&mut engine), next_steps(&mut twin), "{case}");
-                }
-            }
-        }
-    }
-}
-
-/// The page a direct Sequencer catches up to plays at the next step what it changed: the page left
-/// behind ends its notes and the new one strikes.
-#[test]
-fn the_step_after_a_catch_up_plays_the_page_it_turned_to() {
-    let (_, mut engine) = counting_layers().remove(1);
-    let mut mapping = default_mapping_config();
-    mapping.deactivate.action = TriggerAction::NoteOff;
-    engine.set_mapping_config(mapping);
-    for _ in 0..5 {
-        engine.tick().unwrap();
-    }
-    for _ in 0..4 {
-        engine.pass_world_step();
-        engine.tick_over_still_world(|_| true).unwrap();
-    }
-    engine.catch_up();
-    let step = engine.tick().unwrap();
-    assert_eq!(
-        engine.state().pages().map(|pages| pages.playing),
-        Some((3, 1))
-    );
-    assert_eq!(played(&step, TileTriggerKind::Deactivate), [17]);
-    assert_eq!(played(&step, TileTriggerKind::Activate), [34]);
-}
-
-/// Sync Layer puts what the layer counts where a layer that ran since Play has it, from anywhere.
+/// Sync puts what the layer counts where a layer that ran since Play has it, from anywhere.
 #[test]
 fn a_layer_stood_at_a_step_goes_on_like_one_that_ran_there() {
     for at in [0, 1, 9, 33] {
@@ -197,7 +128,10 @@ fn a_layer_stood_at_a_step_goes_on_like_one_that_ran_there() {
             }
             engine.start_world_at(at);
             engine.start_line_at(at);
-            assert!(engine.stands_at(at, at), "{case} at {at}");
+            assert!(
+                engine.world_stands_at(at) && engine.line_stands_at(at),
+                "{case} at {at}"
+            );
             assert_eq!(
                 next_steps(&mut engine),
                 next_steps(&mut twin),
@@ -207,8 +141,8 @@ fn a_layer_stood_at_a_step_goes_on_like_one_that_ran_there() {
     }
 }
 
-/// Every behavior with an Interval counts its steps through it: put at a step, or caught up over
-/// missed ones, it is where one that ran there is, with its tiles as they were.
+/// Every behavior with an Interval counts its steps through it: put at a step it is
+/// where one that ran there is, with its tiles as they were.
 #[test]
 fn every_world_with_an_interval_counts_its_steps() {
     let mut counted = Vec::new();
@@ -240,17 +174,10 @@ fn every_world_with_an_interval_counts_its_steps() {
         }
         assert_eq!(engine.state().step_in_cycle(), Some((4, cycle)), "{id}");
         assert!(
-            engine.stands_at(4 + 2 * cycle, 4 + 2 * cycle) && !engine.stands_at(5, 5),
+            engine.world_stands_at(4 + 2 * cycle) && !engine.world_stands_at(5),
             "{id}"
         );
         let tiles = engine.model().unwrap().tiles;
-        for _ in 0..7 {
-            engine.pass_world_step();
-            engine.pass_line_step();
-        }
-        assert!(engine.stands_at(11, 11), "{id}");
-        engine.catch_up();
-        assert_eq!(engine.state().step_in_cycle(), Some((11, cycle)), "{id}");
         engine.start_world_at(40);
         assert_eq!(engine.state().step_in_cycle(), Some((40, cycle)), "{id}");
         assert_eq!(engine.model().unwrap().tiles, tiles, "{id}");

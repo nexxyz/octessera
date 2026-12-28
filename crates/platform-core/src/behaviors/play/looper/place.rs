@@ -45,13 +45,3 @@ pub(super) fn stand_at(state: &mut LooperState, step: usize) {
     state.step_index = step;
     state.released_after_press.fill(true);
 }
-
-/// The loop passes a step without playing it. The step to come ends the tiles it left playing.
-pub(super) fn pass_step(state: &mut LooperState) {
-    let passed = state.step_index;
-    state.step_index = (passed + 1) % state.length_steps.max(1);
-    state
-        .skip_once
-        .retain(|&(marked, _)| usize::from(marked) != passed);
-    state.released_after_press.fill(true);
-}

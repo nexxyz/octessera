@@ -30,7 +30,7 @@ fn let_go_of_both(runner: &mut NativeRunner) {
 
 #[test]
 fn fingers_and_notes_in_keys_sound_through_a_pause() {
-    for at in ChangeAt::ALL {
+    for at in LaunchAt::ALL {
         let mut runner = looper_in_view();
         set_launch_at(&mut runner, at);
         press_play(&mut runner);
@@ -44,8 +44,8 @@ fn fingers_and_notes_in_keys_sound_through_a_pause() {
             .into_iter()
             .filter(|key| !before.contains(key))
             .collect();
-        tap(&mut runner, Pause, LOOPER);
-        while !runner.play_live.launch[LOOPER].paused {
+        tap(&mut runner, PauseLayer, LOOPER);
+        while !paused(&runner, LOOPER) {
             internal_pulses(&mut runner, 1);
         }
         assert_eq!(held_on(&runner, LOOPER), live, "{at:?}");
@@ -57,16 +57,16 @@ fn fingers_and_notes_in_keys_sound_through_a_pause() {
 
         hold_both(&mut runner);
         assert_eq!(held_on(&runner, LOOPER).len(), 2, "pressed while paused");
-        tap(&mut runner, Pause, LOOPER);
+        tap(&mut runner, PauseLayer, LOOPER);
         internal_pulses(&mut runner, 200);
         let_go_of_both(&mut runner);
-        assert!(!runner.play_live.launch[LOOPER].paused);
+        assert!(!paused(&runner, LOOPER));
     }
 }
 
 #[test]
 fn the_arp_goes_on_with_the_live_keys_alone() {
-    for frozen in [false, true] {
+    {
         let mut runner = looper_in_view();
         let arp = &mut runner.layers[LOOPER].link.arp;
         arp.mode = ArpMode::Up;
@@ -75,10 +75,7 @@ fn the_arp_goes_on_with_the_live_keys_alone() {
         run_to(&mut runner, 24);
         hold_both(&mut runner);
         run_to(&mut runner, 60);
-        tap(&mut runner, Pause, LOOPER);
-        if frozen {
-            tap(&mut runner, Freeze, LOOPER);
-        }
+        tap(&mut runner, PauseLayer, LOOPER);
         run_to(&mut runner, 96);
         let heard = notes_of(&run_to(&mut runner, 192), LOOPER);
         let mut pitches = heard.clone();
@@ -103,7 +100,7 @@ fn a_pause_drops_what_a_delay_stamp_still_had_to_play() {
     press_play(&mut runner);
     run_to(&mut runner, 24);
     set_launch_at(&mut runner, Step);
-    tap(&mut runner, Pause, SCAN);
+    tap(&mut runner, PauseLayer, SCAN);
     let heard = notes_of(&run_to(&mut runner, 35), SCAN);
     assert!(!heard.is_empty(), "the step it still plays has its repeats");
     let heard = run_to(&mut runner, 200);
@@ -122,7 +119,7 @@ fn a_pause_inside_a_step_ends_the_notes_there() {
         set_launch_at(&mut runner, Beat);
         press_play(&mut runner);
         run_to(&mut runner, 1);
-        tap(&mut runner, Pause, SCAN);
+        tap(&mut runner, PauseLayer, SCAN);
         run_to(&mut runner, 23);
         assert_eq!(held_on(&runner, SCAN).len(), 1);
         run_to(&mut runner, 24);
@@ -144,51 +141,13 @@ fn quantized_keys() -> NativeRunner {
     runner
 }
 
-/// Keys has no world of its own, so on a frozen layer a quantized press and release go on landing
-/// at the layer's next step.
-#[test]
-fn quantized_keys_play_on_a_frozen_layer_and_let_go() {
-    for lift_at in [22, 62] {
-        let mut runner = quantized_keys();
-        run_to(&mut runner, 10);
-        finger(&mut runner, true);
-        run_to(&mut runner, 14);
-        let held = held_on(&runner, PATTERN);
-        assert_eq!(held.len(), 1);
-        tap(&mut runner, Freeze, PATTERN);
-        run_to(&mut runner, lift_at);
-        assert_eq!(runner.play_live.launch[PATTERN].frozen, lift_at > 24);
-        finger(&mut runner, false);
-        assert_eq!(held_on(&runner, PATTERN), held);
-        run_to(&mut runner, lift_at.next_multiple_of(12));
-        assert_eq!(held_on(&runner, PATTERN), Vec::<u8>::new(), "{lift_at}");
-        assert!(runner.play_live.launch[PATTERN].frozen);
-    }
-
-    for tap_at in [22, 64] {
-        let mut runner = quantized_keys();
-        run_to(&mut runner, 10);
-        tap(&mut runner, Freeze, PATTERN);
-        run_to(&mut runner, tap_at);
-        finger(&mut runner, true);
-        finger(&mut runner, false);
-        let step = tap_at.next_multiple_of(12);
-        let early = run_to(&mut runner, step - 1);
-        assert!(notes_of(&early, PATTERN).is_empty());
-        let heard = run_to(&mut runner, step);
-        assert_eq!(notes_of(&heard, PATTERN).len(), 1, "tapped at {tap_at}");
-        run_to(&mut runner, step + 12);
-        assert_eq!(held_on(&runner, PATTERN), Vec::<u8>::new());
-    }
-}
-
 /// A paused layer plays no step a quantized press could wait for, so it sounds at once, as while the
 /// transport is paused.
 #[test]
 fn quantized_keys_sound_at_once_on_a_paused_layer() {
     let mut runner = quantized_keys();
     run_to(&mut runner, 10);
-    stop_at_once(&mut runner, Pause, PATTERN);
+    tap_and_land(&mut runner, PauseLayer, PATTERN);
     run_to(&mut runner, 51);
     finger(&mut runner, true);
     assert_eq!(held_on(&runner, PATTERN).len(), 1);
@@ -206,7 +165,7 @@ fn a_struck_quantized_key_comes_back_with_the_next_step_while_it_is_down() {
     let pauses = ["pause layer", "transport pause"];
     for case in [
         &pauses[..],
-        &["launch layer", "restart layer", "midi start"],
+        &["launch restart", "restart layer", "midi start"],
     ]
     .concat()
     {
@@ -220,8 +179,8 @@ fn a_struck_quantized_key_comes_back_with_the_next_step_while_it_is_down() {
             let key = held_on(&runner, PATTERN);
             assert_eq!(key.len(), 1, "{case}");
             match case {
-                "pause layer" => stop_at_once(&mut runner, Pause, PATTERN),
-                "launch layer" => stop_at_once(&mut runner, Launch, PATTERN),
+                "pause layer" => tap_and_land(&mut runner, PauseLayer, PATTERN),
+                "launch restart" => tap_and_land(&mut runner, RestartLayer, PATTERN),
                 "restart layer" => runner.restart_layer(PATTERN).unwrap(),
                 "transport pause" => play_key(&mut runner),
                 _ => {
@@ -229,7 +188,7 @@ fn a_struck_quantized_key_comes_back_with_the_next_step_while_it_is_down() {
                 }
             }
             let lit = |runner: &NativeRunner| place(runner, PATTERN).0[5 * GRID_WIDTH + 6];
-            if !["launch layer", "midi start"].contains(&case) {
+            if !["launch restart", "midi start"].contains(&case) {
                 assert!(held_on(&runner, PATTERN).is_empty(), "{case}");
                 assert!(!lit(&runner), "{case}: lit without a note");
             }
@@ -237,7 +196,7 @@ fn a_struck_quantized_key_comes_back_with_the_next_step_while_it_is_down() {
                 finger(&mut runner, false);
             }
             match case {
-                "pause layer" => stop_at_once(&mut runner, Pause, PATTERN),
+                "pause layer" => tap_and_land(&mut runner, PauseLayer, PATTERN),
                 "transport pause" => play_key(&mut runner),
                 _ => {}
             }
@@ -292,7 +251,7 @@ fn stop_ends_a_struck_quantized_key_until_its_next_press() {
 fn a_retrig_between_two_hits_keeps_its_key_in_the_arp() {
     for case in [
         "pause layer",
-        "launch layer",
+        "launch restart",
         "restart layer",
         "transport pause",
         "midi start",
@@ -329,8 +288,8 @@ fn a_retrig_between_two_hits_keeps_its_key_in_the_arp() {
                 finger(&mut runner, false);
             }
             match case {
-                "pause layer" => stop_at_once(&mut runner, Pause, LOOPER),
-                "launch layer" => stop_at_once(&mut runner, Launch, LOOPER),
+                "pause layer" => tap_and_land(&mut runner, PauseLayer, LOOPER),
+                "launch restart" => tap_and_land(&mut runner, RestartLayer, LOOPER),
                 "restart layer" => runner.restart_layer(LOOPER).unwrap(),
                 "transport pause" => play_key(&mut runner),
                 _ => {

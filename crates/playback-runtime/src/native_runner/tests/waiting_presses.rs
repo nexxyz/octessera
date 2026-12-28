@@ -57,6 +57,7 @@ fn a_waiting_off_is_never_dropped() {
 fn a_waiting_off_the_next_step_overtakes_still_plays() {
     let mut runner = sampler_runner("hold");
     runner.set_layer_step_rate_pulses(0, 12);
+    runner.stand_on(0);
     route(
         &mut runner,
         vec![held_on()],

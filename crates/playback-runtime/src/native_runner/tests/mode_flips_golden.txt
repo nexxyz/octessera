@@ -75,9 +75,9 @@ play.fx.stutter.rateMode / play.fx.stutter.rateHz
   4: plays None, Aux Some("Rate: 5Hz"), mode 0, row 4
 layers.0.link.scanMode / layers.0.link.scanSections
   1: plays None, Aux Some("L1 Sections: 8"), mode scanning, row 4
-  2: plays None, Aux Some("L1 Sections: 4"), mode scanning, row 2
-  3: plays None, Aux Some("L1 Sections not active"), mode none, row no row
-  4: plays None, Aux Some("L1 Sections not active"), mode none, row no row
+  2: plays None, Aux Some("L1 Sections: 8"), mode scanning, row 4
+  3: plays None, Aux Some("L1 Sections: 8"), mode scanning, row 4
+  4: plays None, Aux Some("L1 Sections: 8"), mode scanning, row 4
 layers.0.link.arp.mode / layers.0.link.arp.octaveSpread
   1: plays None, Aux Some("L1 Arp Octaves not active"), mode custom, row no row
   2: plays None, Aux Some("L1 Arp Octaves not active"), mode custom, row no row

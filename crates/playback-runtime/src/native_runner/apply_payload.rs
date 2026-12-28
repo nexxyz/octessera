@@ -181,6 +181,9 @@ impl NativeRunner {
         if !full_config {
             return Ok(candidate);
         }
+        for index in 0..candidate.layers.len() {
+            candidate.count_layer_in_time(index);
+        }
         for (candidate_lfo, source_lfo) in candidate.link_lfos.iter_mut().zip(&self.link_lfos) {
             let preserve_phase = candidate_lfo.target.as_ref().map(|target| &target.key)
                 == source_lfo.target.as_ref().map(|target| &target.key);
@@ -245,7 +248,7 @@ impl NativeRunner {
         self.transport.applied_swing = source.transport.applied_swing;
         self.transport.swing_before = source.transport.swing_before;
         self.transport.layer_clocks = source.transport.layer_clocks;
-        self.transport.layer_origins = source.transport.layer_origins;
+        self.transport.unplayed_pulse = source.transport.unplayed_pulse;
     }
 
     fn commit_transaction_candidate(

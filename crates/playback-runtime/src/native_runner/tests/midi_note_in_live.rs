@@ -61,6 +61,7 @@ fn channels_nine_to_sixteen_and_live_inst_none_play_nothing() {
 fn a_held_key_plays_its_layers_arp_until_its_key_up() {
     let mut runner = keyboard_runner("keys");
     runner.transport.transport = RuntimeTransportState::Playing;
+    runner.wait_a_step_before_the_first();
     runner.layers[0].link.arp.mode = ArpMode::Up;
     runner.layers[0].link.arp.octave_spread = 1;
     arp_turn_per_step(&mut runner, 0);
@@ -80,6 +81,7 @@ fn a_held_key_plays_its_layers_arp_until_its_key_up() {
 fn a_held_key_retriggers_by_the_stamp_of_its_notes_tile_until_its_key_up() {
     let mut runner = keyboard_runner("keys");
     runner.transport.transport = RuntimeTransportState::Playing;
+    runner.wait_a_step_before_the_first();
     runner.layers[0].link.set_stamp(1, "1/2", 2);
     let tile = runner.layers[0].engine.tile_for_note(62).unwrap();
     runner.layers[0]
@@ -113,6 +115,7 @@ fn a_drum_key_retriggers_by_the_stamp_of_its_voices_lowest_tile() {
     for (x, y, copies) in [(6, 0, 2), (4, 2, 0)] {
         let mut runner = keyboard_runner("keys");
         runner.transport.transport = RuntimeTransportState::Playing;
+        runner.wait_a_step_before_the_first();
         runner.instruments[0].kind = InstrumentType::Drum;
         assign_drum_pads(
             &mut runner.instruments[0],
@@ -156,6 +159,7 @@ fn notes_in_transpose_moves_a_key_by_its_layers_play_transpose() {
 fn a_key_on_a_midi_drum_with_the_arp_on_strikes_for_its_duration() {
     let mut runner = keyboard_runner("keys");
     runner.transport.transport = RuntimeTransportState::Playing;
+    runner.wait_a_step_before_the_first();
     runner.instruments[MIDI_SLOT].kind = InstrumentType::MidiDrum;
     runner.instruments[MIDI_SLOT].midi_drum.settings.enabled = true;
     runner.instruments[MIDI_SLOT].midi_drum.settings.channel = 10;
@@ -186,6 +190,7 @@ fn a_key_on_a_midi_drum_with_the_arp_on_strikes_for_its_duration() {
 fn the_arp_plays_a_sampler_key_on_its_own_sample_whatever_the_octaves() {
     let mut runner = keyboard_runner("keys");
     runner.transport.transport = RuntimeTransportState::Playing;
+    runner.wait_a_step_before_the_first();
     runner.instruments[3].kind = InstrumentType::Sampler;
     runner.layers[0].link.live_slot = 3;
     runner.refresh_all_layer_links();
@@ -285,6 +290,7 @@ fn all_off_lets_up_the_keyboard_keys_on_its_channel(controller: u8) {
 fn a_drain_forgets_every_key_it_releases_whichever_layer_holds_it() {
     let mut runner = keyboard_runner("keys");
     runner.transport.transport = RuntimeTransportState::Playing;
+    runner.wait_a_step_before_the_first();
     runner.layers[1].link.live_slot = 0;
     runner.refresh_all_layer_links();
     runner.layers[1].link.stamp_every_tile("0", 2);
@@ -319,6 +325,7 @@ fn a_drain_forgets_every_key_it_releases_whichever_layer_holds_it() {
 fn a_key_pressed_after_a_root_change_takes_the_drain_and_holds_through_the_step() {
     let mut runner = keyboard_runner("keys");
     runner.transport.transport = RuntimeTransportState::Playing;
+    runner.wait_a_step_before_the_first();
     step(&mut runner);
     runner.layers[0].link.root = "G#".into();
     runner.refresh_all_layer_links();

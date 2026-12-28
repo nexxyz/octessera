@@ -1,13 +1,14 @@
-//! Random presses of the Launch page's actions and Scan Dir tiles, on one layer or on all, at every
-//! Launch At, over whatever the script left sounding: layers pause, freeze, launch and sync
-//! while others play on. At the end every layer plays again, in time with the song.
+//! Random presses of every tile of the Launch page, with Shift and with All held, playing, paused and
+//! over a Stop, over whatever the script left sounding: layers and their parts pause, restart, sync
+//! and turn round while others play on. At the end every layer plays again, in time with the song.
 
 use super::super::*;
 use super::changes::CHANGED;
 use super::menu_edits::menu_pick_value;
 use super::setup::KEYS_LAYERS;
 use super::{Run, TILES};
-use crate::native_runner::launch::{DueLaunch, LaunchAction, LAUNCH_AT_KEY};
+use crate::native_runner::algorithm::LayerClock;
+use crate::native_runner::launch::{LaunchAction, LAUNCH_AT_KEY};
 
 const PRESSES: usize = 10;
 
@@ -16,15 +17,13 @@ impl Run {
         self.ensure_playing(at);
         for press in 0..PRESSES {
             let at = format!("{at}press{press}");
-            let launch_at = ChangeAt::ALL[self.rng.below(3) as usize];
-            menu_pick_value(&mut self.runner, LAUNCH_AT_KEY, launch_at.wire_name());
-            let layer = self.rng.below(LAYER_COUNT as u64) as usize;
-            let all = self.rng.chance(20);
-            if self.rng.chance(20) {
-                self.press_scan_dir(layer);
-            } else {
-                let action = LaunchAction::ALL[self.rng.below(5) as usize];
-                self.press_launch_action(&at, action, layer, all);
+            let pauses = self.rng.chance(20);
+            if pauses {
+                self.play_button(&at);
+            }
+            self.press_a_launch_tile(&at);
+            if pauses {
+                self.play_button(&at);
             }
             for offset in 0..self.rng.below(40) {
                 self.pulse(&format!("{at}+{offset}"));
@@ -32,38 +31,54 @@ impl Run {
             self.move_a_finger(&at, step);
         }
         self.check_keys(at, true);
+        if self.rng.chance(30) {
+            self.stop(&format!("{at}stop"), step, false);
+        }
         menu_pick_value(&mut self.runner, LAUNCH_AT_KEY, "beat");
         let at = format!("{at}back");
+        let sync = LaunchAction::SyncLayer;
         for layer in 0..LAYER_COUNT {
-            let state = self.runner.play_live.launch[layer];
-            if state.waiting.pause.unwrap_or(state.paused) {
-                self.press_launch_action(&at, LaunchAction::Pause, layer, false);
-            }
-            if state.waiting.freeze.unwrap_or(state.frozen) {
-                self.press_launch_action(&at, LaunchAction::Freeze, layer, false);
-            }
-            if !state.waiting.sync {
-                self.press_launch_action(&at, LaunchAction::Sync, layer, false);
+            let applies = self.runner.launch_applies(sync, layer);
+            if applies && !self.runner.launch_waits(sync, layer) {
+                self.runner.press_launch(sync, layer, false).unwrap();
             }
         }
-        for offset in 0..2 * crate::timing_units::BEAT_PULSES {
+        self.hear_launch(&at);
+        for offset in 0..crate::timing_units::BAR_PULSES {
             self.pulse(&format!("{at}+{offset}"));
         }
-        for (layer, state) in self.runner.play_live.launch.iter().enumerate() {
-            assert!(
-                !state.paused && !state.frozen && state.waiting == Default::default(),
-                "{at}: layer {layer} is still {state:?}"
+        for layer in (0..LAYER_COUNT).filter(|layer| self.runner.launch_applies(sync, *layer)) {
+            let clocks = self.runner.transport.layer_clocks[layer];
+            assert_eq!(
+                LayerClock::ALL.map(|clock| clocks.count(clock).paused),
+                [false; 2],
+                "{at}: layer {layer} is still paused"
             );
+            assert_eq!(
+                self.runner.play_live.waiting_presses[layer], [None; 2],
+                "{at}"
+            );
+            assert!(!self.runner.launch_is_out_of_time(sync, layer), "{at}");
         }
+    }
+
+    fn play_button(&mut self, at: &str) {
+        self.input(at, json!({ "type": "button_s", "pressed": true }));
         self.unsettle(true);
     }
 
-    /// Launch Layer or Restart Layer while playing, at once, on a random changed layer under a tile
+    fn hear_launch(&mut self, at: &str) {
+        let messages = self.runner.messages_without_snapshot().unwrap();
+        self.hear(at, &messages);
+        self.unsettle(true);
+    }
+
+    /// The Launch page's restart or Restart Layer while playing, at once, on a random changed layer under a tile
     /// and a Notes In key pressed there just before: every key a live key down holds rings on,
     /// nothing the layer's steps started is held any more, and the key's key-up lets go of it.
     pub(super) fn start_over_under_keys(&mut self, at: &str, step: usize) {
         self.ensure_playing(at);
-        for (round, launches) in [true, false].into_iter().enumerate() {
+        for (round, on_page) in [true, false].into_iter().enumerate() {
             let at = format!("{at}u{round}");
             let layer = CHANGED[self.rng.below(CHANGED.len() as u64) as usize];
             if self.runner.layers[layer].behavior_id == "none" {
@@ -73,13 +88,9 @@ impl Run {
             let note = 48 + self.rng.below(24) as u8;
             self.notes_in(&at, layer as u8, note, 100);
             let rings = self.ringing_keys();
-            if launches {
-                let pulse = self.runner.transport.swung_ppqn_pulse;
-                self.runner.play_live.launch[layer].waiting.launch = true;
-                let landed = &mut Default::default();
-                self.runner
-                    .land_launch(layer, pulse, DueLaunch::ALL, landed)
-                    .unwrap();
+            if on_page {
+                self.runner.restart_behavior(layer).unwrap();
+                self.runner.start_clock_over(layer, LayerClock::Line);
             } else {
                 self.runner.restart_layer(layer).unwrap();
             }
@@ -109,7 +120,7 @@ impl Run {
     }
 
     /// Lets go of a tile held on a Keys layer, or presses another one there, so quantized presses
-    /// and releases land on layers that pause, freeze and start over.
+    /// and releases land on layers that pause and start over.
     fn move_a_finger(&mut self, at: &str, step: usize) {
         let layer = self.rng.below(KEYS_LAYERS as u64) as usize;
         let held = (0..TILES).filter(|index| self.lit[layer][*index]);
@@ -125,21 +136,15 @@ impl Run {
         }
     }
 
-    fn press_launch_action(&mut self, at: &str, action: LaunchAction, layer: usize, all: bool) {
-        if !self.runner.launch_applies(action, layer) {
-            return;
-        }
-        self.runner.press_launch(action, layer, all).unwrap();
-        let messages = self.runner.messages_without_snapshot().unwrap();
-        self.hear(at, &messages);
-        self.unsettle(true);
-    }
-
-    fn press_scan_dir(&mut self, layer: usize) {
-        if self.runner.layer_is_scanning(layer) {
-            let column = 5 + self.rng.below(3) as usize;
-            self.runner.catch_up_menu();
-            self.runner.handle_play_launch_press(column, layer);
-        }
+    /// Presses any tile of the page, the ones that do nothing among them.
+    fn press_a_launch_tile(&mut self, at: &str) {
+        let (x, y) = (self.rng.below(8) as usize, self.rng.below(8) as usize);
+        self.runner.catch_up_menu();
+        self.runner.display.ui.shift_held = self.rng.chance(40);
+        self.runner.play_live.launch_all = self.rng.chance(20);
+        self.runner.handle_play_launch_press(x, y);
+        self.runner.display.ui.shift_held = false;
+        self.runner.play_live.launch_all = false;
+        self.hear_launch(at);
     }
 }

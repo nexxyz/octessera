@@ -154,34 +154,27 @@ impl NativeRunner {
         Ok(())
     }
 
-    /// Restart Layer and Shift + Back: the world starts over from its first step, in time with the
-    /// other layers, or stopped or with Change At at `step` its scan line and counts start over too.
+    /// Restart Layer in the Build menu and Shift + Back: the world starts over from its first step, and
+    /// what the layer counts goes on in time; stopped, that starts over too.
     pub(super) fn restart_layer(&mut self, layer_index: usize) -> Result<(), String> {
         self.start_world_over(layer_index, |runner| {
-            let runs = runner.steps_are_running();
-            let layer = &mut runner.layers[layer_index];
-            if !runs || !layer.link.keeps_time() {
-                layer.engine.reset_transport_phase();
-            }
-            if runs {
-                runner.join_in_time(layer_index);
+            if runner.steps_are_running() {
+                runner.count_layer_in_time(layer_index);
+            } else {
+                runner.transport.layer_clocks[layer_index].rewind();
+                runner.layers[layer_index].engine.reset_transport_phase();
             }
         })
     }
 
-    /// Puts layer `layer_index`'s scan line and what its behavior counts at its next step.
-    pub(super) fn join_in_time(&mut self, layer_index: usize) {
-        for clock in LayerClock::ALL {
-            self.join_clock_in_time(layer_index, clock);
-        }
-    }
-
-    /// Has layer `layer_index`'s scan line, or what its behavior counts, play next the step it would
-    /// had it run as it does now since the layer's origin, or with Change At at `step` its first.
-    pub(super) fn join_clock_in_time(&mut self, layer_index: usize, clock: LayerClock) {
-        let step = self.count_steps(layer_index, clock);
-        let keeps_time = self.layers[layer_index].link.keeps_time();
-        self.go_to_step(layer_index, clock, if keeps_time { step } else { 0 });
+    /// The behavior of layer `layer_index` starts over from its first step on the pulse to come, under
+    /// a scan line that goes on.
+    pub(super) fn restart_behavior(&mut self, layer_index: usize) -> Result<(), String> {
+        self.start_world_over(layer_index, |runner| {
+            runner.layers[layer_index].engine.reset_transport_phase();
+            runner.start_clock_over(layer_index, LayerClock::Behavior);
+            runner.play_next_step_counted(layer_index, LayerClock::Line);
+        })
     }
 }
 

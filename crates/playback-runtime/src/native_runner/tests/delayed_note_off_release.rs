@@ -18,6 +18,7 @@ fn delayed_release_runner(midi: bool) -> NativeRunner {
     }
     runner.instruments[0] = instrument;
     runner.transport.transport = RuntimeTransportState::Playing;
+    runner.wait_a_step_before_the_first();
     runner
 }
 
@@ -108,8 +109,12 @@ pub(crate) fn external_resync_releases_a_step_note_whose_note_off_was_delayed() 
         let mut runner = delayed_release_runner(midi);
         runner.test_set_midi_enabled(true);
         runner.transport.sync_source = SyncSource::External;
+        runner.stand_on(BAR_PULSES - 6);
+        runner.start_clock_over(0, LayerClock::Behavior);
         runner.transport.current_ppqn_pulse = BAR_PULSES - 1;
         runner.transport.swung_ppqn_pulse = BAR_PULSES - 1;
+        runner.transport.unplayed_pulse = BAR_PULSES;
+        runner.count_in_time(0, LayerClock::Behavior);
         runner.transport.pending_resync = true;
         let on = platform_core::TileTriggerKind::Activate;
         let pressed = layer_event(&mut runner, 0, (2, 3), on);
@@ -450,6 +455,7 @@ fn a_factory_load_releases_held_notes_now_and_builds_on_the_next_deferred_pass()
     let note = note_events(&pressed, false, true)[0];
 
     runner.transport.transport = RuntimeTransportState::Playing;
+    runner.wait_a_step_before_the_first();
     runner.begin_factory_load();
     assert_eq!(runner.transport.transport, RuntimeTransportState::Stopped);
     runner.pending.pending_menu_apply = None;

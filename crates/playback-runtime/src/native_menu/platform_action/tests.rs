@@ -63,7 +63,7 @@ fn one_of_each() -> Vec<PlatformAction> {
         DelayStampAssign(5),
         NoteStampAssign(6),
         ArpPatternAssign(3),
-        Launch(LaunchAction::Pause, 0),
+        Launch(LaunchAction::PauseLayer, 0),
         Launch(LaunchAction::RestartScan, 7),
         Signal(SignalSource::Master),
         Signal(SignalSource::Instrument(4)),

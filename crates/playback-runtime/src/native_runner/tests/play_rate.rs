@@ -1,5 +1,6 @@
 use super::midi_note_in::press_play;
 use super::*;
+use crate::native_runner::launch::{LaunchAction, PartAction};
 
 fn press(runner: &mut NativeRunner, x: usize, y: usize) -> Vec<RunnerMessage> {
     let mut messages = device_input(runner, json!({ "type": "grid_press", "x": x, "y": y }));
@@ -114,6 +115,7 @@ fn rate_leds_light_the_current_rate_and_skip_empty_layers() {
 fn shift_view_shows_scan_units_and_dims_layers_that_are_not_scanning() {
     let mut runner = rate_runner();
     set_menu(&mut runner, "layers.2.link.scanMode", "scanning");
+    set_menu(&mut runner, "layers.2.link.scanUnit", "1/16");
     let _ = press(&mut runner, 4, 2);
 
     shift(&mut runner, true);
@@ -160,7 +162,7 @@ fn shift_press_sets_the_saved_scan_unit_and_leaves_step_rate() {
     );
     assert_eq!(runner.transport.layer_algorithm_step_pulses[2], step_rate);
     assert!(runner.fast_autosave_marks > marks);
-    assert!(!runner.play_live.launch[2].waiting.rate_sync);
+    assert!(!runner.change_is_queued());
     let layers = runner.config_payload()["runtimeConfig"]["layers"].clone();
     assert_eq!(layers[2]["link"]["scanUnit"], "1/4T");
 }
@@ -169,93 +171,96 @@ fn shift_press_sets_the_saved_scan_unit_and_leaves_step_rate() {
 fn shift_press_on_a_layer_that_is_not_scanning_changes_nothing() {
     let mut runner = rate_runner();
     let step_rate = runner.transport.layer_algorithm_step_pulses[2];
+    let scan_unit = runner.layers[2].link.scan_unit.clone();
 
     shift_press(&mut runner, 5, 2);
     assert_eq!(toast(&runner), "L3 not scanning");
     assert_eq!(runner.layers[2].link.scan_mode, ScanMode::None);
-    assert_eq!(runner.layers[2].link.scan_unit, "1/16");
+    assert_eq!(runner.layers[2].link.scan_unit, scan_unit);
     assert_eq!(runner.transport.layer_algorithm_step_pulses[2], step_rate);
-    assert!(!runner.play_live.launch[2].waiting.rate_sync);
+    assert!(!runner.change_is_queued());
 }
 
 #[test]
-fn shift_press_on_another_tile_no_longer_resyncs() {
+fn shift_press_on_another_tile_syncs_nothing() {
     let mut runner = rate_runner();
     let _ = press(&mut runner, 6, 1);
     shift_press(&mut runner, 2, 1);
-    assert!(!runner.play_live.launch[1].waiting.rate_sync);
+    assert!(!runner.change_is_queued());
     assert_eq!(runner.transport.layer_algorithm_step_pulses[1], 24);
 }
 
-/// The lit tile is a Sync Layer at the layer's Change At, not at Launch At: a layer launched off
-/// the beat waits blinking for the song's next step, beat or bar, and lands on the song's grid.
-#[test]
-fn pressing_the_lit_step_rate_tile_syncs_the_layer_at_its_change_at() {
-    for (change_at, at) in [
-        (ChangeAt::Step, 114),
-        (ChangeAt::Beat, 120),
-        (ChangeAt::Bar, 192),
-    ] {
-        let mut runner = rate_runner();
-        runner.launch_at = ChangeAt::Step;
-        let _ = press(&mut runner, 6, 1);
-        runner.layers[1].link.change_at = change_at;
-        press_play(&mut runner);
-        let _ = internal_pulses(&mut runner, 90);
-        for clock in LayerClock::ALL {
-            runner.start_steps(1, clock, 90, 90);
-        }
-        let _ = internal_pulses(&mut runner, 10);
-        assert!(!runner.layer_is_in_time(1));
+fn waits(runner: &NativeRunner, action: PartAction, clock: LayerClock) -> bool {
+    runner.waiting_action(1, clock) == Some(action)
+}
 
-        let _ = press(&mut runner, 6, 1);
-        let word = change_at.wire_name();
-        assert_eq!(toast(&runner), format!("L2 waits for {word}"));
-        assert!(runner.shows_blinking_tile());
-        let _ = internal_pulses(&mut runner, at - 101);
-        assert!(runner.play_live.launch[1].waiting.rate_sync, "{word}");
-        let _ = internal_pulses(&mut runner, 1);
-        assert_eq!(runner.transport.current_ppqn_pulse, u64::from(at));
-        assert!(!runner.play_live.launch[1].waiting.rate_sync, "{word}");
-        assert_eq!(toast(&runner), "L2 in time");
-        assert_eq!(runner.transport.layer_origins[1], 0);
-        assert!(runner.layer_is_in_time(1), "{word}");
-        assert!(!runner.shows_blinking_tile());
-        assert_eq!(runner.transport.layer_algorithm_step_pulses[1], 24);
+/// The lit tile is Sync Behavior, and in the Shift view Sync Scan: a part that started over off the
+/// beat waits blinking for Launch At and lands on the song's grid; the other one stays off.
+#[test]
+fn pressing_the_lit_tile_syncs_the_part_whose_rate_it_shows() {
+    let views = [
+        (press_tile as Tap, LayerClock::Behavior, "behavior"),
+        (shift_press, LayerClock::Line, "scan"),
+    ];
+    for (tap, clock, part) in views {
+        for (launch_at, at) in [
+            (LaunchAt::Step, 108),
+            (LaunchAt::Beat, 120),
+            (LaunchAt::Bar, 192),
+        ] {
+            let mut runner = rate_runner();
+            set_menu(&mut runner, "layers.1.link.scanMode", "scanning");
+            set_menu(&mut runner, "layers.1.link.scanUnit", "1/8");
+            runner.launch_at = launch_at;
+            press_play(&mut runner);
+            let _ = internal_pulses(&mut runner, 90);
+            for clock in LayerClock::ALL {
+                runner.start_clock_over(1, clock);
+            }
+            let _ = internal_pulses(&mut runner, 10);
+
+            tap(&mut runner, 4, 1);
+            let word = launch_at.wire_name();
+            assert_eq!(toast(&runner), format!("L2 waits for {word}"));
+            assert!(runner.shows_blinking_tile());
+            let _ = internal_pulses(&mut runner, at - 101);
+            assert!(waits(&runner, PartAction::Sync, clock), "{word}");
+            let _ = internal_pulses(&mut runner, 1);
+            assert_eq!(runner.transport.current_ppqn_pulse, u64::from(at));
+            assert!(!runner.change_is_queued(), "{word}");
+            assert_eq!(toast(&runner), format!("L2 {part} in time"));
+            for one in LayerClock::ALL {
+                assert_eq!(runner.clock_stands_in_time(1, one), one == clock, "{word}");
+            }
+            assert!(!runner.shows_blinking_tile());
+            assert_eq!(runner.step_pulses(1, clock), 12);
+        }
     }
 }
 
 #[test]
-fn a_second_press_of_the_lit_tile_or_a_layer_in_time_leaves_nothing_waiting() {
+fn a_second_press_of_the_lit_tile_takes_the_first_back() {
     let mut runner = rate_runner();
-    let _ = press(&mut runner, 6, 1);
     press_play(&mut runner);
     let _ = internal_pulses(&mut runner, 90);
-    let _ = press(&mut runner, 6, 1);
-    assert_eq!(toast(&runner), "L2 in time");
-    assert!(!runner.play_live.launch[1].waiting.rate_sync);
-
-    for clock in LayerClock::ALL {
-        runner.start_steps(1, clock, 90, 90);
-    }
-    let _ = press(&mut runner, 6, 1);
-    assert!(runner.play_live.launch[1].waiting.rate_sync);
-    let _ = press(&mut runner, 6, 1);
+    let _ = press(&mut runner, 4, 1);
+    assert!(waits(&runner, PartAction::Sync, LayerClock::Behavior));
+    let _ = press(&mut runner, 4, 1);
     assert_eq!(toast(&runner), "L2 canceled");
-    assert!(!runner.play_live.launch[1].waiting.rate_sync);
+    assert!(!runner.change_is_queued());
 }
 
-/// A new rate waits for the layer's Change At with the old one lit; its tile or the lit one takes
-/// it back, on both views.
+/// A new rate waits for Launch At with the old one lit, on both views. Its tile takes it back, and a
+/// Sync on the lit one takes its place.
 #[test]
-fn a_waiting_rate_blinks_and_either_tile_takes_it_back() {
+fn a_waiting_rate_blinks_and_either_tile_ends_the_wait() {
     for scan_view in [false, true] {
         for back in [2, 6] {
             let mut runner = rate_runner();
             if scan_view {
                 set_menu(&mut runner, "layers.1.link.scanMode", "scanning");
             }
-            let tap = if scan_view { shift_press } else { tap_tile };
+            let tap = if scan_view { shift_press } else { press_tile };
             tap(&mut runner, 6, 1);
             press_play(&mut runner);
             let _ = internal_pulses(&mut runner, 30);
@@ -291,38 +296,45 @@ fn a_waiting_rate_blinks_and_either_tile_takes_it_back() {
             shift(&mut runner, false);
 
             tap(&mut runner, back, 1);
-            assert_eq!(toast(&runner), "L2 canceled");
-            assert!(!runner.shows_blinking_tile());
+            let says = if back == 2 {
+                "canceled"
+            } else {
+                "waits for bar"
+            };
+            assert_eq!(toast(&runner), format!("L2 {says}"));
+            assert_eq!(runner.shows_blinking_tile(), back != 2);
             let _ = internal_pulses(&mut runner, 200);
             assert_eq!(runner.step_pulses_for_layer(1), 24, "back at {back}");
         }
     }
 }
 
-fn tap_tile(runner: &mut NativeRunner, x: usize, y: usize) {
+type Tap = fn(&mut NativeRunner, usize, usize);
+
+fn press_tile(runner: &mut NativeRunner, x: usize, y: usize) {
     let _ = press(runner, x, y);
 }
 
 #[test]
 fn a_slower_rate_lands_its_next_step_on_the_beat() {
     let mut runner = rate_runner();
-    runner.layers[1].link.change_at = ChangeAt::Step;
+    runner.launch_at = LaunchAt::Step;
     let _ = press(&mut runner, 2, 1);
     assert_eq!(runner.transport.layer_algorithm_step_pulses[1], 6);
     runner.transport.transport = RuntimeTransportState::Playing;
-    for _ in 0..9 {
-        let _ = internal_pulses(&mut runner, 1);
-    }
-    let engine_steps = |runner: &NativeRunner| runner.layers[1].engine.interpretation_tick();
-    let before = engine_steps(&runner);
+    runner.stand_on(9);
 
     let _ = press(&mut runner, 6, 1);
-    assert_eq!(toast(&runner), "L2 rate 1/4");
+    assert_eq!(toast(&runner), "L2 waits for step");
     let mut steps_at = Vec::new();
     for _ in 0..40 {
         let _ = internal_pulses(&mut runner, 1);
-        if engine_steps(&runner) != before + steps_at.len() {
-            steps_at.push(runner.transport.current_ppqn_pulse);
+        let pulse = runner.transport.current_ppqn_pulse;
+        if runner
+            .note_step_pulses(1)
+            .is_some_and(|(last, _)| last == pulse)
+        {
+            steps_at.push(pulse);
         }
     }
     assert_eq!(steps_at, [24, 48]);

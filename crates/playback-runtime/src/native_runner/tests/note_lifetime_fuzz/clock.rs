@@ -2,7 +2,7 @@
 //! when the sinks hear what they play.
 
 use super::super::*;
-use super::changes::{free_scan, full_intensity, set_x_binding, CHANGED};
+use super::changes::{full_intensity, set_x_binding, CHANGED};
 use super::menu_edits::{menu_number, menu_pick, menu_pick_value, place_layer};
 use super::setup::PLAIN;
 use super::{sinks, Pace, Run, CHECK_PULSES, STEP, TILES};
@@ -86,7 +86,6 @@ impl Run {
         }
         // A step of 1/16 stays under the shortest catch-up, 13 pulses, however far swing moves it.
         menu_pick_value(runner, "layers.1.algorithmStep", "1/16");
-        free_scan(runner, 1);
         for (field, value) in [
             ("link.triggerProbabilityMode", "full"),
             ("link.scanMode", "none"),

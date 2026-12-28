@@ -225,41 +225,29 @@ fn every_kind_of_binding_reaches_its_layers_engine() {
     }
 }
 
+/// A Scan Dir pressed on the Launch page stays with the player's until it lands, also as another row
+/// turns.
 #[test]
-fn a_change_landing_on_its_beat_or_bar_reaches_its_layers_engine() {
+fn a_scan_dir_landing_at_launch_at_reaches_its_layers_engine() {
     for layer in LAYERS {
-        for change_at in ["step", "beat", "bar"] {
-            for field in [
-                "scanMode",
-                "scanAxis",
-                "scanDirection",
-                "scanSections",
-                "scanMapping",
-            ] {
-                let mut runner = two_scans();
-                let row = |field: &str| format!("layers.{layer}.link.{field}");
-                set_menu_enum(&mut runner, &row("changeAt"), change_at);
-                runner.catch_up_menu();
-                press_play(&mut runner);
-                internal_pulses(&mut runner, 7);
-                let playing = setups(&runner);
-                turn_row(&mut runner, &row(field));
-                assert_engines_follow(&runner, field);
-                let waits = change_at != "step";
-                assert_eq!(setups(&runner) == playing, waits, "{change_at} {field}");
-                // A setting that waits stays with the player's, also as another row turns.
-                turn_row(&mut runner, &row("pitch.xSteps"));
-                assert_engines_follow(&runner, "a row turned while another waits");
-                for pulse in 0..100 {
-                    internal_pulses(&mut runner, 1);
-                    assert_engines_follow(&runner, &format!("{field} on pulse {pulse}"));
-                }
-                assert_ne!(setups(&runner)[layer].0, playing[layer].0, "{field}");
-                turn_row(&mut runner, &row(field));
-                runner.send(HostMessage::TransportStop).unwrap();
-                assert_engines_follow(&runner, "a Stop before the change landed");
-            }
+        let mut runner = two_scans();
+        press_play(&mut runner);
+        internal_pulses(&mut runner, 7);
+        let playing = setups(&runner);
+        runner.active_play_mode = ActivePlayMode::Page(PlayMode::Launch);
+        grid_tap(&mut runner, 6, layer);
+        runner.active_play_mode = ActivePlayMode::None;
+        assert_eq!(setups(&runner), playing);
+        turn_row(&mut runner, &format!("layers.{layer}.link.pitch.xSteps"));
+        for pulse in 0..100 {
+            internal_pulses(&mut runner, 1);
+            assert_engines_follow(&runner, &format!("pulse {pulse}"));
         }
+        assert_ne!(setups(&runner)[layer].0, playing[layer].0);
+        runner.active_play_mode = ActivePlayMode::Page(PlayMode::Launch);
+        grid_tap(&mut runner, 6, layer);
+        runner.send(HostMessage::TransportStop).unwrap();
+        assert_engines_follow(&runner, "a Stop before it landed");
     }
 }
 

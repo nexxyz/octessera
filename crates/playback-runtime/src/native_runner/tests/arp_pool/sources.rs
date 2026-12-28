@@ -110,6 +110,7 @@ fn an_off_routed_to_another_instrument_leaves_the_key_in_its_pool() {
 fn notes_in_keys_join_the_pool_until_their_key_up() {
     let mut runner = super::super::midi_note_in::keyboard_runner("keys");
     runner.transport.transport = RuntimeTransportState::Playing;
+    runner.wait_a_step_before_the_first();
     runner.layers[0].link.arp.mode = ArpMode::Up;
     let note = |runner: &mut NativeRunner, bytes| {
         super::super::midi_note_in::send_note(runner, bytes);
@@ -131,6 +132,7 @@ fn sustained_notes_in_keys_stay_in_the_pool_until_the_pedal_comes_up() {
     use super::super::midi_note_in::send_note;
     let mut runner = super::super::midi_note_in::keyboard_runner("keys");
     runner.transport.transport = RuntimeTransportState::Playing;
+    runner.wait_a_step_before_the_first();
     runner.layers[0].link.arp.mode = ArpMode::Up;
     let pedal = |runner: &mut NativeRunner, value| {
         let change = crate::MidiControlChange::parse(&[0xB0, 64, value]).unwrap();
@@ -162,6 +164,7 @@ fn drum_pads_go_round_in_pad_order_without_octaves() {
     ]);
     runner.apply_config_payload(payload).unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
+    runner.wait_a_step_before_the_first();
     for index in [1, 2, 3] {
         press(&mut runner, index);
     }

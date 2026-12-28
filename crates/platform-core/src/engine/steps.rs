@@ -18,7 +18,7 @@ impl NativeLayerEngine {
         self.step_and_play(true, filter_intent)
     }
 
-    /// A step whose world stands still, as it is frozen or steps at another time: the scan line
+    /// A step whose world stands still, as it is paused or steps at another time: the scan line
     /// moves on over the tiles as they are, and without one only presses since the last step change
     /// any.
     pub fn tick_over_still_world(
@@ -108,7 +108,7 @@ impl NativeLayerEngine {
                 .note_played(&mut mapped, &self.mapping_config, true);
         }
         self.tile_notes.note_unstamped_offs(&mapped.unstamped_offs);
-        self.tick = self.tick.saturating_add(1);
+        self.start_line_at(self.tick.saturating_add(1));
         Ok(NativeTickResult {
             events: mapped.events,
             mapped_intents: mapped.intents,

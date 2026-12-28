@@ -82,15 +82,7 @@ pub(crate) trait BehaviorWorld: Sized + Serialize + DeserializeOwned {
     /// until the next step, which ends the notes of those it leaves dark.
     fn stand_at(_state: &mut Self, _step: usize) {}
 
-    /// Counts a step for which the tiles stand still.
-    fn pass_step(state: &mut Self) {
-        if let Some((step, _)) = Self::step_in_cycle(state) {
-            Self::stand_at(state, step + 1);
-        }
-    }
-
-    /// Whether the behavior has a world that moves by itself, which Freeze Grid stops; one that only
-    /// plays what is pressed goes on stepping, and counts no steps while its layer is paused.
+    /// Whether the behavior has a world that moves by itself, not one that only plays what is pressed.
     fn moves_by_itself() -> bool {
         true
     }

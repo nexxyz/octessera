@@ -65,9 +65,9 @@ fn a_length_turn_keeps_the_sounding_loop_note() {
     assert_eq!(off.len(), 1, "the recorded release still ends it: {off:?}");
 }
 
-/// Shrinking Length below the playhead wraps it into the new window and keeps the steps past it.
+/// Shrinking Length below the loop's place wraps that into the new window and keeps the steps past it.
 #[test]
-fn a_length_shrink_below_the_playhead_wraps_it() {
+fn a_length_shrink_below_the_loops_place_wraps_it() {
     let mut runner = hold_looper(4);
     device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     pulse_step(&mut runner);

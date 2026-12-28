@@ -8,7 +8,7 @@
 use super::super::launch::LAUNCH_AT_KEY;
 use super::super::play_pages::faders::FADER_COUNT;
 use super::super::slot_bend::{BEND_GLIDE_KEY, MAX_BEND_GLIDE_MS};
-use super::super::{normalize_xy_smoothing_ms, ChangeAt, NativeParamBinding, NativeRunner, Value};
+use super::super::{normalize_xy_smoothing_ms, LaunchAt, NativeParamBinding, NativeRunner, Value};
 use super::source::{ModulationAxis, ModulationSourceId};
 use super::target::TargetValueKind;
 use super::value::{apply_bool_value, apply_string_value, apply_u8_value};
@@ -171,7 +171,7 @@ impl NativeRunner {
                 changed
             }),
             Setting::LaunchAt => {
-                let at = value.as_str().and_then(ChangeAt::from_wire_name);
+                let at = value.as_str().and_then(LaunchAt::from_wire_name);
                 at.is_some_and(|at| std::mem::replace(&mut self.launch_at, at) != at)
             }
             Setting::XyRelease => apply_string_value(

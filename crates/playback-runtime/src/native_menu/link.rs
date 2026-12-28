@@ -4,7 +4,7 @@ use super::link_arp::arp_group;
 use super::link_axis::{axis_group, intensity_group};
 use super::link_delay_stamps::delay_stamps_group;
 use super::link_sections::{
-    change_at_item, events_group, global_link_lfos_group, scanning_group, trigger_probability_group,
+    events_group, global_link_lfos_group, scanning_group, trigger_probability_group,
 };
 use super::note_mapping::note_mapping_group;
 use super::{
@@ -13,13 +13,6 @@ use super::{
 use platform_core::ShownWhile;
 
 pub(super) const MAPPINGS_LABEL: &str = "Mappings";
-
-/// Layer `index`'s Change At, which a layer without a behavior does not show.
-pub(super) fn change_at_row(config: &NativeMenuConfig, index: usize) -> Option<NativeMenuItem> {
-    let has_behavior = !config.behavior_target_items.get(index)?.is_empty();
-    has_behavior
-        .then(|| change_at_item(&format!("layers.{index}.link"), &config.link_layers[index]))
-}
 
 pub(super) fn link_layer_group(
     index: usize,
@@ -30,8 +23,7 @@ pub(super) fn link_layer_group(
 ) -> NativeMenuItem {
     let prefix = format!("layers.{index}.link");
     let instrument_options = link_instrument_options(instrument_options);
-    let mut children = Vec::from_iter(change_at_row(config, index));
-    children.extend([
+    let children = vec![
         scanning_group(&prefix, sense),
         events_group(&prefix, sense, &instrument_options),
         trigger_probability_group(index, &prefix, sense),
@@ -56,7 +48,7 @@ pub(super) fn link_layer_group(
         intensity_group_with_param_mods(index, &prefix, config, sense),
         arp_group(index, &sense.arp, false),
         bool_item("Seeded", format!("{prefix}.seeded"), sense.seeded),
-    ]);
+    ];
     group(label, children)
 }
 

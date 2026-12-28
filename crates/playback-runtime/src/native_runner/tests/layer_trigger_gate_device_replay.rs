@@ -14,6 +14,7 @@ fn runner_with_routes(target: Route, other: Route) -> NativeRunner {
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
+    runner.wait_a_step_before_the_first();
     configure_route(&mut runner, 0, target);
     configure_route(&mut runner, 1, other);
     runner.test_set_midi_enabled(matches!(target, Route::Midi) || matches!(other, Route::Midi));

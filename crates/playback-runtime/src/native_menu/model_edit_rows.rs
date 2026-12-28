@@ -10,7 +10,7 @@ use super::binding_picker_rows::{
 use super::click_picker::{
     is_behavior_action_row_key, name_click_pickers_from_menu, show_click_binding, ClickPickerSlot,
 };
-use super::link::{change_at_row, link_instrument_options, link_mappings_mut};
+use super::link::{link_instrument_options, link_mappings_mut};
 use super::link_axis::{axis_group, intensity_group};
 use super::link_sections::scanning_group;
 use super::model_root::{instrument_item, instrument_item_label};
@@ -207,39 +207,15 @@ impl NativeMenuModel {
         }
     }
 
-    /// Offers each layer's current behavior's targets in the pickers' Build group, and shows
-    /// Change At on each layer that has a behavior, after a layer's behavior changes.
+    /// Offers each layer's current behavior's targets in the pickers' Build group, after a
+    /// layer's behavior changes.
     pub fn show_behavior_bindings(&mut self, config: &NativeMenuConfig) {
-        self.show_change_at_rows(config);
         self.parameter_tree
             .retain(|group| group.key.as_deref() != Some(BEHAVIOR_BINDING_GROUP));
         if let Some(group) = behavior_binding_groups(config, "") {
             self.parameter_tree.insert(0, group);
         }
         self.refresh_open_picker();
-    }
-
-    fn show_change_at_rows(&mut self, config: &NativeMenuConfig) {
-        let open_path = self.open_path_rows();
-        let root = &mut self.root;
-        let link = root
-            .children
-            .iter_mut()
-            .find(|item| item.label == LINK_LABEL);
-        let groups = link.map_or(&mut [][..], |link| &mut link.children[..]);
-        for index in 0..config.link_layers.len() {
-            let own = |row: &NativeMenuItem, field: &str| {
-                row.key.as_deref() == Some(&format!("layers.{index}.link.{field}"))
-            };
-            let layer = groups
-                .iter_mut()
-                .find(|group| group.children.iter().any(|row| own(row, "seeded")));
-            if let Some(layer) = layer {
-                layer.children.retain(|row| !own(row, "changeAt"));
-                layer.children.splice(0..0, change_at_row(config, index));
-            }
-        }
-        self.keep_open_path(&open_path);
     }
 
     /// Refreshes the parameter-picker copies of a Shape group (`FX Buses`, `Global FX`) after

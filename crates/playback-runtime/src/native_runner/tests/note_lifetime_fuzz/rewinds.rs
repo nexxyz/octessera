@@ -1,6 +1,6 @@
 //! Rewinds over live state while playing, as a DAW restarting its transport brings them: a MIDI
-//! Start or Continue, a resync armed with Shift + Play on an external clock, or one layer's Launch
-//! Layer, which land at the next bar line.
+//! Start or Continue, a resync armed with Shift + Play on an external clock, or one layer's Restart
+//! Layer tile, which land at the next bar line.
 
 use super::super::*;
 use super::clear_loop::looper_action;
@@ -11,8 +11,8 @@ use crate::native_runner::held_keys::Sound;
 /// A held key as the slot's held keys list it.
 type LooperKey = (u8, Sound, bool, (Option<usize>, Option<u8>), u64, bool);
 
-/// Launch Layer's column on the Launch page.
-const LAUNCH_COLUMN: usize = 1;
+/// Restart Layer's column on the Launch page.
+const RESTART_COLUMN: usize = 3;
 
 impl Run {
     /// A MIDI Start, or a Continue, arriving while playing. Start rewinds, keeping only the keys
@@ -70,7 +70,7 @@ impl Run {
         self.unsettle(true);
     }
 
-    /// A resync while playing: Shift + Play on an external clock, else Launch Layer on a random
+    /// A resync while playing: Shift + Play on an external clock, else Restart Layer on a random
     /// layer, pressed on the Launch page, opened with Shift + Fn and left with Fn and the
     /// selected layer's tile. The clock then runs until it lands at the next bar line. A finger
     /// on a tile the page presses would be let up by its release: a scheduled resync (`lift`)
@@ -90,7 +90,7 @@ impl Run {
         } else {
             let lit = (0..LAYER_COUNT)
                 .filter(|layer| self.runner.layers[*layer].behavior_id != "none")
-                .map(|layer| (LAUNCH_COLUMN, layer))
+                .map(|layer| (RESTART_COLUMN, layer))
                 .collect::<Vec<_>>();
             if lit.is_empty() {
                 return;
@@ -148,10 +148,10 @@ impl Run {
             "{at}: the Launch page stays open"
         );
         let armed = |run: &Run| {
-            let launches = &run.runner.play_live.launch;
-            run.runner.transport.pending_resync || launches.iter().any(|one| one.waiting.launch)
+            let presses = &run.runner.play_live.waiting_presses;
+            run.runner.transport.pending_resync || presses.iter().any(|one| *one != [None; 2])
         };
-        // Before a Start's first clock a Launch Layer lands at once.
+        // Before a Start's first clock a restart lands at once.
         let awaiting = self.runner.transport.awaiting_external_downbeat;
         assert!(armed(self) || awaiting, "{at}: no resync armed");
         self.counts.resyncs += 1;

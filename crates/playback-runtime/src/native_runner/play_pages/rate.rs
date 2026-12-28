@@ -1,3 +1,5 @@
+use super::super::algorithm::LayerClock;
+use super::super::launch::{Landed, LaunchAction, PartAction};
 use super::super::led_color::LedColor;
 use super::super::{NativeRunner, GRID_HEIGHT, GRID_WIDTH};
 use crate::timing_units::{note_unit_from_pulses, note_unit_to_pulses};
@@ -6,81 +8,51 @@ const RATE_COLUMNS: [&str; GRID_WIDTH] =
     ["1/32", "1/16T", "1/16", "1/8T", "1/8", "1/4T", "1/4", "1/2"];
 
 impl NativeRunner {
-    /// The plain view sets Build Step Rate, the Shift view Link Scan Unit, both at the layer's
-    /// Change At. The lit tile is a Sync Layer at that moment. While a rate waits, its tile or the
-    /// lit one takes it back, as a second press of the lit tile does its Sync, and a new rate takes
-    /// the Sync's place.
+    /// The plain view sets Build Step Rate, the Shift view Link Scan Unit, both at Launch At, or
+    /// takes back the rate that waits. The lit tile syncs the part whose rate it shows.
     pub(in crate::native_runner) fn handle_play_rate_press(&mut self, x: usize, y: usize) {
         let layer = y.min(GRID_HEIGHT - 1);
         if self.layer_is_empty(layer) {
             return;
         }
-        let scan_view = self.display.ui.shift_held;
-        if scan_view && !self.layer_is_scanning(layer) {
+        let clock = self.rate_view_clock();
+        if clock == LayerClock::Line && !self.layer_scans(layer) {
             self.show_toast(format!("L{} not scanning", layer + 1));
             return;
         }
         let pressed = RATE_COLUMNS[x.min(GRID_WIDTH - 1)];
-        let playing = self.playing_rate(layer, scan_view);
-        let waiting = self.waiting_rate(layer, scan_view);
-        if pressed == playing && waiting.is_none() {
-            self.press_rate_sync(layer);
-            return;
-        }
-        let takes_back = waiting.is_some_and(|waiting| [waiting, playing].contains(&pressed));
-        let rate = if takes_back { playing } else { pressed };
-        let (key, label) = if scan_view {
-            (format!("layers.{layer}.link.scanUnit"), "scan")
-        } else if layer == self.active_layer_index {
-            ("algorithmStep".to_string(), "rate")
+        let rate = PartAction::Rate(note_unit_to_pulses(pressed));
+        let takes_back = self.waiting_action(layer, clock) == Some(rate);
+        let answered = if !takes_back && pressed == self.playing_rate(layer, clock) {
+            self.press_launch(rate_view_sync(clock), layer, false)
+        } else if takes_back {
+            self.take_press_back(layer, clock, rate);
+            self.toast_press(layer, false, true, Landed::default());
+            Ok(())
         } else {
-            (format!("layers.{layer}.algorithmStep"), "rate")
+            let mut landed = Landed::default();
+            self.press_part(layer, clock, rate, &mut landed)
+                .map(|()| self.toast_press(layer, false, false, landed))
         };
-        if self.menu.value_for_key(&key).is_none() {
-            return;
-        }
-        self.play_live.launch[layer].waiting.rate_sync = false;
-        self.menu.set_enum_value_for_key(&key, rate);
-        if !self.dispatch_play_menu_key(&key) {
-            return;
-        }
-        if takes_back || self.waiting_rate(layer, scan_view).is_some() {
-            let at = self.layers[layer].change_at_as_set();
-            self.toast_waiting(layer, false, takes_back, Some(at));
-        } else {
-            self.show_toast(format!("L{} {label} {rate}", layer + 1));
+        if let Err(error) = answered {
+            self.show_toast(error);
         }
     }
 
-    fn press_rate_sync(&mut self, layer: usize) {
-        let in_time = self.layer_is_in_time(layer);
-        let waiting = &mut self.play_live.launch[layer].waiting;
-        let takes_back = std::mem::take(&mut waiting.rate_sync);
-        waiting.rate_sync = !takes_back && !in_time;
-        if in_time && !takes_back {
-            self.count_from_the_song(layer);
+    /// The part whose rates the page shows.
+    fn rate_view_clock(&self) -> LayerClock {
+        match self.display.ui.shift_held {
+            true => LayerClock::Line,
+            false => LayerClock::Behavior,
         }
-        let waiting = self.play_live.launch[layer].waiting;
-        let at = waiting
-            .rate_sync
-            .then(|| self.layers[layer].change_at_as_set());
-        self.toast_waiting(layer, false, takes_back, at);
-    }
-
-    /// Whether a tile of layer `layer`'s grid row waits, on either view.
-    pub(super) fn rate_tile_waits(&self, layer: usize) -> bool {
-        self.play_live.launch[layer].waiting.rate_sync
-            || self.waiting_rate(layer, false).is_some()
-            || self.waiting_rate(layer, true).is_some()
     }
 
     pub(in crate::native_runner) fn apply_play_rate_overlay(&self, leds: &mut [LedColor]) {
         self.dim_leds(leds, 4);
-        let scan_view = self.display.ui.shift_held;
-        let straight = if scan_view {
-            LedColor::WHITE
-        } else {
-            LedColor::GREEN
+        let clock = self.rate_view_clock();
+        let straight = match clock {
+            LayerClock::Line => LedColor::WHITE,
+            LayerClock::Behavior => LedColor::GREEN,
         };
         for layer in 0..GRID_HEIGHT {
             if self.layer_is_empty(layer) {
@@ -89,17 +61,20 @@ impl NativeRunner {
                 }
                 continue;
             }
-            let shows = !scan_view || self.layer_is_scanning(layer);
-            let playing = shows.then(|| self.playing_rate(layer, scan_view));
-            let waiting = self.waiting_rate(layer, scan_view);
-            let syncs = self.play_live.launch[layer].waiting.rate_sync;
+            let shows = clock == LayerClock::Behavior || self.layer_scans(layer);
+            let playing = shows.then(|| self.playing_rate(layer, clock));
+            let waiting = match self.waiting_action(layer, clock).filter(|_| shows) {
+                Some(PartAction::Rate(pulses)) => Some(note_unit_from_pulses(pulses)),
+                Some(PartAction::Sync) => playing,
+                _ => None,
+            };
             for (x, rate) in RATE_COLUMNS.iter().enumerate() {
                 let color = if rate.ends_with('T') {
                     LedColor::BLUE
                 } else {
                     straight
                 };
-                let color = if waiting == Some(*rate) || syncs && playing == Some(*rate) {
+                let color = if waiting == Some(*rate) {
                     self.blinking(color)
                 } else if playing == Some(*rate) {
                     color
@@ -118,24 +93,15 @@ impl NativeRunner {
             .is_none_or(|layer| layer.behavior_id == "none")
     }
 
-    /// The Step Rate, or on the Shift view the Scan Unit, layer `layer` plays with.
-    fn playing_rate(&self, layer: usize, scan_view: bool) -> &'static str {
-        let pulses = if scan_view {
-            note_unit_to_pulses(&self.layers[layer].link.scan_unit)
-        } else {
-            self.layer_step_rate_pulses(layer)
-        };
-        note_unit_from_pulses(pulses)
+    /// The rate part `clock` of layer `layer` plays at.
+    fn playing_rate(&self, layer: usize, clock: LayerClock) -> &'static str {
+        note_unit_from_pulses(self.step_pulses(layer, clock))
     }
+}
 
-    /// The one it goes to at its Change At, if another one plays until then.
-    fn waiting_rate(&self, layer: usize, scan_view: bool) -> Option<&'static str> {
-        let pulses = if scan_view {
-            note_unit_to_pulses(&self.layers[layer].link_as_set().scan_unit)
-        } else {
-            self.step_rate_as_set(layer)
-        };
-        let set = note_unit_from_pulses(pulses);
-        (set != self.playing_rate(layer, scan_view)).then_some(set)
+fn rate_view_sync(clock: LayerClock) -> LaunchAction {
+    match clock {
+        LayerClock::Behavior => LaunchAction::SyncBehavior,
+        LayerClock::Line => LaunchAction::SyncScan,
     }
 }

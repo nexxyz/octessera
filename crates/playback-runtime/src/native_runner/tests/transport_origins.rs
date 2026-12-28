@@ -387,3 +387,56 @@ fn the_midi_in_mark_and_clock_check_follow_the_hosts_status() {
         assert_eq!(rows[0].2, marked, "{reported}");
     }
 }
+
+/// A MIDI Continue from Stopped starts like Play, whatever was changed or stepped by hand before.
+#[test]
+fn midi_continue_from_stopped_starts_like_play() {
+    for external in [false, true] {
+        let view = |start: HostMessage| {
+            let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+            runner.select_layer_behavior(0, "sequencer").unwrap();
+            runner.midi.respond_to_start_stop = true;
+            runner.test_set_midi_enabled(true);
+            runner.skip_startup_splash();
+            if external {
+                runner.transport.sync_source = SyncSource::External;
+            }
+            for (key, value) in [
+                ("transport.swingA", 1),
+                ("transport.swingB", 7),
+                ("layers.0.build.sequencer.pagesX", 3),
+                ("layers.0.build.sequencer.advanceSteps", 4),
+                ("layers.0.build.sequencer.pageX", 2),
+            ] {
+                super::tempo_modulation::set_menu_number(&mut runner, key, value);
+            }
+            held(&mut runner, "button_fn", |runner| {
+                turn_main(runner, 1);
+            });
+            runner.send(start).unwrap();
+            let clock = if external {
+                HostMessage::MidiRealtimeClock {
+                    pulses: 2,
+                    arrival: None,
+                }
+            } else {
+                HostMessage::TransportPulseStep {
+                    pulses: 1,
+                    source: SyncSource::Internal,
+                    at_ppqn_pulse: None,
+                    request_snapshot: Some(false),
+                }
+            };
+            runner.send(clock).unwrap();
+            let engine = &runner.layers[0].engine;
+            (
+                engine.shown_scan_line().next(),
+                engine.state().pages().map(|pages| pages.playing),
+                runner.transport.swung_ppqn_pulse,
+            )
+        };
+        let continued = view(HostMessage::MidiRealtimeContinue);
+        assert_eq!(continued, view(HostMessage::MidiRealtimeStart));
+        assert_eq!(continued.1, Some((1, 1)));
+    }
+}

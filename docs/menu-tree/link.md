@@ -9,7 +9,6 @@ instrument, when, at what pitch, and how the grid position bends other parameter
 ```
 Link
 ├── L1: <label> (group)                           ← one group per layer; entering it makes that layer active
-│   ├── Change At: [step | beat | bar]            ← default bar; hidden for a layer with behavior none
 │   ├── Scanning (group)
 │   │   ├── Scan Mode: [none | scanning]          ← the menu rows below show only while scanning
 │   │   ├── Scan Axis: [rows | columns]           ← columns: a column moving left to right; rows: a grid row moving bottom to top
@@ -192,8 +191,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   Groove, Contour, Cadence) scans with Scan Axis `columns`, the line moving left to right, Note
   Preview on (only a grid sequencer's pick sets Scan Axis); Keys, Looper and None, and the games
   Pong and Blockout, play directly with Note Preview off;
-  every other behavior plays directly with Note Preview on. Scan Dir starts forward; Change At stays
-  as it was. A layer saved
+  every other behavior plays directly with Note Preview on. Scan Dir starts forward. A layer saved
   without Note Preview loads with what its behavior's pick would set. Scan Mode, Scan Axis, Scan
   Dir and Note Preview stay as edited until the next pick; a patch load, the Factory Patch
   included, keeps the saved values. The pick drains the layer like any change below.
@@ -226,78 +224,38 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   time with a layer that runs one way. The second play of an end is a step like any other: a tile
   lit there was lit one step before, so it fires Stays On, as two lit tiles in a row do. With Stays
   On at `none` a Hold note sounds on through both steps; at `note on` the note sounds again.
-- `Change At` (`layers.N.link.changeAt`, saved with the patch as `step`, `beat` or `bar`, default
-  `bar`, hidden for a layer with behavior `none`) decides when a change of the layer's speed or scan,
-  or a page picked by hand, takes effect while the transport plays, like the quantize of a clip
-  launcher. It covers Scan Mode, Scan Axis, Scan Unit, Scan Dir, Sections and Mapping here, and `Step
-  Rate` and a Sequencer's `Page X` and `Page Y` in Build, wherever they are set: a menu row, the
-  Rate page, an Aux, CC, fader or XY binding, a layer's X, Y or Intensity slot. Only the Scan Dir tiles
-  of the Launch page follow that page's `Launch At` instead. `Lanes` never waits. A step always lands
-  on the layer's step grid.
-  - `beat` and `bar`: the menu shows and saves the new value at once, while the layer plays on as it
-    was up to its next beat or bar. There everything that waits takes effect together. A new
-    `Step Rate` puts what the behavior counts, and a new scan the line, where it would be had it run this
-    way since the layer's beats and bars count (see below); neither touches the other. The world goes on from its tiles. Of
-    several changes the last one counts, and a setting turned back in time changes nothing. For
-    example, at `bar` and Scan Unit 1/8, Scan Dir turned to `reverse` on beat 2 plays the rest of the
-    bar forward, then the next bar from the last column. At `beat` the line turns on beat 3, at the
-    column it would play there had it always run in reverse.
-  - A picked page moves nothing but the page: the scan line and the count of steps go on where they
-    are. On its beat or bar it wins over an `Advance` turn and over the page a new rate would go
-    to there; a launch, a `Restart Scan` or a `Sync Layer` on the same beat still goes to the page due.
-    Picking the page that plays takes a waiting one back. With [`Prepare`](build.md#behavior-notes) on,
-    `Page X` and `Page Y` turn only the page seen, at once, and switching `Prepare` off with `Advance`
-    `Off` picks that page.
-  - `step`: a change takes effect at once and is heard from the layer's next step. A new Scan Dir
-    turns the line round where it is; one that changes to `ping-pong` goes on the way it was going.
-    Scan Mode switched on starts the line at its first position. A new Scan Unit or Step Rate keeps
-    the line's place, so passes may then start off the bar.
-  - `Step Rate` and `Scan Unit` are two clocks, both counted from the layer's start. Step Rate alone
-    moves the behavior: its world, a loop, a `Cycle`, an `Interval` and `Advance`. Scan Unit alone moves
-    the line, which reads the tiles as they stand and compares them with those it read one step before.
+- How a change comes in while playing: a new `Step Rate`, `Scan Mode`, `Scan Axis`, `Scan Unit`, `Scan Dir`,
+  `Sections` or `Mapping`, from a menu row, an Aux, CC, fader or XY binding or a layer's X, Y or
+  Intensity slot, takes effect at once and is heard from the next step, in time: the part it moves goes
+  where it would be had it always run that way from its own start. For example, at Scan Unit 1/8 a `Scan
+  Dir` turned to `reverse` on beat 2 goes on at the column a reversed line would play there. A setting turned
+  back changes nothing, and an offset from a restart on Play's [Launch](play.md#launch) page stays.
+  Only what is pressed for the moment waits for that page's `Launch At`: its tiles, those of the
+  [Rate](play.md#rate) page, and a Sequencer page picked by hand from anywhere, `Prepare` going off with
+  `Advance` `Off` included.
+  - `Step Rate` and `Scan Unit` are two clocks, each with its own start: Play, or where a restart on the Launch
+    page put it, moved along by its pauses. Step Rate alone moves the behavior: its world, a loop, a
+    `Cycle`, an `Interval` and `Advance`. Scan Unit alone moves the line, which reads the tiles as they
+    stand and compares them with those it read one step before.
     So a Life at Step Rate 1/1 under a scan at 1/8 plays one generation through the eight columns of a bar.
     Where both step at one time the behavior goes first, and the line reads the new tiles. Notes, with
     their Delay, Retrig and drains, go by the line's steps on a scanning layer, else by the behavior's; that
     is the layer's next step wherever something waits for it.
+  - Every step of a part lands on a multiple of its step length from its start.
   - What a behavior counts of its own steps, the Looper's position, a pattern's `Cycle`, the
-    Sequencer's `Advance` and the `Interval` of a world that spawns, keeps time as the scan line of a
-    scanned Sequencer does, on a scanning layer or not:
-    - No scan setting moves it. A new `Step Rate` that comes at a beat or bar puts the count where it
-      would be had the layer always had it, as `Sync Layer` does: a loop of 32 steps, set from 1/8 to 1/16
-      in its first bar, goes on from step 17 on the next bar. The world's tiles stay. With `Advance` on, the Sequencer's pages
-      are a sequence and it goes to the page due there; with `Advance` `Off` the page is the player's
-      pick, which none of these turns. With `Advance` on, the pages turn on from a picked page at the
-      next `Advance` turn, until a new Step Rate, a sync or a restart goes to the page due, or a
-      launch to page 1, 1.
-    - At `step` the count goes on from where it is, only faster or slower, so pages may then turn off the
-      bar.
-    - `Restart Layer` and a behavior picked while playing join in time at `beat` and `bar`, so a loop or
-      a pattern plays on from where it is in the bar and fresh Raindrops drop with it. At `step` they
-      start at the first step.
-    - Play, `Launch Layer` and an external Start or resync start at the first step. `Restart Scan`
-      starts the count over with the line. `Pause Layer`, `Freeze Grid` and `Sync Layer` are under
-      [Launch](play.md#launch).
-  - `Restart Layer` and a behavior picked while playing never wait. At `beat` and `bar` a restarted
-    scan keeps the line's place, and a picked behavior joins in time; at `step` both start the line
-    at its first position, and what the behavior counts at its first step, on the layer's next step. A restart leaves a waiting change waiting. A
-    pick sets its own Scan Mode and Scan Dir (a grid sequencer also Scan Axis), and whatever else was
-    waiting takes effect with it, a new Step Rate included; a waiting page goes with the behavior it was picked on.
-  - The beats and bars are the layer's own: they count from Play, or from a `Launch Layer` or
-    `Restart Scan` on Play's [Launch](play.md#launch) page. No change of speed or scan moves them, nor
-    does a `Restart Layer`. So a layer launched off the song's bar keeps that offset through every
-    change, and one in time stays in time. `Sync Layer` on the Launch page, or the lit tile on the [Rate](play.md#rate)
-    page, lines the layer up with the song again; on a layer that is in time by its place already, it
-    only counts the layer's beats and bars from the song again.
-  - The next bar is not always the end of the run: at Scan Unit 1/4 one pass takes two bars, and so
-    does a `ping-pong` out and back at 1/8. A change that lands in its middle goes on from there: at
-    Scan Unit 1/4, `reverse` landing on the second bar plays on from column 4 down.
-  - Going from `step` to `beat` or `bar` lines the layer up in time at that beat or bar, scanning or not; going
-    back to `step` lets what waits act at once. Between `beat` and `bar` nothing moves.
-  - Stopped, every change acts at once. Paused, a picked page does too, also one `Prepare` hands over as it
-    goes off, and settles a pick that waited; a scan setting or Step Rate waits, and what waits lands after
-    Play goes on. A layer paused or frozen on the Launch page keeps to its beats and bars. A launch takes
-    a waiting change along, as does a restart of the scan. Stop, an external Start or resync and a
-    patch load leave nothing waiting and start the line in time; how far a line is out of time is never saved.
+    Sequencer's `Advance` and the `Interval` of a world that spawns, keeps time as a scan line does. No scan setting
+    moves it. A new `Step Rate` puts the count where it would be had the layer always had it: a loop of 32 steps, set
+    from 1/8 to 1/16 at the end of its first bar, goes on from step 17. The world's tiles stay. With `Advance` on, the
+    Sequencer goes to the page due; with it `Off` the page is the player's pick, which no
+    speed turns. A page picked with `Advance` on plays until the next turn.
+  - `Restart Layer` in Build and a behavior picked while playing act at once and join in time, so a loop or
+    a pattern plays on from where it is in the bar and fresh Raindrops drop with it. A pick sets its own Scan
+    Mode and Scan Dir (a grid sequencer also Scan Axis), and a page that waited goes with the behavior it was picked on.
+  - Scan Mode switched on starts the line where it would be had it run since the start its clock keeps,
+    and a press on the Launch page that waits for a part the layer no longer has comes to nothing.
+  - On a paused layer an edit takes effect as if it had come when the layer stopped.
+  - Stopped, every change acts at once and Play starts all of it from the top. How far a part is out of time is
+    never saved.
 - `Lanes` (`layers.N.link.scanLanes`, saved with the patch, default `poly`). In `poly` every
   scanned tile plays its own mapped pitch: an Off releases the key of the tile it fires on, so
   with X or Y Steps along the lane notes stack and may keep sounding, as intended. In `mono` each
@@ -316,7 +274,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   nothing struck since, and clears the mono lanes and the line's memory, so the next step
   compares with dark tiles. A drain that an X/Y binding makes from a step or press, on its
   own layer or another, lands at the drained layer's next step or event, so that step's notes end
-  too. The drain comes when the change takes effect (see `Change At`). Scan Dir and Change At move only the line and keep every note;
+  too. Scan Dir moves only the line and keeps every note;
   Scan Unit only changes the tempo. Every other edit, of the Arp included, keeps the notes and the
   Arp's pools going.
 - `X Steps` and `Y Steps` (`layers.N.link.pitch.xSteps`, `.ySteps`, saved with the patch, default
@@ -694,7 +652,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   route. Panic, a patch load, a drain of the layer (its trigger gate closing, a behavior change,
   a scan change, a Stamp mapping change that moves its keys) empty the pools, and Reset
   Instrument takes that instrument's keys out of every pool; Clone Instrument leaves them alone.
-  Stop empties them too; Pause, Play from Stopped, Pause Layer, Launch Layer and Restart Layer keep only
+  Stop empties them too; Pause, Play from Stopped, Pause Layer and Restart Layer keep only
   the live keys' places in them.
   Stamping a Drum or Sampler tile with another pad takes that tile's keys on the old pad out.
 - Clamps: `speed`, `timing`, `degrees` and `direction` one of their values, `gatePct` 1..100,
@@ -718,8 +676,9 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   `I1 V1 Preview`..`I1 V8 Preview`), `CC Learn` (`CC1 Learn`..`CC8 Learn`), `Trigger Prob.`
   (`L1 Prob. Assign`..), `Delay Stamps` (`L1 Delay Assign`..), `Note Mapping`
   (`L1 Note Assign`..) and `Arp Pattern`
-  (`L1 Arp Assign`..), then a `Launch` group with a group each for `Pause Layer`, `Launch Layer`,
-  `Freeze Grid`, `Restart Scan` and `Sync Layer`, listing `L1`..`L8`, and a `Recording` group with
+  (`L1 Arp Assign`..), then a `Launch` group with a group each for `Pause Layer`, `Pause Behavior`,
+  `Pause Scan`, `Restart Layer`, `Restart Behavior`, `Restart Scan`, `Sync Layer`, `Sync Behavior` and
+  `Sync Scan`, listing `L1`..`L8`, and a `Recording` group with
   `Rec Audio`, `Rec A+V` and `Stop`. These run from a click as from their menu rows, wherever the
   menu is: a Drum Preview or Drum Assign on an instrument that is no Drum kit, or a MIDI Drum Assign on one that is no MIDI Drum, only toasts `not active`. A behavior action is bound to the layer it
   was picked on and keeps running there after you select another layer; its picker keeps that

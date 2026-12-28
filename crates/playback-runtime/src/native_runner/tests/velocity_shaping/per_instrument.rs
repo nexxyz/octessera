@@ -135,6 +135,7 @@ fn delay_and_retrig_copies_play_under_the_pair_of_their_instrument() {
 
         let mut runner = synth_keys();
         runner.transport.transport = RuntimeTransportState::Playing;
+        runner.wait_a_step_before_the_first();
         runner.layers[0].link.set_stamp(1, "1/2", 2);
         runner.layers[0].link.paint_tile(2, 3, 1);
         runner.rebuild_menu();

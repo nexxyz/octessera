@@ -1,4 +1,4 @@
-//! Launch Layer, Restart Layer and Shift + Back start a layer over under the keys down on it: a
+//! Restart Layer on the Launch page, in the Build menu and by Shift + Back starts a layer over under the keys down on it: a
 //! finger's and a Notes In key sound on until they go up, as at Pause Layer, and everything the
 //! layer's steps started ends.
 
@@ -10,7 +10,7 @@ const RESTARTS: [&str; 3] = ["launch", "restart", "shift back"];
 
 fn restart(runner: &mut NativeRunner, how: &str, layer: usize) {
     match how {
-        "launch" => stop_at_once(runner, Launch, layer),
+        "launch" => tap_and_land(runner, RestartLayer, layer),
         "restart" => restart_row(runner),
         _ => shift_back(runner),
     }
@@ -137,7 +137,7 @@ fn a_quantized_press_still_waiting_plays_after_the_restart() {
         let mut heard = Vec::new();
         if how == "launch" {
             set_launch_at(&mut runner, Step);
-            tap(&mut runner, Launch, WORLD);
+            tap(&mut runner, RestartLayer, WORLD);
         } else {
             restart(&mut runner, how, WORLD);
         }
@@ -265,7 +265,7 @@ fn a_key_down_that_a_step_struck_again_sounds_on() {
             pulse_by_pulse(&mut runner, 24);
             match how {
                 "transport pause" => play_key(&mut runner),
-                "pause" => stop_at_once(&mut runner, Pause, WORLD),
+                "pause" => tap_and_land(&mut runner, PauseLayer, WORLD),
                 _ => restart(&mut runner, how, WORLD),
             }
             if arpeggiated {
@@ -309,7 +309,7 @@ fn a_notes_in_key_its_loop_strikes_too_sounds_on() {
         send_note(&mut runner, [0x90 + LOOPER as u8, pitch, 90]);
         while strike(&mut runner) != pitch {}
         if how == "pause" {
-            stop_at_once(&mut runner, Pause, LOOPER);
+            tap_and_land(&mut runner, PauseLayer, LOOPER);
         } else {
             restart(&mut runner, how, LOOPER);
         }

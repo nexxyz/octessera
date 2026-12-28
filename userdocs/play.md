@@ -161,13 +161,11 @@ A [scanning](link.md#scanning-a-line-that-plays-the-grid) layer has two
 speeds. This one is how fast its world changes; hold *Shift* for its Scan Unit, how
 fast the line reads it. The straight ones turn white.
 
-A new rate comes in on the layer's next bar, unless its [Change
-At](link.md#change-at-now-or-on-the-bar) says `beat` or `step`. Its tile blinks
-until then; press it again to change your mind.
+A new rate comes in on the next bar, or whenever Launch At on the [Launch
+page](#launch) says. Its tile blinks until then; press it again to change your mind.
 
 Has a layer wandered off the bar? Press its lit tile, and it falls back in with
-the others at the song's next bar (or beat, or step, as Change At says). The
-Launch page has a [tile for that](#launch) too.
+the others. With *Shift* held, that brings its scan line home.
 
 ## Trigger Gate
 
@@ -191,73 +189,72 @@ column.
 ## Launch
 
 For bringing layers in and out like players in a band. Let the beat run, start
-the bass on the next bar, pause the pads for eight bars, freeze a melody you like,
-then bring everyone back together.
+the bass on the next bar, pause the pads for eight bars, hold on to a melody you
+like, then bring everyone back together.
+
+A layer has two parts: its **behavior**, the world that moves, and its **scan
+line**, if it has one. Here you can work on the whole layer or on one part. There
+are three things to do to it:
+
+| | What happens | Reach for it when |
+|---|---|---|
+| **Pause** | It stands still. Press again, and it goes on exactly where it stopped. | You want a breakdown, or a Life just grew a great riff: pause only the behavior, and the scan line loops it. |
+| **Restart** | It starts from the top. | The bass should start on the next bar, not somewhere in its middle. |
+| **Sync** | It goes to where it would be if you had never touched it. | You had your fun off the beat, and now everyone should lock again. |
+
+So a pause leaves a layer as late as the pause was long. Pause for a full bar or
+four and you may not notice. Pause for a beat, and it's a beat behind until you
+sync it. Restart and Sync also wake up what's paused.
 
 Each grid row is a layer, Layer 1 at the bottom. From left to right:
 
-| Tile | What it does | Reach for it when |
+| Tile | Press | *Shift* + press |
 |---|---|---|
-| 1: **Pause Layer** | The layer goes quiet and stands still. Press again and it's right where it would have been. (A line with Change At at `step` goes on where it stopped.) | You want a breakdown: pause the drums for four bars, and they come back in time. |
-| 2: **Launch Layer** | The layer starts from the top, its world and its scan line. | A bass line should start on the next bar, not somewhere in its middle. |
-| 3: **Freeze Grid** | The world stops changing, but its scan line plays on. You can still press tiles. | A scanned Life just grew a great riff. Freeze it, and the line loops it until you let go. |
-| 4: **Restart Scan** | The scan line jumps back to its start, the layer counts its bars from there, and a loop, a pattern or a Sequencer that advances its pages goes with it. The tiles of a growing world stay. | You want a stutter: set Launch At to `beat` and press it now and then. |
-| 5: **Sync Layer** | The layer falls back in with the song. | A layer you launched off the beat was fun, and now it should lock again. |
-| 6 to 8: **Scan Dir** | Forward, reverse, ping-pong. | A line you know by heart needs a turn. |
+| 1 | Pause Layer | |
+| 2 | Pause Behavior | |
+| 3 | Pause Scan | |
+| 4 | Restart Layer | Sync Layer |
+| 5 | Restart Behavior | Sync Behavior |
+| 6 | Restart Scan | Sync Scan |
+| 7 | Next Scan Dir | Previous Scan Dir |
 
-Hold *Shift* and press a tile to do it to every layer at once. Pause and Freeze
-bring them all to the same state. Notes you hold on the
-tiles or a MIDI keyboard play on through all of it.
+The last column is for the whole page. Hold its **top tile** and your next press
+goes to all layers at once. The **bottom three** set *Launch At*, which says when a
+press comes in: from top to bottom on the song's next `bar` (the way it ships), its
+next `beat`, or the next `step`.
 
-`Play > Launch > Launch At` says when a press comes in: on the song's next `bar`
-(the way it ships), its next `beat`, or the layer's next `step`. Until then the
-tile blinks, and a `Q` sits at the bottom right of the screen. Press it again to take it back. While Octessera is stopped, a press
-works right away.
+Until its moment comes, the tile you pressed blinks, and a `Q` (for queued) sits at the bottom
+right of the screen. Press it again to take it back. Press something else for the
+same part, and that comes in instead. While Octessera is stopped, a press works right away.
 
-The Scan Dir tiles wait for the layer's own bar or beat, so a layer you launched
-off the beat keeps its distance. If another scan setting is waiting on that layer,
-say a new Scan Unit, it comes in together with the new direction.
-
-Launch At times what you press on this page. [Change
-At](link.md#change-at-now-or-on-the-bar) times a new speed, scan or Sequencer page you
-set anywhere else.
-
-The colors: a running layer is green and a paused one red. Freeze is bright blue
-while it holds. A bright yellow Sync tile means the layer is out of time, a dim
-one means it's fine. Tiles that would do nothing stay dark: a layer that doesn't
-scan has no line to restart or turn.
+The colors: what runs is green, what's paused is red. A yellow Restart tile means
+that part is out of time, so *Shift* and that same tile brings it home. The Scan Dir
+tile is blue for forward, magenta for reverse and white for ping-pong. Tiles that
+would do nothing stay dark: a layer that doesn't scan has no line to pause.
 
 A few things worth knowing:
 
-- A launched layer counts its own bars from its launch, and Restart Scan does
-  the same. Launch one at `beat` on
-  beat 3, and it stays two beats behind the others, even when you change its scan
-  later. **Sync Layer** brings it home: its line, loop, pattern, page turns, and
-  whatever a world does every **Interval**. Raindrops drop with the song again.
-- Sync Layer never touches the tiles of a growing world. A Life that grew
-  somewhere else stays where it grew.
-- After a pause or a freeze, all of that is where it would have been without it. A
-  Life goes on from the tiles you see.
-- Freeze needs a scan line to loop anything. A layer without one plays its
-  changes, so while it's frozen you mostly hear what you press. To loop a Life,
-  switch on [scanning](link.md#scanning-a-line-that-plays-the-grid) first.
-- Keys has no world to freeze, so a frozen Keys layer plays as always.
-- With Change At at `step`, a pattern on a new speed counts as out of time, since it
-  would be somewhere else had it run that fast all along. If you like where it is, leave it.
-- What you drew or recorded stays when you launch a layer. A Life or another world
-  that grows by itself starts fresh.
-- A paused layer's own notes end. Tiles and keys you're holding play on, and so
-  does the arp on them. The same goes for a layer you launch or restart. On Keys
-  with its Quantize at `step`, a key you're holding stops for a moment and comes
-  back on the next step the layer plays.
+- **Scan Dir** turns the line around right where it is, as a ping-pong does at the ends.
+  Set the Scan Unit to `1/8`, turn it on every bar, and you're playing a ping-pong by hand.
+- A stutter: set Launch At to `beat` and press Restart Scan now and then.
+- What you drew or recorded stays, whatever you press. A Life or another world
+  that grows by itself starts fresh with a restart, and keeps its tiles when you sync it.
+- Pause the behavior of a layer that doesn't scan, and you only hear what you
+  play yourself: there's no line to read the tiles.
+- Pause Layer on a layer with one part already paused stops the other one too.
+  Press again and both go on.
+- A paused part's own notes end. Tiles and keys you're holding play on, and so
+  does the arp on them. On Keys with its Quantize at `step`, a key you're holding
+  stops for a moment and comes back on the next step the layer plays.
 - An arp on `synced` stays on the song's grid, and the LFOs keep turning,
   whatever you do here.
-- Paused and frozen layers stay that way through Stop and Play, and when you pick
-  another behavior. They aren't saved with the patch, so loading one lets them
-  all go. Launch At and Scan Dir are saved.
+- What's paused stays paused through Stop and Play, and when you pick another
+  behavior. It isn't saved with the patch, so loading one lets everything
+  go. Launch At and Scan Dir are saved.
+- Stop, then Play brings everything home: all layers start together from the top.
 
 To see which layers are paused from anywhere, hold *Fn*: they're red in the
-left-hand column. The first five also work from an [Aux
+left-hand column. All nine actions also work from an [Aux
 click](controls-reference.md) or a Faders tile: pick one from the `Launch` group.
 
 ## Play FX

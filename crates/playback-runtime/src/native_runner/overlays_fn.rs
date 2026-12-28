@@ -206,7 +206,7 @@ impl NativeRunner {
                 .is_some_and(|layer| {
                     layer.trigger_probability_mode == TriggerProbabilityMode::Zero
                 });
-            let silent = if self.play_live.launch[row].paused {
+            let silent = if self.transport.layer_clocks[row].paused() {
                 Some(LedColor::RED)
             } else {
                 gated.then_some(LedColor::MAGENTA)

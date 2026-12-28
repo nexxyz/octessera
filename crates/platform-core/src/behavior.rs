@@ -82,11 +82,20 @@ pub struct BehaviorActionInput {
 /// Where the transport is inside the layer's current step when an input arrives.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum StepPhase {
-    /// Stopped or paused: the playhead waits on a step.
+    /// The transport is stopped or paused, and the layer waits on a step.
     #[default]
     Stopped,
+    /// The transport plays, but the layer's behavior is paused.
+    Paused,
     FirstHalf,
     SecondHalf,
+}
+
+impl StepPhase {
+    /// Whether no step comes by itself, for the transport or for the layer's behavior.
+    pub fn stands_still(self) -> bool {
+        matches!(self, Self::Stopped | Self::Paused)
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]

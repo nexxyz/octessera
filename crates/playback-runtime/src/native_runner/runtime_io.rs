@@ -49,7 +49,7 @@ impl NativeRunner {
         }
         self.rewind_keeping_live_keys()?;
         self.transport.transport = RuntimeTransportState::Playing;
-        self.prime_layer_origins();
+        self.reach_the_downbeat();
         let now = self.display.transients.now();
         self.display
             .transients
@@ -70,7 +70,7 @@ impl NativeRunner {
         }
         self.transport.transport = RuntimeTransportState::Playing;
         if was_stopped {
-            self.prime_layer_origins();
+            self.reach_the_downbeat();
             return self.start_on_the_downbeat();
         }
         self.transport.tempo_snap_due = true;
@@ -196,7 +196,7 @@ impl NativeRunner {
             remaining -= 1;
             self.observe_next_external_clock();
             // A Step Rate or Scan Unit set while Start waited sets the length of the first step.
-            self.prime_layer_origins();
+            self.reach_the_downbeat();
             let events = self.advance_due_layer_ticks()?;
             let anchor = self.pulse_tempo_anchor();
             self.push_pulse_output(&mut out, events, 0, anchor);
@@ -219,7 +219,7 @@ impl NativeRunner {
                 remaining -= 1;
                 let at = self.observe_next_external_clock().unwrap_or(0);
                 self.rewind_keeping_live_keys()?;
-                self.prime_layer_origins();
+                self.reach_the_downbeat();
                 let events = self.advance_due_layer_ticks()?;
                 let anchor = self.pulse_tempo_anchor();
                 self.push_pulse_output(&mut out, events, at, anchor);

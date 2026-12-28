@@ -1,6 +1,6 @@
 use std::time::Instant;
 
-use super::launch::LayerLaunch;
+use super::launch::WaitingPresses;
 use super::{NativeRunner, BUS_COUNT, GRID_HEIGHT, INSTRUMENT_COUNT};
 
 mod fader_tiles;
@@ -13,6 +13,7 @@ mod rate;
 mod route;
 mod tempo;
 
+pub(super) use launch::LAUNCH_ALL_TILE;
 pub(crate) use play_mode::{ActivePlayMode, PlayMode};
 
 /// The right-column page banks: Fn + tile is technical, Shift+Fn + tile musical.
@@ -66,10 +67,10 @@ pub(super) fn play_page_at(bank: PlayBank, row: usize) -> Option<PlayMode> {
 #[derive(Debug, Default)]
 pub(super) struct PlayLiveState {
     pub(super) tempo_taps: Vec<Instant>,
-    /// The layers paused and frozen, and the presses of the Launch and Rate pages that wait.
-    pub(super) launch: [LayerLaunch; GRID_HEIGHT],
-    /// While the Launch page's Scan Dir tiles edit a Link: the edit waits for Launch At.
-    pub(super) scan_edits_at_launch: bool,
+    /// The presses each layer waits with for Launch At.
+    pub(super) waiting_presses: [WaitingPresses; GRID_HEIGHT],
+    /// While the Launch page's All tile is held: a press acts on every layer.
+    pub(super) launch_all: bool,
     pub(super) fx_overrides: route::LiveFxOverrides,
     /// Play Mix instrument mutes; the engine gets volume 0 for a muted slot.
     pub(super) instrument_mutes: [bool; INSTRUMENT_COUNT],

@@ -14,7 +14,7 @@ use super::{
 };
 use super::{NativeMenuPick, NativeMenuValue, NativeParamBindingSpec};
 use crate::native_runner::play_pages::faders::FADER_COUNT;
-use crate::native_runner::ChangeAt;
+use crate::native_runner::LaunchAt;
 
 pub(super) const PLAY_FX_BINDING_GROUP: &str = "binding.group.play_fx";
 
@@ -291,7 +291,7 @@ pub(super) fn play_fx_binding_group(
         .collect();
     let xy = binding_group_from_items("XY", &xy_settings_items([false; 2], 0, ""), target);
     let transpose = binding_group_from_items("Transpose", &transpose_settings_items(0), target);
-    let launch = binding_group_from_items("Launch", &[launch_at_item(ChangeAt::Bar)], target);
+    let launch = binding_group_from_items("Launch", &[launch_at_item(LaunchAt::Bar)], target);
     let children = binding_group_from_items("Play FX", items, target)
         .into_iter()
         .chain([group("Faders", faders)])

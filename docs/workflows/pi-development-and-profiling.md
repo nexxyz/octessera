@@ -618,7 +618,7 @@ whole take.
   late in step 5, and one 1 s after Stop must each sound once live and replay
   once a pass within half a step of the press time; the autosaved steps must
   hold one press and one release per tile, on steps 1, 3, 6 and, for the
-  stopped tap, the step the playhead waits on (1).
+  stopped tap, the step the loop waits on (1).
 - `usb_notes_in`: slot 1 a Synth with Hold and L1 stepping slot 5, a MIDI Inst.
   on channel 1, on note 60. The host plays 20 keys, 10 with a 5 ms echo, holds
   key 60 and releases it 2 ms after the sequenced note-off, then plays 10 with

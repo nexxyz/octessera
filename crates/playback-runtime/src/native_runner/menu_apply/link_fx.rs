@@ -64,15 +64,14 @@ pub(super) fn apply_link_menu_group(
     Some(changed || stamp_changed)
 }
 
-/// The Link menu's row groups an edit re-reads together: Arp, Change At with Scanning and Events,
+/// The Link menu's row groups an edit re-reads together: Arp, Scanning with Events,
 /// Probability and Note Mapping, Delay Stamps, X Axis, Y Axis, Intensity.
 fn link_menu_group(field: &str) -> Option<&'static str> {
     if field.starts_with("arp.") {
         Some("arp")
     } else if matches!(
         field,
-        "changeAt"
-            | "scanMode"
+        "scanMode"
             | "scanAxis"
             | "scanUnit"
             | "scanDirection"

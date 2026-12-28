@@ -2,8 +2,10 @@ use super::*;
 pub(super) use crate::native_runner::algorithm::{DueSteps, LayerClock};
 use std::collections::BTreeMap;
 
-mod change_at;
+mod link_edits;
+mod page_picks;
 mod patch_overlay;
+mod two_scans;
 pub(crate) use patch_overlay::{config_with, patch_with};
 mod behavior_binding_memory;
 mod binding_fixtures;
@@ -416,6 +418,7 @@ pub(crate) fn device_input(runner: &mut NativeRunner, input: Value) -> Vec<Runne
 }
 
 pub(crate) fn internal_pulses(runner: &mut NativeRunner, pulses: u32) -> Vec<RunnerMessage> {
+    runner.wait_a_step_before_the_first();
     runner
         .send(HostMessage::TransportPulseStep {
             pulses,

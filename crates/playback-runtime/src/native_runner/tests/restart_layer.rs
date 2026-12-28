@@ -395,7 +395,7 @@ fn a_sequencer_picked_mid_pass_turns_its_pages_with_the_bar() {
     assert_pages_turn_with_the_bar(&mut runner, "picked");
 }
 
-/// With Link's Seeded on, Restart Layer and Launch Layer roll the layer's dice as Play did, so the
+/// With Link's Seeded on, Restart Layer and the Launch page's restart roll the layer's dice as Play did, so the
 /// phrase repeats; with it off every start rolls its own.
 #[test]
 fn a_seeded_layer_repeats_its_phrase_at_each_restart_and_launch() {
@@ -424,7 +424,9 @@ fn a_seeded_layer_repeats_its_phrase_at_each_restart_and_launch() {
             super::midi_note_in::press_play(&mut runner);
             let played = phrase(&mut runner);
             if launches {
-                runner.press_launch(LaunchAction::Launch, 0, false).unwrap();
+                runner
+                    .press_launch(LaunchAction::RestartLayer, 0, false)
+                    .unwrap();
             } else {
                 restart_row(&mut runner);
             }
@@ -434,31 +436,26 @@ fn a_seeded_layer_repeats_its_phrase_at_each_restart_and_launch() {
     }
 }
 
-/// A Seeded world repeats at each Restart Layer, at Change At Beat and Bar as at Step, though its
-/// Interval stays in time there.
+/// A Seeded world repeats at each Restart Layer, though its Interval stays in time.
 #[test]
-fn a_seeded_world_repeats_at_each_restart_whatever_change_at_says() {
-    use crate::native_runner::ChangeAt;
+fn a_seeded_world_repeats_at_each_restart() {
     for behavior in ["crystal_growth", "bounce", "raindrops"] {
-        for change_at in [ChangeAt::Step, ChangeAt::Beat, ChangeAt::Bar] {
-            let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-            select_behavior(&mut runner, behavior);
-            runner.layers[0].seeded = true;
-            runner.layers[0].link.change_at = change_at;
-            super::midi_note_in::press_play(&mut runner);
-            let mut world = || {
-                let step = runner.step_pulses_for_layer(0);
-                internal_pulses(&mut runner, step * 240);
-                restart_row(&mut runner);
-                (0..48)
-                    .map(|_| {
-                        internal_pulses(&mut runner, step);
-                        runner.layers[0].engine.model().unwrap().tiles
-                    })
-                    .collect::<Vec<_>>()
-            };
-            let first = world();
-            assert!(first == world(), "{behavior} at {change_at:?}");
-        }
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        select_behavior(&mut runner, behavior);
+        runner.layers[0].seeded = true;
+        super::midi_note_in::press_play(&mut runner);
+        let mut world = || {
+            let step = runner.step_pulses_for_layer(0);
+            internal_pulses(&mut runner, step * 240);
+            restart_row(&mut runner);
+            (0..48)
+                .map(|_| {
+                    internal_pulses(&mut runner, step);
+                    runner.layers[0].engine.model().unwrap().tiles
+                })
+                .collect::<Vec<_>>()
+        };
+        let first = world();
+        assert!(first == world(), "{behavior}");
     }
 }

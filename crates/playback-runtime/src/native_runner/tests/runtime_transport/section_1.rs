@@ -149,11 +149,7 @@ pub(crate) fn configured_scanning_sequencer_runner() -> NativeRunner {
 #[test]
 pub(crate) fn startup_playback_resets_scan_accumulators() {
     let mut runner = configured_scanning_sequencer_runner();
-    runner.transport.layer_clocks[0].behavior.pulses = 5;
-    runner.transport.layer_clocks[runner.active_layer_index]
-        .behavior
-        .ticks = 7;
-    runner.transport.current_ppqn_pulse = 42;
+    runner.stand_on(42);
 
     device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
 
@@ -166,7 +162,7 @@ pub(crate) fn startup_playback_resets_scan_accumulators() {
         "Play sounds step 0 on the downbeat"
     );
     assert_eq!(runner.transport.current_ppqn_pulse, 0);
-    assert_eq!(runner.transport.layer_clocks[0].behavior.pulses, 0);
+    assert_eq!(runner.since_step(0, LayerClock::Behavior), 0);
 }
 
 #[test]
@@ -197,7 +193,7 @@ pub(crate) fn stop_then_start_restarts_scanning_from_zero_accumulator() {
 
     runner.transport.transport = RuntimeTransportState::Playing;
     let _ = internal_pulses(&mut runner, 3);
-    assert!(runner.transport.layer_clocks[0].behavior.pulses > 0);
+    assert!(runner.since_step(0, LayerClock::Behavior) > 0);
 
     runner.display.ui.shift_held = true;
     device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
@@ -210,7 +206,7 @@ pub(crate) fn stop_then_start_restarts_scanning_from_zero_accumulator() {
             .ticks,
         0
     );
-    assert_eq!(runner.transport.layer_clocks[0].behavior.pulses, 0);
+    assert_eq!(runner.since_step(0, LayerClock::Behavior), 0);
 
     device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
 
@@ -223,7 +219,7 @@ pub(crate) fn stop_then_start_restarts_scanning_from_zero_accumulator() {
         "Play sounds step 0 on the downbeat"
     );
     assert_eq!(runner.transport.current_ppqn_pulse, 0);
-    assert_eq!(runner.transport.layer_clocks[0].behavior.pulses, 0);
+    assert_eq!(runner.since_step(0, LayerClock::Behavior), 0);
 }
 
 #[test]

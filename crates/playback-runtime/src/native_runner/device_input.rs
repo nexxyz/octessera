@@ -325,7 +325,7 @@ impl NativeRunner {
                 let starting = self.transport.transport == RuntimeTransportState::Stopped;
                 if starting {
                     self.rewind_keeping_live_keys()?;
-                    self.prime_layer_origins();
+                    self.reach_the_downbeat();
                 }
                 let was_playing = self.transport.transport == RuntimeTransportState::Playing;
                 self.transport.transport =
@@ -391,13 +391,19 @@ impl NativeRunner {
             return self.messages_with_snapshot();
         }
         let index = self.active_layer_index;
-        if self.world_is_frozen(index) {
-            self.show_toast(format!("L{} is frozen", index + 1));
+        let clocks = self.transport.layer_clocks[index];
+        if self.notes_are_paused(index) {
+            self.show_toast(format!("L{} is paused", index + 1));
             return self.messages_with_snapshot();
         }
+        let due = DueSteps {
+            behavior: !clocks.behavior.paused,
+            line: !clocks.line.paused,
+        };
         let transpose_offset = self.play_transpose_offset_for_layer(index);
         let mut events = self.take_layer_drain(index);
-        let (step, intents) = self.layer_step(index, DueSteps::ONE_EACH, transpose_offset)?;
+        let (step, intents) = self.layer_step(index, due, transpose_offset)?;
+        self.leave_the_next_step_its_time(index, due);
         events.extend(step);
         self.apply_step_modulation(vec![(index, intents)]);
         let mut messages = self.messages_with_routed_events(events)?;

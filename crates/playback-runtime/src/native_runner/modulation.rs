@@ -261,12 +261,10 @@ impl NativeRunner {
             return false;
         };
         let before = super::link_retarget::LinkRouting::of(&layer.link);
-        let playing = layer.open_link();
         let link = &mut layer.link;
         let changed = apply_link_binding_value(link, field, value);
         let scanning = link.scan_mode == super::ScanMode::Scanning;
         let custom_arp = link.arp.mode == super::ArpMode::Custom;
-        self.settle_scan(index, playing);
         if changed {
             match field {
                 "arp.mode" => self.show_rows(StaleRows::Arp(index)),

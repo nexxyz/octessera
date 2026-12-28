@@ -1,5 +1,5 @@
-//! The Launch page: its five actions from the page, an Aux click and a Faders tile, on layers of
-//! every kind, and what waits for Launch At.
+//! The Launch page: Pause, Restart and Sync of a layer, its behavior or its scan from the page, an Aux
+//! click and a Faders tile, on layers of every kind, and what waits for Launch At.
 
 use super::audio_restart_persistence::back;
 use super::in_place_menu_actions::press_key;
@@ -7,23 +7,26 @@ use super::midi_note_in::press_play;
 use super::step_landing::pulse_by_pulse;
 use super::tempo_modulation::{map_cc, send_cc, set_menu_enum, set_menu_number};
 use super::*;
-use crate::native_runner::launch::{LaunchAction, LayerLaunch, WaitingLaunch};
-use ChangeAt::{Bar, Beat, Step};
-use LaunchAction::{Freeze, Launch, Pause, RestartScan, Sync};
+use crate::native_runner::launch::{LaunchAction, PartAction, WaitingPresses};
+use LaunchAction::{
+    PauseBehavior, PauseLayer, PauseScan, RestartBehavior, RestartLayer, RestartScan, SyncBehavior,
+    SyncLayer, SyncScan,
+};
+use LaunchAt::{Bar, Beat, Step};
 
 mod counts;
 mod held_notes;
 mod held_through_restart;
 mod landing;
-mod link_changes;
 mod loop_jumps;
 mod loop_recording;
 mod page;
-mod places;
+mod pause;
 mod queued;
 mod settings;
 mod shared_notes;
-mod still;
+mod still_edits;
+mod sync;
 mod together;
 
 const SCAN: usize = 0;
@@ -34,21 +37,7 @@ const PAGES: usize = 4;
 const EMPTY: usize = 5;
 const LAYERS: [usize; 5] = [SCAN, WORLD, LOOPER, PATTERN, PAGES];
 const STEPS: [u32; 5] = [12, 8, 6, 12, 12];
-const NOTHING: [LayerLaunch; GRID_HEIGHT] = {
-    let layer = LayerLaunch {
-        paused: false,
-        frozen: false,
-        waiting: WaitingLaunch {
-            pause: None,
-            freeze: None,
-            launch: false,
-            restart_scan: false,
-            sync: false,
-            rate_sync: false,
-        },
-    };
-    [layer; GRID_HEIGHT]
-};
+const NOTHING: [WaitingPresses; GRID_HEIGHT] = [[None; 2]; GRID_HEIGHT];
 
 /// L1 a scanning Sequencer, L2 a glider, L3 a Looper with a loop of 5 steps, L4 a Euclid, L5 a
 /// Sequencer that turns its two pages every 4 steps, each on its own Step Rate, the rest empty.
@@ -132,7 +121,7 @@ fn play_key(runner: &mut NativeRunner) {
     }
 }
 
-fn set_launch_at(runner: &mut NativeRunner, to: ChangeAt) {
+fn set_launch_at(runner: &mut NativeRunner, to: LaunchAt) {
     runner.catch_up_menu();
     set_menu_enum(runner, "play.launch.launchAt", to.wire_name());
     assert_eq!(runner.launch_at, to);
@@ -146,13 +135,19 @@ fn run_to(runner: &mut NativeRunner, pulse: u64) -> Vec<RunnerMessage> {
     messages
 }
 
-/// Taps `action`'s tile for `layer` on the Launch page and leaves the page.
+/// Taps `action`'s tile for `layer` on the Launch page, with Shift for a Sync, and leaves the page.
 fn tap(runner: &mut NativeRunner, action: LaunchAction, layer: usize) {
-    let column = LaunchAction::ALL
+    let at = LaunchAction::ALL
         .iter()
         .position(|one| *one == action)
         .unwrap();
-    tap_column(runner, column, layer);
+    if at < 6 {
+        tap_column(runner, at, layer);
+    } else {
+        held(runner, "button_shift", |runner| {
+            tap_column(runner, at - 3, layer);
+        });
+    }
 }
 
 fn tap_column(runner: &mut NativeRunner, column: usize, layer: usize) {
@@ -161,8 +156,44 @@ fn tap_column(runner: &mut NativeRunner, column: usize, layer: usize) {
     runner.active_play_mode = ActivePlayMode::None;
 }
 
-fn shift_tap(runner: &mut NativeRunner, action: LaunchAction, layer: usize) {
-    held(runner, "button_shift", |runner| tap(runner, action, layer));
+/// Taps `action`'s tile for `layer` while the All tile is down.
+fn tap_with_all(runner: &mut NativeRunner, action: LaunchAction, layer: usize) {
+    runner.active_play_mode = ActivePlayMode::Page(PlayMode::Launch);
+    device_input(runner, json!({ "type": "grid_press", "x": 7, "y": 7 }));
+    tap(runner, action, layer);
+    runner.active_play_mode = ActivePlayMode::Page(PlayMode::Launch);
+    device_input(runner, json!({ "type": "grid_release", "x": 7, "y": 7 }));
+    runner.active_play_mode = ActivePlayMode::None;
+}
+
+/// Picks the rate of `column` for `layer` on the Rate page, or with `scan` its Scan Unit.
+fn tap_rate(runner: &mut NativeRunner, column: usize, layer: usize, scan: bool) {
+    runner.active_play_mode = ActivePlayMode::Page(PlayMode::Rate);
+    if scan {
+        held(runner, "button_shift", |runner| {
+            grid_tap(runner, column, layer);
+        });
+    } else {
+        grid_tap(runner, column, layer);
+    }
+    runner.active_play_mode = ActivePlayMode::None;
+}
+
+fn paused(runner: &NativeRunner, layer: usize) -> bool {
+    runner.transport.layer_clocks[layer].paused()
+}
+
+/// Whether what `clock` moves on `layer` is paused.
+fn part_paused(runner: &NativeRunner, layer: usize, clock: LayerClock) -> bool {
+    runner.transport.layer_clocks[layer].count(clock).paused
+}
+
+fn waits(runner: &NativeRunner, layer: usize) -> bool {
+    runner.play_live.waiting_presses[layer] != [None; 2]
+}
+
+fn in_time(runner: &NativeRunner, layer: usize) -> bool {
+    !runner.launch_is_out_of_time(SyncLayer, layer)
 }
 
 fn toast(runner: &NativeRunner) -> String {
@@ -170,23 +201,22 @@ fn toast(runner: &NativeRunner) -> String {
     toast.map(|toast| toast.message.clone()).unwrap_or_default()
 }
 
-/// Puts `layer`'s steps, line and what it counts off the song, `pulse` being where it starts over.
+/// Starts both parts of `layer` over between two of the song's steps.
 fn put_off_time(runner: &mut NativeRunner, layer: usize) {
-    let pulse = runner.transport.swung_ppqn_pulse;
-    runner.start_layer_over(layer, pulse);
-    if layer != SCAN {
-        runner.layers[layer].engine.start_world_at(2);
+    for clock in LayerClock::ALL {
+        runner.start_clock_over(layer, clock);
     }
-    assert!(!runner.layer_is_in_time(layer), "L{}", layer + 1);
+    assert!(!in_time(runner, layer), "L{}", layer + 1);
 }
 
-/// What `layer` shows: its tiles, its line, and the step it plays next.
-fn place(runner: &NativeRunner, layer: usize) -> (Vec<bool>, Vec<usize>, u32) {
+/// What `layer` shows: its tiles, its line, and the pulses to its next step that plays notes.
+fn place(runner: &NativeRunner, layer: usize) -> (Vec<bool>, Vec<usize>, Option<u64>) {
     let engine = &runner.layers[layer].engine;
+    let next = runner.note_step_pulses(layer);
     (
         engine.model().unwrap().tiles,
         engine.shown_scan_line().collect(),
-        runner.transport.layer_clocks[layer].behavior.pulses,
+        next.map(|(_, next)| next - runner.transport.swung_ppqn_pulse),
     )
 }
 
@@ -198,10 +228,10 @@ fn held_on(runner: &NativeRunner, layer: usize) -> Vec<u8> {
 }
 
 /// Taps `action` on `layer` and runs to where it comes, at the layer's next step.
-fn stop_at_once(runner: &mut NativeRunner, action: LaunchAction, layer: usize) {
+fn tap_and_land(runner: &mut NativeRunner, action: LaunchAction, layer: usize) {
     set_launch_at(runner, Step);
     tap(runner, action, layer);
-    while runner.play_live.launch[layer].waiting != Default::default() {
+    while waits(runner, layer) {
         internal_pulses(runner, 1);
     }
 }

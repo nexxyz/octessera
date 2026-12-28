@@ -1,9 +1,9 @@
-//! Where a Looper's playhead stands after its layer or patch changed under it.
+//! Where a loop stands after its layer or patch changed under it.
 
 use super::taps::hold_looper;
 use super::*;
 
-/// A four-step loop with one press on step 0, its playhead on step 2.
+/// A four-step loop with one press on step 0, standing on step 2.
 fn recorded_loop() -> NativeRunner {
     let mut runner = hold_looper(4);
     device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
@@ -18,7 +18,7 @@ fn recorded_loop() -> NativeRunner {
     runner
 }
 
-/// The playhead's step before each of the next six layer steps, and whether that step struck.
+/// The loop's step before each of the next six layer steps, and whether that step struck.
 fn next_steps(runner: &mut NativeRunner) -> Vec<(usize, bool)> {
     (0..6)
         .map(|_| {
@@ -55,15 +55,15 @@ fn a_patch_load_starts_the_loop_at_its_first_step() {
     assert_eq!(next_steps(&mut runner), replay_from(1));
 }
 
-/// A config applied over a playing Looper takes the step the config holds, wrapped into its
-/// Length, else the first one; the playing loop's own step is no part of it.
+/// A config applied over a playing Looper goes on in time, wrapped into its Length, whatever step it
+/// holds.
 #[test]
-fn a_full_config_load_starts_the_loop_at_the_step_it_holds() {
+fn a_full_config_load_while_playing_goes_on_in_time() {
     for (step_index, length, first) in [
-        (Value::Null, 4, 0),
-        (json!(3), 4, 3),
-        (json!(3), 2, 1),
-        (json!("x"), 4, 0),
+        (Value::Null, 4, 2),
+        (json!(3), 4, 2),
+        (json!(3), 2, 0),
+        (json!("x"), 4, 2),
     ] {
         let mut runner = recorded_loop();
         let mut config = runner.config_payload();

@@ -58,10 +58,10 @@ const PRESSES: &[Press] = &[
     (
         &[],
         Launch,
-        (5, 0),
+        (6, 0),
         "layers.0.link.scanDirection",
-        1.0,
-        "forward",
+        0.0,
+        "reverse",
     ),
     (&[], TriggerGate, (2, 1), L2_GATE, 0.0, "full"),
     (&[], TriggerGate, (0, 1), L2_GATE, 1.0, "zero"),
@@ -95,8 +95,6 @@ fn runner() -> NativeRunner {
     }
     runner.rebuild_menu();
     set_menu_enum(&mut runner, "layers.0.link.scanMode", "scanning");
-    set_menu_enum(&mut runner, "layers.0.link.changeAt", "step");
-    set_menu_enum(&mut runner, "layers.1.link.changeAt", "step");
     set_menu_enum(&mut runner, "instruments.1.mixer.route", "fx_bus_1");
     set_menu_enum(&mut runner, "mixer.buses.0.slot1.type", "duck");
     set_menu_enum(&mut runner, "play.launch.launchAt", "step");

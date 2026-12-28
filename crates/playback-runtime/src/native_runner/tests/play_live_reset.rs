@@ -1,6 +1,6 @@
-//! Every config load ends the live Play state (mutes, bypass, the XY latch, paused and frozen layers
-//! and waiting launches, the Tap history): a full-config apply, which keeps the transport and held gestures, and a patch load,
-//! Empty Patch included, which stops everything. Play from Stopped starts every layer afresh but
+//! Every config load ends the live Play state (mutes, bypass, the XY latch, the presses that wait, the
+//! Tap history): a full-config apply, which keeps the transport with what is paused and held gestures, and a
+//! patch load, Empty Patch included, which stops everything and pauses nothing. Play from Stopped starts every layer afresh but
 //! leaves the keys still under the fingers sounding, and the notes it ends go out before the
 //! first step's own.
 
@@ -25,8 +25,13 @@ fn play_live(runner: &mut NativeRunner) {
     assert_ne!(runner.play_live.fx_overrides, Default::default());
     runner.play_live.xy_latched = true;
     runner.xy.touch.display_x = 0.9;
-    let launch = &mut runner.play_live.launch[2];
-    (launch.paused, launch.frozen, launch.waiting.sync) = (true, true, true);
+    for clock in LayerClock::ALL {
+        runner.set_clock_paused(2, clock, true);
+    }
+    runner.play_live.waiting_presses[2][0] = Some(crate::native_runner::launch::WaitingPress {
+        action: crate::native_runner::launch::PartAction::Sync,
+        pulse: 96,
+    });
     runner.play_live.tempo_taps.push(Instant::now());
 }
 
@@ -37,7 +42,9 @@ fn assert_live_play_ended(runner: &NativeRunner, load: &str) {
     assert_eq!(live.fx_overrides, Default::default(), "{load}");
     assert!(!live.xy_latched, "{load}");
     assert_eq!(runner.xy.touch.display_x, 0.5, "{load}: the latch let go");
-    assert_eq!(live.launch, <[_; GRID_HEIGHT]>::default(), "{load}");
+    assert_eq!(live.waiting_presses[2], [None; 2], "{load}");
+    let paused = runner.transport.layer_clocks[2].paused();
+    assert_eq!(paused, load.contains("full-config"), "{load}");
     assert!(live.tempo_taps.is_empty(), "{load}");
 }
 
@@ -111,7 +118,11 @@ fn play_from_stopped_keeps_the_keys_under_the_fingers() {
 fn play_from_stopped_ends_old_notes_before_the_first_steps_notes() {
     let mut runner = scan_runner("hold", &[0, 1, 2, 3, 4, 5, 6, 7]);
     runner.transport.transport = RuntimeTransportState::Stopped;
-    let (mut events, _) = runner.layer_step(0, DueSteps::ONE_EACH, 0).unwrap();
+    let both = DueSteps {
+        behavior: true,
+        line: true,
+    };
+    let (mut events, _) = runner.layer_step(0, both, 0).unwrap();
     runner.sound_keys(&mut events);
     assert_eq!(runner.held_keys.held_count(), 1);
     let played = note_events(&play(&mut runner));

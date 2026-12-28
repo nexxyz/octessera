@@ -1,9 +1,9 @@
 //! The two clocks of a layer: Step Rate alone moves its behavior, Scan Unit alone moves its scan
 //! line, which reads the tiles as they stand.
 
-use super::change_at::picks::{default_rates, play_to, pulses, Clock, CLOCKS};
 use super::midi_note_in::press_play;
 use super::tempo_modulation::set_menu_enum;
+use super::two_scans::{one_layer, play_to, pulses, Clock, CLOCKS};
 use super::*;
 
 const BAR: u32 = 96;
@@ -93,10 +93,10 @@ const WORLDS: [(&str, &str, u32); 6] = [
     ("bounce", "autoSpawnInterval", 4),
 ];
 
-/// L1 as `world` at the default rates, 1/8 under a line at 1/16, or without one, as `at` has it.
-fn counting(world: (&str, &str, u32), clock: Clock, scan: ScanMode, at: ChangeAt) -> NativeRunner {
+/// L1 as `world` at 1/8 under a line at 1/16, or without one.
+fn counting(world: (&str, &str, u32), clock: Clock, scan: ScanMode) -> NativeRunner {
     let (id, key, steps) = world;
-    let mut runner = default_rates(clock, id, scan);
+    let mut runner = one_layer(clock, id, scan);
     let mut config = json!({ "pagesX": 3, "randomCellsPerTick": 2, "mode": "play" });
     config[key] = json!(steps);
     let page = |lit: usize| (0..64).map(|tile| tile % 5 == lit).collect::<Vec<_>>();
@@ -117,7 +117,6 @@ fn counting(world: (&str, &str, u32), clock: Clock, scan: ScanMode, at: ChangeAt
         _ => None,
     };
     runner.layers[0].seeded = true;
-    runner.layers[0].link.change_at = at;
     let behavior = platform_core::get_native_behavior(id).unwrap();
     runner
         .replace_layer_engine_with_config(0, behavior, config.clone(), saved)
@@ -175,12 +174,10 @@ fn no_scan_setting_moves_the_world() {
     ];
     for clock in CLOCKS {
         for world in WORLDS {
-            for at in ChangeAt::ALL {
-                let pair = [ScanMode::Scanning, ScanMode::None]
-                    .map(|scan| counting(world, clock, scan, at));
-                let case = format!("{clock:?}, {}, {at:?}", world.0);
-                assert_never_moves(pair, clock, &edits, tiles, &case);
-            }
+            let pair =
+                [ScanMode::Scanning, ScanMode::None].map(|scan| counting(world, clock, scan));
+            let case = format!("{clock:?}, {}", world.0);
+            assert_never_moves(pair, clock, &edits, tiles, &case);
         }
     }
 }
@@ -198,11 +195,9 @@ fn no_step_rate_moves_the_line() {
     };
     for clock in CLOCKS {
         for world in WORLDS {
-            for at in ChangeAt::ALL {
-                let pair = [(); 2].map(|_| counting(world, clock, ScanMode::Scanning, at));
-                let case = format!("{clock:?}, {}, {at:?}", world.0);
-                assert_never_moves(pair, clock, &edits, line, &case);
-            }
+            let pair = [(); 2].map(|_| counting(world, clock, ScanMode::Scanning));
+            let case = format!("{clock:?}, {}", world.0);
+            assert_never_moves(pair, clock, &edits, line, &case);
         }
     }
 }
@@ -213,7 +208,7 @@ fn a_read_of_several_pulses_plays_both_clocks_as_one_pulse_at_a_time() {
     for world in WORLDS {
         for (rate, unit) in [("1/16", "1/4"), ("1/4T", "1/16"), ("1/32T", "1/32")] {
             let heard = |read: u32| {
-                let mut runner = counting(world, Clock::Swung, ScanMode::Scanning, ChangeAt::Bar);
+                let mut runner = counting(world, Clock::Swung, ScanMode::Scanning);
                 runner.layers[0].link.scan_unit = unit.into();
                 scan_every_lit_step(&mut runner.layers[0].link);
                 runner.refresh_all_layer_links();
@@ -225,40 +220,6 @@ fn a_read_of_several_pulses_plays_both_clocks_as_one_pulse_at_a_time() {
                 (notes, tiles(&runner), runner.transport.layer_clocks[0])
             };
             assert_eq!(heard(1), heard(8), "{}, {rate} under {unit}", world.0);
-        }
-    }
-}
-
-/// Freeze Grid stops the world while the line reads on as before, and Pause Layer both; let go, each is
-/// where it would have been.
-#[test]
-fn a_frozen_world_is_read_on_and_a_paused_layer_counts_both_clocks() {
-    for at in [ChangeAt::Beat, ChangeAt::Bar] {
-        for freezes in [true, false] {
-            let [mut runner, mut twin] =
-                [(); 2].map(|_| counting(WORLDS[3], Clock::Internal, ScanMode::Scanning, at));
-            for one in [&mut runner, &mut twin] {
-                play_to(one, Clock::Internal, Some(30));
-            }
-            let state = &mut runner.play_live.launch[0];
-            (state.frozen, state.paused) = (freezes, !freezes);
-            let stood = tiles(&runner);
-            let line = |one: &NativeRunner| one.layers[0].engine.playing_scan_line().next();
-            let mut same_line = 0;
-            for _ in 0..150 {
-                internal_pulses(&mut runner, 1);
-                internal_pulses(&mut twin, 1);
-                assert_eq!(tiles(&runner), stood);
-                same_line += usize::from(line(&runner) == line(&twin));
-            }
-            assert_eq!(same_line == 150, freezes, "{at:?}");
-            let state = &mut runner.play_live.launch[0];
-            (state.frozen, state.paused) = (false, false);
-            runner.layers[0].engine.catch_up();
-            internal_pulses(&mut runner, 12);
-            internal_pulses(&mut twin, 12);
-            assert_eq!(tiles(&runner), tiles(&twin), "{at:?}, freezes {freezes}");
-            assert_eq!(line(&runner), line(&twin), "{at:?}, freezes {freezes}");
         }
     }
 }

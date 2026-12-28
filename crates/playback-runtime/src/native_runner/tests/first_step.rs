@@ -3,6 +3,7 @@
 
 use super::midi_note_in::press_play;
 use super::*;
+use crate::native_runner::launch::LaunchAction;
 
 const STEP: u32 = 12;
 
@@ -129,9 +130,9 @@ fn a_tile_pressed_while_stopped_is_heard_once() {
 }
 
 /// Every behavior, scanning or not, has played n + 1 steps n step lengths after Play and after
-/// the bar of a Launch Layer, a scanning one on its first column there.
+/// the bar of a restart from the Launch page, a scanning one on its first column there.
 #[test]
-fn every_behavior_steps_first_on_the_downbeat_and_on_a_launchs_bar() {
+fn every_behavior_steps_first_on_the_downbeat_and_on_a_restarts_bar() {
     for behavior in NativeBehavior::ALL {
         for scan_mode in [ScanMode::None, ScanMode::Scanning] {
             let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
@@ -145,7 +146,9 @@ fn every_behavior_steps_first_on_the_downbeat_and_on_a_launchs_bar() {
             assert_eq!(steps(&runner), 1, "{case}");
             internal_pulses(&mut runner, 7 * STEP);
             assert_eq!(steps(&runner), 8, "{case}");
-            runner.play_live.launch[0].waiting.launch = true;
+            runner
+                .press_launch(LaunchAction::RestartLayer, 0, false)
+                .unwrap();
             internal_pulses(&mut runner, STEP);
             if behavior == NativeBehavior::None {
                 assert_eq!(

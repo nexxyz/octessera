@@ -82,6 +82,7 @@ fn several_hits_of_one_pulse_keep_the_patterns_place() {
             runner.test_set_midi_enabled(true);
             runner.transport.sync_source = SyncSource::External;
         }
+        runner.wait_a_step_before_the_first();
         for index in [1, 2, 3] {
             press(&mut runner, index);
         }
@@ -214,8 +215,8 @@ fn a_key_brought_back_by_a_swung_step_is_clocked_from_the_step() {
     let positions = link_step_span::POSITIONS_PER_PULSE;
     let mut runner = arp_keys(ArpMode::Up, "1/64");
     runner.layers[0].link.arp.timing = ArpTiming::Synced;
-    runner.transport.swung_ppqn_pulse = 20;
-    runner.transport.layer_clocks[0].behavior.pulses = 2;
+    runner.set_layer_step_rate_pulses(0, 6);
+    runner.stand_on(17);
     let mut press = arp_key(0, 60);
     press.arp_gap = Some(crate::native_runner::link_arp_pool::ArpGap {
         gap: 6 * positions,

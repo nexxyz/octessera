@@ -2,7 +2,7 @@ use crate::native_runner::play_pages::PlayMode;
 use crate::native_runner::state_link::LaneCurve;
 use crate::native_runner::trigger_probability::TileProbability;
 use crate::native_runner::{
-    ArpDegrees, ArpDirection, ArpMode, ArpTiming, AuxPriority, ChangeAt, InstrumentType,
+    ArpDegrees, ArpDirection, ArpMode, ArpTiming, AuxPriority, InstrumentType, LaunchAt,
     MidiSendInstruments, NativeHdmiMode, ScanAxis, ScanDirection, ScanLanes, ScanMapping, ScanMode,
     StepVariant, TriggerProbabilityMode,
 };
@@ -82,15 +82,15 @@ fn link_scan_enums_keep_their_wire_names() {
         ScanMapping::from_wire_name,
     );
     let moments = [
-        (ChangeAt::Step, "step"),
-        (ChangeAt::Beat, "beat"),
-        (ChangeAt::Bar, "bar"),
+        (LaunchAt::Step, "step"),
+        (LaunchAt::Beat, "beat"),
+        (LaunchAt::Bar, "bar"),
     ];
     assert_wire_names(
-        &ChangeAt::ALL,
+        &LaunchAt::ALL,
         &moments,
-        ChangeAt::wire_name,
-        ChangeAt::from_wire_name,
+        LaunchAt::wire_name,
+        LaunchAt::from_wire_name,
     );
     let directions = [
         (Forward, "forward"),

@@ -216,10 +216,6 @@ impl BehaviorWorld for LooperState {
         place::stand_at(state, step);
     }
 
-    fn pass_step(state: &mut LooperState) {
-        place::pass_step(state);
-    }
-
     fn end_recorded_presses(state: &mut LooperState, phase: StepPhase) {
         end_presses_played(state, phase);
     }

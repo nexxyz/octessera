@@ -1,11 +1,15 @@
-//! A page picked by hand comes in at the layer's Change At, whatever picks it and whatever else
-//! waits, and moves nothing but the page.
+//! A page picked by hand comes in at Launch At, whatever picks it and whatever else waits, and moves
+//! nothing but the page.
 
-use super::super::bound_behavior_actions::select_layer;
-use super::super::in_place_menu_actions::confirm_key;
-use super::picks::{default_rates, play_to, pulses, x_binding, Clock, CLOCKS};
+use super::bound_behavior_actions::select_layer;
+use super::in_place_menu_actions::{confirm_key, press_key};
+use super::midi_note_in::press_play;
+use super::restart_layer::shift_back;
+use super::tempo_modulation::{map_cc, send_cc, set_menu_enum, set_menu_number};
+use super::two_scans::*;
 use super::*;
 use crate::native_runner::launch::LaunchAction;
+use LaunchAt::{Bar, Beat, Step};
 
 const PAGE_X: &str = "layers.0.build.sequencer.pageX";
 const PAGES_X: &str = "layers.0.build.sequencer.pagesX";
@@ -19,9 +23,15 @@ fn paged(mut runner: NativeRunner) -> NativeRunner {
     runner
 }
 
-fn playing(at: ChangeAt) -> NativeRunner {
+fn set_launch_at(runner: &mut NativeRunner, to: LaunchAt) {
+    runner.catch_up_menu();
+    set_menu_enum(runner, "play.launch.launchAt", to.wire_name());
+    assert_eq!(runner.launch_at, to);
+}
+
+fn playing(at: LaunchAt) -> NativeRunner {
     let mut runner = paged(two_scans());
-    set_change_at(&mut runner, at);
+    set_launch_at(&mut runner, at);
     press_play(&mut runner);
     internal_pulses(&mut runner, 27);
     runner
@@ -45,31 +55,31 @@ fn play_key(runner: &mut NativeRunner) {
     device_input(runner, json!({ "type": "button_s", "pressed": true }));
 }
 
-/// On every clock, scanning or not, the page comes on the step, beat or bar, and the line, the
+/// On every clock, scanning or not, the page comes on the behavior's step, the beat or the bar, and the line, the
 /// steps and the count run on with an untouched layer's.
 #[test]
-fn a_picked_page_comes_in_at_change_at_and_moves_nothing_else() {
+fn a_picked_page_comes_in_at_launch_at_and_moves_nothing_else() {
     for (clock, scan) in CLOCKS
         .into_iter()
         .flat_map(|clock| [ScanMode::None, ScanMode::Scanning].map(|scan| (clock, scan)))
     {
-        for (at, lands) in [(Step, 27), (Beat, 48), (Bar, 96)] {
-            let mut runner = paged(default_rates(clock, "sequencer", scan));
-            let mut untouched = paged(default_rates(clock, "sequencer", scan));
+        for (at, lands) in [(Step, 36), (Beat, 48), (Bar, 96)] {
+            let mut runner = paged(one_layer(clock, "sequencer", scan));
+            let mut untouched = paged(one_layer(clock, "sequencer", scan));
             for one in [&mut runner, &mut untouched] {
-                set_change_at(one, at);
+                set_launch_at(one, at);
                 play_to(one, clock, Some(27));
             }
             pick(&mut runner, 3);
             assert_eq!(shown(&mut runner), Some(3));
             let case = format!("{clock:?}, {scan:?}, {at:?}");
             for pulse in 27..200 {
-                let expected = if pulse < lands { (1, 1) } else { (3, 1) };
+                let reached = runner.transport.swung_ppqn_pulse >= lands;
+                let expected = if reached { (3, 1) } else { (1, 1) };
                 assert_eq!(page(&runner), expected, "{case}, pulse {pulse}");
                 let stands = |one: &NativeRunner| {
                     let count = one.serialized_state_for_layer(0).unwrap()["tickCounter"].clone();
-                    let accumulated = one.transport.layer_clocks[0].behavior.pulses;
-                    (line(one, 0), count, accumulated)
+                    (line(one, 0), count, one.transport.layer_clocks[0])
                 };
                 assert_eq!(stands(&runner), stands(&untouched), "{case}, pulse {pulse}");
                 pulses(&mut runner, clock, 1);
@@ -167,7 +177,7 @@ fn the_last_pick_before_the_bar_counts() {
     pick(&mut runner, 4);
     pick(&mut runner, 2);
     set_menu_number(&mut runner, PAGE_Y, 2);
-    assert_eq!(runner.layers[0].waiting_page, Some((2, 2)));
+    assert_eq!(runner.layers[0].waiting_page, Some(((2, 2), 96)));
     internal_pulses(&mut runner, 96 - 27);
     assert_eq!(page(&runner), (2, 2));
 
@@ -184,7 +194,7 @@ fn a_pick_wins_over_an_advance_turn() {
     for at in [Bar, Step] {
         let mut runner = paged(two_scans());
         set_menu_number(&mut runner, ADVANCE, 8);
-        set_change_at(&mut runner, at);
+        set_launch_at(&mut runner, at);
         press_play(&mut runner);
         internal_pulses(&mut runner, 90);
         pick(&mut runner, 4);
@@ -200,27 +210,17 @@ fn a_pick_wins_over_an_advance_turn() {
     }
 }
 
-/// A new Scan Dir, or Step Rate, and a page that wait for one bar all come in, and the page stays
-/// also with Advance on, where the change alone goes to the page due.
+/// A new Scan Dir or Step Rate from the Launch and Rate pages and a page that wait for one bar all come
+/// in, and the page stays also with Advance on.
 #[test]
-fn a_pick_over_a_waiting_scan_or_step_rate_stays() {
-    for (scan, key, value, advance) in [
-        (
-            ScanMode::Scanning,
-            "layers.0.link.scanDirection",
-            "reverse",
-            0,
-        ),
-        (
-            ScanMode::Scanning,
-            "layers.0.link.scanDirection",
-            "reverse",
-            7,
-        ),
-        (ScanMode::None, "algorithmStep", "1/4", 7),
+fn a_pick_over_a_waiting_scan_dir_or_step_rate_stays() {
+    for (mode, column, advance) in [
+        (PlayMode::Launch, 6, 0),
+        (PlayMode::Launch, 6, 7),
+        (PlayMode::Rate, 6, 7),
     ] {
         for pick_first in [false, true] {
-            let mut runner = paged(default_rates(Clock::Internal, "sequencer", scan));
+            let mut runner = paged(one_layer(Clock::Internal, "sequencer", ScanMode::Scanning));
             if advance != 0 {
                 set_menu_number(&mut runner, ADVANCE, advance);
             }
@@ -229,22 +229,23 @@ fn a_pick_over_a_waiting_scan_or_step_rate_stays() {
             if pick_first {
                 pick(&mut runner, 4);
             }
-            set_menu_enum(&mut runner, key, value);
+            runner.active_play_mode = ActivePlayMode::Page(mode);
+            grid_tap(&mut runner, column, 0);
+            runner.active_play_mode = ActivePlayMode::None;
             if !pick_first {
                 pick(&mut runner, 4);
             }
             internal_pulses(&mut runner, 68);
-            assert_ne!(page(&runner), (4, 1), "{key}, Advance {advance}");
+            assert!(runner.change_is_queued());
             internal_pulses(&mut runner, 1);
-            assert_eq!(page(&runner), (4, 1), "{key}, Advance {advance}");
-            let layer = &runner.layers[0];
-            assert!(layer.waiting_scan.is_none() && layer.waiting_step_rate.is_none());
+            assert_eq!(page(&runner), (4, 1), "{mode:?}, Advance {advance}");
+            assert!(!runner.change_is_queued());
         }
     }
 }
 
 /// Stopped or paused a pick acts at once, while one that waited before the pause comes after Play
-/// goes on; on a layer paused or frozen from the Launch page a pick comes at its bar.
+/// goes on; on a layer paused from the Launch page a pick comes at the bar.
 #[test]
 fn a_pick_on_a_still_layer() {
     let mut runner = paged(two_scans());
@@ -263,54 +264,48 @@ fn a_pick_on_a_still_layer() {
     for (picked, lands) in [(3, (3, 1)), (1, (1, 1))] {
         let mut runner = playing(Bar);
         pick(&mut runner, 2);
-        turn_row(&mut runner, "layers.0.link.scanSections", 1);
         play_key(&mut runner);
         pick(&mut runner, picked);
         assert_eq!(page(&runner), lands);
         assert_eq!(runner.layers[0].waiting_page, None);
-        assert!(
-            runner.layers[0].waiting_scan.is_some(),
-            "a scan still waits"
-        );
         play_key(&mut runner);
         internal_pulses(&mut runner, 96);
         assert_eq!(page(&runner), lands);
         assert!(!runner.change_is_queued());
     }
 
-    for action in [LaunchAction::Pause, LaunchAction::Freeze] {
+    for clocks in [&LayerClock::ALL[..], &[LayerClock::Behavior]] {
         let mut runner = playing(Bar);
-        let launch = &mut runner.play_live.launch[0];
-        launch.paused = action == LaunchAction::Pause;
-        launch.frozen = action == LaunchAction::Freeze;
+        for clock in clocks {
+            runner.set_clock_paused(0, *clock, true);
+        }
         pick(&mut runner, 2);
         internal_pulses(&mut runner, 95 - 27);
-        assert_eq!(page(&runner), (1, 1), "{action:?}");
+        assert_eq!(page(&runner), (1, 1), "{clocks:?}");
         internal_pulses(&mut runner, 1);
-        assert_eq!(page(&runner), (2, 1), "{action:?}");
+        assert_eq!(page(&runner), (2, 1), "{clocks:?}");
     }
 }
 
-/// `step` lets a waiting pick act at once, a launch, Restart Scan and Stop take it along, Restart
-/// Layer and Sync Layer leave it waiting, and a behavior pick and a patch load drop it.
+/// Taps `action` for L1 on the Launch page at `step` and runs to where it comes.
+fn launch(runner: &mut NativeRunner, action: LaunchAction) {
+    runner.launch_at = Step;
+    runner.press_launch(action, 0, false).unwrap();
+    internal_pulses(runner, STEP);
+}
+
+/// Stop and a rewind take a waiting pick along; a restart, a Sync and another Launch At leave it waiting
+/// for the moment it was picked with, and a behavior pick and a patch load drop it.
 #[test]
 fn what_ends_a_waiting_pick() {
     type Act = fn(&mut NativeRunner);
-    fn launch(runner: &mut NativeRunner, action: LaunchAction) {
-        set_menu_enum(runner, "play.launch.launchAt", "step");
-        let column = LaunchAction::ALL.iter().position(|one| *one == action);
-        runner.active_play_mode = ActivePlayMode::Page(PlayMode::Launch);
-        grid_tap(runner, column.unwrap(), 0);
-        runner.active_play_mode = ActivePlayMode::None;
-        internal_pulses(runner, STEP);
-    }
     let acts: [(&str, Act, bool); 7] = [
-        ("step", |r| set_change_at(r, Step), true),
-        ("launch", |r| launch(r, LaunchAction::Launch), true),
+        ("Launch At", |r| set_launch_at(r, Step), false),
+        ("Restart", |r| launch(r, LaunchAction::RestartLayer), false),
         (
             "Restart Scan",
             |r| launch(r, LaunchAction::RestartScan),
-            true,
+            false,
         ),
         (
             "Stop",
@@ -321,9 +316,9 @@ fn what_ends_a_waiting_pick() {
             },
             true,
         ),
-        ("resync", |r| r.reset_transport_position(), true),
+        ("rewind", |r| r.reset_transport_position(), true),
         ("Restart Layer", shift_back, false),
-        ("Sync Layer", |r| launch(r, LaunchAction::Sync), false),
+        ("Sync", |r| launch(r, LaunchAction::SyncLayer), false),
     ];
     for (name, act, lands) in acts {
         let mut runner = playing(Bar);
@@ -420,22 +415,24 @@ fn a_pick_outlasts_an_advance_turn_to_its_page() {
     }
 }
 
-/// With Advance on a launch starts at page 1, 1 over a waiting pick, also on a layer that stands
-/// still.
+/// A picked page plays also where a restart lands with it, on a layer that is paused too.
 #[test]
-fn a_launch_over_a_waiting_pick_starts_at_the_first_page() {
-    for still in [None, Some(LaunchAction::Pause), Some(LaunchAction::Freeze)] {
-        let mut runner = playing(Bar);
-        set_menu_number(&mut runner, ADVANCE, 8);
-        let launch = &mut runner.play_live.launch[0];
-        launch.paused = still == Some(LaunchAction::Pause);
-        launch.frozen = still == Some(LaunchAction::Freeze);
-        launch.waiting.launch = true;
-        runner.launch_at = Step;
-        pick(&mut runner, 3);
-        internal_pulses(&mut runner, STEP);
-        assert!(!runner.change_is_queued(), "{still:?}");
-        assert_eq!(page(&runner), (1, 1), "{still:?}");
-        assert_eq!(shown(&mut runner), Some(1), "{still:?}");
+fn a_restart_over_a_waiting_pick() {
+    for paused in [false, true] {
+        for advance in [0, 8] {
+            let mut runner = playing(Bar);
+            if advance != 0 {
+                set_menu_number(&mut runner, ADVANCE, advance);
+            }
+            for clock in LayerClock::ALL {
+                runner.set_clock_paused(0, clock, paused);
+            }
+            runner.launch_at = Step;
+            pick(&mut runner, 3);
+            launch(&mut runner, LaunchAction::RestartLayer);
+            assert!(!runner.change_is_queued(), "{paused}");
+            assert_eq!(super::playing_page(&runner, 0), (3, 1), "{paused}");
+            assert_eq!(shown(&mut runner), Some(3), "{paused}");
+        }
     }
 }

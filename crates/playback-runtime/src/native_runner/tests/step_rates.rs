@@ -66,12 +66,12 @@ pub(crate) fn per_layer_step_rates_round_trip_and_drive_non_scanning_layers() {
 
     restored.transport.transport = RuntimeTransportState::Playing;
     let _first = internal_pulses(&mut restored, 6);
-    assert_eq!(restored.transport.layer_clocks[0].behavior.pulses, 0);
-    assert_eq!(restored.transport.layer_clocks[1].behavior.pulses, 6);
+    assert_eq!(restored.since_step(0, LayerClock::Behavior), 0);
+    assert_eq!(restored.since_step(1, LayerClock::Behavior), 6);
 
     let _second = internal_pulses(&mut restored, 18);
-    assert_eq!(restored.transport.layer_clocks[0].behavior.pulses, 0);
-    assert_eq!(restored.transport.layer_clocks[1].behavior.pulses, 0);
+    assert_eq!(restored.since_step(0, LayerClock::Behavior), 0);
+    assert_eq!(restored.since_step(1, LayerClock::Behavior), 0);
 }
 
 #[test]

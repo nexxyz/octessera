@@ -58,6 +58,7 @@ pub(crate) fn link_event_zero_delay_preserves_immediate_original_with_retrigger(
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
+    runner.wait_a_step_before_the_first();
     runner.layers[0].link.stamp_every_tile("0", 1);
 
     let on = layer_event(
@@ -83,6 +84,7 @@ pub(crate) fn a_live_press_on_a_stamped_tile_plays_at_once_and_retriggers_its_st
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
+    runner.wait_a_step_before_the_first();
     runner.layers[0].link.stamp_every_tile("1/2", 1);
 
     let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
@@ -109,6 +111,7 @@ pub(crate) fn note_preview_and_looper_presses_ratchet_by_their_tiles_stamp() {
             })
             .unwrap();
             runner.transport.transport = RuntimeTransportState::Playing;
+            runner.wait_a_step_before_the_first();
             let link = &mut runner.layers[0].link;
             link.note_preview = true;
             link.live_slot = 1;
@@ -145,6 +148,7 @@ pub(crate) fn a_live_key_up_skips_its_tiles_delay_stamp() {
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
+    runner.wait_a_step_before_the_first();
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
     let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     assert_eq!(musical_note_ons(&press).len(), 1);
@@ -176,6 +180,7 @@ pub(crate) fn note_off_and_note_on_use_the_stamps_of_their_own_tiles() {
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
+    runner.wait_a_step_before_the_first();
     runner.layers[0].link.set_stamp(1, "1/2", 0);
     runner.layers[0].link.paint_tile(3, 3, 1);
     let deactivate = platform_core::TileTriggerIntent {
@@ -234,6 +239,7 @@ pub(crate) fn events_without_mapped_intents_bypass_link_timing() {
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
+    runner.wait_a_step_before_the_first();
     runner.layers[0].link.stamp_every_tile("1/2", 0);
 
     let immediate = runner
@@ -291,6 +297,7 @@ pub(crate) fn same_note_events_from_tiles_of_different_stamps_are_split_before_d
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
+    runner.wait_a_step_before_the_first();
     runner.layers[0].link.set_stamp(1, "1/2", 0);
     runner.layers[0].link.paint_tile(3, 3, 1);
     let activate = platform_core::TileTriggerIntent {
@@ -345,6 +352,7 @@ pub(crate) fn delayed_link_queue_clears_on_transport_reset() {
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
+    runner.wait_a_step_before_the_first();
     runner.layers[0].link.stamp_every_tile("1/2", 0);
     device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     runner.reset_transport_position();
@@ -365,6 +373,7 @@ pub(crate) fn a_retrig_chain_merges_its_first_hit_and_keeps_its_repeats() {
     })
     .unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
+    runner.wait_a_step_before_the_first();
     runner.layers[0].link.set_stamp(1, "0", 2);
     runner.layers[0].link.paint_tile(3, 3, 1);
     let intent = |x, kind| platform_core::TileTriggerIntent {

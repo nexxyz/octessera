@@ -69,8 +69,6 @@ pub struct LinkDto {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) scan_direction: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(in crate::native_runner) change_at: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) scan_sections: Option<u8>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) scan_mapping: Option<String>,

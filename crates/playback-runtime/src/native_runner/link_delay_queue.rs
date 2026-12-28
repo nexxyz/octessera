@@ -49,31 +49,28 @@ fn in_tables(tile: usize, slot: usize) -> Option<(usize, usize)> {
 }
 
 impl NativeRunner {
-    /// The span of layer `index`'s step from its start, while the transport plays.
+    /// The span of layer `index`'s step from its start, while its steps go on.
     pub(super) fn layer_step_span(&self, index: usize) -> Option<StepSpan> {
         let (_, step_start, end) = self.layer_step_bounds(index)?;
         (step_start < end).then(|| StepSpan::of_pulses(step_start, end))
     }
 
-    /// The rest of layer `index`'s step from now, while the transport plays; none on a paused
-    /// layer, whose steps play nothing.
+    /// The rest of layer `index`'s step from now, while its steps go on.
     pub(super) fn layer_rest_of_step(&self, index: usize) -> Option<StepSpan> {
-        if self.play_live.launch.get(index)?.paused {
-            return None;
-        }
         let (now, _, end) = self.layer_step_bounds(index)?;
         (now < end).then(|| StepSpan::of_pulses(now, end))
     }
 
     /// Now, and where the step layer `index`'s notes play in starts and ends, in warped pulses, while
-    /// the transport plays; before an external clock's first pulse after Start no step has begun.
+    /// the transport plays and what plays them is not paused; before an external clock's first pulse
+    /// after Start no step has begun.
     fn layer_step_bounds(&self, index: usize) -> Option<(u64, u64, u64)> {
         if self.transport.transport != RuntimeTransportState::Playing
             || self.transport.awaiting_external_downbeat
         {
             return None;
         }
-        let (step_start, end) = self.note_step_pulses(index);
+        let (step_start, end) = self.note_step_pulses(index)?;
         Some((self.transport.swung_ppqn_pulse, step_start, end))
     }
 
@@ -85,7 +82,9 @@ impl NativeRunner {
         if self.transport.sync_source != SyncSource::External {
             return LandingLimit::Pulse(pulse + 1);
         }
-        let (_, next_step) = self.note_step_pulses(index);
+        let Some((_, next_step)) = self.note_step_pulses(index) else {
+            return LandingLimit::Reached(pulse);
+        };
         if self.transport.applied_swing.sounding_pulse(next_step) <= pulse + 1 {
             LandingLimit::Step(next_step * POSITIONS_PER_PULSE)
         } else {
@@ -252,7 +251,9 @@ impl NativeRunner {
     /// now; its presses go, so a key whose later Retrig hits go with them stays in its Arp pool
     /// until its Off, or comes back into it if the window of its last hit landed closed already.
     pub(super) fn flush_link_events(&mut self, index: usize) -> Vec<KeyEvent> {
-        let step = self.layer_step_span(index).map(StepSpan::start);
+        let step = self
+            .note_step_pulses(index)
+            .map(|(_, next)| next * POSITIONS_PER_PULSE);
         self.flush_link_events_at(index, step)
     }
 

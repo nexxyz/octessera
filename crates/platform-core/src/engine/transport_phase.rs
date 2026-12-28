@@ -32,14 +32,14 @@ impl NativeLayerEngine {
         self.playing_scan_line().filter(move |_| shown)
     }
 
-    /// The tiles under the scan bar at the step that sounded last, before the first step those it
+    /// The tiles under the scan line at the step that sounded last, before the first step those it
     /// plays first; none when the layer does not scan.
     pub fn playing_scan_line(&self) -> impl Iterator<Item = usize> {
         let tiles = if self.interpretation_profile.scans() {
             scan_line(
                 GRID_WIDTH,
                 GRID_HEIGHT,
-                self.tick.saturating_sub(1),
+                self.tick.saturating_sub(usize::from(!self.reads_again)),
                 &self.interpretation_profile.state.tick,
             )
         } else {
@@ -48,20 +48,23 @@ impl NativeLayerEngine {
         tiles.into_iter()
     }
 
-    /// Keeps the scan line where `before`, the scan it ran until now, left it when it goes on as
-    /// `after`, in another direction.
+    /// The scan line, which ran as `before` until now, goes on as `after`, in another direction, from
+    /// where it is: where that turns it round it reads the line it is on again, as at a ping-pong's
+    /// ends.
     pub fn turn_scan_line_round(
         &mut self,
         before: &crate::TickStrategy,
         after: &crate::TickStrategy,
     ) {
-        self.start_line_at(crate::interpretation_scan::turned_round_tick(
+        let (tick, reads_again) = crate::interpretation_scan::turned_round_tick(
             GRID_WIDTH,
             GRID_HEIGHT,
-            self.tick + self.missed_by_line,
+            (self.tick, self.reads_again),
             before,
             after,
-        ));
+        );
+        self.tick = tick;
+        self.reads_again = reads_again;
     }
 
     /// Whether inputs changed tiles that wait for the next step to play them.
@@ -80,7 +83,6 @@ impl NativeLayerEngine {
         self.restart_phase();
         self.scan_bar = [false; SCAN_BAR_LEN];
         self.unplayed_before = None;
-        self.missed_by_line = 0;
         self.tile_notes.forget_strikes();
     }
 
@@ -100,7 +102,7 @@ impl NativeLayerEngine {
     }
 
     fn restart_phase(&mut self) {
-        self.tick = 0;
+        self.start_line_at(0);
         let state = &mut self.state;
         self.random.scope(|| state.reset_transport_phase());
     }
@@ -115,35 +117,35 @@ impl NativeLayerEngine {
 
     /// Lets the scan line play its step `tick` next.
     pub fn start_line_at(&mut self, tick: usize) {
+        self.reads_again &= self.tick == tick;
         self.tick = tick;
-        self.missed_by_line = 0;
     }
 
     /// Goes on where `replaced`, the engine this one starts over from, stood, with the presses still
     /// down on it.
     pub fn take_place(&mut self, replaced: &Self) {
         self.tick = replaced.tick;
-        self.missed_by_line = replaced.missed_by_line;
+        self.reads_again = replaced.reads_again;
         if let Some((step, _)) = replaced.state.step_in_cycle() {
             self.state.stand_at(step);
         }
         self.state.keep_presses(&replaced.state);
     }
 
-    /// Whether the behavior plays its step `step` next and the scan line its step `line`, each within
-    /// its own cycle.
-    pub fn stands_at(&self, step: usize, line: usize) -> bool {
-        let same = |at: usize, step: usize, cycle: usize| at % cycle.max(1) == step % cycle.max(1);
-        let pass = scan_pass(
-            GRID_WIDTH,
-            GRID_HEIGHT,
-            &self.interpretation_profile.state.tick,
-        );
-        (!self.interpretation_profile.scans() || same(self.tick + self.missed_by_line, line, pass))
-            && self
-                .state
-                .step_in_cycle()
-                .is_none_or(|(at, cycle)| same(at, step, cycle))
+    /// Whether the behavior plays its step `step` next, within the cycle it counts.
+    pub fn world_stands_at(&self, step: usize) -> bool {
+        let counted = self.state.step_in_cycle();
+        counted.is_none_or(|(at, cycle)| same_step(at, step, cycle))
+    }
+
+    /// Whether the scan line plays its step `step` next, within its pass.
+    pub fn line_stands_at(&self, step: usize) -> bool {
+        let strategy = &self.interpretation_profile.state.tick;
+        same_step(
+            self.tick,
+            step,
+            scan_pass(GRID_WIDTH, GRID_HEIGHT, strategy),
+        )
     }
 
     /// Puts what the behavior counts at its step `step`, as if it had run up to there. The tiles stay
@@ -151,19 +153,8 @@ impl NativeLayerEngine {
     pub fn start_world_at(&mut self, step: usize) {
         self.state.stand_at(step);
     }
+}
 
-    /// Counts a step of the behavior for which the world stands still.
-    pub fn pass_world_step(&mut self) {
-        self.state.pass_step();
-    }
-
-    /// Counts a step of the scan line for which it stands still where it shows.
-    pub fn pass_line_step(&mut self) {
-        self.missed_by_line += 1;
-    }
-
-    /// The scan line goes on where it would be had it stood still for no step.
-    pub fn catch_up(&mut self) {
-        self.tick += std::mem::take(&mut self.missed_by_line);
-    }
+fn same_step(at: usize, step: usize, cycle: usize) -> bool {
+    at % cycle.max(1) == step % cycle.max(1)
 }

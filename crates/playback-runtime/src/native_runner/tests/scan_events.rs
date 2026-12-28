@@ -23,6 +23,7 @@ pub(super) fn scan_runner(note_mode: &str, lit: &[usize]) -> NativeRunner {
         grid_tap(&mut runner, *x, 2);
     }
     runner.transport.transport = RuntimeTransportState::Playing;
+    runner.wait_a_step_before_the_first();
     runner
 }
 
@@ -301,7 +302,7 @@ fn another_layers_direct_off_ends_a_scanned_hold_note() {
 }
 
 /// Scan Mode off, a new Scan Axis and Sections drain the layer; Scan Dir and Scan Unit leave a
-/// held scan note sounding. With Change At at `step` they act at once.
+/// held scan note sounding.
 #[test]
 fn scan_mode_off_axis_and_sections_end_a_held_scan_note() {
     for (key, delta, ends) in [
@@ -315,7 +316,6 @@ fn scan_mode_off_axis_and_sections_end_a_held_scan_note() {
         set_actions(&mut runner, 0, ON_OFF);
         let on = step(&mut runner);
         assert_eq!(on.len(), 1, "{key}");
-        runner.layers[0].link.change_at = ChangeAt::Step;
         runner.rebuild_menu();
         runner.edit_menu_key(key, delta).unwrap();
         let messages = runner.messages_without_snapshot().unwrap();

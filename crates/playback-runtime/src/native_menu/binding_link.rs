@@ -3,9 +3,7 @@ use super::link::MAPPINGS_LABEL;
 use super::link_arp::arp_group;
 use super::link_axis::{axis_group, intensity_group};
 use super::link_delay_stamps::delay_stamps_group;
-use super::link_sections::{
-    change_at_item, events_group, scanning_group, trigger_probability_group,
-};
+use super::link_sections::{events_group, scanning_group, trigger_probability_group};
 use super::note_mapping::note_mapping_binding_rows;
 use super::{bool_item, group, NativeMenuConfig, NativeMenuItem};
 use crate::native_runner::{NativeLinkAxis, NativeLinkLayer, ScanMode};
@@ -147,7 +145,7 @@ pub(super) fn link_binding_group(
     config: &NativeMenuConfig,
     target: &str,
 ) -> Option<NativeMenuItem> {
-    let mut sense = NativeLinkLayer::clone(config.link_layers.get(index)?.as_ref());
+    let mut sense = NativeLinkLayer::clone(config.link_layers.get(index)?);
     sense.scan_mode = ScanMode::Scanning;
     sense.scan_sections = sense.scan_sections.max(2);
     for axis in [&mut sense.x, &mut sense.y] {
@@ -171,7 +169,6 @@ pub(super) fn link_binding_group(
     }
     let prefix = format!("layers.{index}.link");
     let items = [
-        change_at_item(&prefix, &sense),
         scanning_group(&prefix, &sense),
         events_group(&prefix, &sense, &[]),
         trigger_probability_group(index, &prefix, &sense),

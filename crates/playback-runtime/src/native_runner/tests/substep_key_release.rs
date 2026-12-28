@@ -30,6 +30,7 @@ pub(super) fn externally_clocked_keys() -> NativeRunner {
 /// after a pulse.
 pub(super) fn clock_pulse_times(runner: &mut NativeRunner, pulses: u32) -> Vec<u64> {
     let mut times = Vec::new();
+    runner.wait_a_step_before_the_first();
     for _ in 0..pulses {
         let messages = runner
             .send(HostMessage::MidiRealtimeClock {

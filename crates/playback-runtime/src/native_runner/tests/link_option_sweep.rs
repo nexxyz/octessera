@@ -278,11 +278,10 @@ fn dead_rows(context: Context) -> Vec<String> {
     for row in rows {
         let key = row.key.clone().unwrap();
         // Note Preview and Live Inst act on live presses only, and the tile sequence is pressed
-        // before it plays. Change At acts on changes while playing (`change_at`).
+        // before it plays.
         if context_for(&key) != context
             || key == format!("{PREFIX}notePreview")
             || key == format!("{PREFIX}liveInst")
-            || key == format!("{PREFIX}changeAt")
         {
             continue;
         }

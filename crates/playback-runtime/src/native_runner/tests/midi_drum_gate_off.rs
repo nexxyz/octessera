@@ -16,6 +16,7 @@ fn gate_key() -> String {
 fn midi_drum_runner() -> NativeRunner {
     let mut runner = keyboard_runner("keys");
     runner.transport.transport = RuntimeTransportState::Playing;
+    runner.wait_a_step_before_the_first();
     let drum = &mut runner.instruments[MIDI_SLOT];
     drum.kind = InstrumentType::MidiDrum;
     drum.midi_drum.settings.enabled = true;

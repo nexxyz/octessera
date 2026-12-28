@@ -1,5 +1,5 @@
 //! Launch At: its menu row, pickers and saving, and what a save, a patch load and a behavior pick
-//! do to paused and frozen layers.
+//! do to paused layers.
 
 use super::*;
 
@@ -63,23 +63,21 @@ fn a_mapped_control_moves_launch_at() {
     assert_eq!(runner.launch_at, Bar);
 }
 
-/// Paused and frozen are live state: no save holds them, a behavior pick keeps them and a patch
-/// load clears them.
+/// A pause is live state: no save holds it, a behavior pick keeps it and a patch load clears it.
 #[test]
-fn paused_and_frozen_survive_a_pick_and_not_a_patch_load() {
+fn a_pause_survives_a_pick_and_not_a_patch_load() {
     let mut runner = band();
     let before = runner.config_payload();
-    tap(&mut runner, Pause, WORLD);
-    tap(&mut runner, Freeze, WORLD);
+    tap(&mut runner, PauseLayer, WORLD);
     assert_eq!(runner.config_payload(), before);
     runner.select_layer_behavior(WORLD, "sequencer").unwrap();
-    let state = runner.play_live.launch[WORLD];
-    assert!(state.paused && state.frozen);
+    assert!(paused(&runner, WORLD));
 
     press_play(&mut runner);
     run_to(&mut runner, 10);
-    tap(&mut runner, Launch, SCAN);
+    tap(&mut runner, RestartLayer, SCAN);
     let patch = runner.patch_payload().unwrap();
     runner.apply_patch_payload_preserving_device(patch).unwrap();
-    assert_eq!(runner.play_live.launch, NOTHING);
+    assert_eq!(runner.play_live.waiting_presses, NOTHING);
+    assert!(!paused(&runner, WORLD));
 }

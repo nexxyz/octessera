@@ -110,6 +110,7 @@ fn read_pulses(runner: &mut NativeRunner, pulses: u32, batched: bool) -> Vec<Run
         vec![1; pulses as usize]
     };
     let external = runner.transport.sync_source == SyncSource::External;
+    runner.wait_a_step_before_the_first();
     reads
         .into_iter()
         .flat_map(|pulses| {
@@ -417,6 +418,7 @@ fn a_step_moved_onto_an_external_pulse_strikes_its_key_once() {
     runner.transport.sync_source = SyncSource::External;
     read_pulses(&mut runner, 29, false);
     runner.layers[0].link.scan_unit = "1/16".into();
+    runner.count_in_time(0, LayerClock::Line);
     let played = routed_events(&read_pulses(&mut runner, 1, false), false);
     let strikes = played
         .iter()

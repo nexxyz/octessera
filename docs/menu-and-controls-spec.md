@@ -46,11 +46,11 @@ Data sources the spec relies on:
 |---|---|---|
 | Shift + Space | Stop | Internal sync: stop/reset, silence the internal audio and end every held note, fingers' and keyboard keys' too ([Transport](#transport)). |
 | Shift + Space (external sync) | Resync arm | Arms a one-shot resync at the next 96-PPQN (one-bar) boundary. Playback and the grid continue; at the boundary the transport origins reset to zero and the arm clears. Armed while a downbeat is still to come, after Play from Stopped, an accepted MIDI Start, or a Continue from Stopped, it lands on that downbeat, which is the next boundary. |
-| Shift + Back | Restart layer | Does what the layer's Build `Restart Layer` does: its world starts over with the settings the menu shows, and what the player made stays (see [build.md](menu-tree/build.md)); its scan line and what it counts keep their place in time unless Link `Change At` is `step`. Pressed tiles and Notes In keys sound on. Nothing happens on a layer without a behavior. |
+| Shift + Back | Restart layer | Does what the layer's Build `Restart Layer` does: its world starts over with the settings the menu shows, and what the player made stays (see [build.md](menu-tree/build.md)); its scan line and what it counts keep their place in time. Pressed tiles and Notes In keys sound on. Nothing happens on a layer without a behavior. |
 | Shift + Fn | Combined modifier | Acts as its own logical button. Fn and Shift functions are inactive while both physical buttons are held. |
 | Combined modifier + Main press | Context help | Opens help for the highlighted menu entry. |
 | Fn + Main press | Aux mappings modal | Opens the scrollable mappings modal from anywhere, stopped or playing. Holding Fn alone does not open it. |
-| Fn + Main turn right, outside edit | Single step | While paused or stopped, advances exactly one behavior generation, and a scan line one step, and stays paused/stopped. While playing, shows `Pause first`. Turning left is consumed with no action. A layer frozen on Play's Launch page only toasts `L3 is frozen`. Numeric edit takes priority over this gesture. |
+| Fn + Main turn right, outside edit | Single step | While paused or stopped, advances exactly one behavior generation, and a scan line one step, and stays paused/stopped. While playing, shows `Pause first`. Turning left is consumed with no action. What is paused on Play's Launch page stays put; where that is the scan line, or on a layer that does not scan the behavior, it only toasts `L3 is paused`. Numeric edit takes priority over this gesture. |
 | Hold a Sequencer tile + Main turn | Tile level | While a Sequencer layer in `Levels` `low/med/high` holds a grid press (no Fn, Shift or combined modifier down), Main steps that tile through off, `Low`, `Med` and `High`, every held tile at once, and toasts the last one (`Tile 4,2: High`, x and y from the lower left, 1-based); the turn takes priority over menu navigation, value edits, the performance view and a Shape signal view, and the lit tile stays on at its release. After a turn of the page seen while the finger stays down, the turn steps the tile under it on the new page. In `on/off`, and over a held tile of any other behavior, Main keeps its meaning and a tap on a lit tile still switches it off at its release. |
 | Main numeric edit turn | Normal/fine value change | A plain turn moves in normal steps, Fn in fine steps, with or without Shift: Shift+Main is normal and Shift+Fn+Main is fine. Fn does not change enum, bool, or text edit turns. |
 | Aux1–3 numeric turn | Normal/fine bound value change | In the normal custom/auto-map target, a plain turn moves in normal steps and an Fn turn in fine steps. In the shifted custom/auto-map target, Shift is normal and Shift+Fn is fine. |
@@ -58,7 +58,7 @@ Data sources the spec relies on:
 | Combined modifier + Space | Reserved | No-op. |
 | Fn + leftmost grid column | Select layer (1..8) | Makes that layer active and leaves any Play overlay. The menu position does not change. Tiles held on the old layer let go at once ([live presses](#trigger-types)). |
 | Combined modifier + leftmost grid column | Layer trigger gate toggle | Toggles that layer between `0%` and its previous trigger mode without changing the active layer. Turning a layer to `0%` releases every key held on the instruments its note-on menu rows and Live Inst play, whoever pressed it (other layers, Keys and the Looper too), lets go of its Arp's keys and stops its pattern, but never touches Notes In keys: a key held on a MIDI keyboard sounds, and arpeggiates, until its own key-up, and a new one plays while the gate is shut, as the gate never filters a live press; the key or tile that played a released note sends no second note-off when it lets go; a One-Shot sound still playing ends too, whatever its Note Off says. The Play Trigger Gate page and `Link > Trigger Prob. > Mode` do the same when they set a layer to `0%`. While the gate is closed, triggers mapped to `note off` still pass while the layer's `Link > Trigger Prob. > Always Note Off` is on (the default) and are blocked like the rest while it is off, on every instrument. Other layers are unaffected, and re-enabling does not resurrect released notes. |
-| Fn held | Navigation LEDs | Left column: blue = active layer (or, while a Play page is active, every configured layer), green = configured layer, dim gray = `none` layer. A layer whose trigger mode is `0%` shows magenta instead of blue and dim magenta instead of green; one paused on Play's Launch page shows red and dim red instead, gated or not. See [Grid overlays](#overlays-and-priority). |
+| Fn held | Navigation LEDs | Left column: blue = active layer (or, while a Play page is active, every configured layer), green = configured layer, dim gray = `none` layer. A layer whose trigger mode is `0%` shows magenta instead of blue and dim magenta instead of green; one with behavior and scan paused on Play's Launch page shows red and dim red instead, gated or not. See [Grid overlays](#overlays-and-priority). |
 | Fn + rightmost grid column | Select technical Play page | Selects and activates the technical-bank page on that grid row and moves the menu to it ([banks](menu-tree/play.md#pages-and-navigation)); in the performance view the menu stays at root. Free grid rows do nothing. It never exits Play; Back (or Fn + Back, which never opens the performance view) or Fn + leftmost column leaves the Play overlay. |
 | Combined modifier + rightmost grid column | Select musical Play page | The same for the musical bank. |
 | Combined modifier held | Musical navigation LEDs | Shows the layer column, with the same colors as Fn held, and the musical page column. |
@@ -266,14 +266,12 @@ Aux mappings modal:
   Pause and Stop send MIDI Stop after the Clocks of every pulse already played, so a follower
   has counted them all when it stops.
 - While transport runs, clearing or replacing a behavior reinitializes or restores its own state but
-  keeps the transport-owned interpretation cursor, fractional accumulator, and page/section phase. With
-  Link `Change At` at `step`, a picked behavior that scans starts its line and page count at the
-  first step instead.
+  keeps the transport-owned interpretation cursor, fractional accumulator, and page/section phase.
 - With `Prepare` on, the Sequencer's grid shows another page than the one that plays, silent and without
   the scan line (see [the Sequencer](menu-tree/build.md)).
 - A Sequencer page picked while the transport is stopped or paused, or handed over by `Prepare` going off,
-  turns at once whatever `Change At` says, and the next step plays it (see
-  [Change At](menu-tree/link.md#events-and-scanning)).
+  turns at once whatever `Launch At` says, and the next step plays it (see
+  [Launch](menu-tree/play.md#launch)).
 - The Sequencer's grid stands still between edits and page turns: page 1 step 1 plays on the
   downbeat, empty leading tiles are timed rests, and later pages continue without restarting.
 - A layer has two clocks: Build Step Rate moves its world, and while it scans Link Scan Unit moves its
@@ -281,8 +279,8 @@ Aux mappings modal:
   layer the line's steps play instead, reading the tiles as they stand; where both fall on one time
   the world moves first, and between two steps of the line it moves in silence. On either clock step n
   comes n step lengths after Play, counted from 0, so
-  every layer takes a full first step on the downbeat, scanning or not, whatever its behavior. A layer
-  paused on Play's Launch page plays none, and a frozen one's world stands still. A
+  every layer takes a full first step on the downbeat, scanning or not, whatever its behavior. A part
+  paused on Play's Launch page takes none. A
   spawn with `Step` 0 lands there.
 - The downbeat is PPQN 0. Play from stop (button, or an accepted MIDI Start/Continue-from-stop) on
   the internal clock plays that first step of every layer at once. Pause and Resume add no step. With external sync, the first
@@ -378,7 +376,7 @@ Aux mappings modal:
   but an audio-engine parameter an LFO moves reaches the engine at the read, so the sound follows
   the read's last pulse.
 - Pause and layer trigger-gate changes preserve phase, and Pause/Continue resumes the exact phase.
-  A layer paused by itself (Play's [Launch](menu-tree/play.md#launch) page) keeps its phase too: its steps are counted on.
+  A behavior or scan line paused by itself (Play's [Launch](menu-tree/play.md#launch) page) goes on where it stopped.
   A true stop/reset returns to origin.
 
 ## Seeded Randomness
@@ -387,7 +385,7 @@ Aux mappings modal:
   from streams of its own, so neither another layer nor which layer is selected changes what a
   layer rolls. An unseeded layer's streams start from fresh OS randomness when the runtime starts,
   on every transport reset and patch load, when its Seeded switch turns off, and whenever its world
-  is built again (Restart Layer, Launch Layer, a behavior change, or a setting that restarts the world). Hash-style
+  is built again (Restart Layer or Restart Behavior, a behavior change, or a setting that restarts the world). Hash-style
   choices follow that stream too, so a world drawn only from per-tile hashes (Cracks, Coral, Maze
   Growth and the like) also starts differently each time. Rhythm, Musical and weave patterns on
   an unseeded layer follow only their own `Pattern` menu row.
@@ -398,11 +396,11 @@ Aux mappings modal:
 - `Link > Lx > Seeded` (`layers.N.link.seeded`, default off) does the same for that layer's trigger
   probability and random arp order.
 - Seeded streams restart on every transport reset (stop, play-from-stop, accepted MIDI Start,
-  resync), on patch load, and when Seed or the layer's Seeded switch changes. `Restart Layer` and
-  `Launch Layer` restart that layer's own two, Build and Link. The same starting
+  resync), on patch load, and when Seed or the layer's Seeded switch changes. `Restart Layer`
+  and `Restart Behavior` restart that layer's own two, Build and Link. The same starting
   world, inputs, and timing then replay the same result on every platform.
 - Restarting a stream never resets an evolved grid, so an exact replay starts from the same world
-  (a loaded patch with saved grid state, Restart Layer or Launch Layer).
+  (a loaded patch with saved grid state, or Restart Layer).
 - Instrument and FX audio-rate noise is never seeded.
 
 ## Menu Structure
@@ -1214,7 +1212,7 @@ behavior primary red), so a mute never reads as a section color.
   2×5 blue bars. The disc's slot is always reserved, and a toast never draws over the icons.
 - While something the player set waits for its step, beat or bar on any layer, a white 7×7 `Q` stands
   around the event diamond at `x=121..127`, `y=118..124`, and the diamond inside it shrinks to 3×3:
-  a scan setting, Step Rate or page at `Change At`, a Launch or Rate page press, or a new swing,
+  a Launch or Rate page press, a picked Sequencer page, or a new swing,
   which comes at the next beat. It goes once all of it has landed or was taken back.
 - Event-dot and transport-flash timing uses native monotonic deadlines. The event dot holds full
   brightness for 200 ms, then fades in 100 ms steps at 1/2, 1/4 and 1/8 brightness and goes dark
@@ -1479,10 +1477,9 @@ is one of the keys under test.
     moves bottom to top through section 1, then section 2. Total steps: `gridHeight * sections`.
   - `reverse` runs the same step sequence backwards. `ping-pong` runs each section forward, then
     back, before the next one, with both ends played twice: twice the total steps.
-  - `Change At` decides when a changed scan setting takes effect while playing: at the layer's next
-    beat or bar (the default), where the line goes to where it would be had it always run so, or at once
-    (`step`). A picked Sequencer page waits the same way and leaves the line where it is. A Scan Dir from
-    Play's Launch page follows that page's `Launch At` instead. Steps always land on the Scan Unit grid; see [link.md](menu-tree/link.md#events-and-scanning).
+  - A scan setting changed while playing is heard from the next step, with the line where it would be had
+    it always run so. A Scan Dir from Play's Launch page waits for `Launch At` and turns the line where it is.
+    Steps always land on the Scan Unit grid; see [link.md](menu-tree/link.md#events-and-scanning).
 - A scan line with sections just walks through every section in turn, triggering events as the tile
   mapping defines them. Each step compares the tiles under the line with the tiles it held one
   step before, position by position along it; a lane, mono lanes included, is one such position.
@@ -2117,12 +2114,12 @@ Input events:
   keyboard notes record by one rule. While playing, an event goes to the nearest step: in the first
   half of a step, that step (it already sounded live, so it plays from the next pass); in the
   second half, the next step, which skips that event once on this pass so it does not hit twice;
-  where the loop jumps first (a new rate or scan at a beat or bar, `Launch Layer`, `Restart Layer`,
-  `Sync Layer`, a resync, an accepted MIDI Start), a press goes to the step it jumps to with its
+  where the loop jumps first (a new rate, a restart or sync on the Launch page, a resync, an accepted
+  MIDI Start), a press goes to the step it jumps to with its
   release, and the skip with them, while a release alone stays with its press. Stop forgets the skip,
   so the next Play plays the event.
   Step 1 sounds at Play, as on every layer. Stopped or paused, it goes to the step the
-  playhead waits on, which single-stepping moves. A
+  loop waits on, which single-stepping moves. A
   release that would share its press's step goes one step later, so a short note survives. A release
   whose press was not recorded, as of a key down since before punching in, is not kept. On replay
   a recorded press strikes its tile again (`activate`) even when it is still lit, so taps on
@@ -2130,9 +2127,9 @@ Input events:
   after it on the same step ends it at the next step. Only the
   tiles are saved; the skip mark is runtime state. Its Length setting is
   only the loop window (1-64 steps): lowering it keeps the recorded steps past the window, which
-  neither play nor record, and raising it brings them back; a Length turn keeps the playhead's place
+  neither play nor record, and raising it brings them back; a Length turn keeps the loop's place
   (wrapped into the window), held pads and sounding loop notes. Clear Loop erases all of them and
-  keeps the playhead's place, so the next recording stays on the bar. A pad or keyboard key going
+  keeps the loop's place, so the next recording stays on the bar. A pad or keyboard key going
   down on a replayed tile Clear Loop just darkened ends that tile's Link note at once, before the
   key's own note sounds, also on a Sampler where the key sounds its own note and the tile its pad.
   A pad or keyboard key let up on a tile whose loop note still sounds, its recorded release passed
@@ -2316,11 +2313,11 @@ Keys (instruments in either Note Mode):
   pools, drop its queued presses and forget its live keys, mono lanes and scan line. A drain from an edit lands at once; a drain
   that an X/Y binding makes from a step or press, on its own layer or another, lands at the
   drained layer's next step or event, so the notes of the step or press that moved the setting
-  end too. A changed scan setting that waits for a beat or bar (Link `Change At`) drains when it takes effect. A Scan Dir or Change At change moves only the scan line and is no drain. A behavior pick also sets Scan Dir forward. Panic, a patch load (the patch that
+  end too. A Scan Dir change moves only the scan line and is no drain. A behavior pick also sets Scan Dir forward. Panic, a patch load (the patch that
   already plays included) and Stop release every key, drop every queued note and forget every
   live key, so a finger still down ends nothing when it lets go; Pause, Play from Stopped, an
-  external Start and a resync do the same but keep the live keys still down. Pause Layer, Launch
-  Layer, Restart Layer and a setting that restarts the world end only the notes their own layer played, and keep
+  external Start and a resync do the same but keep the live keys still down. Pause Layer,
+  Restart Layer and a setting that restarts the world end only the notes their own layer played, and keep
   live keys too; a pitch two layers share on one instrument is the last one's to strike it, on one step the loudest one's. A note-off still
   waiting for its tile's Delay Stamp lands with the drain, and a drain ends every sound, whatever the
   instrument's Note Off says, except that one keeping the live keys sends plain note-offs, so a

@@ -67,7 +67,6 @@ mod binding_specs;
 mod bluetooth;
 mod bound_behavior_click;
 mod canonical_presentation;
-mod change_at;
 mod clear_patch_state;
 mod config;
 mod config_document_presence;
@@ -251,7 +250,6 @@ pub use audio_optimization::AudioOptimization;
 pub use audio_outputs::AudioOutputSet;
 pub(crate) use audio_outputs::JACK_AUDIO_REQUIRED_MESSAGE;
 pub(crate) use aux_priority::AuxPriority;
-pub(crate) use change_at::ChangeAt;
 pub use config_documents::{
     compose_system_patch_documents, saved_patch_header, split_system_patch_documents,
     SystemPatchDocuments,
@@ -260,6 +258,7 @@ pub use config_schema_validation::is_valid_fx_string_param;
 pub use config_snapshot::NativeConfigSnapshot;
 pub(crate) use delay_stamps::{DelayStamp, MAX_RETRIGGER_COUNT};
 pub use instrument_type::InstrumentType;
+pub(crate) use launch::LaunchAt;
 pub(crate) use link_arp_mode::{ArpMode, ArpSpeed, ArpTiming};
 pub(crate) use link_arp_pattern::{
     ArpDegrees, ArpDirection, ArpPattern, StepVariant, PATTERN_STEPS,
@@ -392,7 +391,7 @@ pub struct NativeRunner {
     aux_priority: AuxPriority,
     play_live: play_pages::PlayLiveState,
     /// When what the Launch page does comes, saved with the patch.
-    launch_at: ChangeAt,
+    launch_at: LaunchAt,
     transpose: play_transpose::PlayTranspose,
     held_keys: held_keys::HeldKeys,
     /// The note-offs drains, key-ups and releases outside a step leave to send with the next

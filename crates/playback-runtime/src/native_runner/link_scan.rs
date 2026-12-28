@@ -39,10 +39,14 @@ platform_core::wire_name_enum! {
 }
 
 impl super::NativeLinkLayer {
-    /// Whether the line and what the behavior counts keep their place in time, also when they start
-    /// over; at `step` they may start on any step.
-    pub(super) fn keeps_time(&self) -> bool {
-        self.change_at != super::ChangeAt::Step
+    /// The scan line's walk, as the engine reads it once the layer scans.
+    pub(super) fn scan_line_strategy(&self) -> platform_core::TickStrategy {
+        scan_line_strategy(
+            self.scan_axis,
+            self.scan_direction,
+            self.scan_sections,
+            self.scan_mapping,
+        )
     }
 
     /// The tile whose mapping `tile` plays with under this Link's scan.
@@ -50,12 +54,7 @@ impl super::NativeLinkLayer {
         if self.scan_mode != ScanMode::Scanning {
             return (x, y);
         }
-        let strategy = scan_line_strategy(
-            self.scan_axis,
-            self.scan_direction,
-            self.scan_sections,
-            self.scan_mapping,
-        );
+        let strategy = self.scan_line_strategy();
         platform_core::mapping_tile(super::GRID_WIDTH, super::GRID_HEIGHT, x, y, &strategy)
     }
 }

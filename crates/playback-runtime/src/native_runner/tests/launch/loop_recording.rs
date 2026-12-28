@@ -1,4 +1,4 @@
-//! Recording into a loop that jumps, or stands on a paused or frozen layer.
+//! Recording into a loop that jumps, or stands on a paused layer.
 
 use super::*;
 
@@ -48,14 +48,13 @@ fn a_press_the_loop_jumps_under_keeps_the_length_it_had() {
         let mut runner = recording(32);
         run_to(&mut runner, 40);
         if case == "lands" {
-            runner.catch_up_menu();
-            set_menu_enum(&mut runner, "algorithmStep", "1/8");
+            tap_rate(&mut runner, 4, LOOPER, false);
         } else {
             set_launch_at(&mut runner, Step);
-            tap(&mut runner, Launch, LOOPER);
+            tap(&mut runner, RestartLayer, LOOPER);
             run_to(&mut runner, 50);
             set_launch_at(&mut runner, Bar);
-            tap(&mut runner, Sync, LOOPER);
+            tap(&mut runner, SyncLayer, LOOPER);
         }
         run_to(&mut runner, 62);
         touch(&mut runner, "grid_press");
@@ -68,46 +67,51 @@ fn a_press_the_loop_jumps_under_keeps_the_length_it_had() {
     }
 }
 
-/// Taps on a paused or frozen Looper are recorded in time, where they are on one that plays; on a
-/// paused scan with Change At at Step, whose loop stopped with its line, all on the step it waits on.
+/// A Looper whose steps are paused records no taps, as all would land on the step it waits on; a pad
+/// pressed before the pause gets its end there.
 #[test]
-fn taps_on_a_still_loop_are_recorded_in_time() {
-    let taps = |still: Option<LaunchAction>, scans_at_step: bool| {
-        let mut runner = recording(32);
-        if scans_at_step {
-            let link = &mut runner.layers[LOOPER].link;
-            link.scan_mode = ScanMode::Scanning;
-            link.change_at = Step;
+fn a_paused_loop_records_only_the_end_of_a_press_it_has() {
+    for action in [PauseLayer, PauseBehavior] {
+        for holds in [false, true] {
+            let mut runner = recording(32);
+            run_to(&mut runner, 38);
+            if holds {
+                touch(&mut runner, "grid_press");
+            }
+            tap_and_land(&mut runner, action, LOOPER);
+            assert_eq!(runner.transport.current_ppqn_pulse, 42);
+            if holds {
+                run_to(&mut runner, 50);
+                touch(&mut runner, "grid_release");
+            }
+            for beat in [74, 98] {
+                run_to(&mut runner, beat);
+                let heard = touch(&mut runner, "grid_press");
+                assert_eq!(notes_of(&heard, LOOPER).len(), 1, "{action:?}: silent");
+                run_to(&mut runner, beat + 7);
+                touch(&mut runner, "grid_release");
+                assert!(held_on(&runner, LOOPER).is_empty(), "{action:?}: hangs");
+            }
+            let expected = match holds {
+                true => [vec![6], vec![7]],
+                false => [vec![], vec![]],
+            };
+            assert_eq!(recorded(&runner), expected, "{action:?}, held {holds}");
+            tap_and_land(&mut runner, action, LOOPER);
+            internal_pulses(&mut runner, 200);
+            assert_eq!(recorded(&runner), expected, "{action:?}, held {holds}");
         }
-        run_to(&mut runner, 40);
-        if let Some(action) = still {
-            stop_at_once(&mut runner, action, LOOPER);
-        }
-        for beat in [50, 74, 98, 122] {
-            run_to(&mut runner, beat);
-            touch(&mut runner, "grid_press");
-            run_to(&mut runner, beat + 7);
-            touch(&mut runner, "grid_release");
-        }
-        recorded(&runner)
-    };
-    let played = taps(None, false);
-    assert_eq!(played, [vec![8, 12, 16, 20], vec![10, 14, 18, 22]]);
-    assert_eq!(taps(Some(Pause), false), played);
-    assert_eq!(taps(Some(Freeze), false), played);
-    assert_eq!(taps(Some(Pause), true), played, "only its scan line stops");
+    }
 }
 
 /// A pad tapped just ahead of the step where its loop lands, restarts or syncs sounded for
-/// that step: it is recorded there and not struck again, and no note is left. On a frozen loop it is
-/// recorded where the loop would be.
+/// that step: it is recorded there and not struck again, and no note is left.
 #[test]
 fn a_press_ahead_of_a_jump_is_recorded_where_it_sounded() {
     for (case, tap_at, jump, step) in [
         ("lands", 93, 96, 3),
         ("restarts", 57, 60, 0),
         ("syncs", 93, 96, 1),
-        ("stands frozen", 62, 66, 0),
     ] {
         for held in [false, true] {
             let mut runner = recording(5);
@@ -115,20 +119,15 @@ fn a_press_ahead_of_a_jump_is_recorded_where_it_sounded() {
             match case {
                 "lands" => {
                     run_to(&mut runner, 40);
-                    runner.catch_up_menu();
-                    set_menu_enum(&mut runner, "algorithmStep", "1/8");
+                    tap_rate(&mut runner, 4, LOOPER, false);
                 }
                 "syncs" => {
                     run_to(&mut runner, 40);
                     set_launch_at(&mut runner, Step);
-                    tap(&mut runner, Launch, LOOPER);
+                    tap(&mut runner, RestartLayer, LOOPER);
                     run_to(&mut runner, 80);
                     set_launch_at(&mut runner, Bar);
-                    tap(&mut runner, Sync, LOOPER);
-                }
-                "stands frozen" => {
-                    run_to(&mut runner, 40);
-                    stop_at_once(&mut runner, Freeze, LOOPER);
+                    tap(&mut runner, SyncLayer, LOOPER);
                 }
                 _ => {}
             }
@@ -157,9 +156,6 @@ fn a_press_ahead_of_a_jump_is_recorded_where_it_sounded() {
                 events.iter().any(|event| event["kind"] == "press")
             });
             assert_eq!(on, Some(step), "{case}");
-            if runner.play_live.launch[LOOPER].frozen {
-                tap(&mut runner, Freeze, LOOPER);
-            }
             run_to(&mut runner, 400);
             let released = (0..60).any(|_| {
                 internal_pulses(&mut runner, 1);
@@ -175,14 +171,13 @@ fn a_press_ahead_of_a_jump_is_recorded_where_it_sounded() {
 #[test]
 fn a_second_tap_in_the_pause_keeps_its_own_release() {
     let mut runner = recording(32);
-    runner.layers[LOOPER].link.change_at = Step;
     run_to(&mut runner, 93);
     touch(&mut runner, "grid_press");
     touch(&mut runner, "grid_release");
     play_key(&mut runner);
     touch(&mut runner, "grid_press");
     touch(&mut runner, "grid_release");
-    runner.restart_layer(LOOPER).unwrap();
+    tap(&mut runner, RestartBehavior, LOOPER);
     assert_eq!(recorded(&runner), [vec![0, 16], vec![1, 17]]);
 }
 
@@ -192,14 +187,13 @@ fn a_second_tap_in_the_pause_keeps_its_own_release() {
 fn a_tap_ahead_let_go_in_a_pause_goes_whole_with_the_restart() {
     for (restarts, step) in [(true, 0), (false, 16)] {
         let mut runner = recording(32);
-        runner.layers[LOOPER].link.change_at = Step;
         run_to(&mut runner, 93);
         touch(&mut runner, "grid_press");
         play_key(&mut runner);
         assert_eq!(runner.transport.transport, RuntimeTransportState::Paused);
         touch(&mut runner, "grid_release");
         if restarts {
-            runner.restart_layer(LOOPER).unwrap();
+            tap(&mut runner, RestartBehavior, LOOPER);
         }
         assert_eq!(
             recorded(&runner),

@@ -2,7 +2,7 @@
 
 use super::super::*;
 use super::changes::{
-    clear_stamps, free_scan, full_intensity, paint_stamp, set_x_binding, x_binding, CHANGED,
+    clear_stamps, full_intensity, paint_stamp, set_x_binding, x_binding, CHANGED,
 };
 use super::menu_edits::{
     menu_bool, menu_number, menu_pick, menu_pick_value, number_if_shown, place_layer,
@@ -21,7 +21,7 @@ impl Run {
     /// press that lands on a slot gone Hold, a MIDI Stop, Clear Loop under a keyboard key, a
     /// Pause, a MIDI Start and a Continue while playing and three resyncs, the second on the
     /// wanderer and the third on the Looper, on a Hold Sampler with a loop that lights a replayed
-    /// tile wherever the resync lands; twice a round of the Launch page's actions and a Launch Layer and a
+    /// tile wherever the resync lands; twice a round of the Launch page's tiles and a restart there and a
     /// Restart Layer under keys just pressed; and Always Note Off off with
     /// every trigger dropped until the Off rows go back, another patch loaded, and the Drum turned
     /// MIDI Drum until the slots go home.
@@ -246,7 +246,6 @@ impl Run {
         menu_pick(runner, "layers.2.link.mapping.stable.action", 0);
         clear_stamps(runner, 2);
         full_intensity(runner, 2);
-        free_scan(runner, 2);
         menu_pick_value(runner, "layers.2.link.delayStamps.0.delay", "1/2");
         // In Stamp mode a tile with no note stamped plays nothing, so the layer maps by its scale.
         for (field, value) in [
@@ -336,7 +335,6 @@ impl Run {
         place_layer(runner, 0, 1);
         clear_stamps(runner, 0);
         full_intensity(runner, 0);
-        free_scan(runner, 0);
         menu_pick(runner, "layers.0.link.mapping.activate.action", 1);
         menu_pick_value(runner, "instruments.0.type", "synth");
         menu_pick_value(runner, "instruments.0.noteBehavior", "hold");

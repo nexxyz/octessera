@@ -146,13 +146,12 @@ fn a_layer_note_off_ends_a_notes_in_key_and_a_key_ends_nothing_twice() {
     assert!(words(&key_up, false).is_empty(), "{key_up:?}");
 }
 
-/// Switching scanning on or off moves where the layer plays from, so either ends its notes, at
-/// once with Change At at `step`.
+/// Switching scanning on or off moves where the layer plays from, so either ends its notes at
+/// once.
 #[test]
 fn switching_scanning_on_or_off_ends_the_layers_notes() {
     for delta in [1, -1] {
         let mut runner = two_keys_layers();
-        runner.layers[0].link.change_at = ChangeAt::Step;
         if delta < 0 {
             runner.layers[0].link.scan_mode = ScanMode::Scanning;
             runner.refresh_all_layer_links();

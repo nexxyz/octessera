@@ -131,6 +131,7 @@ fn a_missing_tile_tune_plays_at_zero_and_one_out_of_range_clamps_like_the_sample
 fn distinct_same_note_tiles_survive_link_dedupe_delay_and_retrigger_without_midi_or_note_off() {
     let mut runner = drum_runner();
     runner.transport.transport = RuntimeTransportState::Playing;
+    runner.wait_a_step_before_the_first();
     runner.layers[0].link.stamp_every_tile("1/2", 1);
     let routed = runner
         .route_outside_step(

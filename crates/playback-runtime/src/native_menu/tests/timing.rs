@@ -24,7 +24,7 @@ pub(crate) fn invalid_timing_menu_labels_use_the_canonical_default() {
     link.scan_mode = ScanMode::Scanning;
     link.scan_unit = "invalid".into();
     let mut config = config();
-    config.link_layers[0] = std::borrow::Cow::Borrowed(&link);
+    config.link_layers[0] = &link;
     config.link_lfos[0].period = "invalid".into();
 
     let root = NativeMenuModel::new(config).root;

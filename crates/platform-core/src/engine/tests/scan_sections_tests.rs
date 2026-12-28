@@ -210,9 +210,10 @@ fn walked(engine: &mut NativeLayerEngine, steps: usize) -> Vec<Vec<usize>> {
         .collect()
 }
 
-/// Turned round on any step, the line stays where it is, then goes on the new way: Forward and
-/// Reverse step on from there, a ping-pong keeps the way the line was going, and the line's step
-/// count stays on the pass of the new direction.
+/// Turned round on any step, the line stays where it is, then goes on the new way: it reads that
+/// place again where that turns it round, as at a ping-pong's ends, and steps on from there where it
+/// was going that way already, as one that starts to run out and back is. Turned once more before its
+/// next step it goes on as if it never turned.
 #[test]
 fn a_line_turned_round_goes_on_from_the_place_it_played_last() {
     use ScanDirection::{Forward, PingPong, Reverse};
@@ -234,6 +235,9 @@ fn a_line_turned_round_goes_on_from_the_place_it_played_last() {
                     let mut engine = scanning_engine(before.clone());
                     walked(&mut engine, played);
                     let place = engine.shown_scan_line().collect::<Vec<_>>();
+                    engine.turn_scan_line_round(&before, &after);
+                    engine.turn_scan_line_round(&after, &before);
+                    assert!(engine.line_stands_at(played));
                     engine.turn_scan_line_round(&before, &after);
                     let mut profile = engine.interpretation_profile().clone();
                     profile.state.tick = after;
@@ -260,8 +264,14 @@ fn a_line_turned_round_goes_on_from_the_place_it_played_last() {
                             same && (to != PingPong || (tick % (2 * walk) >= walk) == back)
                         })
                         .unwrap();
+                    let turns = match to {
+                        Forward => back,
+                        Reverse => !back,
+                        PingPong => false,
+                    };
+                    let first = usize::from(!turns);
                     let next = walked(&mut engine, lap);
-                    let expected = (1..=lap)
+                    let expected = (first..lap + first)
                         .map(|step| {
                             bar(tick + step, rows, sections, to)
                                 .into_iter()
@@ -273,5 +283,28 @@ fn a_line_turned_round_goes_on_from_the_place_it_played_last() {
                 }
             }
         }
+    }
+}
+
+/// A line that runs forward for a pass and then turns round for one plays what a ping-pong does, and
+/// stands where it does: with Scan Unit 1/8 that is a bar each way.
+#[test]
+fn a_pass_forward_and_a_pass_in_reverse_make_a_ping_pong() {
+    use ScanDirection::{Forward, PingPong, Reverse};
+    for rows in [false, true] {
+        let walk = axes(rows).0;
+        let turned = strategy(rows, 1, Reverse, false);
+        let forward = strategy(rows, 1, Forward, false);
+        let mut engine = scanning_engine(forward.clone());
+        let mut played = walked(&mut engine, walk);
+        engine.turn_scan_line_round(&forward, &turned);
+        let mut profile = engine.interpretation_profile().clone();
+        profile.state.tick = turned;
+        engine.set_interpretation_profile(profile);
+        assert!(engine.line_stands_at(walk));
+        played.extend(walked(&mut engine, walk));
+        let mut ping_pong = scanning_engine(strategy(rows, 1, PingPong, false));
+        assert_eq!(played, walked(&mut ping_pong, 2 * walk), "rows {rows}");
+        assert!(engine.line_stands_at(2 * walk));
     }
 }

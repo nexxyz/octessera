@@ -32,7 +32,7 @@ remember it the first week, so it pops up on the screen at startup.
 | *Play* | Pause lets tails ring out, and keys you're still holding keep playing. In the sample browser, *Play* previews the highlighted sample instead. |
 | *Shift* + *Play* | Stop: cut every sound and return to the start. When Octessera follows an external MIDI clock, it lines up again at the next bar instead. |
 | *Fn* + *Play* | Stop, always, even in the sample browser or on an external clock. |
-| *Fn* + turn *Main* right | While paused or stopped (and not editing), move the layer's world on by one step. A frozen layer stays put. |
+| *Fn* + turn *Main* right | While paused or stopped (and not editing), move the layer's world on by one step. What you paused on the Launch page stays put. |
 | *Shift* + *Back* | Restart the layer: its world starts over, and steps you drew, loops and pressed pattern hits stay. Keys you're still holding keep playing. While editing text, delete a character instead. |
 
 ## Menu and knobs

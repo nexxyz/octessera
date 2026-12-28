@@ -160,6 +160,7 @@ fn reloading_the_patch_that_plays_ends_its_notes() {
 fn the_delay_queue_is_empty_at_the_next_step() {
     let mut runner = keys_layers(true);
     runner.transport.transport = RuntimeTransportState::Playing;
+    runner.wait_a_step_before_the_first();
     runner.layers[0].link.stamp_every_tile("7/8", 8);
     for x in 0..GRID_WIDTH {
         layer_event(&mut runner, 0, (x, 0), TileTriggerKind::Activate);

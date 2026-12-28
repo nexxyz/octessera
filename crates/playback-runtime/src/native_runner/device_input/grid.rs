@@ -5,7 +5,7 @@
 //! layer whose tiles have levels holds a tile's press, Main turns that tile's level when those
 //! levels turn (a Sequencer in Low/Med/High).
 
-use super::super::play_pages::{ActivePlayMode, PlayBank, PlayMode};
+use super::super::play_pages::{ActivePlayMode, PlayBank, PlayMode, LAUNCH_ALL_TILE};
 use super::super::{
     display_layer_index_from_y, DeviceInput, NativeRunner, RuntimeTransportState, GRID_HEIGHT,
     GRID_WIDTH, LAYER_COUNT,
@@ -96,6 +96,7 @@ impl NativeRunner {
             self.play_fx_release_effects(x, y)
         };
         self.release_fader_tile(x, y);
+        self.play_live.launch_all &= (x, y) != LAUNCH_ALL_TILE;
         // The release's own bookkeeping is done, so the layers that took the press let it up last.
         let mut messages = self.release_taken_tile(x, y)?;
         messages.extend(
@@ -201,6 +202,7 @@ impl NativeRunner {
         &mut self,
         before: (usize, ActivePlayMode, bool),
     ) -> Result<Vec<RunnerMessage>, String> {
+        self.play_live.launch_all &= self.grid_owner() == before;
         let taken = (0..GRID_WIDTH * GRID_HEIGHT)
             .filter(|tile| self.display.ui.grid_taken.iter().any(|layer| layer[*tile]))
             .collect::<Vec<_>>();

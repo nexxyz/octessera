@@ -135,13 +135,13 @@ fn performance(bar: impl Fn(u64) -> u64) -> ScenarioBuilder {
     page_at(&mut take, false, 5, bar(6));
     take.tap_at(0, 3, bar(6) + 12, true);
 
-    page_at(&mut take, true, 3, bar(7));
-    take.tap_at(4, 0, bar(7) + 12, true);
-    shift_tap_at(&mut take, 3, 1, bar(7) + 36);
-    shift_tap_at(&mut take, 3, 1, bar(8) + 24);
+    page_at(&mut take, true, 3, bar(6) + 48);
+    shift_tap_at(&mut take, 4, 1, bar(6) + 72);
+    shift_tap_at(&mut take, 3, 1, bar(7) + 12);
+    take.tap_at(4, 0, bar(7) + 36, true);
 
     page_at(&mut take, true, 5, bar(8) + 48);
-    take.tap_at(3, 1, bar(8) + 72, true);
+    take.tap_at(5, 1, bar(8) + 72, true);
 
     page_at(&mut take, true, 4, bar(9));
     take.tap_at(0, 0, bar(9), true);
@@ -229,8 +229,9 @@ fn performance_across_both_banks_saves_and_restarts_clean() {
         "F1: I1 Volume 43",
         "L1 waits for bar",
         "L2 waits for bar",
-        "L2 in time",
-        "L2 scan restart",
+        "L2 scan in time",
+        "L2 scan 1/8T",
+        "L2 scan restarted",
         "Swing 7:4",
         "Transpose +2",
         "L1 gate 0%",

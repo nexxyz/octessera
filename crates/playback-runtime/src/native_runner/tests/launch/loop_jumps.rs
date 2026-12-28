@@ -1,5 +1,5 @@
-//! Where presses and releases just before and after a jump of the loop are recorded: a landing, a
-//! Launch Layer, a Restart Layer, a Sync Layer, a MIDI Start and Stop.
+//! Where presses and releases just before and after a jump of the loop are recorded: a new rate, a
+//! Restart and a Sync from the Launch page, Restart Layer, a MIDI Start and Stop.
 
 use super::loop_recording::{recorded, recording, touch};
 use super::*;
@@ -10,20 +10,16 @@ fn before_jump(jump: &str) -> NativeRunner {
     let mut runner = recording(32);
     runner.test_set_midi_enabled(true);
     runner.midi.respond_to_start_stop = true;
-    runner.layers[LOOPER].link.change_at = if jump == "restart at step" { Step } else { Bar };
     run_to(&mut runner, 40);
     match jump {
-        "landing" => {
-            runner.catch_up_menu();
-            set_menu_enum(&mut runner, "algorithmStep", "1/8");
-        }
-        "launch" => tap(&mut runner, Launch, LOOPER),
+        "rate" => tap_rate(&mut runner, 4, LOOPER, false),
+        "launch page" => tap(&mut runner, RestartLayer, LOOPER),
         "sync" => {
             set_launch_at(&mut runner, Step);
-            tap(&mut runner, Launch, LOOPER);
+            tap(&mut runner, RestartLayer, LOOPER);
             run_to(&mut runner, 50);
             set_launch_at(&mut runner, Bar);
-            tap(&mut runner, Sync, LOOPER);
+            tap(&mut runner, SyncLayer, LOOPER);
         }
         _ => {}
     }
@@ -33,7 +29,7 @@ fn before_jump(jump: &str) -> NativeRunner {
 /// Jumps the loop at once where it does not by itself on the bar.
 fn jump_now(runner: &mut NativeRunner, jump: &str) {
     match jump {
-        "restart at step" | "restart at bar" => runner.restart_layer(LOOPER).unwrap(),
+        "restart" => runner.restart_layer(LOOPER).unwrap(),
         "midi start" => {
             runner.send(HostMessage::MidiRealtimeStart).unwrap();
             assert_eq!(runner.transport.current_ppqn_pulse, 0);
@@ -54,19 +50,18 @@ fn jump_now(runner: &mut NativeRunner, jump: &str) {
 /// The step the loop stood before at the jump, and the one it goes on with.
 fn steps_of(jump: &str) -> [usize; 2] {
     match jump {
-        "landing" => [16, 8],
+        "rate" => [16, 8],
         "sync" => [9, 16],
-        "restart at bar" => [16, 16],
+        "restart" => [16, 16],
         _ => [16, 0],
     }
 }
 
-const JUMPS: [&str; 8] = [
-    "landing",
-    "launch",
+const JUMPS: [&str; 7] = [
+    "rate",
+    "launch page",
     "sync",
-    "restart at step",
-    "restart at bar",
+    "restart",
     "midi start",
     "external start",
     "stop",

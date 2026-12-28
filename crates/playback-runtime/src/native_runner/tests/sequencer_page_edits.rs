@@ -1,5 +1,6 @@
 use super::tempo_modulation::{map_cc, send_cc};
 use super::*;
+use crate::native_runner::launch::{LaunchAction, PartAction, WaitingPress};
 
 fn edit_page_setting(runner: &mut NativeRunner, field: &str, delta: i32) {
     let key = runner.behavior_setting_key(0, field);
@@ -57,10 +58,10 @@ fn page_rows_follow_advance_and_a_settings_edit_keeps_the_page_in_view() {
     assert_eq!(page_row(&runner), Some(2));
 }
 
-/// Launch Layer starts an advancing Sequencer over as Play does: the view goes back to page
+/// A restart from the Launch page starts an advancing Sequencer over as Play does: the view goes back to page
 /// 1, 1 and Advance counts from the bar again.
 #[test]
-fn a_launch_takes_an_advancing_sequencer_back_to_its_first_page() {
+fn a_restart_takes_an_advancing_sequencer_back_to_its_first_page() {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "sequencer".into(),
         ..NativeRunnerConfig::default()
@@ -78,8 +79,10 @@ fn a_launch_takes_an_advancing_sequencer_back_to_its_first_page() {
     let page = |runner: &NativeRunner| playing_page(runner, 0);
     assert_eq!(page(&runner), (2, 1));
 
-    runner.play_live.launch[0].waiting.launch = true;
-    while runner.play_live.launch[0].waiting.launch {
+    runner
+        .press_launch(LaunchAction::RestartLayer, 0, false)
+        .unwrap();
+    while runner.change_is_queued() {
         internal_pulses(&mut runner, 1);
     }
 
@@ -107,14 +110,18 @@ fn a_sync_keeps_a_keys_tap_waiting_for_its_step() {
         .on_input(platform_core::DeviceInput::GridPress { x: 0, y: 0 })
         .unwrap();
 
-    runner.play_live.launch[0].waiting.sync = true;
+    let press = WaitingPress {
+        action: PartAction::Sync,
+        pulse: 96,
+    };
+    runner.play_live.waiting_presses[0] = [Some(press); 2];
     runner.transport.current_ppqn_pulse = 96;
     runner.transport.swung_ppqn_pulse = 96;
-    runner.transport.unstepped_pulses = 1;
+    runner.transport.unplayed_pulse = 96;
     let mut ticks = vec![Vec::new(); runner.layers.len()];
     runner.land_what_waits(96, None, &mut ticks).unwrap();
 
-    assert!(!runner.play_live.launch[0].waiting.sync);
+    assert_eq!(runner.play_live.waiting_presses[0], [None; 2]);
     let platform_core::NativeBehaviorState::Keys(keys) = runner.layers[0].engine.state() else {
         panic!("keys layer")
     };

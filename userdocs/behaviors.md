@@ -54,7 +54,7 @@ Near the end of the layer's page are three ways to start over:
   *Back* does the same. What you made yourself stays: steps you drew, loops you
   recorded, hits you pressed into a pattern. The new world joins in time, so a
   loop or a scan line plays on from where it is. To send those back to their start
-  too, set [Change At](link.md#change-at-now-or-on-the-bar) to `step`. Keys you're
+  too, use the [Launch page](play.md#launch). Keys you're
   still holding keep sounding until you let go.
 - **Load Defaults** puts the settings back and usually keeps the world. If the world
   has to restart, it says so before you confirm. Drawn steps and recordings stay
@@ -254,14 +254,13 @@ size with **Pages X** and **Pages Y**, and pick the page you see and hear with
 steps: with a Step Rate of 1/8, Advance 8 turns once a bar, however fast a scan
 line reads the page. Your pages
 then play as one long sequence that stays in time, like a loop does. Restart Layer
-leaves it where it is, or with [Change
-At](link.md#change-at-now-or-on-the-bar) at `step` sends it back to the first page.
-Turn to another page by hand, and Advance turns on from there. The next sync,
+leaves it where it is; its namesake on the [Launch page](play.md#launch) sends it
+back to the first page. Turn to another page by hand, and Advance turns on from there. The next sync,
 restart or new speed goes back to the page that's due.
 With Advance `Off`, each page is a pattern of its own, and only you turn it.
 
-A page you pick while the music plays waits for the bar, like a new speed does.
-Too slow for you? Set [Change At](link.md#change-at-now-or-on-the-bar) to `beat`
+A page you pick while the music plays waits for the bar.
+Too slow for you? Set Launch At on the [Launch page](play.md#launch) to `beat`
 or `step`. Until it comes in, you can still pick another one, or go back to the
 page that's playing. While you're paused or stopped, a page you pick is there at
 once, ready to draw on.
@@ -296,17 +295,15 @@ keyboard](midi.md#recording-a-keyboard-into-a-looper), and plays it back.
   rest; make it longer again and your notes are back.
 - **Clear Loop** empties it.
 
-The loop keeps time like a scan line. Give it a new Step Rate, and on the next bar
-it goes on from where it would be if it had always run at that speed. For a long
-loop, that can be somewhere in the middle. **Restart Layer** leaves it playing
-where it is, unless [Change At](link.md#change-at-now-or-on-the-bar) is
-`step`. To start it from the top on the next bar, press **Launch Layer** on the
-[Launch page](play.md#launch). You can also pause or freeze the layer there and tap
-something new: it's recorded in time, and you hear it with the loop when you let it
-go on.
+The loop keeps time like a scan line. Give it a new Step Rate, and it goes on from
+where it would be if it had always run at that speed. For a long loop, that can be
+somewhere in the middle. **Restart Layer** leaves it playing where it is. To start it
+from the top on the next bar, press Restart Layer on the [Launch
+page](play.md#launch) instead. While you have the loop paused there, you can play along,
+but nothing is recorded.
 
 Each press snaps to the nearest step, so a slightly late tap still sits on the
-beat. You can also record while stopped: a press goes to the step the playhead
+beat. You can also record while stopped: a press goes to the step the loop
 is on, and *Fn* + turning *Main* right moves it along.
 
 Keyboard notes come back as soft or as hard as you played them. The grid can't
@@ -335,8 +332,7 @@ something you love, you can ask for the same dice again:
 
 The dice now start over from the same place whenever you press Play after a
 stop, or load the patch. A world that has already grown keeps growing from where
-it is, so for a true repeat, choose **Restart Layer** or [**Launch
-Layer**](play.md#launch), or load the patch again.
+it is, so for a true repeat, choose **Restart Layer** or load the patch again.
 
 All seeded layers share one number, `Build > Seed`, from 1 to 9999. Turn it to
 reroll them all at once. Your live playing still nudges things, which is rather

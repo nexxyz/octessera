@@ -31,7 +31,7 @@ fn arm_boundary(runner: &mut NativeRunner, current_ppqn_pulse: u64) {
     runner.test_set_midi_enabled(true);
     runner.transport.sync_source = SyncSource::External;
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.transport.current_ppqn_pulse = current_ppqn_pulse;
+    runner.stand_on(current_ppqn_pulse);
     runner.transport.pending_resync = true;
 }
 
@@ -88,7 +88,6 @@ fn prepared_boundary_runner(current_ppqn_pulse: u64) -> NativeRunner {
     let mut runner = scanning_runner("1/16", 0);
     add_tile(&mut runner, 0, 0);
     arm_boundary(&mut runner, current_ppqn_pulse);
-    runner.prime_layer_origins();
     runner
 }
 
@@ -156,7 +155,6 @@ fn active_and_inactive_sequencer_ticks_follow_their_own_trigger_probability_maps
             runner.layers[layer].link.trigger_probability_mode = TriggerProbabilityMode::Custom;
             runner.layers[layer].trigger_probability_map.fill(state);
         }
-        runner.prime_layer_origins();
         let mut events = runner.advance_due_layer_ticks().unwrap();
         runner.sound_keys(&mut events);
         let note_ons = |lane: &[platform_core::MusicalEvent]| {
@@ -180,7 +178,6 @@ fn active_and_inactive_sequencer_ticks_follow_their_own_trigger_probability_maps
 #[test]
 fn active_and_inactive_sequencers_emit_origin_ticks_after_releasing_their_held_keys() {
     let mut runner = dual_scanning_runner();
-    runner.prime_layer_origins();
     let mut old_events = runner.advance_due_layer_ticks().unwrap();
     runner.sound_keys(&mut old_events);
     assert_eq!(
@@ -207,8 +204,8 @@ fn active_and_inactive_sequencers_emit_origin_ticks_after_releasing_their_held_k
     assert_eq!(runner.transport.current_ppqn_pulse, 0);
     assert_eq!(runner.transport.layer_clocks[0].behavior.ticks, 1);
     assert_eq!(runner.transport.layer_clocks[1].behavior.ticks, 1);
-    assert_eq!(runner.transport.layer_clocks[0].behavior.pulses, 0);
-    assert_eq!(runner.transport.layer_clocks[1].behavior.pulses, 0);
+    assert_eq!(runner.since_step(0, LayerClock::Behavior), 0);
+    assert_eq!(runner.since_step(1, LayerClock::Behavior), 0);
     assert_eq!(audio.len(), 2);
     assert_eq!(midi.len(), 2);
     assert!(matches!(
@@ -257,7 +254,6 @@ fn muted_sequencer_consumes_origin_tick_without_events() {
     add_tile(&mut runner, 0, 0);
     runner.layers[0].link.trigger_probability_mode = TriggerProbabilityMode::Zero;
     arm_boundary(&mut runner, 95);
-    runner.prime_layer_origins();
 
     let messages = clock(&mut runner, 1);
 
@@ -270,7 +266,7 @@ fn muted_sequencer_consumes_origin_tick_without_events() {
             .ticks,
         1
     );
-    assert_eq!(runner.transport.layer_clocks[0].behavior.pulses, 0);
+    assert_eq!(runner.since_step(0, LayerClock::Behavior), 0);
 }
 
 #[test]
@@ -292,7 +288,6 @@ fn external_resync_clears_old_link_and_arp_state_but_keeps_new_origin_delay() {
     add_tile(&mut runner, 0, 0);
     put_arp_key(&mut runner, 0, 0, 99);
     arm_boundary(&mut runner, 95);
-    runner.prime_layer_origins();
 
     let messages = clock(&mut runner, 1);
 
@@ -343,7 +338,8 @@ fn every_layer_takes_its_first_step_at_the_boundary() {
             "{behavior_id}"
         );
         assert_eq!(
-            runner.transport.layer_clocks[0].behavior.pulses, 0,
+            runner.since_step(0, LayerClock::Behavior),
+            0,
             "{behavior_id}"
         );
         match runner.active_engine().state() {

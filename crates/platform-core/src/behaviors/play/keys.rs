@@ -1,6 +1,6 @@
 use crate::behavior::{
     BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput, GridInteraction,
-    StepPhase, TileTriggerType,
+    TileTriggerType,
 };
 use crate::behaviors::native_impl::config_items::enum_item;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
@@ -65,7 +65,7 @@ impl BehaviorWorld for KeysState {
         let mut live_keys = state.live_keys.clone();
         live_keys.resize(TILE_COUNT, false);
         let live = if is_press {
-            state.quantize == KeysQuantize::Immediate || context.step_phase == StepPhase::Stopped
+            state.quantize == KeysQuantize::Immediate || context.step_phase.stands_still()
         } else {
             live_keys[index]
         };
@@ -91,7 +91,7 @@ impl BehaviorWorld for KeysState {
         let mut pressed_tiles = state.pressed_tiles.clone();
         pressed_tiles.resize(TILE_COUNT, false);
         pressed_tiles[index] =
-            is_press || pressed_tiles[index] && context.step_phase != StepPhase::Stopped;
+            is_press || pressed_tiles[index] && !context.step_phase.stands_still();
         KeysState {
             held_tiles,
             pressed_tiles,
@@ -204,7 +204,7 @@ mod tests {
 
     fn playing() -> BehaviorContext {
         BehaviorContext {
-            step_phase: StepPhase::FirstHalf,
+            step_phase: crate::StepPhase::FirstHalf,
             ..BehaviorContext::new()
         }
     }

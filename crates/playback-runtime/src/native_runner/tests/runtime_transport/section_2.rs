@@ -52,11 +52,11 @@ pub(crate) fn triplet_scan_unit_advances_at_expected_pulse_count() {
 
     let before_unit = internal_pulses(&mut runner, 7);
     assert!(musical_note_ons(&before_unit).is_empty());
-    assert_eq!(runner.transport.layer_clocks[0].line.pulses, 7);
+    assert_eq!(runner.since_step(0, LayerClock::Line), 7);
 
     let on_unit = internal_pulses(&mut runner, 1);
     assert!(!musical_note_ons(&on_unit).is_empty());
-    assert_eq!(runner.transport.layer_clocks[0].line.pulses, 0);
+    assert_eq!(runner.since_step(0, LayerClock::Line), 0);
 }
 
 #[test]
@@ -78,7 +78,7 @@ pub(crate) fn changing_layer_four_behavior_does_not_reset_layer_two_playback_pha
     runner.refresh_all_layer_links();
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     internal_pulses(&mut runner, 3);
-    assert_eq!(runner.transport.layer_clocks[1].line.pulses, 3);
+    assert_eq!(runner.since_step(1, LayerClock::Line), 3);
     let ppqn_before = runner.transport.current_ppqn_pulse;
 
     runner.select_active_layer(3).unwrap();
@@ -86,9 +86,9 @@ pub(crate) fn changing_layer_four_behavior_does_not_reset_layer_two_playback_pha
     select_behavior(&mut runner, "none");
 
     assert_eq!(runner.transport.current_ppqn_pulse, ppqn_before);
-    assert_eq!(runner.transport.layer_clocks[1].line.pulses, 3);
+    assert_eq!(runner.since_step(1, LayerClock::Line), 3);
     internal_pulses(&mut runner, 3);
-    assert_eq!(runner.transport.layer_clocks[1].line.pulses, 0);
+    assert_eq!(runner.since_step(1, LayerClock::Line), 0);
 }
 
 #[test]

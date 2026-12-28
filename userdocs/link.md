@@ -118,9 +118,8 @@ While a layer scans, only the line plays, plus any tiles you [play by
 hand](#playing-by-hand).
 
 Picking a behavior sets Scan Mode and Note Preview to suit it, and Scan Dir back
-to `forward`. That happens right away, whatever [Change
-At](#change-at-now-or-on-the-bar) says. Change them afterwards and they stay put
-until you pick another behavior.
+to `forward`. Change them afterwards and they stay put until you pick another
+behavior.
 
 ### What the line plays
 
@@ -155,44 +154,23 @@ rewrites itself, slowly enough to follow.
 Now flip it: Step Rate `1/16`, Scan Unit `1/4`. The world hurries along, and the
 line only catches a glimpse of it on every beat.
 
-## Change At: now, or on the bar
+## Changing things while it plays
 
-Change the speed, the scan or the page of a layer while it plays, and **Change
-At** (at the top of the layer's Link page) decides when you hear it. Think of it as quantize
-for your knob turns:
+Turn a knob while a layer plays, and you hear it from the next step on. That goes
+for its speed, everything under Scanning, and all the rest here. And you can't knock
+the layer out of time that way: it goes on where it would be if it had
+always been set like that.
 
-- `bar`, the default, waits for the layer's next bar.
-- `beat` waits for its next beat.
-- `step` doesn't wait.
+Say a line runs forward and you flip Scan Dir to `reverse` on beat 2. A line running in
+reverse would be near the right-hand side by then, so that's where it goes on. Turn it
+back, and it's as if nothing happened.
 
-While a change waits, a little `Q` (for queued) circles the diamond at the bottom
-right of the screen. When it's gone, your change is in.
+That isn't always an edge of the grid: a `ping-pong` at 1/8 takes two bars for the round
+trip, so on the second bar it's on its way back.
 
-It covers everything that sets the pace or the path: **Step Rate** in Build, a
-Sequencer's **Page X** and **Page Y**, and Scan Mode, Scan Axis, Scan Unit, Scan
-Dir, Sections and Mapping here. It doesn't
-matter where you turn them: menu, Rate page or an Aux knob. Only the Scan Dir
-tiles on the [Launch page](play.md#launch) go by that page's own Launch At.
-
-Say a line runs forward and you flip Scan Dir to `reverse` on beat 2. At `bar`,
-it plays the bar to its end, then comes back from the other side right on the
-one. The menu shows `reverse` straight away, and until the bar comes you can
-still change your mind.
-
-At `step`, the line turns around on the spot, and **Restart Layer** sends it back
-to its start. Good for fills, and for setting two patterns a few steps apart. At
-`beat` and `bar`, Restart Layer leaves the line where it is.
-
-At `beat` and `bar`, a change never knocks a layer out of time. The line goes to
-where it would be if it had always run the new way. That isn't always an edge of
-the grid: a `ping-pong` at 1/8 takes two bars for the round trip, so on the second
-bar it's on its way back.
-
-Good to know: a beat or bar is the layer's own, counted from Play or from where
-you [launched](play.md#launch) the layer or restarted its scan. Launch one off the beat, and it stays
-that far off from the others through every change, which can be rather nice. To
-bring it home, press **Sync Layer** on the [Launch page](play.md#launch), or its
-lit tile on the [Rate page](play.md#rate).
+For changes with better timing than your fingers, use the Play pages. The [Launch
+page](play.md#launch) starts, pauses and turns things on the next bar or beat, and the [Rate
+page](play.md#rate) does the same for speeds.
 
 ### What happens to loops and page turns
 
@@ -202,17 +180,14 @@ Lots of worlds count their steps: a Looper through its loop, a pattern through i
 flip the Scan Dir over a four-bar loop, and the loop plays on as if nothing
 happened. And they keep time the way a scan line does:
 
-- A new Step Rate at `bar` or `beat` keeps the count in time. Double a four-bar loop's
-  speed during the first bar, and on the second it's in the middle, right where it
-  would be if it had always been that fast. Want it from the top? Press **Launch
-  Layer**.
-- At `step` the count just goes on, faster or slower.
-- A Sequencer page you pick yourself comes in on the bar too, but the line just runs
+- Double a four-bar loop's speed at the end of its first bar, and it goes on in the
+  middle, right where it would be if it had always been that fast. Want it from the top?
+  Press Restart Layer on the [Launch page](play.md#launch).
+- **Restart Layer** in Build and a freshly picked behavior join in time.
+- A Sequencer page you pick yourself waits for the bar, and the line just runs
   on across it. To draw that page first, see
   [Prepare](behaviors.md#sequencer-accents-and-pages).
-- **Restart Layer** and a freshly picked behavior join in time. At `step` they
-  start from the top.
-- Play and **Launch Layer** always start from the top.
+- Play always starts from the top.
 
 ## Note Mapping: which pitches
 

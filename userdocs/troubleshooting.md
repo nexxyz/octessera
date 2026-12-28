@@ -145,7 +145,7 @@ job. Look at the OLED, then press *Back*, or jump away with *Fn*. The [controls
 cheat sheet](controls-cheat-sheet.md) shows the combos.
 
 If one world stands still while the rest plays, look at the [Launch
-page](play.md#launch): a bright blue third tile means it's frozen.
+page](play.md#launch): a red tile means it's paused. Press it to let it go on.
 
 ### The grid flickers or stops answering
 

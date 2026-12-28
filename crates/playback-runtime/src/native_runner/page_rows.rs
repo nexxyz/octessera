@@ -1,7 +1,8 @@
 //! The page settings of a layer whose behavior has pages (`platform_core::Pages`). A page picked for
-//! playing waits for Change At (see `change_at`), while under Prepare a pick turns only the page the
+//! playing waits for Launch At (see `launch`), while under Prepare a pick turns only the page the
 //! grid shows, at once. The menu rows follow what the behavior turned to.
 
+use super::algorithm::LayerClock;
 use super::native_layer::NativeLayer;
 use super::NativeRunner;
 use platform_core::{PAGE_X, PAGE_Y, PREPARE};
@@ -11,7 +12,7 @@ impl NativeLayer {
     /// The page the layer plays as the player set it, also one that still waits; None without pages.
     fn page_as_set(&self) -> Option<(usize, usize)> {
         let pages = self.engine.state().pages()?;
-        Some(self.waiting_page.unwrap_or(pages.playing))
+        Some(self.waiting_page.map_or(pages.playing, |(page, _)| page))
     }
 
     /// The layer's behavior settings as a patch keeps them: without Prepare, whose page is only
@@ -59,6 +60,28 @@ impl NativeRunner {
         set
     }
 
+    /// Has layer `index` play page `page`, which the player picked, at Launch At, or at once while a
+    /// press does not wait; the page that plays takes a waiting one back.
+    fn pick_page(&mut self, index: usize, page: (usize, usize)) {
+        let pulse = self.launch_pulse(index, LayerClock::Behavior);
+        let layer = &mut self.layers[index];
+        let pages = layer.engine.state().pages();
+        layer.waiting_page = pages
+            .map(|pages| (pages.fitted(page), pages.playing))
+            .and_then(|(page, playing)| (page != playing).then_some((page, pulse)));
+        if !self.presses_wait() {
+            self.take_up_waiting_page(index);
+        }
+    }
+
+    /// Lets layer `index` play the page that waited, if one did.
+    pub(super) fn take_up_waiting_page(&mut self, index: usize) {
+        let layer = &mut self.layers[index];
+        if let Some((page, _)) = layer.waiting_page.take() {
+            layer.engine.turn_page(page);
+        }
+    }
+
     /// Moves a waiting page that a smaller canvas left out to the nearest one, and drops it where it
     /// plays already, unless Advance only turned there and may turn on before it comes in. Then keeps
     /// the config and menu rows of a layer whose behavior has pages on the page the grid shows, or
@@ -70,12 +93,13 @@ impl NativeRunner {
         let Some(pages) = layer.engine.state().pages() else {
             return;
         };
-        layer.waiting_page = layer.waiting_page.and_then(|waiting| {
+        layer.waiting_page = layer.waiting_page.and_then(|(waiting, pulse)| {
             let page = pages.fitted(waiting);
             let turned_to = pages.advances && page == waiting;
-            (page != pages.playing || turned_to).then_some(page)
+            (page != pages.playing || turned_to).then_some((page, pulse))
         });
-        let seen = pages.prepared.or(layer.waiting_page);
+        let waiting = layer.waiting_page.map(|(page, _)| page);
+        let seen = pages.prepared.or(waiting);
         let (x, y) = seen.unwrap_or(pages.playing);
         let Value::Object(config) = &mut layer.behavior_config else {
             return;

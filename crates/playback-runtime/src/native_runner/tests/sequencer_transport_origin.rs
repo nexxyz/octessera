@@ -1,4 +1,5 @@
 use super::*;
+use crate::native_runner::launch::LaunchAction;
 
 fn scanning_runner(scan_sections: u8, scan_unit: &str) -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
@@ -44,13 +45,13 @@ fn clearing_running_sequencer_preserves_section_and_fractional_phase() {
     start(&mut runner);
     internal_pulses(&mut runner, 56);
     assert_eq!(runner.transport.layer_clocks[0].line.ticks, 10);
-    assert_eq!(runner.transport.layer_clocks[0].line.pulses, 2);
+    assert_eq!(runner.since_step(0, LayerClock::Line), 2);
 
     runner.display.ui.shift_held = true;
     device_input(&mut runner, json!({ "type": "button_a", "pressed": true }));
     runner.display.ui.shift_held = false;
     assert_eq!(runner.transport.layer_clocks[0].line.ticks, 10);
-    assert_eq!(runner.transport.layer_clocks[0].line.pulses, 2);
+    assert_eq!(runner.since_step(0, LayerClock::Line), 2);
 
     add_tile(&mut runner, 4, 2);
     let messages = internal_pulses(&mut runner, 4);
@@ -73,26 +74,20 @@ fn active_and_inactive_sequencer_replacements_keep_canonical_phase() {
     add_tile(&mut runner, 0, 7);
     runner.select_active_layer(0).unwrap();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.transport.layer_clocks[runner.active_layer_index]
-        .line
-        .ticks = 9;
-    runner.transport.layer_clocks[0].line.ticks = 9;
-    runner.transport.layer_clocks[1].line.ticks = 7;
-    runner.transport.layer_clocks[0].line.pulses = 2;
-    runner.transport.layer_clocks[1].line.pulses = 11;
+    runner.stand_on(83);
 
     replace_sequencer_layer(&mut runner, 0);
     replace_sequencer_layer(&mut runner, 1);
 
-    assert_eq!(runner.transport.layer_clocks[0].line.ticks, 9);
+    assert_eq!(runner.transport.layer_clocks[0].line.ticks, 14);
     assert_eq!(runner.transport.layer_clocks[1].line.ticks, 7);
-    assert_eq!(runner.transport.layer_clocks[0].line.pulses, 2);
-    assert_eq!(runner.transport.layer_clocks[1].line.pulses, 11);
+    assert_eq!(runner.since_step(0, LayerClock::Line), 5);
+    assert_eq!(runner.since_step(1, LayerClock::Line), 11);
 
     let messages = internal_pulses(&mut runner, 1);
     assert_eq!(musical_note_ons(&messages).len(), 1);
     assert_eq!(runner.transport.layer_clocks[1].line.ticks, 8);
-    assert_eq!(runner.transport.layer_clocks[1].line.pulses, 0);
+    assert_eq!(runner.since_step(1, LayerClock::Line), 0);
 }
 
 #[test]
@@ -109,8 +104,8 @@ fn origin_prime_uses_each_scanning_layer_rate() {
     start(&mut runner);
     assert_eq!(runner.transport.layer_clocks[0].line.ticks, 1);
     assert_eq!(runner.transport.layer_clocks[1].line.ticks, 1);
-    assert_eq!(runner.transport.layer_clocks[0].line.pulses, 0);
-    assert_eq!(runner.transport.layer_clocks[1].line.pulses, 0);
+    assert_eq!(runner.since_step(0, LayerClock::Line), 0);
+    assert_eq!(runner.since_step(1, LayerClock::Line), 0);
     internal_pulses(&mut runner, 5);
     assert_eq!(runner.transport.layer_clocks[0].line.ticks, 1);
     internal_pulses(&mut runner, 1);
@@ -154,22 +149,22 @@ fn play_steps_every_layer_and_scans_tick_zero() {
     add_tile(&mut runner, 0, 0);
     let start_messages = device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
     assert_eq!(musical_note_ons(&start_messages).len(), 1);
-    assert_eq!(runner.transport.layer_clocks[0].line.pulses, 0);
+    assert_eq!(runner.since_step(0, LayerClock::Line), 0);
     assert!(musical_note_ons(&internal_pulses(&mut runner, 1)).is_empty());
 
     let restart = start(&mut runner);
     assert_eq!(musical_note_ons(&restart).len(), 1);
-    assert_eq!(runner.transport.layer_clocks[0].line.pulses, 0);
+    assert_eq!(runner.since_step(0, LayerClock::Line), 0);
     assert!(musical_note_ons(&internal_pulses(&mut runner, 1)).is_empty());
 
     runner.send(HostMessage::MidiRealtimeStop).unwrap();
     let continued = runner.send(HostMessage::MidiRealtimeContinue).unwrap();
     assert_eq!(musical_note_ons(&continued).len(), 1);
-    assert_eq!(runner.transport.layer_clocks[0].line.pulses, 0);
+    assert_eq!(runner.since_step(0, LayerClock::Line), 0);
+    internal_pulses(&mut runner, 1);
     runner.transport.transport = RuntimeTransportState::Paused;
-    runner.transport.layer_clocks[0].line.pulses = 1;
     runner.send(HostMessage::MidiRealtimeContinue).unwrap();
-    assert_eq!(runner.transport.layer_clocks[0].line.pulses, 1);
+    assert_eq!(runner.since_step(0, LayerClock::Line), 1);
 
     let mut immediate = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "sequencer".into(),
@@ -177,7 +172,7 @@ fn play_steps_every_layer_and_scans_tick_zero() {
     })
     .unwrap();
     immediate.send(HostMessage::MidiRealtimeStart).unwrap();
-    assert_eq!(immediate.transport.layer_clocks[0].line.pulses, 0);
+    assert_eq!(immediate.since_step(0, LayerClock::Line), 0);
 }
 
 #[test]
@@ -232,10 +227,10 @@ fn pause_resume_and_combined_trigger_gate_preserve_sequencer_phase() {
 
     runner.display.ui.combined_modifier_held = true;
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
-    assert_eq!(runner.transport.layer_clocks[0].line.pulses, 0);
+    assert_eq!(runner.since_step(0, LayerClock::Line), 0);
     runner.display.ui.combined_modifier_held = false;
     assert!(musical_note_ons(&internal_pulses(&mut runner, 5)).is_empty());
-    assert_eq!(runner.transport.layer_clocks[0].line.pulses, 5);
+    assert_eq!(runner.since_step(0, LayerClock::Line), 5);
     assert!(musical_note_ons(&internal_pulses(&mut runner, 1)).is_empty());
     assert_eq!(runner.transport.layer_clocks[0].line.ticks, 3);
     runner.display.ui.combined_modifier_held = true;
@@ -262,8 +257,7 @@ fn external_resync_boundary_emits_origin_tick_at_zero_without_following_duplicat
     );
     assert_eq!(origin_notes.len(), 1);
 
-    runner.transport.current_ppqn_pulse = 95;
-    runner.transport.layer_clocks[0].line.pulses = 5;
+    runner.stand_on(95);
     runner.transport.pending_resync = true;
     let boundary = runner
         .send(HostMessage::MidiRealtimeClock {
@@ -280,7 +274,7 @@ fn external_resync_boundary_emits_origin_tick_at_zero_without_following_duplicat
             .ticks,
         1
     );
-    assert_eq!(runner.transport.layer_clocks[0].line.pulses, 0);
+    assert_eq!(runner.since_step(0, LayerClock::Line), 0);
     assert!(boundary.iter().any(|message| matches!(
         message,
         RunnerMessage::RuntimeStatus { status } if status.current_ppqn_pulse == 0
@@ -412,14 +406,16 @@ fn scan_columns(runner: &NativeRunner) -> [usize; 2] {
     [0, 1].map(|layer| runner.layers[layer].engine.interpretation_tick() % GRID_WIDTH)
 }
 
-/// Launch Layer starts a layer on the bar as Play does, with its first step there, so a behavior
+/// A restart from the Launch page starts a layer on the bar as Play does, with its first step there, so a behavior
 /// picked later scans in line, not one column ahead.
 #[test]
-fn a_behavior_picked_after_a_launch_scans_in_line() {
+fn a_behavior_picked_after_a_restart_scans_in_line() {
     let mut runner = scanning_life_beside_a_sequencer();
     start(&mut runner);
     internal_pulses(&mut runner, 60);
-    runner.play_live.launch[1].waiting.launch = true;
+    runner
+        .press_launch(LaunchAction::RestartLayer, 1, false)
+        .unwrap();
     internal_pulses(&mut runner, 42);
     runner.select_layer_behavior(1, "euclid").unwrap();
     internal_pulses(&mut runner, 18);
@@ -427,7 +423,7 @@ fn a_behavior_picked_after_a_launch_scans_in_line() {
     assert_eq!(euclid, sequencer);
 }
 
-/// A pattern picked while stopped shows the column the playhead waits on, as the Sequencer
+/// A pattern picked while stopped shows the column the scan line waits on, as the Sequencer
 /// beside it does, rather than one column ahead until Play.
 #[test]
 fn a_pattern_picked_while_stopped_waits_on_the_same_column() {
@@ -461,57 +457,4 @@ fn scan_mode_off_and_on_before_the_first_external_clock_keeps_the_origin() {
         .unwrap();
     assert_eq!(musical_note_ons(&first).len(), 1, "the origin step");
     assert_eq!(runner.layers[0].engine.interpretation_tick(), 1);
-}
-
-/// A MIDI Continue from Stopped starts like Play, whatever was changed or stepped by hand before.
-#[test]
-fn midi_continue_from_stopped_starts_like_play() {
-    for external in [false, true] {
-        let view = |start: HostMessage| {
-            let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-            runner.select_layer_behavior(0, "sequencer").unwrap();
-            runner.midi.respond_to_start_stop = true;
-            runner.test_set_midi_enabled(true);
-            runner.skip_startup_splash();
-            if external {
-                runner.transport.sync_source = SyncSource::External;
-            }
-            for (key, value) in [
-                ("transport.swingA", 1),
-                ("transport.swingB", 7),
-                ("layers.0.build.sequencer.pagesX", 3),
-                ("layers.0.build.sequencer.advanceSteps", 4),
-                ("layers.0.build.sequencer.pageX", 2),
-            ] {
-                super::tempo_modulation::set_menu_number(&mut runner, key, value);
-            }
-            held(&mut runner, "button_fn", |runner| {
-                turn_main(runner, 1);
-            });
-            runner.send(start).unwrap();
-            let clock = if external {
-                HostMessage::MidiRealtimeClock {
-                    pulses: 2,
-                    arrival: None,
-                }
-            } else {
-                HostMessage::TransportPulseStep {
-                    pulses: 1,
-                    source: SyncSource::Internal,
-                    at_ppqn_pulse: None,
-                    request_snapshot: Some(false),
-                }
-            };
-            runner.send(clock).unwrap();
-            let engine = &runner.layers[0].engine;
-            (
-                engine.shown_scan_line().next(),
-                engine.state().pages().map(|pages| pages.playing),
-                runner.transport.swung_ppqn_pulse,
-            )
-        };
-        let continued = view(HostMessage::MidiRealtimeContinue);
-        assert_eq!(continued, view(HostMessage::MidiRealtimeStart));
-        assert_eq!(continued.1, Some((1, 1)));
-    }
 }

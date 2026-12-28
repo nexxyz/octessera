@@ -158,7 +158,11 @@ impl BehaviorWorld for SequencerState {
     /// and 1 step the view changes on each new bar.
     fn on_tick(state: SequencerState, _context: &mut BehaviorContext) -> SequencerState {
         let mut next = state;
-        SequencerState::pass_step(&mut next);
+        if turn_is_due(&next) && !next.picked {
+            next.page_due = next_page(next.page_due, next.pages_x, next.pages_y);
+        }
+        next.picked = false;
+        next.tick_counter += 1;
         let due = next.page_due;
         turn_to(&mut next, due);
         next
@@ -210,14 +214,6 @@ impl BehaviorWorld for SequencerState {
         if state.advance_steps > 0 {
             state.page_due = page_after(turns_before(state, step), state.pages_x, state.pages_y);
         }
-    }
-
-    fn pass_step(state: &mut SequencerState) {
-        if turn_is_due(state) && !state.picked {
-            state.page_due = next_page(state.page_due, state.pages_x, state.pages_y);
-        }
-        state.picked = false;
-        state.tick_counter += 1;
     }
 
     /// Prepare goes on, and a tap on a lit tile still switches it off at its release while its page

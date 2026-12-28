@@ -8,6 +8,7 @@ fn scanning_rows_runner() -> NativeRunner {
     runner
         .replace_layer_engine_with_config(0, NativeBehavior::Life, json!({ "cells": block }), None)
         .unwrap();
+    runner.layers[0].behavior_config = json!({ "cells": block });
     let link = &mut runner.layers[0].link;
     link.scan_mode = ScanMode::Scanning;
     link.scan_axis = ScanAxis::Rows;
@@ -22,13 +23,19 @@ fn scanning_rows_runner() -> NativeRunner {
 }
 
 /// Starts layer 1's steps and line over on its next step, so it is out of time with the song.
-fn launch_layer_one_off(runner: &mut NativeRunner) {
-    let launch_at = std::mem::replace(&mut runner.launch_at, ChangeAt::Step);
-    runner.play_live.launch[0].waiting.restart_scan = true;
-    while runner.play_live.launch[0].waiting.restart_scan {
+fn put_layer_one_off(runner: &mut NativeRunner) {
+    let launch_at = std::mem::replace(&mut runner.launch_at, LaunchAt::Step);
+    runner
+        .press_launch(LaunchAction::RestartLayer, 0, false)
+        .unwrap();
+    while runner.change_is_queued() {
         let _ = internal_pulses(runner, 1);
     }
     runner.launch_at = launch_at;
+}
+
+fn is_in_time(runner: &NativeRunner, clock: LayerClock) -> bool {
+    runner.clock_stands_in_time(0, clock)
 }
 
 fn pulses_to(runner: &mut NativeRunner, pulse: u64) {
@@ -44,41 +51,36 @@ fn layer_one_notes(messages: &[RunnerMessage]) -> Vec<(u8, u8)> {
         .collect()
 }
 
-/// From the bar on the layer plays what one that never left the song's grid plays.
+/// In the Shift view the lit tile brings the scan back: from the bar on the layer plays what one that
+/// never left the song's grid plays.
 #[test]
-fn pressing_the_lit_tile_in_either_view_brings_the_scan_back_in_time() {
-    for scan_view in [false, true] {
-        let mut twin = scanning_rows_runner();
-        pulses_to(&mut twin, 95);
-        let mut runner = scanning_rows_runner();
-        let lit = if scan_view { 3 } else { 4 };
-        pulses_to(&mut runner, 40);
-        launch_layer_one_off(&mut runner);
-        pulses_to(&mut runner, 90);
-        assert!(!runner.layer_is_in_time(0));
+fn pressing_the_lit_scan_unit_brings_the_scan_back_in_time() {
+    let mut twin = scanning_rows_runner();
+    pulses_to(&mut twin, 95);
+    let mut runner = scanning_rows_runner();
+    pulses_to(&mut runner, 40);
+    put_layer_one_off(&mut runner);
+    pulses_to(&mut runner, 90);
+    assert!(!is_in_time(&runner, LayerClock::Line));
 
-        shift(&mut runner, scan_view);
-        let _ = press(&mut runner, lit, 0);
-        shift(&mut runner, false);
-        assert_eq!(toast(&runner), "L1 waits for bar", "scan view {scan_view}");
-        assert_eq!(runner.layers[0].link.scan_unit, "1/8T");
-        assert_eq!(runner.layer_step_rate_pulses(runner.active_layer_index), 12);
+    shift_press(&mut runner, 3, 0);
+    assert_eq!(toast(&runner), "L1 waits for bar");
+    assert_eq!(runner.layers[0].link.scan_unit, "1/8T");
 
-        pulses_to(&mut runner, 95);
-        let mut heard = 0;
-        for pulse in 96..300 {
-            let notes = layer_one_notes(&internal_pulses(&mut runner, 1));
-            assert_eq!(
-                notes,
-                layer_one_notes(&internal_pulses(&mut twin, 1)),
-                "{pulse}"
-            );
-            heard += notes.len();
-        }
-        assert!(heard > 0);
-        assert_eq!(runner.transport.layer_clocks, twin.transport.layer_clocks);
-        assert_eq!(runner.transport.layer_origins, twin.transport.layer_origins);
+    pulses_to(&mut runner, 95);
+    let mut heard = 0;
+    for pulse in 96..300 {
+        let notes = layer_one_notes(&internal_pulses(&mut runner, 1));
+        assert_eq!(
+            notes,
+            layer_one_notes(&internal_pulses(&mut twin, 1)),
+            "{pulse}"
+        );
+        heard += notes.len();
     }
+    assert!(heard > 0);
+    let [ours, theirs] = [&runner, &twin].map(|one| one.transport.layer_clocks[0].line);
+    assert_eq!(ours, theirs);
 }
 
 #[test]
@@ -93,21 +95,18 @@ fn stop_and_clear_all_drop_a_waiting_sync() {
     let arm = |runner: &mut NativeRunner| {
         play(runner);
         let _ = internal_pulses(runner, 50);
-        for clock in LayerClock::ALL {
-            runner.start_steps(1, clock, 50, 50);
-        }
         let _ = press(runner, 6, 1);
-        assert!(runner.play_live.launch[1].waiting.rate_sync);
+        assert!(runner.change_is_queued());
     };
     arm(&mut runner);
     shift(&mut runner, true);
     play(&mut runner);
     shift(&mut runner, false);
     assert_eq!(runner.transport.transport, RuntimeTransportState::Stopped);
-    assert_eq!(runner.play_live.launch[1], Default::default());
+    assert!(!runner.change_is_queued());
     arm(&mut runner);
     runner.clear_patch_state().unwrap();
-    assert_eq!(runner.play_live.launch[1], Default::default());
+    assert!(!runner.change_is_queued());
 }
 
 /// A sync that moves a mono-lane Sequencer scan to another column while a lane's note sounds ends
@@ -135,14 +134,14 @@ fn a_sync_jump_ends_the_note_of_a_lane_it_leaves_dark() {
     runner.transport.transport = RuntimeTransportState::Playing;
 
     pulses_to(&mut runner, 66);
-    launch_layer_one_off(&mut runner);
+    put_layer_one_off(&mut runner);
     pulses_to(&mut runner, 90);
     assert_eq!(runner.held_keys.held(0).len(), 1, "column 2 sounds");
     shift_press(&mut runner, 3, 0);
     assert_eq!(toast(&runner), "L1 waits for bar");
     let _ = internal_pulses(&mut runner, 6);
     assert_eq!(runner.transport.current_ppqn_pulse, 96);
-    assert!(runner.layer_is_in_time(0));
+    assert!(is_in_time(&runner, LayerClock::Line));
     assert_eq!(
         runner.held_keys.held(0),
         Vec::<u8>::new(),
@@ -150,11 +149,11 @@ fn a_sync_jump_ends_the_note_of_a_lane_it_leaves_dark() {
     );
 }
 
-/// A Launch Layer that takes a paging Sequencer back to page 1 turns the page as Advance does:
+/// A restart that takes a paging Sequencer back to page 1 turns the page as Advance does:
 /// a lane lit on the page it leaves and on page 1's first column strikes again on the bar, as a
 /// downbeat, instead of holding on.
 #[test]
-fn a_launch_back_to_page_one_strikes_its_first_lit_column() {
+fn a_restart_back_to_page_one_strikes_its_first_lit_column() {
     let mut runner = rate_runner();
     let lane = |columns: std::ops::Range<usize>| {
         (0..GRID_WIDTH * GRID_HEIGHT)
@@ -185,13 +184,16 @@ fn a_launch_back_to_page_one_strikes_its_first_lit_column() {
     link.deactivate.slot = 0;
     runner.refresh_all_layer_links();
     runner.instruments[0].note_behavior = NoteBehavior::Hold;
-    runner.transport.transport = RuntimeTransportState::Playing;
+    let _ = midi_note_in::press_play(&mut runner);
+    runner.layers[0].engine.turn_page((2, 1));
 
     for _ in 0..90 {
         let _ = internal_pulses(&mut runner, 1);
     }
     assert_eq!(runner.held_keys.held(0).len(), 1, "page 2's lane sounds");
-    runner.play_live.launch[0].waiting.launch = true;
+    runner
+        .press_launch(LaunchAction::RestartLayer, 0, false)
+        .unwrap();
     let strikes = musical_note_ons(&internal_pulses(&mut runner, 6))
         .into_iter()
         .filter(|(channel, _)| *channel == 0)
@@ -227,7 +229,7 @@ fn sync_layer_one_at_the_bar(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
     assert_eq!(toast(runner), "L1 waits for bar");
     let messages = internal_pulses(runner, 6);
     assert_eq!(runner.transport.current_ppqn_pulse, 96);
-    assert!(runner.layer_is_in_time(0));
+    assert!(is_in_time(runner, LayerClock::Behavior));
     messages
 }
 
@@ -239,7 +241,7 @@ fn looper_with(steps: Vec<Value>) -> NativeRunner {
 /// Puts the Looper of layer 1 at step `step` of its loop for its next step, off the song.
 fn stand_layer_one_off(runner: &mut NativeRunner, step: usize) {
     runner.layers[0].engine.start_world_at(step);
-    assert!(!runner.layer_is_in_time(0));
+    assert!(!is_in_time(runner, LayerClock::Behavior));
 }
 
 /// A sync that moves a direct Looper to a step where a replayed tile is dark ends that tile's Hold
@@ -269,11 +271,11 @@ fn a_sync_ends_the_note_of_a_looper_tile_it_leaves_dark() {
     assert_eq!(runner.held_keys.held(0).len(), 1);
 }
 
-/// Launch Layer takes a direct Advance Sequencer back to page 1: on the bar page 2's Hold note ends,
-/// and page 1 is there as at Play, so it strikes where the pages turn. Sync Layer leaves the page in
+/// A restart takes a direct Advance Sequencer back to page 1: on the bar page 2's Hold note ends,
+/// and page 1 is there as at Play, so it strikes where the pages turn. A sync leaves the page in
 /// view.
 #[test]
-fn a_launch_goes_back_to_page_one_and_a_sync_keeps_the_page() {
+fn a_restart_goes_back_to_page_one_and_a_sync_keeps_the_page() {
     let lane = |row: usize| {
         (0..GRID_WIDTH * GRID_HEIGHT)
             .map(|tile| tile == row * GRID_WIDTH + 2)
@@ -291,7 +293,7 @@ fn a_launch_goes_back_to_page_one_and_a_sync_keeps_the_page() {
             { "x": 2, "y": 1, "tiles": lane(3) },
         ],
     });
-    for launches in [true, false] {
+    for restarts in [true, false] {
         let mut runner =
             direct_hold_runner(NativeBehavior::Sequencer, Value::Null, Some(saved.clone()));
         runner.layers[0].behavior_config = json!({ "pagesX": 2, "advanceSteps": 6 });
@@ -305,19 +307,19 @@ fn a_launch_goes_back_to_page_one_and_a_sync_keeps_the_page() {
         }
         assert_eq!(page(&runner), (2, 1), "page 2 in view before the bar");
         assert_eq!(held_on_page_two.len(), 1, "page 2's tile sounds");
-        if launches {
-            runner.play_live.launch[0].waiting.launch = true;
+        if restarts {
+            runner
+                .press_launch(LaunchAction::RestartLayer, 0, false)
+                .unwrap();
             let _ = internal_pulses(&mut runner, 6);
             assert_eq!(runner.transport.layer_clocks[0].behavior.ticks, 1);
             assert_eq!(page(&runner), (1, 1));
             assert_eq!(runner.held_keys.held(0), Vec::<u8>::new());
             let _ = internal_pulses(&mut runner, 6 * 12);
-            assert_eq!(page(&runner), (2, 1), "six steps after the launch");
+            assert_eq!(page(&runner), (2, 1), "six steps after the restart");
             assert_eq!(runner.held_keys.held(0), held_on_page_two);
         } else {
-            for clock in LayerClock::ALL {
-                runner.start_steps(0, clock, 90, 90);
-            }
+            runner.start_clock_over(0, LayerClock::Behavior);
             stand_layer_one_off(&mut runner, 1);
             let _ = sync_layer_one_at_the_bar(&mut runner);
             assert_eq!(page(&runner), (2, 1));

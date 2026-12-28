@@ -233,9 +233,8 @@ pub(super) struct NativeTransportState {
     /// Those ticks put in time order, kept between pulse steps for their room.
     pub(super) tick_order_buffer: Vec<super::algorithm::OrderedTick>,
     pub(super) layer_clocks: [super::algorithm::LayerClocks; LAYER_COUNT],
-    pub(super) layer_origins: [u64; LAYER_COUNT],
-    /// While a pulse step steps the layers: how many of its swung pulses they have yet to reach.
-    pub(super) unstepped_pulses: u32,
+    /// The first swung pulse whose steps the layers have not played.
+    pub(super) unplayed_pulse: u64,
     pub(super) layer_algorithm_step_pulses: Vec<u32>,
     /// When the internal clock's last pulse arrived, and the step inside it the short LFOs are at.
     pub(super) lfo_pulse_at: Option<std::time::Instant>,
@@ -274,8 +273,7 @@ impl NativeTransportState {
             layer_tick_buffers: vec![Vec::new(); LAYER_COUNT],
             tick_order_buffer: Vec::new(),
             layer_clocks: Default::default(),
-            layer_origins: Default::default(),
-            unstepped_pulses: 0,
+            unplayed_pulse: 0,
             layer_algorithm_step_pulses: vec![algorithm_step_pulses; LAYER_COUNT],
             lfo_pulse_at: None,
             lfo_sub_pulse: 0,

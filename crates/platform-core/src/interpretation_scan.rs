@@ -57,42 +57,53 @@ pub fn scan_bar_position(
     }
 }
 
-/// The tick that keeps the line where `tick` left it once `before` gives way to `after`, the same
-/// scan in another direction, so its next step moves on from the last position it played. A line
-/// that starts to run out and back keeps the way it was going.
+/// The tick the line plays next once `before` gives way to `after`, the same scan in another
+/// direction, and whether it reads the line it played last again. `tick` is the next one it had, and
+/// whether it was to read again. From where it is the line goes on the way it was going if `after`
+/// goes that way too, as one that starts to run out and back does; else it turns round there and
+/// reads the line it is on again. The first such tick from `tick` on.
 pub(crate) fn turned_round_tick(
     width: usize,
     height: usize,
-    tick: usize,
+    (tick, reads_again): (usize, bool),
     before: &TickStrategy,
     after: &TickStrategy,
-) -> usize {
+) -> (usize, bool) {
     let (Some((span, sections, from)), Some((_, _, to))) = (
         scan_walk(width, height, before),
         scan_walk(width, height, after),
     ) else {
-        return tick;
+        return (tick, reads_again);
     };
-    let Some(last) = tick.checked_sub(1).filter(|_| span > 0) else {
-        return tick;
+    let played = tick.checked_sub(usize::from(!reads_again));
+    let Some(last) = played.filter(|_| span > 0) else {
+        return (tick, false);
     };
     let position = scan_index(last, span, sections, from);
     let lap = span * sections;
+    let goes_back = |direction| match direction {
+        ScanDirection::Forward => false,
+        ScanDirection::Reverse => true,
+        ScanDirection::PingPong => last % (2 * span) >= span,
+    };
+    // A line that turned round and did not step since came to its place the other way.
+    let back = goes_back(from) != reads_again;
     let (index, steps) = match to {
         ScanDirection::Forward => (position, lap),
         ScanDirection::Reverse => (lap - 1 - position, lap),
         ScanDirection::PingPong => {
-            let back = match from {
-                ScanDirection::Forward => false,
-                ScanDirection::Reverse => true,
-                ScanDirection::PingPong => last % (2 * span) >= span,
-            };
             let (section, along) = (position / span, position % span);
             let along = if back { 2 * span - 1 - along } else { along };
             (2 * span * section + along, 2 * lap)
         }
     };
-    last - last % steps + index + 1
+    let turns = match to {
+        ScanDirection::Forward => back,
+        ScanDirection::Reverse => !back,
+        ScanDirection::PingPong => false,
+    };
+    let next = index + usize::from(!turns);
+    (tick + (next + steps - tick % steps) % steps, turns)
 }
 
 /// How many steps the bar takes through one section, over how many sections, and which way.

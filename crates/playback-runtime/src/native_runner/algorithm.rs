@@ -47,7 +47,7 @@ impl NativeRunner {
         self.advance_global_lfo_audio()?;
         crate::pulse_stage_profile::lap(PulseStage::Modulation);
         let swung_pulses = self.consume_swung_pulses();
-        self.accumulate_layer_pulses(swung_pulses);
+        self.count_swung_pulses(swung_pulses);
         self.advance_due_layer_ticks()
     }
 
@@ -77,20 +77,15 @@ impl NativeRunner {
         Ok(events)
     }
 
-    /// Where `index`'s behavior is inside its current step: in which half while its steps go on, else
-    /// stopped, as on a paused layer whose behavior only plays what is pressed.
+    /// Where `index`'s behavior is inside its current step: in which half while its steps go on.
     pub(super) fn layer_step_phase(&self, index: usize) -> StepPhase {
-        let paused = self.play_live.launch[index].paused;
-        if self.transport.transport != RuntimeTransportState::Playing
-            || paused && !self.layers[index].engine.state().moves_by_itself()
-        {
+        if self.transport.transport != RuntimeTransportState::Playing {
             return StepPhase::Stopped;
         }
-        let elapsed = self.transport.layer_clocks[index].behavior.pulses;
-        if elapsed.saturating_mul(2) < self.step_pulses(index, LayerClock::Behavior) {
-            StepPhase::FirstHalf
-        } else {
-            StepPhase::SecondHalf
+        match self.since_behavior_step(index) {
+            None => StepPhase::Paused,
+            Some((elapsed, step)) if elapsed * 2 < step => StepPhase::FirstHalf,
+            Some(_) => StepPhase::SecondHalf,
         }
     }
 
@@ -115,6 +110,12 @@ impl NativeRunner {
     pub(super) fn swing(&self) -> Swing {
         let (a, b) = self.clock_swing();
         Swing::new(a, b)
+    }
+
+    /// After a rewind: the layers' steps on pulse 0 are due, under swing with those the first pulse
+    /// brings along.
+    pub(super) fn reach_the_downbeat(&mut self) {
+        self.consume_swung_pulses();
     }
 
     /// A swing change waits for the next beat: within a beat every ratio emits the same steps, so

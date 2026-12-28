@@ -1,5 +1,5 @@
-//! When an action comes: at the layer's next step, or the song's next beat or bar, whichever
-//! control pressed it.
+//! When a press comes: at the part's next step in the song, or the next beat or bar, whichever control
+//! pressed it.
 
 use super::*;
 
@@ -29,18 +29,33 @@ fn fader(runner: &mut NativeRunner, action: LaunchAction, layer: usize) {
     runner.active_play_mode = ActivePlayMode::None;
 }
 
-/// Whether `action` has come on `layer` at the pulse just played.
+/// Whether `action` has come on `layer`, whose parts were put off time before a Sync.
 fn has_landed(runner: &NativeRunner, action: LaunchAction, layer: usize) -> bool {
-    let state = runner.play_live.launch[layer];
-    let pulse = runner.transport.swung_ppqn_pulse;
-    match action {
-        Pause => state.paused,
-        Freeze => state.frozen,
-        Launch | RestartScan => {
-            runner.transport.layer_origins[layer] == pulse
-                && runner.transport.layer_clocks[layer].behavior.ticks == 1
+    let mut parts = action.parts().iter();
+    parts.all(|clock| {
+        let count = runner.transport.layer_clocks[layer].count(*clock);
+        match action {
+            PauseLayer | PauseBehavior | PauseScan => count.paused,
+            // A line that is not there starts over with its behavior, and counts no step.
+            RestartLayer | RestartBehavior | RestartScan => {
+                count.ticks <= u64::from(runner.layer_has_part(layer, *clock))
+            }
+            _ => runner.clock_stands_in_time(layer, *clock),
         }
-        Sync => runner.transport.layer_origins[layer] == 0 && runner.layer_is_in_time(layer),
+    })
+}
+
+fn said(action: LaunchAction) -> &'static str {
+    match action {
+        PauseLayer => "paused",
+        PauseBehavior => "behavior paused",
+        PauseScan => "scan paused",
+        RestartLayer => "restarted",
+        RestartBehavior => "behavior restarted",
+        RestartScan => "scan restarted",
+        SyncLayer => "in time",
+        SyncBehavior => "behavior in time",
+        SyncScan => "scan in time",
     }
 }
 
@@ -48,55 +63,41 @@ fn has_landed(runner: &NativeRunner, action: LaunchAction, layer: usize) -> bool
 fn every_action_comes_at_launch_at_from_every_control() {
     let routes: [(&str, Route); 3] = [("page", tap), ("Aux", aux), ("Faders", fader)];
     for (route, press) in routes {
-        for at in ChangeAt::ALL {
+        for at in LaunchAt::ALL {
             for action in LaunchAction::ALL {
                 for layer in LAYERS {
                     let mut runner = playing();
                     if !runner.launch_applies(action, layer) {
-                        assert_eq!((action, layer == SCAN), (RestartScan, false));
+                        assert!(action.parts() == [LayerClock::Line] && layer != SCAN);
                         continue;
                     }
                     set_launch_at(&mut runner, at);
                     let step = u64::from(STEPS[layer]);
-                    let (mut origin, mut next) = (0, 101_u64.next_multiple_of(step));
-                    if action == Sync {
-                        run_to(&mut runner, 100);
+                    run_to(&mut runner, 100);
+                    if action.wire_name().starts_with("sync") {
                         put_off_time(&mut runner, layer);
-                        origin = 100;
-                        // The song's grid, not the layer's own.
-                        next = 102_u64.next_multiple_of(step);
                     }
                     run_to(&mut runner, 101);
                     let due = match at {
-                        Step => next,
+                        Step => 102_u64.next_multiple_of(step),
                         Beat => 120,
                         Bar => 192,
                     };
                     press(&mut runner, action, layer);
                     let case = format!("{route}, {action:?} on L{} at {at:?}", layer + 1);
-                    let waits = format!("L{} waits for {}", layer + 1, at.wire_name());
-                    assert_eq!(toast(&runner), waits, "{case}");
-                    assert!(
-                        runner.play_live.launch[layer].waiting.holds(action),
-                        "{case}"
-                    );
+                    let wait = format!("L{} waits for {}", layer + 1, at.wire_name());
+                    assert_eq!(toast(&runner), wait, "{case}");
+                    assert!(runner.launch_waits(action, layer), "{case}");
                     run_to(&mut runner, due - 1);
                     assert!(!has_landed(&runner, action, layer), "{case}: early");
-                    assert_eq!(runner.transport.layer_origins[layer], origin, "{case}");
                     run_to(&mut runner, due);
                     assert!(has_landed(&runner, action, layer), "{case}: late");
-                    let said = match action {
-                        Pause => "paused",
-                        Launch => "launched",
-                        Freeze => "frozen",
-                        RestartScan => "scan restart",
-                        Sync => "in time",
-                    };
-                    assert_eq!(toast(&runner), format!("L{} {said}", layer + 1), "{case}");
-                    assert_eq!(runner.play_live.launch[layer].waiting, Default::default());
+                    let expected = format!("L{} {}", layer + 1, said(action));
+                    assert_eq!(toast(&runner), expected, "{case}");
+                    assert_eq!(runner.play_live.waiting_presses, NOTHING, "{case}");
                     for other in LAYERS.into_iter().filter(|other| *other != layer) {
-                        assert_eq!(runner.transport.layer_origins[other], 0, "{case}");
-                        assert_eq!(runner.play_live.launch[other], LayerLaunch::default());
+                        assert!(in_time(&runner, other), "{case}");
+                        assert!(!paused(&runner, other), "{case}");
                     }
                 }
             }
@@ -104,17 +105,46 @@ fn every_action_comes_at_launch_at_from_every_control() {
     }
 }
 
-/// A launched layer plays from its launch what it plays from Play.
+/// `step` is the next multiple of the part's own step from the song's start, wherever the layer itself
+/// steps, and also for a part that is paused; a press for the whole layer takes each part at its own.
 #[test]
-fn a_launched_layer_starts_like_play_wherever_it_starts() {
+fn a_step_counts_from_the_song_for_each_part() {
+    let mut runner = playing();
+    runner.layers[SCAN].link.scan_unit = "1/4".into();
+    runner.refresh_all_layer_links();
+    set_launch_at(&mut runner, Beat);
+    run_to(&mut runner, 20);
+    tap_and_land(&mut runner, RestartLayer, SCAN);
+    run_to(&mut runner, 100);
+    set_launch_at(&mut runner, Step);
+    tap(&mut runner, PauseLayer, SCAN);
+    let parts =
+        |runner: &NativeRunner| LayerClock::ALL.map(|clock| part_paused(runner, SCAN, clock));
+    run_to(&mut runner, 107);
+    assert_eq!(parts(&runner), [false; 2]);
+    run_to(&mut runner, 108);
+    assert_eq!(parts(&runner), [true, false], "1/8 for the behavior");
+    run_to(&mut runner, 120);
+    assert_eq!(parts(&runner), [true; 2], "1/4 for the scan");
+    run_to(&mut runner, 133);
+    tap(&mut runner, PauseLayer, SCAN);
+    run_to(&mut runner, 143);
+    assert_eq!(parts(&runner), [true; 2]);
+    run_to(&mut runner, 144);
+    assert_eq!(parts(&runner), [false; 2]);
+}
+
+/// A layer restarted anywhere plays from there what it plays from Play.
+#[test]
+fn a_restarted_layer_starts_like_play_wherever_it_starts() {
     for layer in LAYERS {
         for (at, pulse) in [(Step, 101), (Beat, 97), (Bar, 100)] {
             let mut runner = playing();
             set_launch_at(&mut runner, at);
             run_to(&mut runner, pulse);
-            tap(&mut runner, Launch, layer);
+            tap(&mut runner, RestartLayer, layer);
             let mut downbeat = Vec::new();
-            while runner.play_live.launch[layer].waiting.launch {
+            while waits(&runner, layer) {
                 downbeat = internal_pulses(&mut runner, 1);
             }
             let mut fresh = band();
@@ -127,113 +157,63 @@ fn a_launched_layer_starts_like_play_wherever_it_starts() {
     }
 }
 
-/// Restart Scan starts the line over and leaves the world's tiles.
+/// Restart Scan starts the line over and leaves the behavior, which Restart Behavior starts over
+/// under a line that goes on.
 #[test]
-fn restart_scan_starts_only_the_line_over() {
-    let mut runner = playing();
-    runner.layers[WORLD].link.scan_mode = ScanMode::Scanning;
-    runner.refresh_all_layer_links();
-    set_launch_at(&mut runner, Step);
-    run_to(&mut runner, 41);
-    let twin_tiles = {
-        let mut twin = playing();
-        twin.layers[WORLD].link.scan_mode = ScanMode::Scanning;
-        twin.refresh_all_layer_links();
-        run_to(&mut twin, 48);
-        place(&twin, WORLD).0
+fn each_restart_starts_only_its_part_over() {
+    let make = || {
+        let mut runner = playing();
+        set_menu_enum(&mut runner, "layers.1.link.scanMode", "scanning");
+        set_launch_at(&mut runner, Beat);
+        run_to(&mut runner, 41);
+        runner
     };
-    tap(&mut runner, RestartScan, WORLD);
-    run_to(&mut runner, 48);
-    let (tiles, line, _) = place(&runner, WORLD);
-    assert_eq!(tiles, twin_tiles, "the world took its step");
-    assert_eq!(line[0] % GRID_WIDTH, 0);
-}
-
-/// Sync Layer brings each layer to where one that never left is.
-#[test]
-fn a_synced_layer_goes_on_like_one_that_never_left() {
-    for layer in LAYERS.into_iter().filter(|layer| *layer != WORLD) {
-        for at in ChangeAt::ALL {
-            let mut runner = playing();
-            let mut twin = playing();
-            set_launch_at(&mut runner, at);
-            run_to(&mut runner, 125);
-            run_to(&mut twin, 125);
-            put_off_time(&mut runner, layer);
-            run_to(&mut runner, 130);
-            tap(&mut runner, Sync, layer);
-            while runner.play_live.launch[layer].waiting.sync {
-                internal_pulses(&mut runner, 1);
+    for action in [RestartScan, RestartBehavior] {
+        let [mut runner, mut twin] = [make(), make()];
+        tap(&mut runner, action, WORLD);
+        for one in [&mut runner, &mut twin] {
+            run_to(one, 48);
+        }
+        let mut fresh = band();
+        press_play(&mut fresh);
+        for pulse in 0..200 {
+            let ours = place(&runner, WORLD);
+            let case = format!("{action:?}, {pulse}");
+            if action == RestartScan {
+                assert_eq!(ours.0, place(&twin, WORLD).0, "{case}: the world");
+                assert_eq!(ours.1[0] % GRID_WIDTH, pulse / 12 % GRID_WIDTH, "{case}");
+            } else {
+                assert_eq!(ours.0, place(&fresh, WORLD).0, "{case}: the world");
+                assert_eq!(ours.1, place(&twin, WORLD).1, "{case}: the line");
             }
-            let now = runner.transport.current_ppqn_pulse;
-            run_to(&mut twin, now);
-            let case = format!("L{} at {at:?}", layer + 1);
-            assert!(runner.layer_is_in_time(layer), "{case}");
-            if layer == LOOPER {
-                // A press the loop was put past comes with its next pass.
-                run_to(&mut runner, now + 30);
-                run_to(&mut twin, now + 30);
+            for one in [&mut runner, &mut twin, &mut fresh] {
+                internal_pulses(one, 1);
             }
-            assert_same_from_here(&mut runner, &mut twin, layer, &case);
         }
     }
 }
 
-/// A launch offset stays through a Link change, which waits for the layer's own bar, and one Sync
-/// ends where a layer that never left is.
+/// Launch At counts the song's beats and bars, wherever the layer started.
 #[test]
-fn a_launch_offset_stays_through_a_scan_change_until_a_sync() {
-    let mut runner = playing();
-    let mut twin = playing();
-    set_launch_at(&mut runner, Beat);
-    run_to(&mut runner, 20);
-    tap(&mut runner, Launch, SCAN);
-    run_to(&mut runner, 130);
-    assert_eq!(runner.transport.layer_origins[SCAN], 24);
-    set_menu_enum(&mut runner, "layers.0.link.scanDirection", "reverse");
-    run_to(&mut runner, 24 + 192 - 1);
-    assert_eq!(
-        runner.layers[SCAN].link.scan_direction,
-        ScanDirection::Forward
-    );
-    run_to(&mut runner, 24 + 192);
-    assert_eq!(
-        runner.layers[SCAN].link.scan_direction,
-        ScanDirection::Reverse
-    );
-    assert_eq!(runner.transport.layer_origins[SCAN], 24);
-    assert!(!runner.layer_is_in_time(SCAN));
-    tap(&mut runner, Sync, SCAN);
-    run_to(&mut runner, 240);
-
-    run_to(&mut twin, 130);
-    set_menu_enum(&mut twin, "layers.0.link.scanDirection", "reverse");
-    run_to(&mut twin, 240);
-    assert!(runner.layer_is_in_time(SCAN));
-    assert_same_from_here(&mut runner, &mut twin, SCAN, "synced");
-}
-
-/// Launch At counts the song's beats and bars, wherever the layer's own are.
-#[test]
-fn a_launched_layer_still_answers_on_the_songs_bar() {
+fn a_restarted_layer_still_answers_on_the_songs_bar() {
     let mut runner = playing();
     set_launch_at(&mut runner, Beat);
     run_to(&mut runner, 20);
-    tap(&mut runner, Launch, SCAN);
+    tap(&mut runner, RestartLayer, SCAN);
     run_to(&mut runner, 30);
     set_launch_at(&mut runner, Bar);
-    tap(&mut runner, Launch, SCAN);
-    tap(&mut runner, Pause, SCAN);
+    tap(&mut runner, PauseLayer, SCAN);
+    run_to(&mut runner, 95);
+    assert!(!paused(&runner, SCAN));
     run_to(&mut runner, 96);
-    assert_eq!(runner.transport.layer_origins[SCAN], 96);
-    assert!(runner.play_live.launch[SCAN].paused);
+    assert!(paused(&runner, SCAN));
 }
 
 /// Swing and pulses read many at once change neither when an action comes nor what plays.
 #[test]
 fn swung_and_coarse_pulses_land_every_action_the_same() {
     for swing in [(1, 1), (7, 1), (2, 1)] {
-        for at in ChangeAt::ALL {
+        for at in LaunchAt::ALL {
             for action in LaunchAction::ALL {
                 let run = |batch: u32| {
                     let mut runner = band();
@@ -241,21 +221,17 @@ fn swung_and_coarse_pulses_land_every_action_the_same() {
                     set_launch_at(&mut runner, at);
                     press_play(&mut runner);
                     run_to(&mut runner, 48);
-                    if action == Sync {
-                        put_off_time(&mut runner, SCAN);
-                    }
-                    shift_tap(&mut runner, action, SCAN);
+                    put_off_time(&mut runner, SCAN);
+                    tap_with_all(&mut runner, action, SCAN);
                     let mut heard = Vec::new();
                     for _ in 0..240 / batch {
                         heard.extend(musical_note_ons(&internal_pulses(&mut runner, batch)));
                     }
-                    let origins = runner.transport.layer_origins;
                     let places = LAYERS.map(|layer| place(&runner, layer));
-                    (heard, origins, places)
+                    (heard, runner.transport.layer_clocks, places)
                 };
                 let fine = run(1);
-                // Shift paused every layer, and at `step` right away.
-                assert_eq!(fine.0.is_empty(), (action, at) == (Pause, Step));
+                assert!(!fine.0.is_empty() || (action, at) == (PauseLayer, Step));
                 for batch in [5, 24] {
                     assert_eq!(
                         run(batch),

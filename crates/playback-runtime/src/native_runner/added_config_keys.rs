@@ -212,11 +212,6 @@ const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
         path: &["layers", "*", "link", "scanMapping"],
         default: || Value::String("continue".into()),
     },
-    AddedKey {
-        kinds: PATCH_DOCUMENTS,
-        path: &["layers", "*", "link", "changeAt"],
-        default: || Value::String("bar".into()),
-    },
 ];
 
 /// Unit tests also run the added-key path on one System key and one more patch key in every
@@ -411,7 +406,7 @@ mod tests {
         });
         let link = json!({
             "delayStamps": [], "delayStampTiles": [], "scanMapping": "continue",
-            "changeAt": "bar", "scanLanes": "poly", "seeded": false,
+            "scanLanes": "poly", "seeded": false,
             "alwaysNoteOff": true,
             "intensity": super::super::link_payload::intensity_payload(&Default::default())
         });

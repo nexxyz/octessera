@@ -106,7 +106,7 @@ fn eight_bar_trace(mut runner: NativeRunner) -> String {
             late_scanner.scan_axis = ScanAxis::Columns;
             late_scanner.x.pitch_steps = 1;
             runner.refresh_all_layer_links();
-            runner.count_steps(7, LayerClock::Line);
+            runner.count_in_time(7, LayerClock::Line);
         }
         if pulse >= 6 * 96 && runner.active_layer_index == 0 {
             runner.select_active_layer(5).unwrap();

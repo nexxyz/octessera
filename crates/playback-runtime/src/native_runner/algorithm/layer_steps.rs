@@ -43,7 +43,6 @@ impl NativeRunner {
             let Some(rest) = next else {
                 break;
             };
-            self.transport.unstepped_pulses = rest;
             let step_time = self.step_time(rest);
             let round = (2 * step_time * POSITIONS_PER_PULSE).max(earlier.map_or(0, |e| e + 2));
             for (index, ticks) in layer_ticks.iter_mut().enumerate() {
@@ -62,10 +61,11 @@ impl NativeRunner {
             for (index, ticks) in layer_ticks.iter_mut().enumerate() {
                 let due = self.due_steps(index, rest);
                 if due.behavior || due.line {
-                    let intents = self.step_layer(index, due, round, ticks)?;
+                    let intents = self.step_layer(index, due, rest, round, ticks)?;
                     modulation_updates.extend(intents.map(|intents| (index, intents)));
                 }
             }
+            self.transport.unplayed_pulse = step_time + 1;
             earlier = Some(round);
         }
         let landing = if internal {
@@ -78,7 +78,7 @@ impl NativeRunner {
         };
         self.land_by_pulse(landing, layer_ticks);
         self.apply_step_modulation(modulation_updates);
-        self.transport.unstepped_pulses = 0;
+        self.transport.unplayed_pulse = self.transport.swung_ppqn_pulse + 1;
         for index in 0..layer_ticks.len() {
             self.close_arp_windows(index);
         }
@@ -114,46 +114,38 @@ impl NativeRunner {
         });
     }
 
-    /// Plays the `due` steps of layer `index` at step time `round`. Returns the intents of a
+    /// Plays the `due` steps of layer `index` `rest` pulses ago, at step time `round`. Returns the intents of a
     /// step that plays notes for runtime modulation.
     fn step_layer(
         &mut self,
         index: usize,
         due: DueSteps,
+        rest: u32,
         round: u64,
         ticks: &mut LayerTicks,
     ) -> Result<Option<Vec<TileTriggerIntent>>, String> {
-        let mut rest = 0;
-        for clock in LayerClock::ALL.into_iter().filter(|clock| due.has(*clock)) {
-            let step = self.step_pulses(index, clock);
-            let count = self.transport.layer_clocks[index].count_mut(clock);
-            count.pulses -= step;
-            rest = count.pulses;
-        }
-        let offset = self.swing_offset_nanos(rest);
-        let paused = self.play_live.launch[index].paused;
-        if !paused && !due.has(self.note_clock(index)) {
+        if !due.has(self.note_clock(index)) {
             self.step_between_notes(index)?;
             return Ok(None);
         }
         let (events, intents) =
-            if paused || index != self.active_layer_index && self.inactive_layer_is_idle(index) {
-                (self.idle_layer_step(index, due), Vec::new())
+            if index != self.active_layer_index && self.inactive_layer_is_idle(index) {
+                (self.idle_layer_step(index), Vec::new())
             } else {
                 let transpose_offset = self.play_transpose_offset_for_layer(index);
                 self.layer_step(index, due, transpose_offset)?
             };
         ticks.push(LayerTick {
-            offset,
+            offset: self.swing_offset_nanos(rest),
             round,
             phase: TickPhase::Step,
             events,
         });
-        Ok(due.has(self.note_clock(index)).then_some(intents))
+        Ok(Some(intents))
     }
 
     /// The `due` steps of layer `index`, once a drain waiting for its notes landed. The behavior
-    /// moves first, unless its world is frozen. Then the layer plays: the releases its queue still
+    /// moves first, if it is due. Then the layer plays: the releases its queue still
     /// holds and the step's own notes go together through its Arp, which then plays its turns due at
     /// the step. Returns them with the step's intents for runtime modulation.
     pub(in crate::native_runner) fn layer_step(
@@ -162,11 +154,6 @@ impl NativeRunner {
         due: DueSteps,
         transpose_offset: i8,
     ) -> Result<(RoutedMusicalEvents, Vec<TileTriggerIntent>), String> {
-        let stands_still = self.world_is_frozen(index);
-        let moves = due.behavior && !stands_still;
-        if due.behavior && stands_still {
-            self.layers[index].engine.pass_world_step();
-        }
         let flushed = self.flush_link_events(index);
         let mut rng = self.probability_rng(index);
         let layer = &mut self.layers[index];
@@ -175,7 +162,7 @@ impl NativeRunner {
         let plays = |intent: &TileTriggerIntent| {
             trigger_probability_allows(Some(link), Some(probability_map), &mut rng, intent)
         };
-        let tick = if moves {
+        let tick = if due.behavior {
             layer.engine.tick_filtered(plays)?
         } else {
             layer.engine.tick_over_still_world(plays)?
@@ -209,13 +196,7 @@ impl NativeRunner {
     /// A step of layer `index`'s behavior between two of its scan line, which plays nothing.
     fn step_between_notes(&mut self, index: usize) -> Result<(), String> {
         crate::pulse_stage_profile::lap(PulseStage::Link);
-        let frozen = self.world_is_frozen(index);
-        let engine = &mut self.layers[index].engine;
-        if frozen {
-            engine.pass_world_step();
-        } else {
-            engine.move_world()?;
-        }
+        self.layers[index].engine.move_world()?;
         crate::pulse_stage_profile::lap(PulseStage::Engine);
         self.sync_page_rows(index);
         self.transport.layer_clocks[index].behavior.ticks += 1;
@@ -230,27 +211,13 @@ impl NativeRunner {
         })
     }
 
-    /// The `due` steps of an idle layer, or of a paused one, which counts those it does not play: the
-    /// behavior's always, the line's unless with Change At at `step` it goes on where it stopped.
-    fn idle_layer_step(&mut self, index: usize, due: DueSteps) -> RoutedMusicalEvents {
-        let layer = &mut self.layers[index];
-        if self.play_live.launch[index].paused {
-            if due.behavior {
-                layer.engine.pass_world_step();
-            }
-            if due.line && layer.link.keeps_time() {
-                layer.engine.pass_line_step();
-            }
-        }
-        crate::pulse_stage_profile::lap(PulseStage::Engine);
-        self.count_layer_steps(index, due);
-        if !due.has(self.note_clock(index)) {
-            return RoutedMusicalEvents::default();
-        }
+    /// A step of an idle layer: its held keys may arpeggiate, or wait on its Delay.
+    fn idle_layer_step(&mut self, index: usize) -> RoutedMusicalEvents {
         let landed = RoutedMusicalEvents {
             keys: self.flush_link_events(index),
             ..RoutedMusicalEvents::default()
         };
+        self.transport.layer_clocks[index].behavior.ticks += 1;
         let at = self.layer_step_span(index).map(StepSpan::start);
         crate::pulse_stage_profile::lap(PulseStage::Link);
         self.play_through_arp(index, landed, at)

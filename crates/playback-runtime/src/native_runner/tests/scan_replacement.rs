@@ -16,10 +16,7 @@ fn scanning_runner(behavior_id: &str) -> NativeRunner {
     runner.refresh_all_layer_links();
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.transport.layer_algorithm_step_pulses[0] = 6;
-    let clocks = &mut runner.transport.layer_clocks[0];
-    for count in [&mut clocks.behavior, &mut clocks.line] {
-        (count.ticks, count.pulses) = (3, 5);
-    }
+    runner.stand_on(17);
     runner
 }
 
@@ -62,7 +59,7 @@ fn generic_scanning_replacement_restores_transport_cursor() {
         "{behavior_id} ignored scan cursor"
     );
     assert_eq!(runner.transport.layer_clocks[0].line.ticks, 4);
-    assert_eq!(runner.transport.layer_clocks[0].line.pulses, 0);
+    assert_eq!(runner.since_step(0, LayerClock::Line), 0);
     assert!(matches!(
         runner.active_engine().state(),
         platform_core::NativeBehaviorState::Pattern(state) if state.phase == 1
@@ -105,13 +102,9 @@ fn behavior_owned_state_contracts_remain_separate_from_scan_cursor_replacement()
 fn non_sequencer_scanning_origins_keep_zero_accumulators() {
     for behavior_id in ["looper", "weave", "life"] {
         let mut runner = scanning_runner(behavior_id);
-        runner.transport.layer_clocks[0].line.pulses = 0;
         runner.test_set_midi_enabled(true);
         runner.send(HostMessage::MidiRealtimeStart).unwrap();
-        assert_eq!(
-            runner.transport.layer_clocks[0].line.pulses, 0,
-            "{behavior_id}"
-        );
+        assert_eq!(runner.since_step(0, LayerClock::Line), 0, "{behavior_id}");
     }
 }
 

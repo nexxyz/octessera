@@ -5,7 +5,7 @@ use super::{
     PlatformAction,
 };
 use crate::native_runner::{
-    ChangeAt, NativeLinkLayer, ScanAxis, ScanDirection, ScanLanes, ScanMapping, ScanMode,
+    NativeLinkLayer, ScanAxis, ScanDirection, ScanLanes, ScanMapping, ScanMode,
     TriggerProbabilityMode,
 };
 use platform_core::{ShownWhile, TriggerAction};
@@ -68,17 +68,6 @@ pub(super) fn global_link_lfos_group(config: &NativeMenuConfig) -> NativeMenuIte
                 )
             })
             .collect(),
-    )
-}
-
-/// When a change of the layer's speed or scan takes effect: the scan rows and Build's Step Rate.
-pub(super) fn change_at_item(prefix: &str, sense: &NativeLinkLayer) -> NativeMenuItem {
-    wire_enum_item(
-        "Change At",
-        format!("{prefix}.changeAt"),
-        ChangeAt::ALL,
-        ChangeAt::wire_name,
-        sense.change_at,
     )
 }
 

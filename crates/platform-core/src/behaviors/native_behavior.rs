@@ -189,14 +189,7 @@ macro_rules! native_behaviors {
                 }
             }
 
-            pub(crate) fn pass_step(&mut self) {
-                match self {
-                    $(Self::$world(state) => <$state>::pass_step(state),)*
-                    Self::Pattern(state) => state.phase += 1,
-                }
-            }
-
-            /// Whether it has a world that moves by itself, which Freeze Grid stops.
+            /// Whether it has a world that moves by itself; see `BehaviorWorld`.
             pub fn moves_by_itself(&self) -> bool {
                 match self {
                     $(Self::$world(_) => <$state>::moves_by_itself(),)*

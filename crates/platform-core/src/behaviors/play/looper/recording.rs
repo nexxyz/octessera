@@ -23,7 +23,8 @@ pub(crate) fn record_outside_tile(
     if tile >= TILE_COUNT {
         return false;
     }
-    let recording = state.mode == LooperMode::Overdub;
+    let recording =
+        state.mode == LooperMode::Overdub && (press.is_none() || phase != StepPhase::Paused);
     let down = &mut state.keyboard_down[tile];
     match press {
         None => *down = down.saturating_sub(1),
@@ -54,11 +55,15 @@ pub(crate) fn record_outside_tile(
 /// Puts an event played now on the nearest step. While the transport runs that is the step
 /// sounding now in its first half, and the next step in its second half, which then skips the
 /// event once on this pass because it already sounded live. While stopped it is the step the
-/// playhead waits on. A release that would share a step with its press goes one step later, so
+/// loop waits on; a paused loop records no press, as they would all land on that one. A release that would share a step with its press goes one step later, so
 /// a short note still sounds. A release whose press was not recorded, as of a key down since
 /// before punching in, is not kept.
 pub(super) fn record_event(state: &mut LooperState, event: LooperEvent, phase: StepPhase) {
-    if event.kind == LooperEventKind::Release && !state.recorded_presses[event.tile] {
+    let recorded = match event.kind {
+        LooperEventKind::Press => phase != StepPhase::Paused,
+        LooperEventKind::Release => state.recorded_presses[event.tile],
+    };
+    if !recorded {
         return;
     }
     let length = state.length_steps.clamp(1, state.steps.len().max(1));
@@ -67,7 +72,7 @@ pub(super) fn record_event(state: &mut LooperState, event: LooperEvent, phase: S
     let mut step = match phase {
         StepPhase::FirstHalf => sounding,
         StepPhase::SecondHalf => (sounding + 1) % length,
-        StepPhase::Stopped => next,
+        StepPhase::Stopped | StepPhase::Paused => next,
     };
     let mut ahead = phase == StepPhase::SecondHalf;
     let pressed_here = |events: &Vec<LooperEvent>| {

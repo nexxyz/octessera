@@ -58,8 +58,8 @@ pub struct NativeLayerEngine {
     /// The grid before the first input since the last step that changed tiles it did not play
     /// live, so the next step plays what they changed.
     unplayed_before: Option<GridSnapshot>,
-    /// The steps the scan line of a paused layer would have played.
-    missed_by_line: usize,
+    /// Whether the scan line turned round and reads the line it played last again at its next step.
+    reads_again: bool,
     tile_notes: TileNotes,
     /// The page the last step played, of a behavior that has pages.
     page_played: Option<(usize, usize)>,
@@ -101,7 +101,7 @@ impl NativeLayerEngine {
             step_phase: StepPhase::Stopped,
             scan_bar: [false; SCAN_BAR_LEN],
             unplayed_before: None,
-            missed_by_line: 0,
+            reads_again: false,
             tile_notes: TileNotes::new(),
             page_played: None,
         })
