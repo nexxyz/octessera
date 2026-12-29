@@ -451,3 +451,19 @@ fn a_new_step_rate_plays_the_page_due_at_once() {
     set_menu_enum(&mut runner, "algorithmStep", "1/1");
     assert_eq!((page(&runner), shown(&mut runner)), ((1, 1), Some(1)));
 }
+
+/// A Sequencer picked while the song plays comes in on the page due, and menu row and patch say so.
+#[test]
+fn a_sequencer_picked_again_shows_and_saves_the_page_due() {
+    let mut runner = paged(two_scans());
+    set_menu_number(&mut runner, ADVANCE, 4);
+    set_menu_enum(&mut runner, "algorithmStep", "1/8");
+    press_play(&mut runner);
+    select_behavior(&mut runner, "life");
+    internal_pulses(&mut runner, 62);
+    select_behavior(&mut runner, "sequencer");
+    let saved = runner.patch_payload().unwrap();
+    let saved = &saved["runtimeConfig"]["layers"][0]["build"]["sequencer"]["pageX"];
+    assert_eq!(page(&runner), (2, 1));
+    assert_eq!((shown(&mut runner), saved), (Some(2), &json!(2)));
+}

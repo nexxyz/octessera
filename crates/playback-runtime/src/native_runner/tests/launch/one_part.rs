@@ -208,3 +208,22 @@ fn a_rate_that_waits_on_keys_outlasts_a_scan_edit() {
     internal_pulses(&mut runner, 96);
     assert_eq!(runner.layer_step_rate_pulses(WORLD), 24);
 }
+
+/// It also lands as one for the whole layer, and the toast says so.
+#[test]
+fn a_press_for_keys_lands_for_the_layer_beside_a_waiting_rate() {
+    for (action, says) in [
+        (PauseLayer, "L2 paused"),
+        (RestartLayer, "L2 restarted"),
+        (SyncLayer, "L2 in time"),
+    ] {
+        let mut runner = scanned_keys();
+        set_launch_at(&mut runner, Bar);
+        run_to(&mut runner, 5);
+        tap(&mut runner, action, WORLD);
+        set_launch_at(&mut runner, Beat);
+        runner.handle_play_rate_press(6, WORLD);
+        run_to(&mut runner, 96);
+        assert_eq!(toast(&runner), says);
+    }
+}

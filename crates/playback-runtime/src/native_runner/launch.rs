@@ -109,14 +109,16 @@ pub(super) struct Landed {
 }
 
 impl Landed {
-    fn note(&mut self, action: PartAction, clock: LayerClock, index: usize) {
+    fn note(&mut self, action: PartAction, parts: &[LayerClock], index: usize) {
         if self.action != Some(action) {
             *self = Self {
                 action: Some(action),
                 ..Self::default()
             };
         }
-        self.parts[clock as usize] = true;
+        for clock in parts {
+            self.parts[*clock as usize] = true;
+        }
         self.layers |= 1 << index;
     }
 
@@ -174,7 +176,7 @@ impl NativeRunner {
 
     /// The parts of layer `index` that show what `action` does there: on a layer with one part, the
     /// one that plays its notes, as a rate may wait on the other.
-    fn parts_shown(&self, action: LaunchAction, index: usize) -> &'static [LayerClock] {
+    pub(super) fn parts_shown(&self, action: LaunchAction, index: usize) -> &'static [LayerClock] {
         if LayerClock::ALL
             .iter()
             .all(|clock| self.layer_has_part(index, *clock))
