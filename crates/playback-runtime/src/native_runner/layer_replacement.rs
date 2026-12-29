@@ -1,6 +1,4 @@
-use platform_core::{
-    KeptAtRestart, NativeBehavior, NativeLayerEngine, NativeLayerEngineConfig, RandomSeed,
-};
+use platform_core::{NativeBehavior, NativeLayerEngine, NativeLayerEngineConfig, RandomSeed};
 use serde_json::{Map, Value};
 
 use super::algorithm::LayerClock;
@@ -126,15 +124,9 @@ impl NativeRunner {
         let shown = self.config_with_shown_settings(layer_index, config)?;
         let engine = &self.layers[layer_index].engine;
         let behavior = engine.behavior();
-        let (kept, config) = engine.state().restart_with(shown);
-        let saved_state = (kept == KeptAtRestart::World)
-            .then(|| self.serialized_state_for_layer(layer_index).ok())
-            .flatten()
-            .filter(|state| !state.is_null())
-            .map(|state| state_with_behavior_config(state, &config));
+        let (_, config) = engine.state().restart_with(shown);
         let ends_but = (!self.layer_scans(layer_index)).then_some(Spares::Live);
-        let replaced =
-            self.install_layer_engine(layer_index, behavior, config, saved_state, ends_but)?;
+        let replaced = self.install_layer_engine(layer_index, behavior, config, None, ends_but)?;
         self.layers[layer_index].engine.take_place(replaced);
         stand(self);
         Ok(())

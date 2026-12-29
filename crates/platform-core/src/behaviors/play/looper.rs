@@ -220,12 +220,15 @@ impl BehaviorWorld for LooperState {
         end_presses_played(state, phase);
     }
 
-    fn keep_presses(state: &mut LooperState, before: &LooperState) {
-        state.held_tiles.clone_from(&before.held_tiles);
+    fn keep_handmade(state: &mut LooperState, before: LooperState) {
+        state.mode = before.mode;
+        state.steps = before.steps;
+        resize_steps(&mut state.steps, state.length_steps);
+        state.held_tiles = before.held_tiles;
         state.keyboard_down = before.keyboard_down;
         state.tiles = combined_tiles(&down_tiles(state), &state.playback_tiles);
-        state.skip_once.clone_from(&before.skip_once);
-        state.recorded_presses.clone_from(&before.recorded_presses);
+        state.skip_once = before.skip_once;
+        state.recorded_presses = before.recorded_presses;
         state.recorded_press_steps = before.recorded_press_steps;
     }
 

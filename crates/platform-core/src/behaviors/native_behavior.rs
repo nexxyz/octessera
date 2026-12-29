@@ -220,11 +220,11 @@ macro_rules! native_behaviors {
                 }
             }
 
-            /// Takes over the keys down, and the presses already played ahead, from `before`.
-            pub(crate) fn keep_presses(&mut self, before: &Self) {
+            /// Takes over what the player made and holds from `before`; see `BehaviorWorld`.
+            pub(crate) fn keep_handmade(&mut self, before: Self) {
                 match (self, before) {
                     $((Self::$world(state), Self::$world(before)) => {
-                        <$state>::keep_presses(state, before)
+                        <$state>::keep_handmade(state, before)
                     })*
                     _ => {}
                 }

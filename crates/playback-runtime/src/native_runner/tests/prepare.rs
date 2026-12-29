@@ -460,6 +460,21 @@ fn a_page_picked_while_paused_plays_at_once() {
 
 /// A CC and an Aux turn Prepare, and a CC Page X under it, as the menu does.
 #[test]
+fn a_restart_keeps_every_page_prepare_and_a_held_tile() {
+    for advance in [0, 4] {
+        let mut runner = paged(advance);
+        runner.layers[0].engine.tick().unwrap();
+        set_prepare(&mut runner, true);
+        look_at(&mut runner, 3);
+        press(&mut runner, (2, ROWS[2]));
+        let config = runner.layer_behavior_config(0);
+        let world = runner.layers[0].engine.state().clone();
+        runner.restart_layer_world(0, &config, |_| {}).unwrap();
+        assert_eq!(*runner.layers[0].engine.state(), world, "Advance {advance}");
+    }
+}
+
+#[test]
 fn prepare_is_bindable() {
     let mut runner = paged(0);
     runner.test_set_midi_enabled(true);

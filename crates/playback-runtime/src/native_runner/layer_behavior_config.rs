@@ -289,12 +289,17 @@ impl NativeRunner {
     ) -> Result<Value, String> {
         let engine = &self.layers[layer_index].engine;
         let mut shown = config.as_object().cloned().unwrap_or_default();
-        let state = self.serialized_state_for_layer(layer_index)?;
+        let mut state = None;
         let menu = engine
             .behavior()
             .config_menu(engine.state())?
             .unwrap_or_default();
-        for item in menu {
+        // No world saves its actions or Prepare.
+        let saved = |item: &platform_core::BehaviorConfigItem| {
+            item.item_type != platform_core::BehaviorConfigItemType::Action
+                && item.key != platform_core::PREPARE
+        };
+        for item in menu.into_iter().filter(saved) {
             let read = shown
                 .get(&item.key)
                 .is_some_and(|value| match item.item_type {
@@ -304,7 +309,11 @@ impl NativeRunner {
                     platform_core::BehaviorConfigItemType::Action => true,
                 });
             if !read {
-                if let Some(value) = platform_core::world_setting(&state, &item.key) {
+                let state = match &mut state {
+                    Some(state) => state,
+                    None => state.insert(self.serialized_state_for_layer(layer_index)?),
+                };
+                if let Some(value) = platform_core::world_setting(state, &item.key) {
                     shown.insert(item.key, value.clone());
                 }
             }

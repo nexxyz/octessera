@@ -145,10 +145,10 @@ impl BehaviorWorld for KeysState {
         state.tiles.clone_from(&state.live_keys);
     }
 
-    fn keep_presses(state: &mut KeysState, before: &KeysState) {
+    fn keep_handmade(state: &mut KeysState, before: KeysState) {
         *state = KeysState {
             quantize: state.quantize,
-            ..before.clone()
+            ..before
         };
     }
 

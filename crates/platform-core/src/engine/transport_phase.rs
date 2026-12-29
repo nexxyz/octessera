@@ -122,15 +122,16 @@ impl NativeLayerEngine {
         self.tick = tick;
     }
 
-    /// Goes on where `replaced`, the engine this one starts over from, stood, with the presses still
-    /// down on it. A scan line also keeps what it read last and the notes it has sounding.
+    /// Goes on where `replaced`, the engine this one starts over from, stood, with what the player
+    /// drew or recorded on it and the presses still down. A scan line also keeps what it read last
+    /// and the notes it has sounding.
     pub fn take_place(&mut self, replaced: Self) {
         self.tick = replaced.tick;
         self.reads_again = replaced.reads_again;
         if let Some((step, _)) = replaced.state.step_in_cycle() {
             self.state.stand_at(step);
         }
-        self.state.keep_presses(&replaced.state);
+        self.state.keep_handmade(replaced.state);
         if self.interpretation_profile.scans() {
             self.scan_line = replaced.scan_line;
             self.tile_notes = replaced.tile_notes;

@@ -385,3 +385,25 @@ mod intensity;
 mod keyboard_keys;
 mod length;
 mod press_placement;
+
+/// A press late in a step is recorded on the step to come, which must not play it again, also
+/// where a restart comes in between.
+#[test]
+fn a_restart_keeps_the_recording_and_a_press_that_played_ahead() {
+    let mut state = LooperState::init(Value::Null).unwrap();
+    let mut context = BehaviorContext {
+        step_phase: StepPhase::SecondHalf,
+        ..BehaviorContext::new()
+    };
+    state = LooperState::on_input(state, DeviceInput::GridPress { x: 2, y: 3 }, &mut context);
+    assert_eq!(state.skip_once.len(), 1);
+    let mut restarted = LooperState::init(Value::Null).unwrap();
+
+    LooperState::keep_handmade(&mut restarted, state.clone());
+
+    assert_eq!(restarted.steps, state.steps);
+    assert_eq!(restarted.skip_once, state.skip_once);
+    assert_eq!(restarted.held_tiles, state.held_tiles);
+    assert_eq!(restarted.recorded_presses, state.recorded_presses);
+    assert_eq!(restarted.recorded_press_steps, state.recorded_press_steps);
+}

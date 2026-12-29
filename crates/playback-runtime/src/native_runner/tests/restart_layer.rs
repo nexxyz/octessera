@@ -263,6 +263,32 @@ fn grid_layer_record(runner: &mut NativeRunner, layer: usize) {
     assert!(steps.iter().any(recorded), "the tap is recorded: {world}");
 }
 
+/// A restart hands over a recording or drawing as it is, however long, and never by way of a save.
+#[test]
+fn a_restart_keeps_a_recording_and_a_drawing_without_saving_them() {
+    for behavior in ["looper", "sequencer"] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        select_behavior(&mut runner, behavior);
+        for x in 0..GRID_WIDTH {
+            grid_tap(&mut runner, x, 3);
+            runner.layers[0].engine.tick().unwrap();
+        }
+        if behavior == "looper" {
+            runner
+                .trigger_layer_behavior_action_result(0, "setMode:play".into())
+                .unwrap();
+        }
+        let world = runner.serialized_state_for_layer(0).unwrap();
+        let saves = runner.behavior_state_serialization_calls.get();
+        let config = runner.layer_behavior_config(0);
+
+        runner.restart_layer_world(0, &config, |_| {}).unwrap();
+
+        assert_eq!(runner.behavior_state_serialization_calls.get(), saves);
+        assert_eq!(runner.serialized_state_for_layer(0).unwrap(), world);
+    }
+}
+
 /// With Advance on, a Sequencer restarted while stopped starts its song from page 1, 1 with
 /// every page kept, and its Page rows show it.
 #[test]

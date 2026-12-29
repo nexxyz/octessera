@@ -110,9 +110,9 @@ pub(crate) trait BehaviorWorld: Sized + Serialize + DeserializeOwned {
     fn end_recorded_presses(_state: &mut Self, _phase: StepPhase) {}
 
     /// Takes over from `before`, the world this one starts over from, which counts at the same step,
-    /// the keys still down and which presses already played live ahead of the step to come, so that
-    /// step does not play them again.
-    fn keep_presses(_state: &mut Self, _before: &Self) {}
+    /// what the player drew or recorded, the keys still down and which presses already played live
+    /// ahead of the step to come, so that step does not play them again.
+    fn keep_handmade(_state: &mut Self, _before: Self) {}
 
     /// Sets the settings row `key` to `value`, already fitted to the row, on the running world,
     /// keeping the world as it is; false, changing nothing, for a row the world must start over

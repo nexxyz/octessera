@@ -216,16 +216,22 @@ impl BehaviorWorld for SequencerState {
         }
     }
 
-    /// Prepare goes on, and a tap on a lit tile still switches it off at its release while its page
-    /// stays seen.
-    fn keep_presses(state: &mut SequencerState, before: &SequencerState) {
+    /// The drawn pages and the steps counted stay, Prepare goes on, and a tap on a lit tile still
+    /// switches it off at its release while its page stays seen.
+    fn keep_handmade(state: &mut SequencerState, before: SequencerState) {
+        let seen = before.page_seen();
+        if Self::step_in_cycle(&before).is_none() {
+            state.tick_counter = before.tick_counter;
+        }
+        state.pages = before.pages;
+        show_page(state);
         state.prepared = before.prepared;
-        if state.page_seen() == before.page_seen() {
-            state.pending_offs.clone_from(&before.pending_offs);
+        if state.page_seen() == seen {
+            state.pending_offs = before.pending_offs;
         }
     }
 
-    /// The drawn pages as it is, on the page that plays, also while the settings show another.
+    /// The drawn pages, on the page that plays, also while the settings show another.
     fn restart_with(state: &Self, mut config: Value) -> (KeptAtRestart, Value) {
         if let Value::Object(config) = &mut config {
             config.insert(PAGE_X.into(), state.page_x.into());

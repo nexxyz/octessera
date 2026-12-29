@@ -19,7 +19,7 @@ pub enum KeptAtRestart {
     Nothing,
     /// The edits pressed onto what the behavior draws.
     Edits,
-    /// The whole world, drawn or recorded: it goes on from its saved state.
+    /// The whole drawing or recording.
     World,
 }
 
