@@ -35,7 +35,7 @@ impl RoutedMusicalEvents {
         &self,
     ) -> impl Iterator<Item = &crate::native_runner::held_keys::KeyPress> {
         self.keys.iter().filter_map(|event| match event {
-            KeyEvent::Press(press) => Some(press),
+            KeyEvent::Press(press, _) => Some(press),
             _ => None,
         })
     }
@@ -44,8 +44,10 @@ impl RoutedMusicalEvents {
     #[cfg(test)]
     pub(in crate::native_runner) fn pressed_sounds(&self) -> Self {
         let mut sounds = Self::default();
-        for press in self.presses() {
-            press.sound.start_into(press.length_ms, &mut sounds);
+        for event in &self.keys {
+            if let KeyEvent::Press(press, sound) = event {
+                sound.start_into(press.length_ms, &mut sounds);
+            }
         }
         sounds
     }

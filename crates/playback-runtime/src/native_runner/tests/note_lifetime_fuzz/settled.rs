@@ -5,7 +5,8 @@
 use super::super::*;
 use super::setup::{KEYS_LAYERS, PLAIN, PLAIN_SLOT};
 use super::{Run, TILES};
-use crate::native_runner::held_keys::{KeyEvent, Sound};
+use crate::native_runner::held_keys::Sound;
+use crate::native_runner::link_events::LinkEvent;
 use std::collections::BTreeSet;
 
 /// What decides how a Keys layer's tiles sound: its behavior, Link and bindings, and its
@@ -144,10 +145,10 @@ impl Run {
             .delayed_link_events
             .iter()
             .flatten()
-            .flat_map(|entry| &entry.events.keys)
+            .flat_map(|entry| &entry.events)
             .any(|event| {
-                matches!(event, KeyEvent::Release { slot: released, pitch: note, .. }
-                    if (usize::from(*released), *note) == (slot, pitch))
+                matches!(event, LinkEvent::Release(release)
+                    if (usize::from(release.key.slot), release.key.note) == (slot, pitch))
             })
     }
 
@@ -266,10 +267,10 @@ impl Run {
                 .delayed_link_events
                 .iter()
                 .flatten()
-                .flat_map(|entry| &entry.events.keys)
+                .flat_map(|entry| &entry.events)
                 .filter_map(|event| match event {
-                    KeyEvent::Release { slot, pitch, .. } if usize::from(*slot) == PLAIN_SLOT => {
-                        Some(*pitch)
+                    LinkEvent::Release(release) if usize::from(release.key.slot) == PLAIN_SLOT => {
+                        Some(release.key.note)
                     }
                     _ => None,
                 }),

@@ -3,7 +3,6 @@
 //! instrument's Note Off cuts. Off gives the note no release of its own.
 
 use super::held_keys::{KeyPress, Landed};
-use super::modulation::tile_routing::{holds_keys, note_off_cuts};
 use super::{InstrumentType, NativeInstrumentSlot, NativeRunner};
 use crate::delay_timing::clamp_visible_bpm;
 use crate::native_menu::{NativeMenuNoteGate, NOTE_GATE_MS};
@@ -109,6 +108,18 @@ pub(super) fn land_press(
         holds,
         cuts: note_off_cuts(instrument),
     }
+}
+
+/// Whether a note-off ends what `instrument` sounds: always in Hold, and on a One-Shot instrument
+/// (every Drum and MIDI Drum is one) only with its Note Off at `cut`.
+fn note_off_cuts(instrument: &NativeInstrumentSlot) -> bool {
+    holds_keys(instrument) || instrument.note_off_cuts
+}
+
+/// Whether `instrument` holds a pressed key down until its release: in Hold, which no Drum or
+/// MIDI Drum is.
+pub(super) fn holds_keys(instrument: &NativeInstrumentSlot) -> bool {
+    !instrument.kind.strikes() && instrument.note_behavior == NoteBehavior::Hold
 }
 
 impl NativeRunner {

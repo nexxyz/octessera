@@ -1,5 +1,5 @@
 use super::super::algorithm::LinkRoutingInput;
-use super::super::modulation::tile_routing::route_tile_events;
+use super::super::modulation::tile_routing::routed_tile_events;
 use super::*;
 
 fn intent(x: usize, y: usize) -> platform_core::TileTriggerIntent {
@@ -38,10 +38,9 @@ fn drum_runner() -> NativeRunner {
 fn paired_intents_select_world_tiles_not_melodic_notes_and_unpaired_notes_are_silent() {
     let runner = drum_runner();
     let instruments = &runner.instruments;
-    let routed = route_tile_events(
+    let routed = routed_tile_events(
         vec![note(), note(), note()],
         &[intent(2, 0), intent(3, 0), intent(2, 1)],
-        0,
         instruments,
         None,
         12,
@@ -83,7 +82,7 @@ fn paired_intents_select_world_tiles_not_melodic_notes_and_unpaired_notes_are_si
                 .unwrap(),
         9
     );
-    let unpaired = route_tile_events(
+    let unpaired = routed_tile_events(
         vec![
             note(),
             MusicalEvent::NoteOff {
@@ -92,7 +91,6 @@ fn paired_intents_select_world_tiles_not_melodic_notes_and_unpaired_notes_are_si
             },
         ],
         &[],
-        0,
         instruments,
         None,
         0,
@@ -111,15 +109,8 @@ fn a_missing_tile_tune_plays_at_zero_and_one_out_of_range_clamps_like_the_sample
         );
     };
     let route = |runner: &NativeRunner| {
-        route_tile_events(
-            vec![note()],
-            &[intent(2, 0)],
-            0,
-            &runner.instruments,
-            None,
-            0,
-        )
-        .sounded(&runner.instruments)
+        routed_tile_events(vec![note()], &[intent(2, 0)], &runner.instruments, None, 0)
+            .sounded(&runner.instruments)
     };
     for (stored, cents) in [(Value::Null, 0), (json!(-25), -2400), (json!(25), 2400)] {
         stamp(&mut runner, stored);
@@ -209,7 +200,7 @@ fn saved_hold_is_effectively_oneshot_and_probability_zero_blocks_behavior_hits()
     payload["runtimeConfig"]["instruments"][0]["noteOff"] = json!("cut");
     runner.apply_config_payload(payload).unwrap();
     runner.messages_without_snapshot().unwrap();
-    assert!(!crate::native_runner::modulation::tile_routing::holds_keys(
+    assert!(!crate::native_runner::note_gate::holds_keys(
         &runner.instruments[0]
     ));
     let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 0 }));

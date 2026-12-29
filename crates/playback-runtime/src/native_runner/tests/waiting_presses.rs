@@ -1,7 +1,7 @@
 //! Presses and releases waiting for their tile's Delay Stamp on a Sampler: each On and each Off
 //! plays on its own once its Delay is up, and any Off of a key ends whatever holds it.
 
-use super::super::held_keys::KeyEvent;
+use super::super::link_events::LinkEvent;
 use super::sampler_tiles::{held_on, intent, off, route, sampler_runner};
 use super::*;
 use platform_core::TileTriggerKind;
@@ -41,8 +41,8 @@ fn a_waiting_off_is_never_dropped() {
     let waiting = |runner: &NativeRunner| {
         runner.delayed_link_events[0]
             .iter()
-            .flat_map(|entry| &entry.events.keys)
-            .filter(|event| matches!(event, KeyEvent::Release { .. }))
+            .flat_map(|entry| &entry.events)
+            .filter(|event| matches!(event, LinkEvent::Release(_)))
             .count()
     };
     assert_eq!(waiting(&runner), 1, "B's press leaves A's Off waiting");
@@ -122,7 +122,8 @@ fn a_restamp_drops_every_waiting_press_of_the_old_pad() {
     let waits_on_old_pad = |runner: &NativeRunner| {
         runner.delayed_link_events[0]
             .iter()
-            .flat_map(|entry| entry.events.presses())
+            .flat_map(|entry| &entry.events)
+            .filter_map(LinkEvent::press)
             .any(|press| press.sound.pad_voice() == old_pad)
     };
     assert!(

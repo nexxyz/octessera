@@ -383,8 +383,8 @@ pub(crate) fn a_note_off_after_a_press_of_its_key_on_one_tick_plays_before_the_l
         .keys
         .iter()
         .map(|key| match key {
-            KeyEvent::Release { pitch, .. } => format!("off {pitch}"),
-            KeyEvent::Press(press) => format!("on {} v{}", press.pitch, press.sound.velocity()),
+            KeyEvent::Release(release, _) => format!("off {}", release.note),
+            KeyEvent::Press(press, sound) => format!("on {} v{}", press.note, sound.velocity()),
             other => format!("{other:?}"),
         })
         .collect();

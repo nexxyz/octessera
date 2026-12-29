@@ -27,7 +27,7 @@ pub(super) struct NativeLayer {
     /// The instruments, as a bit mask, a drain reached from a step's modulation releases at the
     /// layer's next step.
     pub(super) pending_drain: Option<u16>,
-    pub(super) pending_drain_spares: super::held_keys::Spares,
+    pub(super) pending_drain_spares: super::player::Spares,
 }
 
 impl NativeLayer {
@@ -53,7 +53,7 @@ impl NativeLayer {
             pitch_mapping: None,
             mono_lanes: Default::default(),
             pending_drain: None,
-            pending_drain_spares: super::held_keys::Spares::Nothing,
+            pending_drain_spares: super::player::Spares::Nothing,
         }
     }
 }

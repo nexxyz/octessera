@@ -16,36 +16,29 @@ pub(super) fn releases_before_presses(keys: &mut [KeyEvent]) {
                 tick_start = index + 1;
                 continue;
             }
-            KeyEvent::Release { .. } | KeyEvent::ReleaseAll { .. } => {}
-            KeyEvent::Press(_) | KeyEvent::Control(..) => continue,
+            KeyEvent::Release(..) | KeyEvent::ReleaseAll { .. } => {}
+            KeyEvent::Press(..) | KeyEvent::Control(..) => continue,
         }
         let first_press = keys[tick_start..index].iter().position(
-            |earlier| matches!(earlier, KeyEvent::Press(press) if releases(&keys[index], press)),
+            |earlier| matches!(earlier, KeyEvent::Press(press, sound) if releases(&keys[index], press, sound)),
         );
         if let Some(first) = first_press {
-            let start = lane_values_start(keys, tick_start + first);
+            let start = lane_values_start(keys, KeyEvent::is_control, tick_start + first);
             keys[start..=index].rotate_right(1);
         }
     }
 }
 
-fn releases(event: &KeyEvent, press: &KeyPress) -> bool {
+fn releases(event: &KeyEvent, press: &KeyPress, sound: &Sound) -> bool {
     match event {
-        KeyEvent::Release {
-            slot,
-            pitch,
-            pad_voice,
-            ..
-        } => {
-            (*slot, *pitch) == (press.slot, press.pitch)
-                && pad_voice.is_none_or(|pad_voice| press.sound.pad_voice() == Some(pad_voice))
+        KeyEvent::Release(release, voice) => {
+            (release.slot, release.note) == (press.slot, press.note)
+                && voice.is_none_or(|voice| sound.pad_voice() == Some(voice))
         }
-        KeyEvent::ReleaseAll {
-            layer,
-            slots,
-            spares,
-        } => slots & (1 << press.slot) != 0 && !spares.leaves(*layer, press.source()),
-        KeyEvent::Press(_) | KeyEvent::Control(..) | KeyEvent::NextTick => false,
+        KeyEvent::ReleaseAll { slots, drain } => {
+            slots & (1 << press.slot) != 0 && !drain.leaves(press.player)
+        }
+        KeyEvent::Press(..) | KeyEvent::Control(..) | KeyEvent::NextTick => false,
     }
 }
 
@@ -61,27 +54,27 @@ pub(super) fn dedupe_note_ons(
     let keys = &mut routed.keys;
     let mut index = 0;
     while index < keys.len() {
-        let KeyEvent::Press(press) = &keys[index] else {
+        let KeyEvent::Press(press, sound) = &keys[index] else {
             index += 1;
             continue;
         };
         let earlier = keys[..index].iter().rposition(|event| match event {
-            KeyEvent::Press(other) => merges(other, press, instruments),
+            KeyEvent::Press(other, heard) => merges((other, heard), (press, sound), instruments),
             KeyEvent::NextTick => true,
-            release => releases(release, press),
+            release => releases(release, press, sound),
         });
         match earlier {
-            Some(first) if matches!(&keys[first], KeyEvent::Press(other) if merges(other, press, instruments)) =>
+            Some(first) if matches!(&keys[first], KeyEvent::Press(other, heard) if merges((other, heard), (press, sound), instruments)) =>
             {
-                let KeyEvent::Press(kept) = &keys[first] else {
+                let KeyEvent::Press(_, kept) = &keys[first] else {
                     unreachable!("checked a press");
                 };
-                let loser = if press.sound.velocity() > kept.sound.velocity() {
+                let loser = if sound.velocity() > kept.velocity() {
                     first
                 } else {
                     index
                 };
-                let start = lane_values_start(keys, loser);
+                let start = lane_values_start(keys, KeyEvent::is_control, loser);
                 keys.drain(start..=loser);
                 index = if loser == index {
                     start
@@ -96,28 +89,37 @@ pub(super) fn dedupe_note_ons(
 
 /// Where the lane values a tile sent for the press at `index` start: the controls right
 /// before it.
-fn lane_values_start(keys: &[KeyEvent], index: usize) -> usize {
+fn lane_values_start<E>(keys: &[E], is_control: impl Fn(&E) -> bool, index: usize) -> usize {
     keys[..index]
         .iter()
-        .rposition(|event| !matches!(event, KeyEvent::Control(..)))
+        .rposition(|event| !is_control(event))
         .map_or(0, |earlier| earlier + 1)
 }
 
-/// Removes the presses `drops` picks from `keys`, each with its tile's lane values.
-pub(super) fn drop_presses(keys: &mut Vec<KeyEvent>, drops: impl Fn(&KeyEvent) -> bool) {
+/// Removes the presses `drops` picks from `keys`, a layer's own or what it handed over, each with
+/// its tile's lane values, which `is_control` tells.
+pub(super) fn drop_presses<E>(
+    keys: &mut Vec<E>,
+    is_control: impl Fn(&E) -> bool,
+    drops: impl Fn(&E) -> bool,
+) {
     let mut index = keys.len();
     while index > 0 {
         index -= 1;
         if drops(&keys[index]) {
-            let start = lane_values_start(keys, index);
+            let start = lane_values_start(keys, &is_control, index);
             keys.drain(start..=index);
             index = start;
         }
     }
 }
 
-fn merges(first: &KeyPress, next: &KeyPress, instruments: &[NativeInstrumentSlot]) -> bool {
-    match (&first.sound, &next.sound) {
+fn merges(
+    (first, first_sound): (&KeyPress, &Sound),
+    (next, next_sound): (&KeyPress, &Sound),
+    instruments: &[NativeInstrumentSlot],
+) -> bool {
+    match (first_sound, next_sound) {
         (Sound::Sample(a), Sound::Sample(b)) => {
             instruments
                 .get(usize::from(a.instrument_slot))
@@ -129,6 +131,6 @@ fn merges(first: &KeyPress, next: &KeyPress, instruments: &[NativeInstrumentSlot
         | (_, Sound::Drum(_))
         | (Sound::Sample(_), _)
         | (_, Sound::Sample(_)) => false,
-        (a, b) => (first.slot, first.pitch) == (next.slot, next.pitch) || a.same_voice(b),
+        (a, b) => (first.slot, first.note) == (next.slot, next.note) || a.same_voice(b),
     }
 }

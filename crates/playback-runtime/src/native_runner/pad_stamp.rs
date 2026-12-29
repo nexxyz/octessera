@@ -1,4 +1,5 @@
-use super::held_keys::{KeyEvent, Sound};
+use super::held_keys::Sound;
+use super::link_events::LinkEvent;
 use super::pad::Pad;
 use super::pad_assignment::NativePadAssignment;
 use super::tick_keys::drop_presses;
@@ -103,8 +104,9 @@ impl NativeRunner {
         for queue in &mut self.delayed_link_events {
             for entry in queue.iter_mut() {
                 drop_presses(
-                    &mut entry.events.keys,
-                    |event| matches!(event, KeyEvent::Press(press) if on_old_voice(&press.sound)),
+                    &mut entry.events,
+                    LinkEvent::is_control,
+                    |event| matches!(event, LinkEvent::Press(press) if on_old_voice(&press.sound)),
                 );
             }
             queue.retain(|entry| !entry.events.is_empty());

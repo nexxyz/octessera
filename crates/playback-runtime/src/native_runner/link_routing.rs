@@ -1,5 +1,5 @@
 use super::delay_stamps::DelayStamp;
-use super::held_keys::KeyEvent;
+use super::link_events::{tag_layer, LinkEvent, LinkRelease};
 use super::link_step_span::StepSpan;
 use super::modulation::tile_routing::event_channel;
 use super::modulation::{route_tile_events, RoutedMusicalEvents};
@@ -18,14 +18,17 @@ impl NativeRunner {
     pub(super) fn clear_delayed_link_events_for_layer(
         &mut self,
         layer_index: usize,
-    ) -> Vec<KeyEvent> {
+    ) -> Vec<LinkRelease> {
         let Some(queue) = self.delayed_link_events.get_mut(layer_index) else {
             return Vec::new();
         };
         queue
             .drain(..)
-            .flat_map(|entry| entry.events.keys)
-            .filter(|event| matches!(event, KeyEvent::Release { .. }))
+            .flat_map(|entry| entry.events)
+            .filter_map(|event| match event {
+                LinkEvent::Release(release) => Some(release),
+                _ => None,
+            })
             .collect()
     }
 
@@ -36,8 +39,8 @@ impl NativeRunner {
         &mut self,
         context: &GroupRouting<'_>,
         stamp: u8,
-        mut routed: RoutedMusicalEvents,
-    ) -> RoutedMusicalEvents {
+        mut routed: Vec<LinkEvent>,
+    ) -> Vec<LinkEvent> {
         if routed.is_empty() {
             return routed;
         }
@@ -64,10 +67,10 @@ impl NativeRunner {
             last.is_some()
         });
         if !now {
-            return RoutedMusicalEvents::default();
+            return Vec::new();
         }
         let arp = (context.sense).is_some_and(|link| link.arp.mode != ArpMode::None);
-        self.drop_released_tiles(context.layer_index, &routed.keys, arp);
+        self.drop_released_tiles(context.layer_index, &routed, arp);
         routed
     }
 
@@ -103,7 +106,7 @@ impl NativeRunner {
         layer_index: usize,
         input: LinkRoutingInput<'_>,
         span: Option<StepSpan>,
-    ) -> Result<RoutedMusicalEvents, String> {
+    ) -> Result<Vec<LinkEvent>, String> {
         self.start_link_routing();
         let mono_intents;
         let (input, stamps) =
@@ -155,7 +158,7 @@ impl NativeRunner {
         &mut self,
         input: LinkRoutingInput<'_>,
         context: &GroupRouting<'_>,
-    ) -> Result<RoutedMusicalEvents, String> {
+    ) -> Result<Vec<LinkEvent>, String> {
         let LinkRoutingInput {
             events,
             event_intents,
@@ -169,11 +172,11 @@ impl NativeRunner {
                 event_intents.len()
             ));
         }
-        let mut out = RoutedMusicalEvents::default();
+        let mut out = Vec::new();
         let mut event_index = 0;
         while event_index < events.len() {
             let Some(Some(intent)) = event_intents.get(event_index) else {
-                let event = vec![events[event_index].clone()];
+                let event = &events[event_index..=event_index];
                 out.extend(self.route_group(context, event, &[], 0));
                 event_index += 1;
                 continue;
@@ -197,7 +200,7 @@ impl NativeRunner {
                 .iter()
                 .filter_map(Clone::clone)
                 .collect();
-            let grouped_events = events[event_index..end].to_vec();
+            let grouped_events = &events[event_index..end];
             out.extend(self.route_group(context, grouped_events, &grouped_intents, stamp));
             event_index = end;
         }
@@ -209,19 +212,18 @@ impl NativeRunner {
     fn route_group(
         &mut self,
         context: &GroupRouting<'_>,
-        events: Vec<MusicalEvent>,
+        events: &[MusicalEvent],
         intents: &[TileTriggerIntent],
         stamp: u8,
-    ) -> RoutedMusicalEvents {
-        let routed = route_tile_events(
+    ) -> Vec<LinkEvent> {
+        let mut routed = route_tile_events(
             events,
             intents,
-            0,
             context.instruments,
             context.sense,
             context.transpose_offset,
         );
-        let routed = super::held_keys::tag_layer(routed, context.layer_index);
+        tag_layer(&mut routed, context.layer_index);
         if intents.is_empty() {
             return routed;
         }
@@ -244,7 +246,7 @@ struct GroupRouting<'a> {
 /// its key in the pool for the Arp Gate of the gap and the last one until its Off; a press that
 /// sounds the hits up to `at` with it keeps its key for the Gate of the gap after that one.
 pub(super) fn mark_arp_gaps(
-    routed: &mut RoutedMusicalEvents,
+    routed: &mut [LinkEvent],
     sense: Option<&super::NativeLinkLayer>,
     span: StepSpan,
     timing: DelayStamp,
@@ -263,8 +265,8 @@ pub(super) fn mark_arp_gaps(
         end: span.end(),
         at,
     };
-    for event in &mut routed.keys {
-        if let KeyEvent::Press(press) = event {
+    for event in routed {
+        if let LinkEvent::Press(press) = event {
             press.arp_gap = Some(hit);
         }
     }

@@ -2,7 +2,7 @@
 //! X/Y binding ends the layer's notes there, before the engine steps, so a scan's lit run sounds
 //! again at once and the notes of the step or press that moved the setting end with the rest.
 
-use super::super::held_keys::{KeyEvent, KeyPress, Sound};
+use super::super::link_events::{LinkEvent, LinkPress};
 use super::key_model::{keys_layers, tile};
 use super::scan_events::{scan_runner, set_actions, step};
 use super::*;
@@ -57,26 +57,10 @@ fn an_instrument_type_change_mid_run_restrikes_the_run_and_drops_queued_presses(
     queue_half_step(
         &mut runner,
         0,
-        RoutedMusicalEvents {
-            keys: vec![KeyEvent::Press(KeyPress {
-                slot: 0,
-                pitch: 70,
-                sound: Sound::Audio {
-                    channel: 0,
-                    note: 70,
-                    velocity: 100,
-                },
-                length_ms: None,
-                holds: true,
-                lane_source: None,
-                origin: Some(2),
-                keyboard: None,
-                arp_gap: None,
-                layer: None,
-                live: false,
-            })],
-            ..RoutedMusicalEvents::default()
-        },
+        vec![LinkEvent::Press(LinkPress {
+            origin: Some(2),
+            ..super::arp_fixtures::arp_key(0, 70)
+        })],
     );
     runner.rebuild_menu();
     runner.edit_menu_key("instruments.0.type", 3).unwrap();

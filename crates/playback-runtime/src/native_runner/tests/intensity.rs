@@ -240,7 +240,7 @@ fn an_arp_turn_plays_the_intensity_its_key_went_down_at() {
     runner.layers[0].link.arp.mode = ArpMode::Up;
     on_at(&mut runner, (2, 3), 40);
     let press = runner.link_arp.pools[0][0].keys[0].press.clone();
-    let again = crate::native_runner::modulation::tile_routing::press_at_lanes(
+    let (_, sound) = crate::native_runner::modulation::tile_routing::press_at_lanes(
         &press,
         &runner.instruments,
         &runner.layers[0].link,
@@ -249,10 +249,10 @@ fn an_arp_turn_plays_the_intensity_its_key_went_down_at() {
     .unwrap();
     assert!(
         matches!(
-            again.sound,
+            sound,
             crate::native_runner::held_keys::Sound::Audio { velocity: 40, .. }
         ),
         "{:?}",
-        again.sound
+        sound
     );
 }

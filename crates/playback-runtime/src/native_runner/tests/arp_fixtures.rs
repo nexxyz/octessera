@@ -2,24 +2,42 @@
 
 use super::*;
 
-/// A key `pitch` on Synth `slot`, as a layer's press puts it on its Arp's list.
-pub(crate) fn arp_key(slot: u8, pitch: u8) -> crate::native_runner::held_keys::KeyPress {
-    crate::native_runner::held_keys::KeyPress {
+/// A press of Synth `slot`'s key `note`, held down, as another source's.
+pub(crate) fn synth_key(
+    slot: u8,
+    note: u8,
+) -> (
+    crate::native_runner::held_keys::KeyPress,
+    crate::native_runner::held_keys::Sound,
+) {
+    let key = crate::native_runner::held_keys::KeyPress {
         slot,
-        pitch,
-        sound: crate::native_runner::held_keys::Sound::Audio {
-            channel: slot,
-            note: pitch,
-            velocity: 100,
-        },
+        note,
+        pad: None,
+        velocity: 100,
+        transpose: 0,
         length_ms: None,
         holds: true,
-        lane_source: None,
+        player: Default::default(),
+    };
+    let sound = crate::native_runner::held_keys::Sound::Audio {
+        channel: slot,
+        note,
+        velocity: 100,
+    };
+    (key, sound)
+}
+
+/// A key `note` on Synth `slot`, as a layer's press puts it on its Arp's list.
+pub(crate) fn arp_key(slot: u8, note: u8) -> crate::native_runner::link_events::LinkPress {
+    let (key, sound) = synth_key(slot, note);
+    crate::native_runner::link_events::LinkPress {
+        key,
+        sound,
+        source: crate::native_runner::link_events::PressSource::Event,
         origin: None,
-        keyboard: None,
+        finger: None,
         arp_gap: None,
-        layer: None,
-        live: false,
     }
 }
 
@@ -49,6 +67,6 @@ pub(crate) fn arp_pool_keys(runner: &NativeRunner, layer: usize) -> Vec<(u8, u8)
     runner.link_arp.pools[layer]
         .iter()
         .flat_map(|pool| &pool.keys)
-        .map(|key| (key.press.slot, key.press.pitch))
+        .map(|key| (key.press.key.slot, key.press.key.note))
         .collect()
 }

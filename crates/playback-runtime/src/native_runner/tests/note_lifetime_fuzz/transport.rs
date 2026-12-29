@@ -6,7 +6,7 @@ use super::bends::sends_midi_bend;
 use super::changes::CHANGED;
 use super::setup::WANDERER_SLOT;
 use super::Run;
-use crate::native_runner::held_keys::KeyEvent;
+use crate::native_runner::link_events::LinkRelease;
 use std::collections::BTreeSet;
 
 /// How long the transport stays stopped or paused: two steps of 1/16.
@@ -262,12 +262,10 @@ impl Run {
             .enumerate()
             .filter_map(|(layer, state)| Some((layer, state.pending_drain?)))
             .collect::<Vec<_>>();
-        let forgotten = |layer: usize, releases: &[KeyEvent]| {
+        let forgotten = |layer: usize, releases: &[LinkRelease]| {
             pending.iter().any(|(drained, slots)| {
                 *drained == layer
-                    || releases.iter().any(|release| {
-                        matches!(release, KeyEvent::Release { slot, .. } if slots >> slot & 1 == 1)
-                    })
+                    || (releases.iter()).any(|release| slots >> release.key.slot & 1 == 1)
             })
         };
         let live = runner

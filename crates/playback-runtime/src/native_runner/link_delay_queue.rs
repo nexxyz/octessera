@@ -6,10 +6,9 @@
 //! goes, its releases played and its presses dropped, so a tile never plays after a later one.
 
 use super::algorithm::{LandingRounds, LayerTick, LayerTicks};
-use super::held_keys::{KeyEvent, KeyPress};
+use super::link_events::{LinkEvent, LinkPress, LinkRelease};
 use super::link_step_span::{StepSpan, POSITIONS_PER_PULSE};
 use super::live_keys::LiveFinger;
-use super::modulation::RoutedMusicalEvents;
 use super::tick_keys::drop_presses;
 use super::{
     DelayedRoutedEvents, NativeRunner, RuntimeTransportState, SyncSource, INSTRUMENT_COUNT,
@@ -25,23 +24,19 @@ pub(super) enum LandingLimit {
 }
 
 /// The tile, or scan lane, and the instrument slot of the Off `event` is.
-fn released_tile(event: &KeyEvent) -> Option<(usize, usize)> {
+fn released_tile(event: &LinkEvent) -> Option<(usize, usize)> {
     match event {
-        KeyEvent::Release {
-            slot,
-            tile: Some(tile),
-            ..
-        } => in_tables(usize::from(*tile), usize::from(*slot)),
+        LinkEvent::Release(release) => {
+            in_tables(usize::from(release.tile?), usize::from(release.key.slot))
+        }
         _ => None,
     }
 }
 
 /// The tile and the instrument slot of the press of a tile `event` is.
-fn pressed_tile(event: &KeyEvent) -> Option<(usize, usize)> {
-    match event {
-        KeyEvent::Press(press) => in_tables(usize::from(press.origin?), usize::from(press.slot)),
-        _ => None,
-    }
+fn pressed_tile(event: &LinkEvent) -> Option<(usize, usize)> {
+    let press = event.press()?;
+    in_tables(usize::from(press.origin?), usize::from(press.key.slot))
 }
 
 fn in_tables(tile: usize, slot: usize) -> Option<(usize, usize)> {
@@ -136,7 +131,7 @@ impl NativeRunner {
         &mut self,
         index: usize,
         places: impl Iterator<Item = u64>,
-        events: &RoutedMusicalEvents,
+        events: &[LinkEvent],
         live_finger: Option<LiveFinger>,
     ) {
         let routing = self.link_routings;
@@ -146,9 +141,9 @@ impl NativeRunner {
         #[cfg(test)]
         let queued = queue.len();
         queue.extend(places.map(|due| {
-            let mut events = events.clone();
-            for event in &mut events.keys {
-                if let KeyEvent::Press(KeyPress {
+            let mut events = events.to_vec();
+            for event in &mut events {
+                if let LinkEvent::Press(LinkPress {
                     arp_gap: Some(hit), ..
                 }) = event
                 {
@@ -165,10 +160,10 @@ impl NativeRunner {
         #[cfg(test)]
         if self.delayed_link_events[index].len() > queued {
             self.test_queued_releases
-                .extend(events.keys.iter().filter_map(|event| match event {
-                    KeyEvent::Release {
-                        slot, pitch, tile, ..
-                    } => Some((index, *slot, *pitch, *tile)),
+                .extend(events.iter().filter_map(|event| match event {
+                    LinkEvent::Release(LinkRelease { key, tile, .. }) => {
+                        Some((index, key.slot, key.note, *tile))
+                    }
                     _ => None,
                 }));
         }
@@ -177,7 +172,7 @@ impl NativeRunner {
     /// Drops what layer `index` has waiting of the tiles whose Offs among `keys` play now, sent by
     /// the current routing: the presses those tiles queued before it on the Offs' instruments, but
     /// with the Arp on (`arp`) not a finger's Retrig copies, as its key stays in the pool.
-    pub(super) fn drop_released_tiles(&mut self, index: usize, keys: &[KeyEvent], arp: bool) {
+    pub(super) fn drop_released_tiles(&mut self, index: usize, keys: &[LinkEvent], arp: bool) {
         let mut released = [0_u16; 64];
         for (tile, slot) in keys.iter().filter_map(released_tile) {
             released[tile] |= 1 << slot;
@@ -192,7 +187,7 @@ impl NativeRunner {
         queue.retain_mut(|entry| {
             let arpeggiated_live = arp && entry.live_finger.is_some();
             if entry.routing < routing && !arpeggiated_live {
-                drop_presses(&mut entry.events.keys, |event| {
+                drop_presses(&mut entry.events, LinkEvent::is_control, |event| {
                     pressed_tile(event).is_some_and(|(tile, slot)| released[tile] >> slot & 1 == 1)
                 });
             }
@@ -229,7 +224,7 @@ impl NativeRunner {
         loop {
             let offset = self.landing_offset_nanos(next);
             let last = self.last_landing_at(index, limit, next);
-            let mut landed = RoutedMusicalEvents::default();
+            let mut landed = Vec::new();
             self.take_landed(index, next..=last, &mut landed);
             crate::pulse_stage_profile::lap(crate::pulse_stage_profile::PulseStage::Link);
             let events = self.play_through_arp(index, landed, Some(last));
@@ -250,7 +245,7 @@ impl NativeRunner {
     /// What is left of layer `index`'s queue as its next step starts: its releases, which play
     /// now; its presses go, so a key whose later Retrig hits go with them stays in its Arp pool
     /// until its Off, or comes back into it if the window of its last hit landed closed already.
-    pub(super) fn flush_link_events(&mut self, index: usize) -> Vec<KeyEvent> {
+    pub(super) fn flush_link_events(&mut self, index: usize) -> Vec<LinkRelease> {
         let step = self
             .note_step_pulses(index)
             .map(|(_, next)| next * POSITIONS_PER_PULSE);
@@ -263,17 +258,17 @@ impl NativeRunner {
         &mut self,
         index: usize,
         landed_before: Option<u64>,
-    ) -> Vec<KeyEvent> {
+    ) -> Vec<LinkRelease> {
         let drops_presses = self.delayed_link_events[index]
             .iter()
-            .flat_map(|entry| &entry.events.keys)
-            .any(|event| matches!(event, KeyEvent::Press(_)));
+            .flat_map(|entry| &entry.events)
+            .any(|event| matches!(event, LinkEvent::Press(_)));
         if drops_presses {
-            let returning: Vec<KeyPress> = self.delayed_link_events[index]
+            let returning: Vec<LinkPress> = self.delayed_link_events[index]
                 .iter()
-                .flat_map(|entry| &entry.events.keys)
+                .flat_map(|entry| &entry.events)
                 .filter_map(|event| match event {
-                    KeyEvent::Press(press)
+                    LinkEvent::Press(press)
                         if press
                             .arp_gap
                             .zip(landed_before)
@@ -334,27 +329,32 @@ impl NativeRunner {
         &mut self,
         index: usize,
         group: std::ops::RangeInclusive<u64>,
-        landed: &mut RoutedMusicalEvents,
+        landed: &mut Vec<LinkEvent>,
     ) {
         let Some(queue) = self.delayed_link_events.get_mut(index) else {
             return;
         };
         let mut released = [[0_u64; INSTRUMENT_COUNT]; 64];
         for entry in queue.iter().filter(|entry| group.contains(&entry.due)) {
-            for (tile, slot) in entry.events.keys.iter().filter_map(released_tile) {
+            for (tile, slot) in entry.events.iter().filter_map(released_tile) {
                 let by = &mut released[tile][slot];
                 *by = (*by).max(entry.routing);
             }
         }
         queue.retain_mut(|entry| {
             let routing = entry.routing;
-            drop_presses(&mut entry.events.keys, |event| {
+            drop_presses(&mut entry.events, LinkEvent::is_control, |event| {
                 pressed_tile(event).is_some_and(|(tile, slot)| routing < released[tile][slot])
             });
             if !group.contains(&entry.due) {
                 return !entry.events.is_empty();
             }
-            landed.extend(std::mem::take(&mut entry.events));
+            let events = std::mem::take(&mut entry.events);
+            if landed.is_empty() {
+                *landed = events;
+            } else {
+                landed.extend(events);
+            }
             false
         });
     }

@@ -278,12 +278,9 @@ fn external_resync_clears_old_link_and_arp_state_but_keeps_new_origin_delay() {
     queue_half_step(
         &mut runner,
         0,
-        RoutedMusicalEvents {
-            keys: vec![crate::native_runner::held_keys::KeyEvent::Press(arp_key(
-                0, 99,
-            ))],
-            ..RoutedMusicalEvents::default()
-        },
+        vec![crate::native_runner::link_events::LinkEvent::Press(
+            arp_key(0, 99),
+        )],
     );
     add_tile(&mut runner, 0, 0);
     put_arp_key(&mut runner, 0, 0, 99);
@@ -298,8 +295,9 @@ fn external_resync_clears_old_link_and_arp_state_but_keeps_new_origin_delay() {
     assert_eq!(Some(runner.delayed_link_events[0][0].due), half_step);
     assert!(!runner.delayed_link_events[0][0]
         .events
-        .presses()
-        .any(|press| press.pitch == 99));
+        .iter()
+        .filter_map(crate::native_runner::link_events::LinkEvent::press)
+        .any(|press| press.key.note == 99));
     assert!(arp_pool_keys(&runner, 0)
         .iter()
         .all(|(_, pitch)| *pitch != 99));

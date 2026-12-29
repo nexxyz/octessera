@@ -309,7 +309,7 @@ fn fm_scalar_outbox_coalesces_and_replacement_advances_generation() {
 
 #[test]
 fn fm_held_notes_transpose_and_route_to_internal_audio_on_the_original_slot() {
-    use crate::native_runner::modulation::tile_routing::route_tile_events;
+    use crate::native_runner::modulation::tile_routing::routed_tile_events;
 
     let mut instrument = NativeInstrumentSlot::new(0);
     instrument.kind = InstrumentType::Fm;
@@ -327,7 +327,7 @@ fn fm_held_notes_transpose_and_route_to_internal_audio_on_the_original_slot() {
         intensity: platform_core::DEFAULT_TILE_INTENSITY,
     };
     let mut held = crate::native_runner::held_keys::HeldKeys::default();
-    let note_on = route_tile_events(
+    let note_on = routed_tile_events(
         vec![MusicalEvent::NoteOn {
             channel: 0,
             note: 60,
@@ -335,7 +335,6 @@ fn fm_held_notes_transpose_and_route_to_internal_audio_on_the_original_slot() {
             duration_ms: None,
         }],
         std::slice::from_ref(&intent),
-        0,
         &[instrument.clone()],
         None,
         7,
@@ -356,13 +355,12 @@ fn fm_held_notes_transpose_and_route_to_internal_audio_on_the_original_slot() {
         "fx_bus_2"
     );
 
-    let note_off = route_tile_events(
+    let note_off = routed_tile_events(
         vec![MusicalEvent::NoteOff {
             channel: 0,
             note: 60,
         }],
         &[intent],
-        0,
         &[instrument.clone()],
         None,
         0,

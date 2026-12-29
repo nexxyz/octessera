@@ -4,9 +4,9 @@
 //! note. The layer's steps, each finger and each Notes In key hold a pitch on their own: the
 //! last to press it plays, over the others, and each lets go of only its own key.
 
-use super::held_keys::KeyPress;
 use super::link_arp_clock::ArpTime;
 use super::link_arp_order::{NoteId, Pass, Pattern, PatternNote};
+use super::link_events::LinkPress;
 use super::live_keys::LiveFinger;
 use super::{ArpMode, ArpSpeed, ArpTiming, NativeLinkArp};
 use platform_core::{INSTRUMENT_COUNT, LAYER_COUNT};
@@ -36,7 +36,7 @@ impl ArpGap {
 /// longer struck.
 #[derive(Clone, Debug)]
 pub(super) struct PoolKey {
-    pub(super) press: KeyPress,
+    pub(super) press: LinkPress,
     pub(super) until: Option<u64>,
     pub(super) struck: bool,
 }
@@ -44,11 +44,11 @@ pub(super) struct PoolKey {
 impl PoolKey {
     /// The pitch and pad voice it plays, which the pattern has once.
     pub(super) fn id(&self) -> (u8, Option<u8>) {
-        (self.press.pitch, self.press.sound.pad_voice())
+        (self.press.key.note, self.press.sound.pad_voice())
     }
 
     fn same_holder(&self, other: &Self) -> bool {
-        (self.id(), self.press.finger()) == (other.id(), other.press.finger())
+        (self.id(), self.press.finger) == (other.id(), other.press.finger)
     }
 }
 
@@ -91,11 +91,7 @@ pub(super) struct PassNotes {
 
 impl ArpPool {
     /// The pool's pattern for its current pass under `arp`; hand it back with `put_back`.
-    pub(super) fn pattern(
-        &mut self,
-        arp: &NativeLinkArp,
-        struck: impl Fn(&KeyPress) -> bool,
-    ) -> Pattern {
+    pub(super) fn pattern(&mut self, arp: &NativeLinkArp, struck: impl Fn(u8) -> bool) -> Pattern {
         let pass = Pass {
             mode: arp.mode,
             octaves: arp.octave_spread,
@@ -114,7 +110,7 @@ impl ArpPool {
     pub(super) fn pass_notes(
         &mut self,
         arp: &NativeLinkArp,
-        struck: impl Fn(&KeyPress) -> bool,
+        struck: impl Fn(u8) -> bool,
     ) -> Option<PassNotes> {
         if self.keys.is_empty() || arp.mode == ArpMode::Custom {
             return None;
@@ -148,7 +144,7 @@ impl ArpPool {
         &mut self,
         pass: PassNotes,
         arp: &NativeLinkArp,
-        struck: impl Fn(&KeyPress) -> bool,
+        struck: impl Fn(u8) -> bool,
     ) {
         if self.keys.is_empty() {
             return;
@@ -238,7 +234,7 @@ impl ArpPool {
     ) -> bool {
         self.retain(|key| {
             let (down, on) = key.id();
-            (down, key.press.finger()) != (pitch, finger)
+            (down, key.press.finger) != (pitch, finger)
                 || pad_voice.is_some_and(|pad_voice| on != Some(pad_voice))
         })
     }
@@ -301,7 +297,7 @@ impl ArpPool {
         &mut self,
         at: ArpTime,
         arp: &NativeLinkArp,
-        struck: impl Fn(&KeyPress) -> bool + Copy,
+        struck: impl Fn(u8) -> bool + Copy,
     ) {
         let ArpTime::At(at) = at else {
             return;
@@ -319,7 +315,7 @@ impl ArpPool {
     /// Puts `press`'s key down at `now`, or presses a key already down again in its place, over
     /// another holder's, which stays down under it; its Retrig hit, if it is an earlier one, keeps
     /// it only for the Gate of its gap.
-    pub(super) fn join(&mut self, press: KeyPress, arp: &NativeLinkArp, now: Option<ArpTime>) {
+    pub(super) fn join(&mut self, press: LinkPress, arp: &NativeLinkArp, now: Option<ArpTime>) {
         let until = match (now, press.arp_gap) {
             (Some(ArpTime::At(now)), Some(hit)) => hit.until(now, arp.gate_pct),
             _ => None,

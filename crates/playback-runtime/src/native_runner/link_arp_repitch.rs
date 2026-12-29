@@ -8,12 +8,14 @@
 //! flushes as at its step: the releases still waiting let their keys go first, and a Retrig key
 //! whose later hits go stays until its Off, or comes back if its window closed already.
 
-use super::held_keys::{KeyEvent, Spares};
+use super::held_keys::KeyEvent;
 use super::instrument_runtime::trigger_target;
 use super::link_arp_order::{rank, NoteId};
 use super::link_arp_pool::PassNotes;
+use super::link_events::PressSource;
 use super::modulation::tile_routing::press_at_lanes;
 use super::modulation::RoutedMusicalEvents;
+use super::player::{Drain, Spares};
 use super::{ArpMode, NativeRunner, GRID_HEIGHT, GRID_WIDTH};
 use platform_core::{
     compute_degree, map_intents_to_musical_events, MappingConfig, MusicalEvent, TileTriggerIntent,
@@ -68,9 +70,11 @@ impl NativeRunner {
         // After the keys above in this pulse, so it ends a turn at an old pitch still on its way out too.
         RoutedMusicalEvents {
             keys: vec![KeyEvent::ReleaseAll {
-                layer: layer_index as u8,
                 slots,
-                spares: Spares::HeldLive,
+                drain: Drain {
+                    layer: layer_index as u8,
+                    spares: Spares::HeldLive,
+                },
             }],
             ..RoutedMusicalEvents::default()
         }
@@ -109,9 +113,11 @@ impl NativeRunner {
         let intents = pools
             .iter_mut()
             .flat_map(|pool| pool.all_keys_mut())
-            .filter_map(|key| key.press.lane_source.as_mut())
-            .map(|source| {
-                let intent = &mut source.intent;
+            .filter_map(|key| match &mut key.press.source {
+                PressSource::Tile(intent) => Some(intent),
+                _ => None,
+            })
+            .map(|intent| {
                 intent.degree =
                     compute_degree(GRID_WIDTH, GRID_HEIGHT, intent.x, intent.y, profile);
                 TileTriggerIntent {
@@ -136,21 +142,21 @@ impl NativeRunner {
             let playing = pool
                 .keys
                 .iter()
-                .filter(|key| key.press.lane_source.is_some());
+                .filter(|key| matches!(key.press.source, PressSource::Tile(_)));
             let playing = first + playing.count();
             for key in pool.all_keys_mut() {
-                let Some(source) = &key.press.lane_source else {
+                let PressSource::Tile(intent) = &key.press.source else {
                     continue;
                 };
-                let tile = source.intent.y * GRID_WIDTH + source.intent.x;
+                let tile = intent.y * GRID_WIDTH + intent.x;
                 let Some(note) = notes.next() else {
                     break;
                 };
                 let from = key.id();
-                key.press.pitch = note;
+                key.press.key.note = note;
                 let again = press_at_lanes(&key.press, &self.instruments, sense, transpose_offset);
-                if let Some(again) = again {
-                    key.press.sound = again.sound;
+                if let Some((_, sound)) = again {
+                    key.press.sound = sound;
                 }
                 moved.push(Moved {
                     slot: slot as u8,

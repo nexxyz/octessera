@@ -118,26 +118,14 @@ fn a_note_gate_follows_the_tempo_each_note_starts_at() {
 /// is 300 ms plays 300 ms, as the slot is when the press lands.
 #[test]
 fn a_midi_drum_hit_takes_the_duration_its_slot_has_when_it_lands() {
-    use crate::native_runner::held_keys::{KeyPress, Sound};
     let mut runner = keys_runner();
     runner.instruments[0].kind = InstrumentType::MidiDrum;
     runner.instruments[0].midi_drum.settings.gate.ms = 300;
-    let press = KeyPress {
-        slot: 0,
-        pitch: 38,
-        sound: Sound::Midi {
-            channel: 9,
-            note: 38,
-            velocity: 100,
-        },
+    let (press, _) = super::arp_fixtures::synth_key(0, 38);
+    let press = crate::native_runner::held_keys::KeyPress {
         length_ms: Some(100),
         holds: false,
-        lane_source: None,
-        origin: Some(0),
-        keyboard: None,
-        arp_gap: None,
-        layer: None,
-        live: false,
+        ..press
     };
     let landed = crate::native_runner::note_gate::land_press(&press, &runner.instruments, 120.0);
     assert_eq!(landed.length_ms, Some(300));

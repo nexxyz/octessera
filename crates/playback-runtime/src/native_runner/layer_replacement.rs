@@ -2,7 +2,7 @@ use platform_core::{NativeBehavior, NativeLayerEngine, NativeLayerEngineConfig, 
 use serde_json::{Map, Value};
 
 use super::algorithm::LayerClock;
-use super::held_keys::Spares;
+use super::player::Spares;
 use super::NativeRunner;
 
 impl NativeRunner {

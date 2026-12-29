@@ -349,8 +349,8 @@ pub(crate) fn disabling_layer_clears_only_target_arp_state_and_preserves_random_
     *runner.arp_random_state_mut(0, false) = 123;
     put_arp_key(&mut runner, 0, 0, 60);
     put_arp_key(&mut runner, 1, 0, 64);
-    queue_half_step(&mut runner, 0, RoutedMusicalEvents::default());
-    queue_half_step(&mut runner, 1, RoutedMusicalEvents::default());
+    queue_half_step(&mut runner, 0, Vec::new());
+    queue_half_step(&mut runner, 1, Vec::new());
 
     let _ = disable_layer(&mut runner, 0);
 

@@ -18,7 +18,7 @@ mod step_landing;
 use step_landing::*;
 mod outside_step_routing;
 pub(super) use outside_step_routing::layer_event;
-mod arp_fixtures;
+pub(super) mod arp_fixtures;
 pub(crate) use arp_fixtures::*;
 mod menu_edits;
 
@@ -44,11 +44,9 @@ pub(super) fn pi_audio_command_rejection(command: &RuntimeAudioCommand) -> Optio
 /// Holds Synth `slot`'s key `pitch` on the runner's keyboards, as a press from another source has.
 pub(super) fn hold_key(runner: &mut NativeRunner, slot: u8, pitch: u8) {
     let mut pressed = RoutedMusicalEvents::default();
-    pressed
-        .keys
-        .push(crate::native_runner::held_keys::KeyEvent::Press(arp_key(
-            slot, pitch,
-        )));
+    let (key, sound) = arp_fixtures::synth_key(slot, pitch);
+    let press = crate::native_runner::held_keys::KeyEvent::Press(key, sound);
+    pressed.keys.push(press);
     runner.sound_keys(&mut pressed);
 }
 

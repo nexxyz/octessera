@@ -6,7 +6,8 @@ use super::step_drains::layer_link_on_x;
 use super::step_landing::pulse_by_pulse;
 use super::*;
 use crate::native_runner::algorithm::LandingRounds;
-use crate::native_runner::held_keys::KeyEvent;
+use crate::native_runner::held_keys::{KeyEvent, KeyRelease};
+use crate::native_runner::link_events::{LinkEvent, LinkRelease};
 use crate::native_runner::link_step_span::POSITIONS_PER_PULSE;
 
 /// What `reads` reads of `pulses` pulses each play, one at a time or each in one batch, with the
@@ -128,16 +129,16 @@ fn a_catch_up_lands_each_queued_place_in_its_own_tick() {
 fn a_drain_a_step_left_lands_at_the_time_of_the_hit_it_lands_with() {
     let mut runner = two_scans(&[0], &[0], ON_OFF);
     let place = 3 * POSITIONS_PER_PULSE + POSITIONS_PER_PULSE / 2;
-    let released = RoutedMusicalEvents {
-        keys: vec![KeyEvent::Release {
+    let released = [LinkEvent::Release(LinkRelease {
+        key: KeyRelease {
             slot: 0,
-            pitch: 64,
-            pad_voice: None,
-            tile: None,
-            finger: None,
-        }],
-        ..RoutedMusicalEvents::default()
-    };
+            note: 64,
+            pad: None,
+        },
+        voice: None,
+        tile: None,
+        finger: None,
+    })];
     runner.queue_link_events(0, std::iter::once(place), &released, None);
     runner.layers[0].pending_drain = Some(1);
     let mut ticks = Vec::new();

@@ -1,5 +1,5 @@
 use super::*;
-use crate::native_runner::modulation::tile_routing::route_tile_events as route;
+use crate::native_runner::modulation::tile_routing::routed_tile_events as route;
 
 #[test]
 pub(crate) fn sampler_assignment_remaps_note_off_and_suppresses_unmapped_notes() {
@@ -41,7 +41,6 @@ pub(crate) fn sampler_assignment_remaps_note_off_and_suppresses_unmapped_notes()
             kind: platform_core::TileTriggerKind::Activate,
             ..assigned_intent.clone()
         }],
-        0,
         &instruments,
         None,
         0,
@@ -54,7 +53,6 @@ pub(crate) fn sampler_assignment_remaps_note_off_and_suppresses_unmapped_notes()
             note: 60,
         }],
         &[assigned_intent],
-        0,
         &instruments,
         None,
         0,
@@ -74,7 +72,6 @@ pub(crate) fn sampler_assignment_remaps_note_off_and_suppresses_unmapped_notes()
             },
         ],
         &[unmapped_intent.clone(), unmapped_intent],
-        0,
         &instruments,
         None,
         0,

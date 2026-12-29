@@ -354,8 +354,7 @@ impl NativeRunner {
         let mut messages = Vec::new();
         // The drain's releases end what sounds and leave the pools to the keys it moved, as at a step.
         let mut events = self.take_layer_drain(layer_index);
-        let turns = RoutedMusicalEvents::default();
-        events.extend(self.play_through_arp(layer_index, turns, self.arp_now()));
+        events.extend(self.play_through_arp(layer_index, Vec::new(), self.arp_now()));
         events.extend(self.end_waiting_link_offs(layer_index, result.waiting_offs)?);
         let span = self.layer_rest_of_step(layer_index);
         // A press modulates only where it plays a note, by the event that note took.

@@ -410,5 +410,5 @@ fn holds_keys_on(runner: &NativeRunner, slot: u8) -> bool {
     runner
         .instruments
         .get(usize::from(slot))
-        .is_some_and(super::super::super::modulation::tile_routing::holds_keys)
+        .is_some_and(super::super::super::note_gate::holds_keys)
 }

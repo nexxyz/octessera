@@ -281,10 +281,12 @@ impl Run {
             run.runner.link_arp.pools[2]
                 .iter()
                 .flat_map(|pool| &pool.keys)
-                .filter(|key| key.press.layer == Some(2))
+                .filter(|key| key.press.key.player.layer() == Some(2))
                 .filter_map(|key| {
                     let origin = usize::from(key.press.origin?);
-                    tiles.contains(&origin).then_some((origin, key.press.pitch))
+                    tiles
+                        .contains(&origin)
+                        .then_some((origin, key.press.key.note))
                 })
                 .collect::<std::collections::BTreeSet<_>>()
         };

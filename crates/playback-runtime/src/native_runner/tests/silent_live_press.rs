@@ -66,7 +66,7 @@ fn a_silent_press_drops_its_tiles_waiting_retrig_copies() {
     let presses = |runner: &NativeRunner| {
         runner.delayed_link_events[0]
             .iter()
-            .any(|entry| entry.events.presses().next().is_some())
+            .any(|entry| entry.events.iter().any(|event| event.press().is_some()))
     };
     assert!(!presses(&runner), "no copy strikes the tile again");
 }

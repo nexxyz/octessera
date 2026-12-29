@@ -9,16 +9,15 @@ use super::modulation::RoutedMusicalEvents;
 use platform_core::INSTRUMENT_COUNT;
 
 mod key_events;
-pub(in crate::native_runner) use key_events::{
-    tag_layer, KeyEvent, KeyPress, Landed, Sound, Spares,
-};
-use key_events::{KeySource, Voice};
+use super::player::Player;
+use key_events::Voice;
+pub(in crate::native_runner) use key_events::{KeyEvent, KeyPress, KeyRelease, Landed, Sound};
 
 const KEYS_PER_INSTRUMENT: usize = 64;
 
 #[derive(Clone, Debug)]
 struct HeldKey {
-    pitch: u8,
+    note: u8,
     sound: Sound,
     cuts: bool,
     /// Down until a release, as pressed on a Hold instrument or by a Notes In key with no length
@@ -26,7 +25,7 @@ struct HeldKey {
     holds: bool,
     /// When it was pressed, in presses counted so far.
     pressed: u64,
-    source: KeySource,
+    player: Player,
     #[cfg(test)]
     trace: tracing::KeyTrace,
 }
@@ -53,7 +52,7 @@ impl Default for HeldKeys {
 
 impl HeldKeys {
     /// Plays `events` into `out` in order, each press as `land` has it land. Lane bends go
-    /// through the runner's slot bends (`sound_keys`), never here. `held_live` names by slot, pitch
+    /// through the runner's slot bends (`sound_keys`), never here. `held_live` names by slot, note
     /// and pad voice the keys a live key holds down, which only a drain that spares nothing ends.
     pub(in crate::native_runner) fn play(
         &mut self,
@@ -65,32 +64,23 @@ impl HeldKeys {
         for event in events {
             debug_assert!(!event.is_bend(), "a lane bend reached the held keys");
             match event {
-                KeyEvent::Press(press) => {
+                KeyEvent::Press(press, sound) => {
                     let landed = land(&press);
-                    self.press(press, landed, out);
+                    self.press(press, sound, landed, out);
                 }
-                KeyEvent::Release {
-                    slot,
-                    pitch,
-                    pad_voice,
-                    ..
-                } => self.release(slot, pitch, pad_voice, out),
-                KeyEvent::ReleaseAll {
-                    slots,
-                    spares: Spares::Nothing,
-                    ..
-                } => self.release_slots(slots, out),
-                KeyEvent::ReleaseAll {
-                    layer,
-                    slots,
-                    spares,
-                } => {
+                KeyEvent::Release(release, voice) => {
+                    self.release(release.slot, release.note, voice, out);
+                }
+                KeyEvent::ReleaseAll { slots, drain } if drain.leaves_nothing() => {
+                    self.release_slots(slots, out);
+                }
+                KeyEvent::ReleaseAll { slots, drain } => {
                     let keeps = |slot: u8, key: &HeldKey| {
                         slots >> slot & 1 == 0
-                            || spares.leaves(layer, key.source)
-                            || held_live(slot, key.pitch, key.sound.pad_voice())
+                            || drain.leaves(key.player)
+                            || held_live(slot, key.note, key.sound.pad_voice())
                     };
-                    self.release_unless(keeps, spares == Spares::Keyboard, out);
+                    self.release_unless(keeps, drain.cuts_all(), out);
                 }
                 KeyEvent::Control(control, place) => control.send_filter(place, out),
                 KeyEvent::NextTick => {}
@@ -102,19 +92,25 @@ impl HeldKeys {
     /// instrument ends what the key sounded first, with every key sharing that sound; a One-Shot
     /// one sounds once more and keeps the key's other voices ringing. Keys that held the new sound
     /// share it.
-    fn press(&mut self, press: KeyPress, landed: Landed, out: &mut RoutedMusicalEvents) {
+    fn press(
+        &mut self,
+        press: KeyPress,
+        sound: Sound,
+        landed: Landed,
+        out: &mut RoutedMusicalEvents,
+    ) {
         let hold = landed.holds;
         let slot = usize::from(press.slot);
         if slot >= self.keys.len() {
-            press.sound.start_into(landed.length_ms, out);
+            sound.start_into(landed.length_ms, out);
             return;
         }
-        let voice = press.sound.voice();
-        let pad_voice = press.sound.pad_voice();
+        let voice = sound.voice();
+        let pad_voice = sound.pad_voice();
         let mut struck = false;
         for index in 0..KEYS_PER_INSTRUMENT {
             let Some(key) = self.keys[slot][index].take_if(|key| {
-                key.pitch == press.pitch
+                key.note == press.note
                     && key.sound.pad_voice() == pad_voice
                     && (hold || key.sound.voice() == voice)
             }) else {
@@ -162,18 +158,17 @@ impl HeldKeys {
         }
         self.presses = self.presses.wrapping_add(1);
         #[cfg(test)]
-        let trace = self.trace_strike(&press);
-        press.sound.start_into(landed.length_ms, out);
+        let trace = self.trace_strike(&press, &sound);
+        sound.start_into(landed.length_ms, out);
         // A key held down always ends at its release.
         let holds = hold && landed.length_ms.is_none();
-        let source = press.source();
         let key = HeldKey {
-            pitch: press.pitch,
-            sound: press.sound,
+            note: press.note,
+            sound,
             cuts: landed.cuts || holds,
             holds,
             pressed: self.presses,
-            source,
+            player: press.player,
             #[cfg(test)]
             trace,
         };
@@ -185,7 +180,7 @@ impl HeldKeys {
     fn release(
         &mut self,
         slot: u8,
-        pitch: u8,
+        note: u8,
         pad_voice: Option<u8>,
         out: &mut RoutedMusicalEvents,
     ) {
@@ -196,7 +191,7 @@ impl HeldKeys {
         // A One-Shot key whose note-offs are ignored stays, so a drain can still end its sound.
         for index in 0..KEYS_PER_INSTRUMENT {
             if let Some(key) = self.keys[slot][index].take_if(|key| {
-                key.pitch == pitch
+                key.note == note
                     && pad_voice.is_none_or(|pad_voice| key.sound.pad_voice() == Some(pad_voice))
                     && (key.holds || key.cuts)
             }) {
@@ -273,14 +268,14 @@ impl HeldKeys {
         self.release_slots(u16::MAX, out);
     }
 
-    /// Releases every held key but those `keeps` names by slot, pitch and pad voice, as
+    /// Releases every held key but those `keeps` names by slot, note and pad voice, as
     /// `release_unless` does, a One-Shot that ignores note-offs playing out.
     pub(in crate::native_runner) fn release_all_but(
         &mut self,
         keeps: impl Fn(u8, u8, Option<u8>) -> bool,
         out: &mut RoutedMusicalEvents,
     ) {
-        let keeps = |slot: u8, key: &HeldKey| keeps(slot, key.pitch, key.sound.pad_voice());
+        let keeps = |slot: u8, key: &HeldKey| keeps(slot, key.note, key.sound.pad_voice());
         self.release_unless(keeps, false, out);
     }
 

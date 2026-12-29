@@ -10,9 +10,11 @@
 //! drain lands before its next step: at once from an edit, and at that step, before the engine
 //! steps, from a pitch move or a step's own modulation.
 
-use super::held_keys::{KeyEvent, Spares};
+use super::held_keys::KeyEvent;
+use super::link_events::LinkEvent;
 use super::live_keys::{held_without_arp, hold_arp_key};
 use super::modulation::RoutedMusicalEvents;
+use super::player::{Drain, Spares};
 use super::slot_control::ControlValue;
 use super::tick_keys::{dedupe_note_ons, releases_before_presses};
 use super::{ArpMode, NativeRunner};
@@ -32,9 +34,8 @@ impl NativeRunner {
         while keys.peek().is_some() {
             let run = std::iter::from_fn(|| keys.next_if(|key| !key.is_bend()));
             let (live_keys, layers) = (&self.live_keys, &self.layers);
-            let held_live = |slot, pitch, pad_voice| {
-                held_without_arp(live_keys, layers, slot, pitch, pad_voice)
-            };
+            let held_live =
+                |slot, note, voice| held_without_arp(live_keys, layers, slot, note, voice);
             let instruments = &self.instruments;
             let land = |press: &_| super::note_gate::land_press(press, instruments, bpm);
             self.held_keys.play(run, land, held_live, events);
@@ -149,13 +150,19 @@ impl NativeRunner {
         }
         self.drain_link_arp_pools(layer_index, spares);
         let mut drained = RoutedMusicalEvents {
-            keys: self.clear_delayed_link_events_for_layer(layer_index),
+            keys: self
+                .clear_delayed_link_events_for_layer(layer_index)
+                .into_iter()
+                .map(KeyEvent::from)
+                .collect(),
             ..RoutedMusicalEvents::default()
         };
         drained.keys.push(KeyEvent::ReleaseAll {
-            layer: layer_index as u8,
             slots,
-            spares,
+            drain: Drain {
+                layer: layer_index as u8,
+                spares,
+            },
         });
         if spares == Spares::Nothing {
             self.forget_keyboard_notes(Some(layer_index), slots);
@@ -169,11 +176,8 @@ impl NativeRunner {
         if self.layers[layer_index].link.arp.mode != ArpMode::None {
             let returning = self.delayed_link_events[layer_index]
                 .iter()
-                .flat_map(|entry| &entry.events.keys)
-                .filter_map(|event| match event {
-                    KeyEvent::Press(press) => Some(press),
-                    _ => None,
-                })
+                .flat_map(|entry| &entry.events)
+                .filter_map(LinkEvent::press)
                 .filter(|press| hold_arp_key(&self.live_keys, layer_index, press))
                 .cloned()
                 .collect();
@@ -217,8 +221,7 @@ impl NativeRunner {
         let (live_keys, layers) = (&self.live_keys, &self.layers);
         // A live key keeps its own key sounding, down or One-Shot, but the turns an Arp layer
         // strikes get their note-off like every other key.
-        let held_live =
-            |slot, pitch, pad_voice| held_without_arp(live_keys, layers, slot, pitch, pad_voice);
+        let held_live = |slot, note, voice| held_without_arp(live_keys, layers, slot, note, voice);
         self.held_keys.release_all_but(held_live, &mut released);
         self.pending_note_offs.extend(released);
     }

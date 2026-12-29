@@ -9,10 +9,11 @@
 //! copies. A tile also keeps the layer's pitch mapping, Play Transpose, velocity and modulation;
 //! a keyboard key plays its own note and velocity.
 
-use super::held_keys::{KeyEvent, KeyPress, Spares};
 use super::instrument_runtime::trigger_target;
+use super::link_events::{tag_layer, LinkEvent, LinkPress, LinkRelease};
 use super::link_step_span::StepSpan;
 use super::modulation::{route_tile_events, RoutedMusicalEvents};
+use super::player::Spares;
 use super::{ArpMode, NativeLayer, NativeLinkLayer, NativeRunner, GRID_WIDTH, INSTRUMENT_COUNT};
 use crate::timing_units::LinkDelay;
 use platform_core::{
@@ -26,31 +27,32 @@ pub(super) enum LiveFinger {
     Note(u8),
 }
 
-/// A live key down: the layer and finger that pressed it, and the releases that let it up.
+/// A live key down: the layer and finger that pressed it, and the release that lets it up, none on
+/// an unassigned pad.
 #[derive(Clone, Debug)]
 pub(super) struct LiveKey {
     pub(super) layer: usize,
     finger: LiveFinger,
-    releases: Vec<KeyEvent>,
+    release: Option<LinkRelease>,
     /// The keys its press played, as (slot, pitch, pad voice), for the fuzz.
     #[cfg(test)]
     sounded: Vec<(u8, u8, Option<u8>)>,
 }
 
 impl LiveKey {
-    /// Whether this key holds `slot`'s key `pitch` on `pad_voice`, as its releases would let it up.
-    pub(super) fn holds(&self, slot: u8, pitch: u8, pad_voice: Option<u8>) -> bool {
-        self.releases.iter().any(|release| {
-            matches!(release, KeyEvent::Release { slot: s, pitch: p, pad_voice: released, .. }
-                if (*s, *p) == (slot, pitch) && released.is_none_or(|released| pad_voice == Some(released)))
+    /// Whether this key holds `slot`'s key `note` on `voice`, as its release would let it up.
+    pub(super) fn holds(&self, slot: u8, note: u8, voice: Option<u8>) -> bool {
+        self.release.is_some_and(|release| {
+            (release.key.slot, release.key.note) == (slot, note)
+                && release.voice.is_none_or(|on| voice == Some(on))
         })
     }
 }
 
 /// Whether one of `live_keys` pressed the key `press` puts into the Arp pool of `layer`.
-pub(super) fn hold_arp_key(live_keys: &[LiveKey], layer: usize, press: &KeyPress) -> bool {
+pub(super) fn hold_arp_key(live_keys: &[LiveKey], layer: usize, press: &LinkPress) -> bool {
     let mut held = live_keys.iter().filter(|key| key.layer == layer);
-    held.any(|key| press.finger() == Some(key.finger))
+    held.any(|key| press.finger == Some(key.finger))
 }
 
 /// Whether a live key keeps this key down itself: on an Arp layer it only strikes turns.
@@ -58,12 +60,12 @@ pub(super) fn held_without_arp(
     live_keys: &[LiveKey],
     layers: &[NativeLayer],
     slot: u8,
-    pitch: u8,
-    pad_voice: Option<u8>,
+    note: u8,
+    voice: Option<u8>,
 ) -> bool {
-    live_keys.iter().any(|key| {
-        layers[key.layer].link.arp.mode == ArpMode::None && key.holds(slot, pitch, pad_voice)
-    })
+    live_keys
+        .iter()
+        .any(|key| layers[key.layer].link.arp.mode == ArpMode::None && key.holds(slot, note, voice))
 }
 
 impl NativeLinkLayer {
@@ -146,16 +148,14 @@ impl NativeRunner {
                 };
                 spares < spared_from
                     && (key.layer == layer_index
-                        || key.releases.iter().any(|release| {
-                            matches!(release, KeyEvent::Release { slot, .. } if slots >> slot & 1 == 1)
-                        }))
+                        || (key.release).is_some_and(|release| slots >> release.key.slot & 1 == 1))
             });
         self.live_keys = kept;
         for key in forgotten.iter().filter(|key| key.layer != layer_index) {
             if let Some(queue) = self.delayed_link_events.get_mut(key.layer) {
                 queue.retain(|entry| entry.live_finger != Some(key.finger));
             }
-            self.let_go_of_arp_keys(key.layer, &key.releases);
+            self.let_go_of_arp_keys(key.layer, key.release.as_slice());
         }
     }
 
@@ -175,18 +175,11 @@ impl NativeRunner {
                 continue;
             }
             let tile = engine.mapping_tile_index(usize::from(tile));
-            for release in &mut key.releases {
-                if let KeyEvent::Release {
-                    slot,
-                    pitch,
-                    pad_voice,
-                    ..
-                } = release
-                {
-                    if let Some((to, to_voice)) = renamed(*slot, tile, *pitch, *pad_voice) {
-                        *pitch = to;
-                        *pad_voice = pad_voice.and(to_voice);
-                    }
+            if let Some(release) = &mut key.release {
+                let key = &mut release.key;
+                if let Some((to, to_voice)) = renamed(key.slot, tile, key.note, release.voice) {
+                    key.note = to;
+                    release.voice = release.voice.and(to_voice);
                 }
             }
             #[cfg(test)]
@@ -222,66 +215,59 @@ impl NativeRunner {
         let transpose_offset = self.play_transpose_offset_for_layer(layer_index);
         let route = |intent: TileTriggerIntent| {
             let mapped = map_intents_to_musical_events(&[intent], &mapping);
-            let routed = route_tile_events(
-                mapped.events,
+            let mut routed = route_tile_events(
+                &mapped.events,
                 &mapped.event_intents,
-                0,
                 &self.instruments,
                 self.layers.get(layer_index).map(|layer| &layer.link),
                 transpose_offset,
             );
-            let routed = super::held_keys::tag_layer(routed, layer_index);
+            tag_layer(&mut routed, layer_index);
             (routed, mapped.intents)
         };
         // A finger whose mapping starts no note, as at intensity 0, holds no key: it plays the
         // tile's note-off, which as a step's drops the tile's waiting copies and its Arp key.
         let (mut down, started) = route(intent.clone());
-        for event in &mut down.keys {
-            if let KeyEvent::Press(press) = event {
-                press.live = true;
-                if let Some(source) = &mut press.lane_source {
-                    source.finger = Some(finger);
-                }
+        for event in &mut down {
+            if let LinkEvent::Press(press) = event {
+                press.key.player = press.key.player.live();
+                press.finger = Some(finger);
             }
         }
         if started.is_empty() {
             self.start_link_routing();
             let arp = self.layers[layer_index].link.arp.mode != ArpMode::None;
-            self.drop_released_tiles(layer_index, &down.keys, arp);
+            self.drop_released_tiles(layer_index, &down, arp);
             return (
                 self.play_through_arp(layer_index, down, self.arp_now()),
                 started,
             );
         }
-        let releases = route(up)
-            .0
-            .keys
-            .into_iter()
-            .filter(|event| matches!(event, KeyEvent::Release { .. }))
-            .collect();
+        let release = route(up).0.into_iter().find_map(|event| match event {
+            LinkEvent::Release(release) => Some(LinkRelease {
+                finger: Some(finger),
+                ..release
+            }),
+            _ => None,
+        });
         let stamp = self
             .layers
             .get(layer_index)
             .map_or(0, |layer| layer.link.tile_delay_stamp(intent.x, intent.y));
-        let played = self.hold_live_key(layer_index, (finger, stamp), down, releases, span);
+        let played = self.hold_live_key(layer_index, (finger, stamp), down, release, span);
         (played, started)
     }
 
     /// Holds a live key down: `down` plays now through the layer's Arp, its Retrig copies by Delay
-    /// Stamp `stamp` (0 for none) split `span`, and `releases` let it up.
+    /// Stamp `stamp` (0 for none) split `span`, and `release` lets it up.
     pub(super) fn hold_live_key(
         &mut self,
         layer_index: usize,
         (finger, stamp): (LiveFinger, u8),
-        mut down: RoutedMusicalEvents,
-        mut releases: Vec<KeyEvent>,
+        mut down: Vec<LinkEvent>,
+        release: Option<LinkRelease>,
         span: Option<StepSpan>,
     ) -> RoutedMusicalEvents {
-        for release in &mut releases {
-            if let KeyEvent::Release { finger: held, .. } = release {
-                *held = Some(finger);
-            }
-        }
         let retrigger_count = self
             .layers
             .get(layer_index)
@@ -305,13 +291,14 @@ impl NativeRunner {
         }
         #[cfg(test)]
         let sounded = down
-            .presses()
-            .map(|press| (press.slot, press.pitch, press.sound.pad_voice()))
+            .iter()
+            .filter_map(LinkEvent::press)
+            .map(|press| (press.key.slot, press.key.note, press.sound.pad_voice()))
             .collect();
         self.live_keys.push(LiveKey {
             layer: layer_index,
             finger,
-            releases,
+            release,
             #[cfg(test)]
             sounded,
         });
@@ -332,7 +319,7 @@ impl NativeRunner {
                 return true;
             }
             was_down = true;
-            releases.extend(key.releases.iter().cloned());
+            releases.extend(key.release.map(LinkEvent::Release));
             false
         });
         if !was_down {
@@ -341,11 +328,7 @@ impl NativeRunner {
         if let Some(queue) = self.delayed_link_events.get_mut(layer_index) {
             queue.retain(|entry| entry.live_finger != Some(finger));
         }
-        let released = RoutedMusicalEvents {
-            keys: releases,
-            ..RoutedMusicalEvents::default()
-        };
-        self.play_through_arp(layer_index, released, self.arp_now())
+        self.play_through_arp(layer_index, releases, self.arp_now())
     }
 
     /// Whether `finger`'s live key on `layer_index` pressed `slot`'s key `pitch` on `pad_voice`
@@ -369,10 +352,10 @@ impl NativeRunner {
 
     /// The live keys down, as their layer and the releases that let them up.
     #[cfg(test)]
-    pub(super) fn live_key_releases(&self) -> impl Iterator<Item = (usize, &[KeyEvent])> {
+    pub(super) fn live_key_releases(&self) -> impl Iterator<Item = (usize, &[LinkRelease])> {
         self.live_keys
             .iter()
-            .map(|key| (key.layer, key.releases.as_slice()))
+            .map(|key| (key.layer, key.release.as_slice()))
     }
 
     /// The live keys down, as their layer and the finger that holds them.

@@ -1,21 +1,29 @@
 //! A tile's lane values ride with its press: whatever merges, drops or reorders the press takes
 //! the filter CCs and bend right before it along.
 
-use super::arp_fixtures::arp_key;
+use super::arp_fixtures::synth_key;
 use super::*;
-use crate::native_runner::held_keys::{KeyEvent, Sound};
+use crate::native_runner::held_keys::{KeyEvent, KeyRelease, Sound};
 use crate::native_runner::slot_control::{ControlPlace, ControlValue, SlotControl};
 use crate::native_runner::tick_keys::drop_presses;
 use realtime_engine::synth::{bend_position, BEND_MSB};
 
-fn press(pitch: u8, velocity: u8) -> KeyEvent {
-    let mut key = arp_key(0, pitch);
-    key.sound = Sound::Audio {
+fn press(note: u8, velocity: u8) -> KeyEvent {
+    let sound = Sound::Audio {
         channel: 0,
-        note: pitch,
+        note,
         velocity,
     };
-    KeyEvent::Press(key)
+    KeyEvent::Press(synth_key(0, note).0, sound)
+}
+
+fn release(note: u8) -> KeyEvent {
+    let release = KeyRelease {
+        slot: 0,
+        note,
+        pad: None,
+    };
+    KeyEvent::Release(release, None)
 }
 
 fn lane_value(value: ControlValue, place: ControlPlace) -> KeyEvent {
@@ -34,13 +42,13 @@ fn lane_bend(share: u16) -> KeyEvent {
 fn shape(keys: &[KeyEvent]) -> Vec<String> {
     keys.iter()
         .map(|key| match key {
-            KeyEvent::Press(press) => format!("on {} v{}", press.pitch, press.sound.velocity()),
+            KeyEvent::Press(press, sound) => format!("on {} v{}", press.note, sound.velocity()),
             KeyEvent::Control(control, _) => match control.value {
                 ControlValue::Cutoff(value) => format!("cutoff {value}"),
                 ControlValue::Resonance(value) => format!("res {value}"),
                 ControlValue::Bend(share) => format!("bend {share}"),
             },
-            KeyEvent::Release { pitch, .. } => format!("off {pitch}"),
+            KeyEvent::Release(release, _) => format!("off {}", release.note),
             other => format!("{other:?}"),
         })
         .collect()
@@ -58,17 +66,20 @@ fn dropping_a_press_drops_its_tiles_lane_values_and_nothing_else() {
         lane_value(ControlValue::Resonance(40), ControlPlace::Midi(2)),
         lane_bend(200),
         press(62, 100),
-        KeyEvent::release(0, 60, None),
+        release(60),
     ];
     drop_presses(
         &mut keys,
-        |key| matches!(key, KeyEvent::Press(press) if press.pitch == 62),
+        KeyEvent::is_control,
+        |key| matches!(key, KeyEvent::Press(press, _) if press.note == 62),
     );
     assert_eq!(
         shape(&keys),
         ["cutoff 20", "bend 100", "on 60 v100", "off 60"]
     );
-    drop_presses(&mut keys, |key| matches!(key, KeyEvent::Press(_)));
+    drop_presses(&mut keys, KeyEvent::is_control, |key| {
+        matches!(key, KeyEvent::Press(..))
+    });
     assert_eq!(shape(&keys), ["off 60"]);
 }
 
@@ -121,23 +132,10 @@ fn a_merged_press_sounds_with_the_loudest_tiles_lane_values() {
     assert_eq!(merged((100, 80)), ["cc74 20", &down, "on v100"]);
 }
 
-/// A press from tile `x` at `pitch` and `velocity`, with the Filter Cutoff lane value
-/// `cutoff_value` right before it, as routing and each Arp copy send it.
-fn tile_press_with_cutoff(x: usize, cutoff_value: u8, pitch: u8, velocity: u8) -> Vec<KeyEvent> {
-    let KeyEvent::Press(mut key) = press(pitch, velocity) else {
-        unreachable!("a press");
-    };
-    key.lane_source = Some(crate::native_runner::modulation::tile_routing::LaneSource {
-        intent: platform_core::TileTriggerIntent {
-            x,
-            y: 0,
-            kind: platform_core::TileTriggerKind::Activate,
-            degree: 0,
-            intensity: platform_core::DEFAULT_TILE_INTENSITY,
-        },
-        finger: None,
-    });
-    vec![cutoff(cutoff_value), KeyEvent::Press(key)]
+/// A press at `note` and `velocity`, with the Filter Cutoff lane value `cutoff_value` right before
+/// it, as routing and each Arp copy send it.
+fn press_with_cutoff(cutoff_value: u8, note: u8, velocity: u8) -> Vec<KeyEvent> {
+    vec![cutoff(cutoff_value), press(note, velocity)]
 }
 
 /// `presses` with a lane bend of `share` ahead of their lane values.
@@ -160,9 +158,9 @@ fn deduped(presses: &[Vec<KeyEvent>]) -> Vec<String> {
 fn a_merged_octaves_copy_leaves_with_its_own_tiles_lane_values() {
     assert_eq!(
         deduped(&[
-            bent(100, tile_press_with_cutoff(0, 20, 60, 80)),
-            bent(100, tile_press_with_cutoff(0, 20, 72, 80)),
-            tile_press_with_cutoff(1, 30, 60, 100),
+            bent(100, press_with_cutoff(20, 60, 80)),
+            bent(100, press_with_cutoff(20, 72, 80)),
+            press_with_cutoff(30, 60, 100),
         ]),
         [
             "bend 100",
@@ -174,9 +172,9 @@ fn a_merged_octaves_copy_leaves_with_its_own_tiles_lane_values() {
     );
     assert_eq!(
         deduped(&[
-            tile_press_with_cutoff(0, 20, 72, 80),
-            tile_press_with_cutoff(1, 30, 60, 100),
-            tile_press_with_cutoff(1, 30, 72, 100),
+            press_with_cutoff(20, 72, 80),
+            press_with_cutoff(30, 60, 100),
+            press_with_cutoff(30, 72, 100),
         ]),
         ["cutoff 30", "on 60 v100", "cutoff 30", "on 72 v100"]
     );
@@ -233,8 +231,8 @@ fn a_restamp_dropped_delay_copy_takes_its_lane_values_along() {
     assert!(route(&mut runner, vec![held_on()], &on).is_empty());
     let waiting = |runner: &NativeRunner| {
         let queues = runner.delayed_link_events.iter().flatten();
-        let keys = queues.flat_map(|entry| &entry.events.keys);
-        shape(&keys.cloned().collect::<Vec<_>>())
+        let events = queues.flat_map(|entry| entry.events.iter().cloned());
+        shape(&events.map(KeyEvent::from).collect::<Vec<_>>())
     };
     assert_eq!(waiting(&runner).len(), 2, "{:?}", waiting(&runner));
     runner.handle_sample_assignment_grid_press(0, 5, 1, 0);
@@ -244,12 +242,7 @@ fn a_restamp_dropped_delay_copy_takes_its_lane_values_along() {
 /// A release that moves ahead of a press of its key moves ahead of the press's lane values too.
 #[test]
 fn a_release_moves_ahead_of_a_press_and_its_lane_values() {
-    let mut keys = vec![
-        cutoff(20),
-        lane_bend(100),
-        press(60, 100),
-        KeyEvent::release(0, 60, None),
-    ];
+    let mut keys = vec![cutoff(20), lane_bend(100), press(60, 100), release(60)];
     crate::native_runner::tick_keys::releases_before_presses(&mut keys);
     assert_eq!(
         shape(&keys),

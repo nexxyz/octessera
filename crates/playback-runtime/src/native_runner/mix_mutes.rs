@@ -147,7 +147,8 @@ impl NativeRunner {
         }
         drop_presses(
             keys,
-            |event| matches!(event, KeyEvent::Press(KeyPress { slot, sound: Sound::Midi { .. }, .. }) if muted >> slot & 1 == 1),
+            KeyEvent::is_control,
+            |event| matches!(event, KeyEvent::Press(KeyPress { slot, .. }, Sound::Midi { .. }) if muted >> slot & 1 == 1),
         );
     }
 

@@ -117,7 +117,7 @@ pub(super) fn group_layer_ticks(
 #[cfg(test)]
 mod tests {
     use super::{group_layer_ticks, LayerTick, TickPhase};
-    use crate::native_runner::held_keys::{KeyEvent, KeyPress, Sound};
+    use crate::native_runner::held_keys::{KeyEvent, KeyRelease};
     use crate::native_runner::modulation::RoutedMusicalEvents;
 
     fn tick(phase: TickPhase, key: KeyEvent) -> LayerTick {
@@ -137,24 +137,14 @@ mod tests {
     /// release ends it instead of going before it as a release within one tick does.
     #[test]
     fn a_landed_press_plays_a_tick_before_a_step_release_of_its_key_at_one_offset_and_round() {
-        let press = KeyEvent::Press(KeyPress {
+        let (key, sound) = crate::native_runner::tests::arp_fixtures::synth_key(0, 60);
+        let press = KeyEvent::Press(key, sound);
+        let release = KeyRelease {
             slot: 0,
-            pitch: 60,
-            sound: Sound::Audio {
-                channel: 0,
-                note: 60,
-                velocity: 100,
-            },
-            length_ms: None,
-            holds: true,
-            lane_source: None,
-            origin: None,
-            keyboard: None,
-            arp_gap: None,
-            layer: None,
-            live: false,
-        });
-        let release = KeyEvent::release(0, 60, None);
+            note: 60,
+            pad: None,
+        };
+        let release = KeyEvent::Release(release, None);
         let mut layer_ticks = [
             vec![tick(TickPhase::Step, release.clone())],
             vec![tick(TickPhase::Landed, press.clone())],

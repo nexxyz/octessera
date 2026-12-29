@@ -99,7 +99,7 @@ impl NativeRunner {
             }
             NativeMenuAction::ResetInstrument { index } => {
                 self.reset_instrument(index);
-                self.drop_arp_notes(|press| usize::from(press.slot) == index);
+                self.drop_arp_notes(|press| usize::from(press.key.slot) == index);
                 Ok(None)
             }
             NativeMenuAction::RestartActiveLayer => {

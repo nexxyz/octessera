@@ -45,7 +45,7 @@ fn pluck_outbox_scalar_serde_and_replacement_generation() {
 
 #[test]
 fn pluck_transposed_held_notes_keep_internal_slot_and_mixer_route() {
-    use crate::native_runner::modulation::tile_routing::route_tile_events;
+    use crate::native_runner::modulation::tile_routing::routed_tile_events;
 
     let mut instrument = NativeInstrumentSlot::new(0);
     instrument.kind = InstrumentType::Pluck;
@@ -63,7 +63,7 @@ fn pluck_transposed_held_notes_keep_internal_slot_and_mixer_route() {
         intensity: platform_core::DEFAULT_TILE_INTENSITY,
     };
     let mut held = crate::native_runner::held_keys::HeldKeys::default();
-    let note_on = route_tile_events(
+    let note_on = routed_tile_events(
         vec![MusicalEvent::NoteOn {
             channel: 0,
             note: 60,
@@ -71,7 +71,6 @@ fn pluck_transposed_held_notes_keep_internal_slot_and_mixer_route() {
             duration_ms: None,
         }],
         std::slice::from_ref(&intent),
-        0,
         std::slice::from_ref(&instrument),
         None,
         7,
@@ -91,13 +90,12 @@ fn pluck_transposed_held_notes_keep_internal_slot_and_mixer_route() {
         runner.instrument_audio_config(0).unwrap()["mixer"]["route"],
         "fx_bus_2"
     );
-    let note_off = route_tile_events(
+    let note_off = routed_tile_events(
         vec![MusicalEvent::NoteOff {
             channel: 0,
             note: 60,
         }],
         &[intent],
-        0,
         &[instrument.clone()],
         None,
         0,

@@ -4,7 +4,7 @@
 use super::super::*;
 use super::bounds::Shown;
 use super::Run;
-use crate::native_runner::held_keys::KeyEvent;
+use crate::native_runner::link_events::{LinkEvent, LinkPress};
 use std::collections::BTreeSet;
 
 impl Run {
@@ -29,11 +29,11 @@ impl Run {
             .collect::<Vec<_>>();
         let mut still = BTreeSet::new();
         for (layer, press) in pooled {
-            let key = (press.slot, press.pitch, press.sound.pad_voice());
+            let key = (press.key.slot, press.key.note, press.sound.pad_voice());
             if self.backs(
                 key,
-                (press.layer.map(usize::from), press.origin),
-                press.live,
+                (press.key.player.layer(), press.origin),
+                press.key.player.is_live(),
                 shown,
                 keyboard,
             ) {
@@ -43,8 +43,8 @@ impl Run {
             still.insert(entry);
             let since = *self.unbacked_arp.entry(entry).or_insert(self.pulses);
             let grace = self.grace_pulses(
-                usize::from(press.slot),
-                press.layer.map(usize::from),
+                usize::from(press.key.slot),
+                press.key.player.layer(),
                 strict,
             );
             assert!(
@@ -53,7 +53,7 @@ impl Run {
                  down behind it for {} pulses, more than its grace of {grace}",
                 key.0,
                 key.1,
-                (press.layer.map(usize::from), press.origin),
+                (press.key.player.layer(), press.origin),
                 self.pulses - since,
             );
         }
@@ -76,8 +76,8 @@ impl Run {
         }
         let runner = &self.runner;
         let names = |slot: u8, pitch: u8, pad_voice: Option<u8>| {
-            move |press: &crate::native_runner::held_keys::KeyPress| {
-                (press.slot, press.pitch) == (slot, pitch)
+            move |press: &LinkPress| {
+                (press.key.slot, press.key.note) == (slot, pitch)
                     && pad_voice.is_none_or(|pad_voice| press.sound.pad_voice() == Some(pad_voice))
             }
         };
@@ -90,29 +90,22 @@ impl Run {
                 continue;
             }
             for release in releases {
-                let KeyEvent::Release {
-                    slot,
-                    pitch,
-                    pad_voice,
-                    ..
-                } = *release
-                else {
-                    continue;
-                };
+                let (slot, pitch, pad_voice) = (release.key.slot, release.key.note, release.voice);
                 let key = (layer, slot, pitch, pad_voice);
                 let pool = &runner.link_arp.pools[layer][usize::from(slot)];
                 let mut pooled = pool.keys.iter().chain(&pool.covered).map(|key| &key.press);
                 if pooled.any(|press| {
-                    press.finger() == Some(finger) && names(slot, pitch, pad_voice)(press)
+                    press.finger == Some(finger) && names(slot, pitch, pad_voice)(press)
                 }) {
                     returned_keys.push(key);
                     continue;
                 }
                 let coming = runner.delayed_link_events[layer]
                     .iter()
-                    .flat_map(|entry| entry.events.presses())
+                    .flat_map(|entry| &entry.events)
+                    .filter_map(LinkEvent::press)
                     .any(|press| {
-                        press.finger() == Some(finger) && names(slot, pitch, pad_voice)(press)
+                        press.finger == Some(finger) && names(slot, pitch, pad_voice)(press)
                     });
                 let restamped = self.arp_restamped.contains(&key);
                 let unsounded = !runner.live_key_sounded((layer, finger), slot, pitch, pad_voice);
@@ -131,15 +124,7 @@ impl Run {
         let down = runner
             .live_key_releases()
             .flat_map(|(layer, releases)| releases.iter().map(move |release| (layer, release)))
-            .filter_map(|(layer, release)| match *release {
-                KeyEvent::Release {
-                    slot,
-                    pitch,
-                    pad_voice,
-                    ..
-                } => Some((layer, slot, pitch, pad_voice)),
-                _ => None,
-            })
+            .map(|(layer, release)| (layer, release.key.slot, release.key.note, release.voice))
             .collect::<Vec<_>>();
         let held = |(layer, slot, pitch, pad_voice): &(usize, u8, u8, Option<u8>)| {
             down.iter().any(|key| {

@@ -229,8 +229,8 @@ fn bounce_keeps_its_place_when_a_key_leaves_without_a_release() {
             let note = row_notes()[leaves - 1];
             match how {
                 0 => release(&mut runner, leaves),
-                1 => runner.drop_arp_notes(|press| press.pitch == note),
-                _ => runner.keep_arp_keys(|_, press| press.pitch != note),
+                1 => runner.drop_arp_notes(|press| press.key.note == note),
+                _ => runner.keep_arp_keys(|_, press| press.key.note != note),
             }
             played.extend(turns(&mut runner, 24));
             (notes(&played), before)

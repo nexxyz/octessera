@@ -1,30 +1,56 @@
 use super::*;
+use crate::native_runner::player::{Drain, Spares};
 use platform_core::MusicalEvent;
 
 const SYNTH: u8 = 0;
 
-fn press(pitch: u8, note: u8, length_ms: Option<u32>) -> KeyEvent {
-    KeyEvent::Press(KeyPress {
-        slot: SYNTH,
-        pitch,
-        sound: Sound::Audio {
-            channel: SYNTH,
-            note,
-            velocity: 100,
-        },
+fn key(slot: u8, note: u8, length_ms: Option<u32>) -> KeyPress {
+    KeyPress {
+        slot,
+        note,
+        pad: None,
+        velocity: 100,
+        transpose: 0,
         length_ms,
         holds: length_ms.is_none(),
-        lane_source: None,
-        origin: None,
-        keyboard: None,
-        arp_gap: None,
-        layer: None,
-        live: false,
-    })
+        player: Player::default(),
+    }
 }
 
-fn release(pitch: u8) -> KeyEvent {
-    KeyEvent::release(SYNTH, pitch, None)
+fn press(pitch: u8, note: u8, length_ms: Option<u32>) -> KeyEvent {
+    let sound = Sound::Audio {
+        channel: SYNTH,
+        note,
+        velocity: 100,
+    };
+    KeyEvent::Press(key(SYNTH, pitch, length_ms), sound)
+}
+
+/// A press of `slot`'s C4 on MIDI channel 2, held down or 150 ms long.
+fn midi_key(slot: u8, holds: bool) -> KeyEvent {
+    let sound = Sound::Midi {
+        channel: 1,
+        note: 60,
+        velocity: 100,
+    };
+    KeyEvent::Press(key(slot, 60, (!holds).then_some(150)), sound)
+}
+
+fn release(note: u8) -> KeyEvent {
+    let release = KeyRelease {
+        slot: SYNTH,
+        note,
+        pad: None,
+    };
+    KeyEvent::Release(release, None)
+}
+
+fn drain(slots: u16) -> KeyEvent {
+    let drain = Drain {
+        layer: 0,
+        spares: Spares::Nothing,
+    };
+    KeyEvent::ReleaseAll { slots, drain }
 }
 
 /// Lands a press as it is, its note ended by its release.
@@ -119,17 +145,7 @@ fn a_release_of_all_slots_ends_every_key_once() {
             press(58, 60, None),
         ],
     );
-    assert_eq!(
-        play(
-            &mut keys,
-            vec![KeyEvent::ReleaseAll {
-                slots: 1,
-                layer: 0,
-                spares: Spares::Nothing
-            }]
-        ),
-        ["-60", "-64"]
-    );
+    assert_eq!(play(&mut keys, vec![drain(1)]), ["-60", "-64"]);
     assert!(keys.held(SYNTH).is_empty());
 }
 
@@ -180,25 +196,6 @@ fn a_full_table_forgets_a_one_shot_key_before_a_key_held_down() {
 /// C4 a Hold slot still holds sounding and held.
 #[test]
 fn a_drain_of_a_remembered_key_leaves_a_shared_voice_held_by_another_slot() {
-    let midi_key = |slot: u8, holds: bool| {
-        KeyEvent::Press(KeyPress {
-            slot,
-            pitch: 60,
-            sound: Sound::Midi {
-                channel: 1,
-                note: 60,
-                velocity: 100,
-            },
-            length_ms: (!holds).then_some(150),
-            holds,
-            lane_source: None,
-            origin: None,
-            keyboard: None,
-            arp_gap: None,
-            layer: None,
-            live: false,
-        })
-    };
     let mut keys = HeldKeys::default();
     let mut out = RoutedMusicalEvents::default();
     keys.play(
@@ -210,11 +207,7 @@ fn a_drain_of_a_remembered_key_leaves_a_shared_voice_held_by_another_slot() {
 
     let mut drained = RoutedMusicalEvents::default();
     keys.play(
-        vec![KeyEvent::ReleaseAll {
-            slots: 1,
-            layer: 0,
-            spares: Spares::Nothing,
-        }],
+        vec![drain(1)],
         ignoring_releases,
         |_, _, _| false,
         &mut drained,
@@ -223,11 +216,7 @@ fn a_drain_of_a_remembered_key_leaves_a_shared_voice_held_by_another_slot() {
     assert_eq!(keys.held(1), [60]);
 
     keys.play(
-        vec![KeyEvent::ReleaseAll {
-            slots: 2,
-            layer: 0,
-            spares: Spares::Nothing,
-        }],
+        vec![drain(2)],
         ignoring_releases,
         |_, _, _| false,
         &mut drained,
@@ -246,27 +235,17 @@ fn a_drain_of_a_remembered_key_leaves_a_shared_voice_held_by_another_slot() {
 #[test]
 fn an_ignored_release_keeps_the_one_shot_sound_for_a_drain() {
     let mut keys = HeldKeys::default();
-    let KeyEvent::Press(mut ignoring) = press(60, 60, None) else {
+    let KeyEvent::Press(mut ignoring, sound) = press(60, 60, None) else {
         unreachable!()
     };
     ignoring.holds = false;
     play_landed(
         &mut keys,
-        vec![KeyEvent::Press(ignoring)],
+        vec![KeyEvent::Press(ignoring, sound)],
         ignoring_releases,
     );
     assert!(play(&mut keys, vec![release(60)]).is_empty());
-    assert_eq!(
-        play(
-            &mut keys,
-            vec![KeyEvent::ReleaseAll {
-                slots: 1,
-                layer: 0,
-                spares: Spares::Nothing
-            }]
-        ),
-        ["-60"]
-    );
+    assert_eq!(play(&mut keys, vec![drain(1)]), ["-60"]);
 }
 
 /// A held press that lands on a slot gone One-Shot, as one waiting for its Delay while the Note
@@ -285,25 +264,6 @@ fn a_held_press_on_a_one_shot_slot_ends_the_sound_it_strikes_first() {
 /// ignore, still ends the C4 a Hold slot's step holds there, as nothing else would.
 #[test]
 fn a_drain_keeping_a_one_shot_live_key_ends_a_held_key_on_its_voice() {
-    let midi_key = |slot: u8, holds: bool| {
-        KeyEvent::Press(KeyPress {
-            slot,
-            pitch: 60,
-            sound: Sound::Midi {
-                channel: 1,
-                note: 60,
-                velocity: 100,
-            },
-            length_ms: (!holds).then_some(150),
-            holds,
-            lane_source: None,
-            origin: None,
-            keyboard: None,
-            arp_gap: None,
-            layer: None,
-            live: !holds,
-        })
-    };
     let mut keys = HeldKeys::default();
     let mut out = RoutedMusicalEvents::default();
     keys.play(

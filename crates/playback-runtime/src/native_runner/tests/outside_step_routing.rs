@@ -39,8 +39,9 @@ impl NativeRunner {
     ) -> Result<RoutedMusicalEvents, String> {
         let span = self.layer_rest_of_step(layer_index);
         let mut landed = self.take_layer_drain(layer_index);
-        landed.extend(self.route_events_before_arp(layer_index, input, span)?);
-        Ok(self.play_through_arp(layer_index, landed, self.arp_now()))
+        let routed = self.route_events_before_arp(layer_index, input, span)?;
+        landed.extend(self.play_through_arp(layer_index, routed, self.arp_now()));
+        Ok(landed)
     }
 
     /// The messages of `events` routed through layer `layer_index`'s Link by

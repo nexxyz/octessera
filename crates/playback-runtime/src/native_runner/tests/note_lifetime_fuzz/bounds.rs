@@ -3,7 +3,7 @@
 use super::super::*;
 use super::setup::{KEYS_LAYERS, LOOPER};
 use super::{remembered_voices, Pitches, Run, CHECK_PULSES, TILES};
-use crate::native_runner::held_keys::KeyEvent;
+use crate::native_runner::link_events::{LinkEvent, LinkRelease};
 use crate::native_runner::live_keys::LiveFinger;
 use platform_core::{TileTriggerIntent, TileTriggerKind};
 use std::collections::BTreeSet;
@@ -151,20 +151,18 @@ impl Run {
         keyboard: &[(u8, u8)],
     ) -> bool {
         let runner = &self.runner;
-        let names = |event: &KeyEvent| match event {
-            KeyEvent::Release {
-                slot: released,
-                pitch: note,
-                pad_voice: on,
-                ..
-            } => (*released, *note) == (slot, pitch) && on.is_none_or(|on| Some(on) == pad_voice),
+        let names = |event: &LinkEvent| match event {
+            LinkEvent::Release(LinkRelease { key, voice, .. }) => {
+                (key.slot, key.note) == (slot, pitch)
+                    && voice.is_none_or(|voice| Some(voice) == pad_voice)
+            }
             _ => false,
         };
         let queued = runner
             .delayed_link_events
             .iter()
             .flatten()
-            .flat_map(|entry| &entry.events.keys)
+            .flat_map(|entry| &entry.events)
             .any(names);
         let keyboard = layer.is_none() && keyboard.contains(&(slot, pitch));
         let live = runner

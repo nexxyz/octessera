@@ -181,7 +181,7 @@ fn stamped_drum_level_scales_velocity_and_follow_pitch_and_transpose_are_opt_in(
         ]),
     );
     let route = |runner: &NativeRunner, transpose: i8, note: u8| {
-        super::super::modulation::tile_routing::route_tile_events(
+        super::super::modulation::tile_routing::routed_tile_events(
             vec![MusicalEvent::NoteOn {
                 channel: 0,
                 note,
@@ -195,7 +195,6 @@ fn stamped_drum_level_scales_velocity_and_follow_pitch_and_transpose_are_opt_in(
                 kind: platform_core::TileTriggerKind::Activate,
                 intensity: platform_core::DEFAULT_TILE_INTENSITY,
             }],
-            0,
             &runner.instruments,
             None,
             transpose,
@@ -225,7 +224,7 @@ fn drum_base_vel_and_the_vel_levels_switch_follow_the_sampler_rule() {
     );
     let velocities = |runner: &NativeRunner| {
         [2, 3].map(|x| {
-            super::super::modulation::tile_routing::route_tile_events(
+            super::super::modulation::tile_routing::routed_tile_events(
                 vec![MusicalEvent::NoteOn {
                     channel: 0,
                     note: 60,
@@ -239,7 +238,6 @@ fn drum_base_vel_and_the_vel_levels_switch_follow_the_sampler_rule() {
                     kind: platform_core::TileTriggerKind::Activate,
                     intensity: platform_core::DEFAULT_TILE_INTENSITY,
                 }],
-                0,
                 &runner.instruments,
                 None,
                 0,

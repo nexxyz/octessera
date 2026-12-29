@@ -257,7 +257,7 @@ impl NativeRunner {
                 .iter()
                 .any(|pool| !pool.keys.is_empty())
             {
-                out.extend(self.play_through_arp(layer, RoutedMusicalEvents::default(), None));
+                out.extend(self.play_through_arp(layer, Vec::new(), None));
             }
         }
         out

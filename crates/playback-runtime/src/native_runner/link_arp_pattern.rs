@@ -230,7 +230,7 @@ impl NativeRunner {
             .iter()
             .enumerate()
             .min_by_key(|(_, key)| order_of(&key.press))?;
-        let held = lowest.press.pitch;
+        let held = lowest.press.key.note;
         let classes = pattern.degrees.classes(held, link);
         Some(PatternNote {
             key,

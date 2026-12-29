@@ -252,7 +252,7 @@ fn an_event_whose_delay_falls_in_a_pulse_already_sent_plays_at_once() {
         note: 60,
     };
     let pressed = route(&mut runner, on, TileTriggerKind::Activate);
-    assert!(matches!(pressed[..], [KeyEvent::Press(_)]));
+    assert!(matches!(pressed[..], [KeyEvent::Press(..)]));
     let copies = runner.delayed_link_events[0]
         .iter()
         .map(|entry| entry.due as f64 / super::super::link_step_span::POSITIONS_PER_PULSE as f64)
@@ -260,7 +260,7 @@ fn an_event_whose_delay_falls_in_a_pulse_already_sent_plays_at_once() {
     assert_eq!(copies, [20.5, 22.25]);
     runner.layers[0].link.set_stamp(1, "1/8", 0);
     let released = route(&mut runner, off, TileTriggerKind::Deactivate);
-    assert!(matches!(released[..], [KeyEvent::Release { .. }]));
+    assert!(matches!(released[..], [KeyEvent::Release(..)]));
     assert!(runner.delayed_link_events[0].is_empty());
 }
 

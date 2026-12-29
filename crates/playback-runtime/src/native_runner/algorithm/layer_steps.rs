@@ -2,6 +2,7 @@ use super::{
     trigger_probability_allows, DueSteps, LandingRounds, LayerTick, LayerTicks, LinkRoutingInput,
     NativeRunner, SyncSource, TickPhase,
 };
+use crate::native_runner::link_events::LinkEvent;
 use crate::native_runner::link_step_span::{StepSpan, POSITIONS_PER_PULSE};
 use crate::native_runner::RoutedMusicalEvents;
 use crate::pulse_stage_profile::PulseStage;
@@ -188,7 +189,7 @@ impl NativeRunner {
             },
             span,
         )?;
-        landed.keys.splice(0..0, flushed);
+        landed.splice(0..0, flushed.into_iter().map(LinkEvent::Release));
         crate::pulse_stage_profile::lap(PulseStage::Link);
         let events = self.play_through_arp(index, landed, span.map(StepSpan::start));
         crate::pulse_stage_profile::lap(PulseStage::Arp);
@@ -215,10 +216,8 @@ impl NativeRunner {
 
     /// A step of an idle layer: its held keys may arpeggiate, or wait on its Delay.
     fn idle_layer_step(&mut self, index: usize) -> RoutedMusicalEvents {
-        let landed = RoutedMusicalEvents {
-            keys: self.flush_link_events(index),
-            ..RoutedMusicalEvents::default()
-        };
+        let flushed = self.flush_link_events(index).into_iter();
+        let landed = flushed.map(LinkEvent::Release).collect();
         self.transport.layer_clocks[index].behavior.ticks += 1;
         let at = self.layer_step_span(index).map(StepSpan::start);
         crate::pulse_stage_profile::lap(PulseStage::Link);

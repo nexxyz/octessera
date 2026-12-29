@@ -68,7 +68,7 @@ pub(super) fn link_delay(name: &str) -> crate::timing_units::LinkDelay {
 pub(super) fn queue_half_step(
     runner: &mut NativeRunner,
     layer: usize,
-    events: RoutedMusicalEvents,
+    events: Vec<crate::native_runner::link_events::LinkEvent>,
 ) {
     let pulses = u64::from(runner.step_pulses_for_layer(layer));
     let span = runner.layer_step_span(layer).unwrap_or(

@@ -5,12 +5,14 @@
 //! lanes play, and through the layer's Play Transpose only with Notes In Transpose on. The layer's Looper, while overdubbing, records them as tile presses. Channels 9-16 play
 //! nothing.
 
-use super::held_keys::{KeyEvent, KeyPress};
+use super::held_keys::{KeyPress, KeyRelease, Sound};
+use super::link_events::{LinkEvent, LinkPress, LinkRelease, PressSource};
 use super::live_keys::LiveFinger;
 use super::midi_note_sound::keyboard_sound;
 use super::modulation::tile_routing::lane_controls;
 use super::modulation::RoutedMusicalEvents;
 use super::pad::Pad;
+use super::player::Player;
 use super::LAYER_COUNT;
 use super::{ArpMode, InstrumentType, NativeLinkIntensity, NativeLinkLayer, NativeRunner};
 use crate::protocol::RunnerMessage;
@@ -161,7 +163,17 @@ impl NativeRunner {
         let tile = self.keyboard_tile(layer, heard, pad);
         let (recorded_tile, waiting) = self.record_keyboard_press(layer, tile, note.velocity)?;
         let mut played = self.take_layer_drain(layer);
-        let release = KeyEvent::release(slot, note.note, sound.pad_voice());
+        let finger = LiveFinger::Note(note.note);
+        let release = LinkRelease {
+            key: KeyRelease {
+                slot,
+                note: note.note,
+                pad: pad.flatten(),
+            },
+            voice: sound.pad_voice(),
+            tile: None,
+            finger: Some(finger),
+        };
         self.keyboard_notes.push(HeldKeyboardNote {
             layer: note.channel,
             note: note.note,
@@ -177,36 +189,36 @@ impl NativeRunner {
                 return Err(error);
             }
         }
-        let press = KeyPress {
-            slot,
-            pitch: note.note,
+        let press = LinkPress {
+            key: KeyPress {
+                slot,
+                note: note.note,
+                pad: pad.flatten(),
+                velocity,
+                transpose: offset,
+                length_ms: None,
+                // A MIDI Drum forwards the key as played; every other slot plays it as a Link note.
+                holds: kind == InstrumentType::MidiDrum,
+                player: Player::keyboard(),
+            },
             sound,
-            length_ms: None,
-            // A MIDI Drum forwards the key as played; every other slot plays it as a Link note.
-            holds: kind == InstrumentType::MidiDrum,
-            lane_source: None,
+            source: PressSource::Keyboard(note.velocity),
             origin: None,
-            keyboard: Some(note.velocity),
+            finger: Some(finger),
             arp_gap: None,
-            layer: None,
-            live: false,
         };
         let link = &self.layers[layer].link;
         // The lane values ride with the press; the Arp sends them with each of its turns instead.
-        let mut keys = match link.arp.mode {
+        let mut down = match link.arp.mode {
             ArpMode::None => lane_controls(&press, &self.instruments, link).collect(),
             _ => Vec::new(),
         };
-        keys.push(KeyEvent::Press(press));
-        let down = RoutedMusicalEvents {
-            keys,
-            ..RoutedMusicalEvents::default()
-        };
+        down.push(LinkEvent::Press(press));
         let span = self.layer_rest_of_step(layer);
         let link = &self.layers[layer].link;
         let stamp = tile.and_then(|tile| link.delay_stamp_tiles.get(tile).copied());
-        let finger = (LiveFinger::Note(note.note), stamp.unwrap_or(0));
-        played.extend(self.hold_live_key(layer, finger, down, vec![release], span));
+        let finger = (finger, stamp.unwrap_or(0));
+        played.extend(self.hold_live_key(layer, finger, down, Some(release), span));
         Ok(Some(played))
     }
 
@@ -220,7 +232,7 @@ impl NativeRunner {
         velocity: u8,
         transpose_offset: i8,
         link: &NativeLinkLayer,
-    ) -> Option<KeyPress> {
+    ) -> Option<(KeyPress, Sound)> {
         let offset = if self.midi.notes_in_transpose {
             transpose_offset
         } else {
@@ -229,7 +241,7 @@ impl NativeRunner {
         let velocity = key_velocity(&link.intensity, velocity);
         let note = MidiNote {
             channel: 0,
-            note: press.pitch,
+            note: press.note,
             velocity,
         };
         let (sound, _) = keyboard_sound(
@@ -240,10 +252,12 @@ impl NativeRunner {
             self.midi.notes_thru,
             link,
         )?;
-        Some(KeyPress {
-            sound,
-            ..press.clone()
-        })
+        let press = KeyPress {
+            velocity,
+            transpose: offset,
+            ..*press
+        };
+        Some((press, sound))
     }
 
     /// The keyboard keys down, as (channel, note).

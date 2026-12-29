@@ -4,7 +4,6 @@
 
 use super::substep_delay::{note_on_times, quantized_keys};
 use super::*;
-use crate::native_runner::held_keys::KeyEvent;
 use platform_core::TileTriggerKind;
 
 mod stamps;
@@ -94,42 +93,32 @@ fn an_off_on_another_instrument_keeps_the_ons_retrig_copies() {
 /// sounds: only an Off on its own instrument routed after it drops it.
 #[test]
 fn a_later_off_on_another_instrument_keeps_a_press_routed_after_its_own_off() {
-    use crate::native_runner::held_keys::{KeyPress, Sound};
+    use crate::native_runner::held_keys::KeyRelease;
+    use crate::native_runner::link_events::{LinkEvent, LinkPress, LinkRelease};
     use crate::native_runner::link_step_span::POSITIONS_PER_PULSE;
     let mut runner = quantized_keys();
     note_on_times(&mut runner, 12);
-    let off = |slot| KeyEvent::Release {
-        slot,
-        pitch: 60,
-        pad_voice: None,
-        tile: Some(26),
-        finger: None,
+    let off = |slot| {
+        LinkEvent::Release(LinkRelease {
+            key: KeyRelease {
+                slot,
+                note: 60,
+                pad: None,
+            },
+            voice: None,
+            tile: Some(26),
+            finger: None,
+        })
     };
-    let press = KeyEvent::Press(KeyPress {
-        slot: 0,
-        pitch: 60,
-        sound: Sound::Audio {
-            channel: 0,
-            note: 60,
-            velocity: 100,
-        },
-        length_ms: None,
-        holds: true,
-        lane_source: None,
+    let press = LinkEvent::Press(LinkPress {
         origin: Some(26),
-        keyboard: None,
-        arp_gap: None,
-        layer: None,
-        live: false,
+        ..super::arp_fixtures::arp_key(0, 60)
     });
     for (routing, event) in [(1, off(0)), (2, press), (3, off(1))] {
         runner.delayed_link_events[0].push(crate::native_runner::DelayedRoutedEvents {
             due: 18 * POSITIONS_PER_PULSE,
             routing,
-            events: RoutedMusicalEvents {
-                keys: vec![event],
-                ..RoutedMusicalEvents::default()
-            },
+            events: vec![event],
             live_finger: None,
         });
     }

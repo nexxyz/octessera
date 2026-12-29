@@ -1,8 +1,9 @@
 //! What the held keys hear: the presses, releases and controls a step, live input or a Delay
 //! sends them, in order, and what a pressed key sounds as.
 
-use super::super::live_keys::LiveFinger;
 use super::super::modulation::RoutedMusicalEvents;
+use super::super::pad::Pad;
+use super::super::player::{Drain, Player};
 use super::super::slot_control::{ControlPlace, ControlValue, SlotControl};
 use crate::protocol::{PadEvent, PadHit};
 use platform_core::MusicalEvent;
@@ -117,35 +118,30 @@ impl Sound {
     }
 }
 
-/// A source's note-on for `slot`'s key `pitch`, with what it sounds as.
-#[derive(Clone, Debug, PartialEq)]
+/// A press of `slot`'s key `note`, as Link hands it over.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::native_runner) struct KeyPress {
     pub(in crate::native_runner) slot: u8,
-    pub(in crate::native_runner) pitch: u8,
-    pub(in crate::native_runner) sound: Sound,
+    /// The note as played, before `transpose`.
+    pub(in crate::native_runner) note: u8,
+    /// None for a key that names no pad.
+    pub(in crate::native_runner) pad: Option<Pad>,
+    pub(in crate::native_runner) velocity: u8,
+    /// Play Transpose, in semitones.
+    pub(in crate::native_runner) transpose: i8,
     /// An Arp turn's Gate; None for a press as long as its slot plays it.
     pub(in crate::native_runner) length_ms: Option<u32>,
     /// Down until a release whatever its slot's Note Mode, as a Notes In key on a MIDI Drum.
     pub(in crate::native_runner) holds: bool,
-    /// The tile it was pressed from, for each Arp turn to play it at the X/Y lanes as they are
-    /// then; None for a key from no tile.
-    pub(in crate::native_runner) lane_source:
-        Option<super::super::modulation::tile_routing::LaneSource>,
-    /// The tile its On came from, or on a scan the lane, whose Off drops it while it waits for
-    /// its Delay or Retrig; None for Notes In and events with no tile.
-    pub(in crate::native_runner) origin: Option<u8>,
-    /// The velocity of the Notes In key that pressed it, if one did: a closing Trigger Gate
-    /// leaves it down, and each Arp turn strikes it again from this velocity.
-    pub(in crate::native_runner) keyboard: Option<u8>,
-    /// While its layer's Arp is on, its place among its event's Retrig hits: each earlier hit
-    /// keeps the key in its Arp pool for the Arp Gate of the gap, the last until its Off. None
-    /// for a press with no Retrig copies.
-    pub(in crate::native_runner) arp_gap: Option<super::super::link_arp_pool::ArpGap>,
-    /// The layer whose Link routed it; None for a Notes In key.
-    pub(in crate::native_runner) layer: Option<u8>,
-    /// Whether it was pressed live, by a finger or a step's live tile, so its layer pausing leaves
-    /// it down.
-    pub(in crate::native_runner) live: bool,
+    pub(in crate::native_runner) player: Player,
+}
+
+/// A release of `slot`'s key `note` on `pad`, or with none on every pad.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::native_runner) struct KeyRelease {
+    pub(in crate::native_runner) slot: u8,
+    pub(in crate::native_runner) note: u8,
+    pub(in crate::native_runner) pad: Option<Pad>,
 }
 
 /// How a press plays on its slot as it lands.
@@ -161,71 +157,11 @@ pub(in crate::native_runner) struct Landed {
     pub(in crate::native_runner) cuts: bool,
 }
 
-/// Who pressed a key, which says what drains leave it down.
-#[derive(Clone, Copy, Debug)]
-pub(in crate::native_runner) struct KeySource {
-    layer: Option<u8>,
-    /// The smallest drain setting that leaves it down on any layer; None for a step's key.
-    spared_from: Option<Spares>,
-}
-
-/// The keys a drain leaves down.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
-pub(in crate::native_runner) enum Spares {
-    #[default]
-    Nothing,
-    /// The live keys of layers without an Arp, as a pitch move that keeps an Arp's pools does.
-    HeldLive,
-    /// The Notes In keys, as a closing Trigger Gate does.
-    Keyboard,
-    /// Those, the fingers' keys and every other layer's own, as a pausing layer does.
-    Live,
-}
-
-impl Spares {
-    /// Whether draining `layer` leaves down a key `source` pressed.
-    pub(in crate::native_runner) fn leaves(self, layer: u8, source: KeySource) -> bool {
-        source.spared_from.is_some_and(|from| self >= from)
-            || self == Self::Live && source.layer.is_some_and(|by| by != layer)
-    }
-}
-
-impl KeyPress {
-    pub(in crate::native_runner) fn source(&self) -> KeySource {
-        KeySource {
-            layer: self.layer,
-            spared_from: match (self.keyboard, self.live) {
-                (Some(_), _) => Some(Spares::Keyboard),
-                (None, true) => Some(Spares::Live),
-                (None, false) => None,
-            },
-        }
-    }
-
-    /// The finger or Notes In key that holds it down; None for a step's press.
-    pub(in crate::native_runner) fn finger(&self) -> Option<LiveFinger> {
-        match (self.keyboard, &self.lane_source) {
-            (Some(_), _) => Some(LiveFinger::Note(self.pitch)),
-            (None, Some(source)) => source.finger,
-            (None, None) => None,
-        }
-    }
-}
-
-/// Names `layer` as the one that played each press in `routed`.
-pub(in crate::native_runner) fn tag_layer(
-    mut routed: RoutedMusicalEvents,
-    layer: usize,
-) -> RoutedMusicalEvents {
-    for event in &mut routed.keys {
-        if let KeyEvent::Press(press) = event {
-            press.layer = Some(layer as u8);
-        }
-    }
-    routed
-}
-
 impl KeyEvent {
+    pub(in crate::native_runner) fn is_control(&self) -> bool {
+        matches!(self, Self::Control(..))
+    }
+
     pub(in crate::native_runner) fn is_bend(&self) -> bool {
         matches!(
             self,
@@ -238,41 +174,18 @@ impl KeyEvent {
             )
         )
     }
-
-    /// The release of `slot`'s key `pitch`, on `pad_voice` or with none on every voice.
-    pub(in crate::native_runner) fn release(slot: u8, pitch: u8, pad_voice: Option<u8>) -> Self {
-        Self::Release {
-            slot,
-            pitch,
-            pad_voice,
-            tile: None,
-            finger: None,
-        }
-    }
 }
 
 /// What sources send the instrument keyboards, in the order they play.
 #[derive(Clone, Debug, PartialEq)]
 pub(in crate::native_runner) enum KeyEvent {
-    Press(KeyPress),
-    /// Releases `slot`'s key `pitch`, on one pad voice or, with none, on every voice.
-    Release {
-        slot: u8,
-        pitch: u8,
-        pad_voice: Option<u8>,
-        /// The tile its Off came from, or on a scan the lane, as a press's origin.
-        tile: Option<u8>,
-        /// The finger or Notes In key that let go, for an Arp pool to let only its key go; None for
-        /// a step's Off.
-        finger: Option<LiveFinger>,
-    },
-    /// Drains `layer`: releases every key the slots in this bit mask hold, but for those `spares`
-    /// leaves down.
-    ReleaseAll {
-        layer: u8,
-        slots: u16,
-        spares: Spares,
-    },
+    /// A press, with what it sounds as.
+    Press(KeyPress, Sound),
+    /// A release, with the voice its pad played when it was routed, or none for every voice of the
+    /// key.
+    Release(KeyRelease, Option<u8>),
+    /// Releases every key the slots in this bit mask hold, but for those `drain` leaves down.
+    ReleaseAll { slots: u16, drain: Drain },
     /// What a tile's lanes move on its slot, which rides with the press right after it, and where
     /// it plays. The runner sends a bend through the slot's bend, in order with the notes around
     /// it.

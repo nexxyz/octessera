@@ -224,10 +224,7 @@ fn a_key_brought_back_by_a_swung_step_is_clocked_from_the_step() {
         end: 24 * positions,
         at: None,
     });
-    let events = RoutedMusicalEvents {
-        keys: vec![crate::native_runner::held_keys::KeyEvent::Press(press)],
-        ..RoutedMusicalEvents::default()
-    };
+    let events = vec![crate::native_runner::link_events::LinkEvent::Press(press)];
     runner.queue_link_events(0, std::iter::once(24 * positions), &events, None);
     runner.flush_link_events(0);
     assert_eq!(arp_pool_keys(&runner, 0), [(0, 60)]);

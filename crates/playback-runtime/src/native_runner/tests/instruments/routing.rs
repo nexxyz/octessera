@@ -1,5 +1,5 @@
 use super::*;
-use crate::native_runner::modulation::tile_routing::route_tile_events;
+use crate::native_runner::modulation::tile_routing::routed_tile_events;
 
 #[test]
 pub(crate) fn synth_and_sampler_events_route_to_audio_while_midi_routes_to_midi() {
@@ -26,7 +26,7 @@ pub(crate) fn synth_and_sampler_events_route_to_audio_while_midi_routes_to_midi(
             }];
         }
         let instruments = vec![instrument];
-        let routed = route_tile_events(
+        let routed = routed_tile_events(
             vec![MusicalEvent::NoteOn {
                 channel: 0,
                 note: 64,
@@ -34,7 +34,6 @@ pub(crate) fn synth_and_sampler_events_route_to_audio_while_midi_routes_to_midi(
                 duration_ms: Some(120),
             }],
             std::slice::from_ref(&intent),
-            0,
             &instruments,
             None,
             0,
@@ -68,7 +67,7 @@ pub(crate) fn synth_and_sampler_events_route_to_audio_while_midi_routes_to_midi(
         midi_channel: 2,
         ..NativeInstrumentSlot::new(0)
     }];
-    let routed = route_tile_events(
+    let routed = routed_tile_events(
         vec![MusicalEvent::NoteOn {
             channel: 0,
             note: 64,
@@ -76,7 +75,6 @@ pub(crate) fn synth_and_sampler_events_route_to_audio_while_midi_routes_to_midi(
             duration_ms: Some(120),
         }],
         &[intent],
-        0,
         &instruments,
         None,
         0,
@@ -111,12 +109,12 @@ fn a_type_change_decides_whether_the_slot_holds_its_keys() {
     pick(&mut runner, "instruments.3.noteBehavior", "hold");
     pick(&mut runner, "instruments.3.type", "drum");
     assert!(
-        !crate::native_runner::modulation::tile_routing::holds_keys(&runner.instruments[3]),
+        !crate::native_runner::note_gate::holds_keys(&runner.instruments[3]),
         "a Drum"
     );
     pick(&mut runner, "instruments.3.type", "synth");
     assert!(
-        crate::native_runner::modulation::tile_routing::holds_keys(&runner.instruments[3]),
+        crate::native_runner::note_gate::holds_keys(&runner.instruments[3]),
         "a Hold Synth"
     );
 }

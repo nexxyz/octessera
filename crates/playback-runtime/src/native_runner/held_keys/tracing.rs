@@ -28,12 +28,12 @@ pub(super) struct KeyTrace {
 
 impl HeldKeys {
     /// Records `press` as struck, and what its key will record.
-    pub(super) fn trace_strike(&mut self, press: &KeyPress) -> KeyTrace {
-        let key = (press.slot, press.pitch, press.sound.pad_voice());
-        self.trace.struck.push((key, press.sound.clone()));
+    pub(super) fn trace_strike(&mut self, press: &KeyPress, sound: &Sound) -> KeyTrace {
+        let key = (press.slot, press.note, sound.pad_voice());
+        self.trace.struck.push((key, sound.clone()));
         KeyTrace {
-            origin: (press.layer.map(usize::from), press.origin),
-            live: press.live,
+            origin: (press.player.layer(), press.player.tile),
+            live: press.player.is_live(),
         }
     }
 
@@ -49,7 +49,7 @@ impl HeldKeys {
     pub(in crate::native_runner) fn held(&self, slot: u8) -> Vec<u8> {
         self.keys_on(slot)
             .filter(|key| key.holds)
-            .map(|key| key.pitch)
+            .map(|key| key.note)
             .collect()
     }
 
@@ -62,7 +62,7 @@ impl HeldKeys {
         self.keys_on(slot)
             .map(|key| {
                 (
-                    key.pitch,
+                    key.note,
                     key.sound.clone(),
                     key.holds,
                     key.trace.origin,
