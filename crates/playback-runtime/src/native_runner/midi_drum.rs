@@ -95,16 +95,6 @@ fn set_clamped<T: TryFrom<i32>>(field: &mut T, value: i32, (min, max): (u16, u16
     }
 }
 
-/// The slots whose keys are pads, one bit each.
-pub(super) fn struck_slots(instruments: &[NativeInstrumentSlot]) -> u16 {
-    instruments
-        .iter()
-        .take(platform_core::INSTRUMENT_COUNT)
-        .enumerate()
-        .filter(|(_, instrument)| instrument.kind.plays_pads())
-        .fold(0, |slots, (slot, _)| slots | 1 << slot)
-}
-
 impl NativeInstrumentSlot {
     /// The 0-based channel a MIDI Inst. or MIDI Drum slot sends on while it is enabled.
     pub(super) fn midi_output_channel(&self) -> Option<u8> {

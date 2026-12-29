@@ -150,11 +150,11 @@ fn played_key(instruments: &[NativeInstrumentSlot], press: &KeyPress) -> u8 {
     }
 }
 
-fn plays_pads(instruments: &[NativeInstrumentSlot], slot: u8) -> bool {
+pub(super) fn plays_pads(instruments: &[NativeInstrumentSlot], slot: u8) -> bool {
     (instruments.get(usize::from(slot))).is_some_and(|instrument| instrument.kind.plays_pads())
 }
 
-fn shifted(note: u8, semitones: i8) -> u8 {
+pub(super) fn shifted(note: u8, semitones: i8) -> u8 {
     note.saturating_add_signed(semitones).min(127)
 }
 

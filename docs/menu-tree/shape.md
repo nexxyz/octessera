@@ -366,7 +366,8 @@ Shape
   modulation bindings still act on every stamped tile.
 - Follow Transp. (default off) lets Play Transpose shift this instrument's tiles too (see
   [Transpose](play.md#transpose) for which layers transpose).
-- Follow Pitch (default off) plays each tile at the incoming Link note relative to C4 (MIDI 60); the
+- Follow Pitch (default off) plays each tile at the incoming Link note, an Arp's Octaves and Custom steps
+  included, relative to C4 (MIDI 60); the
   stamped Pad Tune/Fine then says how far to retune the sample so it sounds right at C4.
 - The combined tile pitch is clamped to ±48 semitones.
 - Note Off (`instruments.N.noteOff`, saved with the patch, default `ignore`) decides what a

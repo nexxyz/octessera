@@ -4,9 +4,9 @@
 //! one until the key's Off. The pool plays one turn at a time in Mode order, or Custom's steps
 //! (see `link_arp_pattern`), every Arp Speed (see `link_arp_clock`). Keys joining or leaving keep
 //! the pattern's place; it starts again from its first note only from a pool empty before what
-//! lands. A pitched turn lasts the Gate of a turn;
-//! a struck one (Drum, Sampler, MIDI Drum, or a MIDI Inst. on a MIDI Drum's channel) keeps its
-//! own length, and its key's release still ends its hit. Each turn presses its key again at the layer's X/Y lanes as they are then.
+//! lands. Each turn presses its key again at the layer's X/Y lanes as they are then, as far off its
+//! note as the pattern plays it and for the Gate of a turn, and a key's release goes on as that of
+//! its turns; what the instrument makes of them is its own.
 
 use super::held_keys::KeyEvent;
 use super::link_arp_clock::{first_turn, is_due, turn_after, turn_length, ArpTime};
@@ -15,7 +15,6 @@ use super::link_arp_pool::{LinkArpState, PassNotes};
 use super::link_events::{LinkEvent, LinkPress, LinkRelease, PressSource};
 use super::link_step_span::POSITIONS_PER_PULSE;
 use super::live_keys::hold_arp_key;
-use super::midi_drum::struck_slots;
 use super::modulation::tile_routing::{lane_controls, press_at_lanes};
 use super::modulation::RoutedMusicalEvents;
 use super::player::Spares;
@@ -42,15 +41,14 @@ impl NativeRunner {
             return;
         }
         let arp = self.layers[layer_index].link.arp;
-        let struck = self.struck_keys();
         let Some(pools) = self.link_arp.pools.get_mut(layer_index) else {
             return;
         };
         for pool in pools.iter_mut() {
-            let pass = pool.pass_notes(&arp, struck);
+            let pass = pool.pass_notes(&arp);
             pool.retain(|key| hold_arp_key(&self.live_keys, layer_index, &key.press));
             if let Some(pass) = pass {
-                pool.follow(pass, &arp, struck);
+                pool.follow(pass, &arp);
             }
         }
     }
@@ -59,14 +57,13 @@ impl NativeRunner {
     /// forgets another layer's live key does.
     pub(super) fn let_go_of_arp_keys(&mut self, layer_index: usize, releases: &[LinkRelease]) {
         let arp = self.layers[layer_index].link.arp;
-        let struck = self.struck_keys();
         for release in releases {
             let slot = usize::from(release.key.slot);
             if let Some(pool) = self.link_arp.pools[layer_index].get_mut(slot) {
-                let pass = pool.pass_notes(&arp, struck);
+                let pass = pool.pass_notes(&arp);
                 pool.let_go(&release.key, release.finger, &mut Vec::new());
                 if let Some(pass) = pass {
-                    pool.follow(pass, &arp, struck);
+                    pool.follow(pass, &arp);
                 }
             }
         }
@@ -88,7 +85,6 @@ impl NativeRunner {
             }
         }
         let arp = self.layers[layer_index].link.arp;
-        let struck = self.struck_keys();
         let now = self.arp_time(step);
         for press in returning {
             let slot = usize::from(press.key.slot);
@@ -100,10 +96,10 @@ impl NativeRunner {
                 self.start_arp_pool(layer_index, slot, &arp, now);
                 continue;
             }
-            let pass = pool.pass_notes(&arp, struck);
+            let pass = pool.pass_notes(&arp);
             pool.join(press, &arp, None);
             if let Some(pass) = pass {
-                pool.follow(pass, &arp, struck);
+                pool.follow(pass, &arp);
             }
         }
     }
@@ -111,7 +107,6 @@ impl NativeRunner {
     /// Takes every key `drops` names out of every pool, keeping each pattern's place as a
     /// release does.
     pub(super) fn drop_arp_notes(&mut self, drops: impl Fn(&LinkPress) -> bool) {
-        let struck = self.struck_keys();
         for (layer, pools) in self.link_arp.pools.iter_mut().enumerate() {
             let arp = self.layers[layer].link.arp;
             for pool in pools.iter_mut() {
@@ -121,10 +116,10 @@ impl NativeRunner {
                         pool.dropped_log.push(key.id());
                     }
                 }
-                let pass = pool.pass_notes(&arp, struck);
+                let pass = pool.pass_notes(&arp);
                 pool.retain(|key| !drops(&key.press));
                 if let Some(pass) = pass {
-                    pool.follow(pass, &arp, struck);
+                    pool.follow(pass, &arp);
                 }
             }
         }
@@ -136,7 +131,6 @@ impl NativeRunner {
     /// was, at the clock's tempo. Since the Retrig hits still to come go with the queues, each
     /// kept key stays until its Off.
     pub(super) fn keep_arp_keys(&mut self, keeps: impl Fn(usize, &LinkPress) -> bool) {
-        let struck = self.struck_keys();
         let paused = self.transport.transport == RuntimeTransportState::Paused;
         let place = self.transport.swung_ppqn_pulse * POSITIONS_PER_PULSE;
         let now = self.display.transients.now();
@@ -144,10 +138,10 @@ impl NativeRunner {
         for (layer, pools) in self.link_arp.pools.iter_mut().enumerate() {
             let arp = self.layers[layer].link.arp;
             for pool in pools.iter_mut() {
-                let pass = pool.pass_notes(&arp, struck);
+                let pass = pool.pass_notes(&arp);
                 pool.retain(|key| keeps(layer, &key.press));
                 if let Some(pass) = pass {
-                    pool.follow(pass, &arp, struck);
+                    pool.follow(pass, &arp);
                 }
                 for key in pool.all_keys_mut() {
                     key.until = None;
@@ -199,7 +193,6 @@ impl NativeRunner {
         arp: &NativeLinkArp,
         now: Option<ArpTime>,
     ) -> Vec<KeyEvent> {
-        let struck = self.struck_keys();
         // Only a pool empty before what lands starts again; one emptied and filled at one instant,
         // as a Retrig window closing just as its key's next hit lands, keeps its place, even when
         // later hits land with that one.
@@ -211,7 +204,7 @@ impl NativeRunner {
             .fold(0_u16, |empty, slot| empty | 1 << slot);
         if let Some(now) = now {
             for pool in &mut self.link_arp.pools[layer_index] {
-                pool.close_windows(now, arp, struck);
+                pool.close_windows(now, arp);
             }
         }
         let touched = landed.iter().fold(0_u16, |touched, event| match event {
@@ -222,7 +215,7 @@ impl NativeRunner {
         let pools = &mut self.link_arp.pools[layer_index];
         let passes: [Option<PassNotes>; INSTRUMENT_COUNT] = std::array::from_fn(|slot| {
             (touched >> slot & 1 == 1)
-                .then(|| pools[slot].pass_notes(arp, struck))
+                .then(|| pools[slot].pass_notes(arp))
                 .flatten()
         });
         let mut keys = Vec::with_capacity(landed.len());
@@ -251,12 +244,12 @@ impl NativeRunner {
         }
         for (slot, pass) in passes.into_iter().enumerate() {
             if let Some(pass) = pass.filter(|_| started >> slot & 1 == 0) {
-                self.link_arp.pools[layer_index][slot].follow(pass, arp, struck);
+                self.link_arp.pools[layer_index][slot].follow(pass, arp);
             }
         }
         if let Some(now) = now {
             for slot in 0..INSTRUMENT_COUNT {
-                self.play_arp_turn(layer_index, slot, arp, now, struck, &mut keys);
+                self.play_arp_turn(layer_index, slot, arp, now, &mut keys);
             }
         }
         keys
@@ -308,7 +301,6 @@ impl NativeRunner {
         slot: usize,
         arp: &NativeLinkArp,
         now: ArpTime,
-        struck: impl Fn(u8) -> bool + Copy,
         out: &mut Vec<KeyEvent>,
     ) {
         if self.link_arp.pools[layer_index][slot].keys.is_empty() {
@@ -328,7 +320,7 @@ impl NativeRunner {
         if is_due(due, now) != Some(true) {
             return;
         }
-        pool.close_windows(due, arp, struck);
+        pool.close_windows(due, arp);
         if pool.keys.is_empty() {
             return;
         }
@@ -336,7 +328,7 @@ impl NativeRunner {
         let played = if arp.mode == ArpMode::Custom {
             Turn::Custom(self.custom_arp_turn(layer_index, slot, &arp.pattern))
         } else {
-            let (pattern, place) = self.pattern_turn(layer_index, slot, arp, struck);
+            let (pattern, place) = self.pattern_turn(layer_index, slot, arp);
             Turn::Pattern(pattern, place)
         };
         let swing = match due {
@@ -366,10 +358,8 @@ impl NativeRunner {
             let controls = lane_controls(&key.press, sense);
             out.extend(controls.map(KeyEvent::from));
             press.holds = false;
-            if !struck(press.slot) {
-                press.shift = note.shift;
-                press.length_ms = Some(length_ms.max(MIN_NOTE_DURATION_MS));
-            }
+            press.shift = note.shift;
+            press.length_ms = Some(length_ms.max(MIN_NOTE_DURATION_MS));
             out.push(KeyEvent::Press(press, None));
         }
         if let Turn::Pattern(pattern, _) = played {
@@ -385,15 +375,14 @@ impl NativeRunner {
         layer_index: usize,
         slot: usize,
         arp: &NativeLinkArp,
-        struck: impl Fn(u8) -> bool + Copy,
     ) -> (Pattern, usize) {
         let pool = &mut self.link_arp.pools[layer_index][slot];
-        let mut pattern = pool.pattern(arp, struck);
+        let mut pattern = pool.pattern(arp);
         if pool.place >= pattern.turns() {
             pool.put_back(pattern);
             self.start_arp_pass(layer_index, slot, arp.mode, 1);
             let pool = &mut self.link_arp.pools[layer_index][slot];
-            pattern = pool.pattern(arp, struck);
+            pattern = pool.pattern(arp);
             let repeats = pool.last.is_some() && pattern.id_at(&pool.keys, 0) == pool.last;
             pool.place = usize::from(arp.mode == ArpMode::Bounce && repeats && pattern.turns() > 1);
             pool.turned = false;
@@ -406,12 +395,6 @@ impl NativeRunner {
         pool.turned |= arp.mode == ArpMode::Bounce && 2 * place >= pattern.turns();
         pool.step = None;
         (pattern, place)
-    }
-
-    /// What the Arp strikes, never re-pitching it: a key on a struck slot.
-    pub(super) fn struck_keys(&self) -> impl Fn(u8) -> bool + Copy {
-        let slots = struck_slots(&self.instruments);
-        move |slot: u8| slots & 1 << slot != 0
     }
 }
 

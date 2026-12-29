@@ -94,7 +94,7 @@ pub(super) fn sampler_pad_velocity(
 
 /// Link notes play relative to C4 (MIDI 60), so a pad's stamped tune sets which pitch its
 /// sample sounds at C4.
-const FOLLOW_PITCH_CENTER_NOTE: i16 = 60;
+pub(super) const FOLLOW_PITCH_CENTER_NOTE: u8 = 60;
 
 fn pad_pitch_cents(
     tune_semis: i8,
@@ -104,7 +104,9 @@ fn pad_pitch_cents(
 ) -> i16 {
     let semitones = i16::from(tune_semis)
         + transpose.map_or(0, i16::from)
-        + link_note.map_or(0, |note| i16::from(note) - FOLLOW_PITCH_CENTER_NOTE);
+        + link_note.map_or(0, |note| {
+            i16::from(note) - i16::from(FOLLOW_PITCH_CENTER_NOTE)
+        });
     (semitones * 100 + i16::from(tune_cents)).clamp(-PAD_PITCH_CENTS_LIMIT, PAD_PITCH_CENTS_LIMIT)
 }
 

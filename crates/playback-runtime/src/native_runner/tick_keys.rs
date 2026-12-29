@@ -2,8 +2,9 @@
 //! before its presses, then one press per key or sound.
 
 use super::held_keys::{KeyEvent, KeyPress, Sound};
+use super::key_sound::plays_pads;
 use super::modulation::RoutedMusicalEvents;
-use super::{InstrumentType, NativeInstrumentSlot};
+use super::NativeInstrumentSlot;
 
 /// Within a tick every release of a key plays before any press of it, whatever layer, source or
 /// Delay produced them, so a key that goes dark on one tile as it lights on another sounds; the
@@ -48,8 +49,8 @@ fn releases(event: &KeyEvent, press: &KeyPress, sound: &Sound) -> bool {
 /// The presses that sound together on one tick play one hit per key, or per sound, whatever
 /// layer, event kind or Delay produced them: the loudest, or the first of the loudest, whole and
 /// in its place; each other press leaves with its tile's lane values.
-/// Presses on either side of a release or a step boundary keep both. On a Sampler, pads assigned
-/// the same sample and pitch merge; Drum hits never do.
+/// Presses on either side of a release or a step boundary keep both. Pads merge when they play one
+/// sound at one pitch.
 pub(super) fn dedupe_note_ons(
     routed: &mut RoutedMusicalEvents,
     instruments: &[NativeInstrumentSlot],
@@ -125,17 +126,13 @@ fn merges(
     instruments: &[NativeInstrumentSlot],
 ) -> bool {
     match (first_sound, next_sound) {
-        (Sound::Sample(a), Sound::Sample(b)) => {
-            instruments
-                .get(usize::from(a.instrument_slot))
-                .is_some_and(|instrument| instrument.kind == InstrumentType::Sampler)
-                && (a.instrument_slot, a.voice, a.pitch_cents)
-                    == (b.instrument_slot, b.voice, b.pitch_cents)
+        (Sound::Sample(a), Sound::Sample(b)) | (Sound::Drum(a), Sound::Drum(b)) => {
+            (a.instrument_slot, a.voice, a.pitch_cents)
+                == (b.instrument_slot, b.voice, b.pitch_cents)
         }
-        (Sound::Drum(_), _)
-        | (_, Sound::Drum(_))
-        | (Sound::Sample(_), _)
-        | (_, Sound::Sample(_)) => false,
-        (a, b) => (first.slot, first.note) == (next.slot, next.note) || a.same_voice(b),
+        (a, b) => {
+            let one_key = (first.slot, first.note) == (next.slot, next.note);
+            one_key && !plays_pads(instruments, first.slot) || a.same_voice(b)
+        }
     }
 }

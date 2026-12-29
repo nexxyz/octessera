@@ -77,7 +77,6 @@ impl NativeRunner {
     /// Moves each tile's key in the layer's pools to the pitch its tile plays now, keeping each
     /// pattern's place, and returns the keys it moved.
     fn repitch_arp_pools(&mut self, layer_index: usize) -> Vec<Moved> {
-        let struck = self.struck_keys();
         let transpose_offset = self.play_transpose_offset_for_layer(layer_index);
         let layer = &self.layers[layer_index];
         let arp = layer.link.arp;
@@ -131,7 +130,7 @@ impl NativeRunner {
             });
         let mut moved = Vec::with_capacity(intents.len());
         for (slot, pool) in pools.iter_mut().enumerate() {
-            let pass = pool.pass_notes(&arp, struck);
+            let pass = pool.pass_notes(&arp);
             let first = moved.len();
             let playing = pool
                 .keys
@@ -180,7 +179,6 @@ impl NativeRunner {
                         ..pass
                     },
                     &arp,
-                    struck,
                 );
             }
         }

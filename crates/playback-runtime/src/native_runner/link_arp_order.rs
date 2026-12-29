@@ -1,6 +1,5 @@
 //! The order an Arp pool plays its keys in: each key with its Octaves copies up to note 127, as
-//! the Arp Mode orders them, one turn at a time, by note, then pad. A struck key (Drum, Sampler,
-//! MIDI Drum) takes no Octaves copies.
+//! the Arp Mode orders them, one turn at a time, by note, then pad.
 
 use super::link_arp_pool::{KeyId, PoolKey};
 use super::link_events::LinkPress;
@@ -39,25 +38,14 @@ pub(super) struct Pattern {
 }
 
 impl Pattern {
-    /// The pattern of `keys`, of which `struck` names the ones that take no Octaves copies, built
-    /// in `notes`, a buffer `into_buffer` hands back for the next one.
-    pub(super) fn of(
-        keys: &[PoolKey],
-        struck: impl Fn(u8) -> bool,
-        pass: Pass,
-        mut notes: Vec<PatternNote>,
-    ) -> Self {
+    /// The pattern of `keys`, built in `notes`, a buffer `into_buffer` hands back for the next one.
+    pub(super) fn of(keys: &[PoolKey], pass: Pass, mut notes: Vec<PatternNote>) -> Self {
         notes.clear();
         notes.extend(keys.iter().enumerate().flat_map(|(key, pooled)| {
-            let octaves = if struck(pooled.press.key.slot) {
-                0
-            } else {
-                pass.octaves
-            };
             // A copy that would rise above the top note is left out.
             let (note, _) = order_of(&pooled.press);
             let top = u16::from(note.max(pooled.press.key.note));
-            (0..=octaves)
+            (0..=pass.octaves)
                 .take_while(move |octave| *octave == 0 || top + 12 * u16::from(*octave) <= 127)
                 .map(move |octave| PatternNote {
                     key,

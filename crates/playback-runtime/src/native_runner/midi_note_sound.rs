@@ -1,12 +1,13 @@
 //! What a slot sounds for a key of a MIDI keyboard: a pitched slot its note, a Sampler a sample
 //! slot, a Drum the voice of that General MIDI note, a MIDI slot its own channel; and the pad
 //! a Drum, Sampler or MIDI Drum key plays. A Sampler or Drum key with a pad plays as that pad: its
-//! Tune and Level, and Follow Transp.
+//! Tune and Level, Follow Transp., and an Arp turn's steps off its note under Follow Pitch.
 
 use super::drum_config::drum_voice_midi_note;
 use super::held_keys::{KeyPress, Sound};
+use super::key_sound::shifted;
 use super::pad::Pad;
-use super::pad_hits::{drum_pad_hit, sampler_pad_hit};
+use super::pad_hits::{drum_pad_hit, sampler_pad_hit, FOLLOW_PITCH_CENTER_NOTE};
 use super::{InstrumentType, NativeInstrumentSlot, NativeLinkLayer};
 use crate::protocol::PadHit;
 use realtime_engine::synth::{SAMPLER_FIRST_NOTE, SAMPLE_SLOTS_PER_INSTRUMENT};
@@ -45,8 +46,8 @@ pub(super) fn keyboard_pad(
 }
 
 /// What `press`, a keyboard's key, sounds as on `instrument`, before its Vel Curve and Vel Scale;
-/// None when it plays nothing for it. A pitched note moves by the press's transpose, a pad by it
-/// under Follow Transp.
+/// None when it plays nothing for it. A pitched note moves by the press's transpose and an Arp turn's
+/// shift, a pad by them under Follow Transp. and Follow Pitch.
 pub(super) fn keyboard_sound(instrument: &NativeInstrumentSlot, press: &KeyPress) -> Option<Sound> {
     let KeyPress {
         slot,
@@ -54,8 +55,11 @@ pub(super) fn keyboard_sound(instrument: &NativeInstrumentSlot, press: &KeyPress
         pad,
         velocity,
         transpose,
+        shift,
         ..
     } = *press;
+    // The key names the pad, so its note asks for no pitch but an Arp turn's shift.
+    let link_note = Some(shifted(FOLLOW_PITCH_CENTER_NOTE, shift));
     let audio = |note| Sound::Audio {
         channel: slot,
         note,
@@ -66,11 +70,12 @@ pub(super) fn keyboard_sound(instrument: &NativeInstrumentSlot, press: &KeyPress
             audio(press.transposed_note())
         }
         InstrumentType::Sampler => pad
-            .and_then(|pad| sampler_pad_hit(instrument, slot, pad, velocity, transpose, None))
+            .and_then(|pad| sampler_pad_hit(instrument, slot, pad, velocity, transpose, link_note))
             .map_or(audio(note), Sound::Sample),
         InstrumentType::Drum => {
-            let pad_hit =
-                pad.and_then(|pad| drum_pad_hit(instrument, slot, pad, velocity, transpose, None));
+            let pad_hit = pad.and_then(|pad| {
+                drum_pad_hit(instrument, slot, pad, velocity, transpose, link_note)
+            });
             Sound::Drum(match pad_hit {
                 Some(hit) => hit,
                 None => PadHit {

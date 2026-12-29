@@ -703,7 +703,8 @@ change; only the distance per detent does.
   slot 1..8 for notes 36..43, other notes nothing). A Drum or Sampler key plays as the pad on the
   lowest tile stamped with that voice or sample, as a finger on it does: the pad's Tune, Fine and
   Level, and with In Transp. on the Play Transpose under the slot's Follow Transp., applied once;
-  Follow Pitch does not apply, as the key picks the pad, not a pitch. With `Scanning > Mapping` at
+  Follow Pitch does not take the key's note, as the key picks the pad, not a pitch, but follows an Arp's
+  Octaves and Custom steps up from the pad's own pitch. With `Scanning > Mapping` at
   `repeat` a tile in the first section wins, since later ones play its pad, not their own; a voice
   or sample stamped only on later ones still plays as that pad, but the Looper records nothing. A key whose voice or sample
   no tile stamps plays it plain, untuned and untransposed. A `hold` slot sounds while the key is held; a
@@ -2335,8 +2336,8 @@ Keys (instruments in either Note Mode):
   source or Delay produced them, and the layers sound in layer order, whichever layer is
   selected. After scheduling, presses of one key, or of one sound, that land on one step merge
   into the loudest, whole and in its place (with its tile's lane values), and the first of equals
-  in layer order wins. Drum hits never merge, Sampler tiles only when they play one sample at one
-  pitch. Note-ons and note-offs are plain
+  in layer order wins. Drum and Sampler pads merge when they play one sound at one pitch, whichever
+  pads they are; MIDI Drum pads when they send one note. Note-ons and note-offs are plain
   events: each plays on its own when its tile's Delay Stamp is up, no note-off is aimed at an
   earlier note-on, and any note-off of a key ends whatever holds that key, whoever struck it. A
   note-off that nothing holds is a harmless no-op. A tile plays like a key: while it is down its

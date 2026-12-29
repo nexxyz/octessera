@@ -600,9 +600,9 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   down, or one down and 12 up; an empty step rests, its turn passing silently. Notes stay within
   0..127. The scale and root are read at each turn, so a scale change plays from the next step (the keys held stay down, see below); the root follows the lowest key as keys join and leave, and keys
   joining or leaving keep the step the pattern is at (it starts again from step 1 only from an
-  empty pool, as the other modes do). Octaves does not apply and its menu row is hidden; a Drum, Sampler or
-  MIDI Drum pool (or a MIDI Inst. on a MIDI Drum's channel) plays its lowest pad or drum note
-  unpitched on each step that is not a rest. Speed, Timing,
+  empty pool, as the other modes do). Octaves does not apply and its menu row is hidden. On a
+  Drum, Sampler or MIDI Drum each step that is not a rest plays the lowest pad, a Drum or Sampler pad
+  with `Follow Pitch` on at the step's pitch, any other as it is. Speed, Timing,
   Gate, Retrig windows and every other rule here apply as for the other modes.
 - `Pattern > Assign` shows the pattern on the grid until Back: column 1..8 is step 1..8, grid row 1
   (bottom) to 8 degree 1 to 8. A press on a step's tile steps it `note`, `octave`, `flat`,
@@ -616,16 +616,16 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
 - Octaves (`octaveSpread`) adds each key's copies 12, 24 and 36 semitones up, those that stay at
   or below note 127, before the mode orders the pool, as a classic arpeggiator's range: with Octaves 1 `up` plays C E G C+12 E+12
   G+12 and `down` G+12 E+12 C+12 G E C; `octave spread` keeps each key with its octaves (C C+12
-  E E+12 G G+12). A Drum or Sampler key, tile or keyboard note alike, and a MIDI Drum note get no
-  copies, so a Sampler key never moves off its sample; pads sort by pad, then pitch.
-- A pitched turn plays `gatePct` percent of one Speed at the tempo, as swing stretches or
-  squeezes that turn, never shorter than 10 ms, as a press of its own length: a turn of a key
-  whose last turn still sounds strikes it again over that one, so a pitched key's Off goes no
-  further than the pool. A Drum or Sampler turn keeps its own
-  length, and its key's release still goes on and ends its hit (on a Sampler an Off names no pad,
-  so it ends its pitch on any pad); a MIDI Drum turn plays the slot's Gate. A MIDI Inst. sending on
-  a MIDI Drum's channel is struck the same way, and a key whose turn was struck ends that turn at
-  its release even if the drum has since moved to another channel.
+  E E+12 G G+12). Every instrument gets them: a Drum or Sampler pad with `Follow Pitch` on, tile or
+  keyboard note alike, plays its copies that much higher, and any other pad plays each copy as it is,
+  so the copies are more turns of the same sound. Copies that come out as one sound at one time,
+  as in `direct`, `chord strike` and `strum`, are heard once.
+- Every turn is pressed for `gatePct` percent of one Speed at the tempo, as swing stretches or
+  squeezes that turn, never shorter than 10 ms. A pitched instrument plays that length: a turn of a
+  key whose last turn still sounds strikes it again over that one, so a pitched key's Off goes no
+  further than the pool. A Drum or Sampler plays its sound out, however short the turn, and a MIDI Drum
+  plays its own Gate; there the key's release goes on and ends what its pad still sounds, whatever
+  sample the pad has by then.
 - With the Arp on a Retrig strikes nothing of its own: each of an event's hits but the last, the
   event and its copies by its tile's Delay Stamp, puts its key in the pool for `gatePct` percent of the time from that hit
   to the next, a rhythmic gate on the pool inside the span the hits cover that matters at Speeds

@@ -81,7 +81,8 @@ impl NativeInstrumentSlot {
 /// How `press` plays on its slot as the slot is when the press lands, however the slot was when the
 /// press was routed: held down on a Hold slot, ended by an Off as the slot's Note Off says, and held
 /// for the slot's Gate at `bpm` unless it is held down anyway or has a length of its own, an Arp
-/// turn's; a MIDI Drum hit that is not held plays the slot's MIDI Drum Gate at `bpm`.
+/// turn's. A Drum or Sampler plays its sound out whatever length it is given, and a MIDI Drum hit
+/// that is not held plays the slot's MIDI Drum Gate at `bpm`.
 pub(super) fn land_press(
     press: &KeyPress,
     instruments: &[NativeInstrumentSlot],
@@ -95,13 +96,14 @@ pub(super) fn land_press(
         };
     };
     let holds = press.holds || holds_keys(instrument);
-    let length_ms = if holds {
-        press.length_ms
-    } else if instrument.kind == InstrumentType::MidiDrum {
-        let gate = &instrument.midi_drum.settings.gate;
-        gate.length_ms(bpm, instrument.kind)
-    } else {
-        press.length_ms.or_else(|| instrument.gate_length_ms(bpm))
+    let length_ms = match instrument.kind {
+        InstrumentType::Drum | InstrumentType::Sampler => None,
+        InstrumentType::MidiDrum if !holds => {
+            let gate = &instrument.midi_drum.settings.gate;
+            gate.length_ms(bpm, instrument.kind)
+        }
+        _ if holds => press.length_ms,
+        _ => press.length_ms.or_else(|| instrument.gate_length_ms(bpm)),
     };
     Landed {
         length_ms,

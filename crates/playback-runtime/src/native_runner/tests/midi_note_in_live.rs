@@ -184,8 +184,7 @@ fn a_key_on_a_midi_drum_with_the_arp_on_strikes_for_its_duration() {
     assert!(up.is_empty(), "{up:?}");
 }
 
-/// The Arp strikes a Sampler key as it does a pad: its Octaves copies never move it off its
-/// sample.
+/// The Arp's Octaves copies never move a Sampler key off its sample.
 #[test]
 fn the_arp_plays_a_sampler_key_on_its_own_sample_whatever_the_octaves() {
     let mut runner = keyboard_runner("keys");

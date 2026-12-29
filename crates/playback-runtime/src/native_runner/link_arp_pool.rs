@@ -98,14 +98,14 @@ pub(super) struct PassNotes {
 
 impl ArpPool {
     /// The pool's pattern for its current pass under `arp`; hand it back with `put_back`.
-    pub(super) fn pattern(&mut self, arp: &NativeLinkArp, struck: impl Fn(u8) -> bool) -> Pattern {
+    pub(super) fn pattern(&mut self, arp: &NativeLinkArp) -> Pattern {
         let pass = Pass {
             mode: arp.mode,
             octaves: arp.octave_spread,
             rotation: self.rotation,
             seed: self.seed,
         };
-        Pattern::of(&self.keys, struck, pass, std::mem::take(&mut self.scratch))
+        Pattern::of(&self.keys, pass, std::mem::take(&mut self.scratch))
     }
 
     pub(super) fn put_back(&mut self, pattern: Pattern) {
@@ -114,15 +114,11 @@ impl ArpPool {
 
     /// The notes of the pool's pass; None for an empty pool, and for a Custom one, whose place is
     /// its step whatever keys join or leave.
-    pub(super) fn pass_notes(
-        &mut self,
-        arp: &NativeLinkArp,
-        struck: impl Fn(u8) -> bool,
-    ) -> Option<PassNotes> {
+    pub(super) fn pass_notes(&mut self, arp: &NativeLinkArp) -> Option<PassNotes> {
         if self.keys.is_empty() || arp.mode == ArpMode::Custom {
             return None;
         }
-        let pattern = self.pattern(arp, struck);
+        let pattern = self.pattern(arp);
         let notes = (0..pattern.turns())
             .filter_map(|place| pattern.id_at(&self.keys, place))
             .collect();
@@ -147,18 +143,13 @@ impl ArpPool {
     /// on the way down; on the other modes always. A pass that was over, or whose notes still to
     /// play all left, takes the keys that joined at its end the same way; with none ahead it is
     /// over, so the next turn starts a new one, keys that joined in their places there.
-    pub(super) fn follow(
-        &mut self,
-        pass: PassNotes,
-        arp: &NativeLinkArp,
-        struck: impl Fn(u8) -> bool,
-    ) {
+    pub(super) fn follow(&mut self, pass: PassNotes, arp: &NativeLinkArp) {
         if self.keys.is_empty() {
             return;
         }
         // Only Bounce plays a note twice a pass: once before its turn-around and once after.
         let turns = pass.notes.len();
-        let pattern = self.pattern(arp, struck);
+        let pattern = self.pattern(arp);
         let next = pass
             .notes
             .get(self.place..)
@@ -311,22 +302,17 @@ impl ArpPool {
     }
 
     /// Takes out the Retrig hits' keys whose presence ended by `at`, as releases do.
-    pub(super) fn close_windows(
-        &mut self,
-        at: ArpTime,
-        arp: &NativeLinkArp,
-        struck: impl Fn(u8) -> bool + Copy,
-    ) {
+    pub(super) fn close_windows(&mut self, at: ArpTime, arp: &NativeLinkArp) {
         let ArpTime::At(at) = at else {
             return;
         };
         if !self.closes_by(at) {
             return;
         }
-        let pass = self.pass_notes(arp, struck);
+        let pass = self.pass_notes(arp);
         self.retain(|key| key.until.is_none_or(|until| until > at));
         if let Some(pass) = pass {
-            self.follow(pass, arp, struck);
+            self.follow(pass, arp);
         }
     }
 

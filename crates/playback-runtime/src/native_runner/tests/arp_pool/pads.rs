@@ -1,5 +1,7 @@
 //! Pads in the Arp: every pad down is a turn, by note and then by pad, whatever it has on it. An
-//! empty pad's turn is silent, and each turn plays the sample its pad has by then.
+//! empty pad's turn is silent, and each turn plays the sample its pad has by then. Octaves and
+//! Custom steps reach pads as they do any note: a pad that follows the pitch moves by them, any
+//! other plays as it is, and copies that come out as one sound at one time are heard once.
 
 use super::*;
 
@@ -125,4 +127,131 @@ fn a_reassigned_pad_plays_its_new_sample_from_the_next_turn() {
     let ended = pulse_by_pulse(&mut runner, 12);
     assert_eq!(pad_releases(&ended).last(), Some(&(5, PADS[1])));
     assert_eq!(runner.held_keys.held_count(), 0);
+}
+
+fn follow_pitch(runner: &mut NativeRunner, on: bool) {
+    let instrument = &mut runner.instruments[0];
+    instrument.sample_follow_pitch = on;
+    std::sync::Arc::make_mut(&mut instrument.drum_pads).follow_pitch = on;
+}
+
+/// When each hit of the next `pulses` pulses falls, in pulses, with how many semitones above the
+/// first of them it plays.
+fn heights(runner: &mut NativeRunner, pulses: u32) -> Vec<(u32, i16)> {
+    let mut heard = Vec::new();
+    for pulse in 1..=pulses {
+        let hits = pad_hits(&internal_pulses(runner, 1));
+        heard.extend(hits.into_iter().map(|hit| (pulse, hit.pitch_cents / 100)));
+    }
+    let first = heard[0].1;
+    (heard.into_iter())
+        .map(|(pulse, pitch)| (pulse, pitch - first))
+        .collect()
+}
+
+/// Octaves gives a pad its copies, each a turn: under Follow Pitch they climb, else the pad comes
+/// round again as it is.
+#[test]
+fn octaves_reach_pads() {
+    for kind in [InstrumentType::Drum, InstrumentType::Sampler] {
+        for (follows, expected) in [(true, [0, 12, 24, 0]), (false, [0, 0, 0, 0])] {
+            let mut runner = pad_keys(kind, &[(1, 3)], ArpMode::Up);
+            runner.layers[0].link.arp.octave_spread = 2;
+            follow_pitch(&mut runner, follows);
+            press(&mut runner, 1);
+            let played = heights(&mut runner, 30);
+            assert_eq!(
+                played,
+                [12, 18, 24, 30]
+                    .into_iter()
+                    .zip(expected)
+                    .collect::<Vec<_>>(),
+                "{kind:?} follows {follows}"
+            );
+        }
+    }
+}
+
+/// Copies that come out as one sound in one turn are heard once, not louder: a pad's own octaves
+/// without Follow Pitch, and two pads with one sample.
+#[test]
+fn copies_of_one_sound_in_one_turn_are_heard_once() {
+    for kind in [InstrumentType::Drum, InstrumentType::Sampler] {
+        for mode in [ArpMode::Direct, ArpMode::ChordStrike, ArpMode::Strum] {
+            for (follows, copies) in [(true, 3), (false, 1)] {
+                let mut runner = pad_keys(kind, &[(1, 3)], mode);
+                runner.layers[0].link.arp.octave_spread = 2;
+                follow_pitch(&mut runner, follows);
+                press(&mut runner, 1);
+                let first = (heights(&mut runner, 17).iter())
+                    .filter(|(pulse, _)| *pulse == 12)
+                    .count();
+                assert_eq!(first, copies, "{kind:?} {mode:?} follows {follows}");
+            }
+        }
+        let mut runner = pad_keys(kind, &[(1, 3), (2, 3)], ArpMode::ChordStrike);
+        press(&mut runner, 1);
+        press(&mut runner, 2);
+        assert_eq!(hits(&mut runner, 18), [(12, 3), (18, 3)], "{kind:?}");
+    }
+}
+
+/// A copy that would rise above the top note is left out, on a pad as on a synth.
+#[test]
+fn a_copy_above_the_top_note_is_left_out_on_a_pad_too() {
+    let top = |runner: &mut NativeRunner| {
+        let link = &mut runner.layers[0].link;
+        link.arp.octave_spread = 3;
+        link.note_stamps.mode = NoteMode::Stamp;
+        let (x, y) = TILES[0];
+        link.note_stamps.tiles[y * GRID_WIDTH + x] = Some(110);
+        runner.refresh_all_layer_links();
+        press(runner, 1);
+    };
+    let mut synth = arp_keys(ArpMode::Up, "1/16");
+    top(&mut synth);
+    assert_eq!(notes(&turns(&mut synth, 30)), [110, 122, 110, 122]);
+    let mut sampler = pad_keys(InstrumentType::Sampler, &[(1, 3)], ArpMode::Up);
+    // Down from the highest pitch a pad plays.
+    sampler.instruments[0].sample_assignments[0].tune_semis = -24;
+    follow_pitch(&mut sampler, true);
+    top(&mut sampler);
+    let played = heights(&mut sampler, 30);
+    assert_eq!(played, [(12, 0), (18, 12), (24, 0), (30, 12)]);
+}
+
+/// Custom's steps move a pad that follows the pitch, and any other plays each step as it is.
+#[test]
+fn custom_steps_reach_pads() {
+    use crate::native_runner::link_arp_pattern::PatternStep;
+    use crate::native_runner::StepVariant::{Note, Octave};
+    for (follows, expected) in [(true, [0, 12, 0, 12]), (false, [0, 0, 0, 0])] {
+        let mut runner = pad_keys(InstrumentType::Sampler, &[(1, 3)], ArpMode::Custom);
+        let pattern = &mut runner.layers[0].link.arp.pattern;
+        pattern.steps = Default::default();
+        for (step, variant) in [Note, Octave].into_iter().enumerate() {
+            pattern.steps[step] = Some(PatternStep { degree: 1, variant });
+        }
+        pattern.length = 2;
+        follow_pitch(&mut runner, follows);
+        press(&mut runner, 1);
+        let played = heights(&mut runner, 30);
+        let played = played.into_iter().map(|(_, height)| height);
+        assert_eq!(played.collect::<Vec<_>>(), expected, "follows {follows}");
+    }
+}
+
+/// A One-Shot pad plays its sound out, however short the Arp Gate makes its turns.
+#[test]
+fn the_arp_gate_never_cuts_a_one_shot_pad() {
+    for kind in [InstrumentType::Drum, InstrumentType::Sampler] {
+        let mut runner = pad_keys(kind, &[(1, 3)], ArpMode::Up);
+        runner.instruments[0].note_behavior = NoteBehavior::Oneshot;
+        runner.instruments[0].note_off_cuts = true;
+        runner.layers[0].link.arp.gate_pct = 10;
+        press(&mut runner, 1);
+        let played = pulse_by_pulse(&mut runner, 30);
+        assert_eq!(pad_hits(&played).len(), 4, "{kind:?}");
+        assert!(pad_releases(&played).is_empty(), "{kind:?}");
+    }
 }

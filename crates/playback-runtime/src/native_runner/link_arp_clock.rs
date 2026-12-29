@@ -213,9 +213,8 @@ impl NativeRunner {
             return;
         }
         let arp = self.layers[layer_index].link.arp;
-        let struck = self.struck_keys();
         for pool in &mut self.link_arp.pools[layer_index] {
-            pool.close_windows(ArpTime::At(now), &arp, struck);
+            pool.close_windows(ArpTime::At(now), &arp);
         }
     }
 
