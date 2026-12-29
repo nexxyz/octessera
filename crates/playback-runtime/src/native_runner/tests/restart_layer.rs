@@ -395,23 +395,28 @@ fn a_sequencer_picked_mid_pass_turns_its_pages_with_the_bar() {
     assert_pages_turn_with_the_bar(&mut runner, "picked");
 }
 
-/// With Link's Seeded on, Restart Layer and the Launch page's restart roll the layer's dice as Play did, so the
-/// phrase repeats; with it off every start rolls its own.
+/// With Link's Seeded on, Restart Layer and the Launch page's restart start the layer's dice over, so the
+/// phrase after each repeats; with it off every start rolls its own.
 #[test]
 fn a_seeded_layer_repeats_its_phrase_at_each_restart_and_launch() {
     use crate::native_runner::launch::LaunchAction;
     use crate::native_runner::{TileProbability, TriggerProbabilityMode};
     let phrase = |runner: &mut NativeRunner| {
         (0..32)
-            .map(|_| musical_note_ons(&internal_pulses(runner, 12)))
+            .map(|_| {
+                let mut heard = musical_note_ons(&internal_pulses(runner, 12));
+                heard.retain(|(channel, _)| *channel == 0);
+                heard
+            })
             .collect::<Vec<_>>()
     };
     for seeded in [true, false] {
         for launches in [false, true] {
             let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
             select_behavior(&mut runner, "sequencer");
-            for x in 0..GRID_WIDTH {
+            for x in (0..GRID_WIDTH).step_by(2) {
                 grid_tap(&mut runner, x, 2);
+                grid_tap(&mut runner, x, 5);
             }
             let layer = &mut runner.layers[0];
             layer.link.scan_mode = ScanMode::Scanning;
@@ -422,16 +427,21 @@ fn a_seeded_layer_repeats_its_phrase_at_each_restart_and_launch() {
             layer.trigger_probability_map = [TileProbability::Low; 64];
             runner.refresh_all_layer_links();
             super::midi_note_in::press_play(&mut runner);
-            let played = phrase(&mut runner);
-            if launches {
-                runner
-                    .press_launch(LaunchAction::RestartLayer, 0, false)
-                    .unwrap();
-            } else {
-                restart_row(&mut runner);
-            }
-            let again = phrase(&mut runner);
-            assert_eq!(played == again, seeded, "launches {launches}: {played:?}");
+            let [first, again] = [(); 2].map(|()| {
+                if launches {
+                    runner
+                        .press_launch(LaunchAction::RestartLayer, 0, false)
+                        .unwrap();
+                    while runner.change_is_queued() {
+                        internal_pulses(&mut runner, 1);
+                    }
+                } else {
+                    restart_row(&mut runner);
+                }
+                phrase(&mut runner)
+            });
+            assert!(first.iter().any(|notes| !notes.is_empty()));
+            assert_eq!(first == again, seeded, "launches {launches}: {first:?}");
         }
     }
 }

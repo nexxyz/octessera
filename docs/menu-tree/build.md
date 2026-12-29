@@ -113,7 +113,8 @@ Build
 - With Auto Label on, the layer label follows the behavior ID (for example `life`, `brain`). Layer
   selectors (Fn + left column, Link layer groups) show the computed label, for example `L1: life`.
 - `Restart Layer` (`behavior.restart`) and Shift + Back run the same action without asking and toast
-  `L1 restarted`: a fresh world with the settings the menu shows. The notes its steps started end, while pressed
+  `L1 restarted`: a fresh world with the settings the menu shows. On a layer that scans, the scan line plays on
+  over it: its notes sound on until it reads their end. On one that does not, the notes its steps started end, while pressed
   tiles and Notes In keys, and the Arp on them, play on until they go up, as at `Pause Layer`. A key
   held on a Keys layer at Quantize `step` ends with the notes its steps started and sounds again from the
   next step. Its scan line and

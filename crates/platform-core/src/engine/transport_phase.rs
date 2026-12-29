@@ -80,7 +80,8 @@ impl NativeLayerEngine {
     }
 
     pub fn reset_transport_phase(&mut self) {
-        self.restart_phase();
+        self.start_line_at(0);
+        self.start_world_over();
         self.scan_line = [false; SCAN_LINE_LEN];
         self.unplayed_before = None;
         self.tile_notes.forget_strikes();
@@ -101,8 +102,8 @@ impl NativeLayerEngine {
         self.state.end_recorded_presses(phase);
     }
 
-    fn restart_phase(&mut self) {
-        self.start_line_at(0);
+    /// Puts the behavior at its first step, under a scan line that goes on.
+    pub fn start_world_over(&mut self) {
         let state = &mut self.state;
         self.random.scope(|| state.reset_transport_phase());
     }
@@ -122,14 +123,19 @@ impl NativeLayerEngine {
     }
 
     /// Goes on where `replaced`, the engine this one starts over from, stood, with the presses still
-    /// down on it.
-    pub fn take_place(&mut self, replaced: &Self) {
+    /// down on it. A scan line also keeps what it read last and the notes it has sounding.
+    pub fn take_place(&mut self, replaced: Self) {
         self.tick = replaced.tick;
         self.reads_again = replaced.reads_again;
         if let Some((step, _)) = replaced.state.step_in_cycle() {
             self.state.stand_at(step);
         }
         self.state.keep_presses(&replaced.state);
+        if self.interpretation_profile.scans() {
+            self.scan_line = replaced.scan_line;
+            self.tile_notes = replaced.tile_notes;
+            self.page_played = replaced.page_played;
+        }
     }
 
     /// Whether the behavior plays its step `step` next, within the cycle it counts.

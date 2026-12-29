@@ -6,7 +6,7 @@
 //! `link_arp_repitch`). Panic, a patch load and Stop release every key and empty every pool;
 //! Pause, Play from Stopped, an external Start and a resync keep only the live keys and their
 //! pool keys, as Pause Layer, Restart Layer and a setting that starts the world over
-//! do on their layer. Releases still waiting for a tile's Delay Stamp land with the drain. A layer's
+//! do on their layer; a world that starts over under a scan line drains nothing, as the line plays on. Releases still waiting for a tile's Delay Stamp land with the drain. A layer's
 //! drain lands before its next step: at once from an edit, and at that step, before the engine
 //! steps, from a pitch move or a step's own modulation.
 

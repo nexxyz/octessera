@@ -1,6 +1,6 @@
 //! Restart Layer on the Launch page, in the Build menu and by Shift + Back starts a layer over under the keys down on it: a
 //! finger's and a Notes In key sound on until they go up, as at Pause Layer, and everything the
-//! layer's steps started ends.
+//! layer's steps started ends, but where a scan line plays on over the new world.
 
 use super::super::midi_note_in::send_note;
 use super::super::restart_layer::{restart_row, shift_back};
@@ -72,7 +72,8 @@ fn a_finger_and_a_notes_in_key_sound_on_until_they_go_up() {
     }
 }
 
-/// A key down stays lit on Keys and on a Looper, and what the steps started ends at once.
+/// A key down stays lit on Keys and on a Looper, and what the steps started ends at once, but for the
+/// notes of a scan line, which a new world leaves alone.
 #[test]
 fn the_steps_own_notes_end_and_the_key_down_stays_lit() {
     for how in RESTARTS {
@@ -91,10 +92,14 @@ fn the_steps_own_notes_end_and_the_key_down_stays_lit() {
         }
     }
     for how in ["restart", "shift back"] {
-        let mut runner = in_view(SCAN, None);
-        assert_eq!(held_on(&runner, SCAN).len(), 1);
-        restart(&mut runner, how, SCAN);
-        assert!(held_on(&runner, SCAN).is_empty(), "{how}");
+        for (layer, stay) in [(SCAN, true), (WORLD, false)] {
+            let mut runner = in_view(layer, None);
+            let before = held_on(&runner, layer);
+            assert!(!before.is_empty());
+            restart(&mut runner, how, layer);
+            let after = held_on(&runner, layer);
+            assert_eq!(after, if stay { before } else { Vec::new() }, "{how}");
+        }
     }
 }
 

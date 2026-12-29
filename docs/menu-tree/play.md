@@ -432,8 +432,9 @@ which [Step Rate](link.md#events-and-scanning) moves, and while the layer scans 
 - `Restart`: the part starts from its first step, there, and its start is there from then on. A paused part
   goes on. The behavior starts its world over as `Restart Layer` in Build does: what the player drew,
   recorded or pressed into a pattern stays, a growing world is fresh. With Advance on, a Sequencer goes
-  to page 1, 1; with it `Off` the picked page stays. Restart Scan touches no tiles and no count, Restart
-  Behavior leaves the scan line where it is.
+  to page 1, 1; with it `Off` the picked page stays. Restart Scan touches no tiles and no count. Restart
+  Behavior leaves the scan line alone: where it is, the note it has sounding and what it read last, so a tile
+  still lit reads as Stays On and one gone dark as Tile Off.
 - `Sync`: the part goes to where it would be had it run as it is now since Play, and its start is the song's
   again. A paused part goes on. Tiles stay, also a growing world's: only its `Interval` is put
   in time, and with Advance on a Sequencer goes to the page due.
@@ -463,7 +464,8 @@ which [Step Rate](link.md#events-and-scanning) moves, and while the layer scans 
 - While All is held, a press acts on every layer it applies to (`All wait for bar`, then `4 layers paused`).
   The pressed tile decides: with Pause every layer goes to the state the pressed one goes to, and with Scan Dir to
   its direction. Leaving the page lets go of All.
-- Pausing the part that plays the layer's notes, and restarting the behavior, end the layer's own notes. Tiles and Notes In keys that are down,
+- Pausing the part that plays the layer's notes, restarting both parts at one moment, and restarting the behavior of a
+  layer that does not scan end the layer's own notes. Tiles and Notes In keys that are down,
   and the Arp on them, play on. A key held on Keys at Quantize `step` sounds again from the next step.
 - Stop puts every part at the top, and Play starts them together, in time. Pauses last over
   Stop, Play and a behavior pick; they are never saved, and a patch load clears them. A part paused through

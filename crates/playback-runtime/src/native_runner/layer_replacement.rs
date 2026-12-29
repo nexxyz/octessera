@@ -21,20 +21,20 @@ impl NativeRunner {
             behavior,
             behavior_config,
             state,
-            Spares::Nothing,
+            Some(Spares::Nothing),
         )
         .map(drop)
     }
 
-    /// Ends the layer's notes but for those `spares` leaves down, and returns the engine the new one
-    /// replaces.
+    /// Ends the layer's notes but for those `ends_but` leaves down, or none of them without it, and
+    /// returns the engine the new one replaces.
     fn install_layer_engine(
         &mut self,
         layer_index: usize,
         behavior: NativeBehavior,
         behavior_config: Value,
         state: Option<Value>,
-        spares: Spares,
+        ends_but: Option<Spares>,
     ) -> Result<NativeLayerEngine, String> {
         let random_seed = if self.layers[layer_index].seeded {
             self.layer_random_seed(layer_index)
@@ -62,7 +62,9 @@ impl NativeRunner {
             self.layer_behavior_rebuilds = self.layer_behavior_rebuilds.saturating_add(1);
         }
 
-        self.drain_layer(layer_index, self.layer_target_slots(layer_index), spares);
+        if let Some(spares) = ends_but {
+            self.drain_layer(layer_index, self.layer_target_slots(layer_index), spares);
+        }
         let replaced = std::mem::replace(&mut self.layers[layer_index].engine, next_engine);
         if let RandomSeed::Unseeded(seed) = random_seed {
             self.unseeded_build_seeds[layer_index] = seed;
@@ -96,7 +98,7 @@ impl NativeRunner {
             behavior,
             behavior_config.clone(),
             state,
-            Spares::Nothing,
+            Some(Spares::Nothing),
         )?;
         let unreadable = super::lenient_load::drop_unreadable_fields(
             &mut behavior_config,
@@ -112,7 +114,8 @@ impl NativeRunner {
 
     /// Starts layer `layer_index`'s world over with the settings the menu shows, keeping what the
     /// player made: a hand-made world its steps or recording, a pattern its pressed edits. The keys
-    /// down under a finger or on a Notes In keyboard sound on. The layer goes on at its step, or
+    /// down under a finger or on a Notes In keyboard sound on. So does all a scan line plays, which goes
+    /// on over the new world; without one the old world's notes end. The layer goes on at its step, or
     /// where `stand` puts it.
     pub(super) fn restart_layer_world(
         &mut self,
@@ -129,9 +132,10 @@ impl NativeRunner {
             .flatten()
             .filter(|state| !state.is_null())
             .map(|state| state_with_behavior_config(state, &config));
+        let ends_but = (!self.layer_scans(layer_index)).then_some(Spares::Live);
         let replaced =
-            self.install_layer_engine(layer_index, behavior, config, saved_state, Spares::Live)?;
-        self.layers[layer_index].engine.take_place(&replaced);
+            self.install_layer_engine(layer_index, behavior, config, saved_state, ends_but)?;
+        self.layers[layer_index].engine.take_place(replaced);
         stand(self);
         Ok(())
     }
@@ -171,9 +175,8 @@ impl NativeRunner {
     /// a scan line that goes on.
     pub(super) fn restart_behavior(&mut self, layer_index: usize) -> Result<(), String> {
         self.start_world_over(layer_index, |runner| {
-            runner.layers[layer_index].engine.reset_transport_phase();
+            runner.layers[layer_index].engine.start_world_over();
             runner.start_clock_over(layer_index, LayerClock::Behavior);
-            runner.play_next_step_counted(layer_index, LayerClock::Line);
         })
     }
 }

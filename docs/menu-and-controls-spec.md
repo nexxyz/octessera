@@ -2318,7 +2318,8 @@ Keys (instruments in either Note Mode):
   live key, so a finger still down ends nothing when it lets go; Pause, Play from Stopped, an
   external Start and a resync do the same but keep the live keys still down. Pausing the part that plays the layer's notes (the scan line while it scans, otherwise the behavior), Pause Layer,
   Restart Layer, Restart Behavior and a setting that restarts the world end only the notes their own layer played, and keep
-  live keys too; a pitch two layers share on one instrument is the last one's to strike it, on one step the loudest one's. A note-off still
+  live keys too, but on a layer that scans, a world that starts over ends none, as the scan line plays on over it (Launch's Restart Layer
+  starts the line over too and does end them); a pitch two layers share on one instrument is the last one's to strike it, on one step the loudest one's. A note-off still
   waiting for its tile's Delay Stamp lands with the drain, and a drain ends every sound, whatever the
   instrument's Note Off says, except that one keeping the live keys sends plain note-offs, so a
   One-Shot whose Note Off is `ignore` plays out. Changing an instrument's type, resetting it or changing its MIDI

@@ -243,3 +243,75 @@ fn swung_and_coarse_pulses_land_every_action_the_same() {
         }
     }
 }
+
+/// L1 with every tile of its first two columns lit, its behavior on 1/8 and its line on 1/2.
+fn slow_line() -> NativeRunner {
+    let mut runner = band();
+    let lit = (0..64).map(|tile| tile % 8 < 2).collect::<Vec<_>>();
+    let state = json!({ "width": 8, "height": 8, "tiles": lit });
+    let sequencer = platform_core::get_native_behavior("sequencer").unwrap();
+    runner
+        .replace_layer_engine_with_config(SCAN, sequencer, Value::Null, Some(state))
+        .unwrap();
+    runner.layers[SCAN].link.scan_unit = "1/2".into();
+    runner.refresh_all_layer_links();
+    runner.rebuild_menu();
+    press_play(&mut runner);
+    set_launch_at(&mut runner, Step);
+    run_to(&mut runner, 5);
+    runner
+}
+
+/// Behavior and scan line never move each other: whatever comes to the behavior, the line holds its
+/// notes, stays where it is and still knows what it read, so tiles still lit stay on without a strike
+/// and the first dark column ends them.
+#[test]
+fn what_comes_to_the_behavior_leaves_the_scan_line_alone() {
+    type Press = fn(&mut NativeRunner);
+    let presses: [(&str, Press); 4] = [
+        ("restart", |runner| tap(runner, RestartBehavior, SCAN)),
+        ("pause", |runner| tap(runner, PauseBehavior, SCAN)),
+        ("sync", |runner| tap(runner, SyncBehavior, SCAN)),
+        ("Restart Layer in Build", |runner| {
+            runner.restart_layer(SCAN).unwrap();
+        }),
+    ];
+    for (case, press) in presses {
+        let mut runner = slow_line();
+        let before = held_on(&runner, SCAN);
+        assert!(before.len() > 1);
+        press(&mut runner);
+        run_to(&mut runner, 47);
+        assert_eq!(held_on(&runner, SCAN), before, "{case}");
+        let heard = run_to(&mut runner, 95);
+        assert!(notes_of(&heard, SCAN).is_empty(), "{case}: struck again");
+        assert_eq!(held_on(&runner, SCAN), before, "{case}: still lit");
+        assert_eq!(place(&runner, SCAN).1[0] % GRID_WIDTH, 1, "{case}");
+        run_to(&mut runner, 96);
+        assert!(held_on(&runner, SCAN).is_empty(), "{case}: gone dark");
+    }
+}
+
+/// A restart of one part leaves the steps of the other their times and places.
+#[test]
+fn a_restart_of_one_part_leaves_the_other_its_time() {
+    for (action, other) in [
+        (RestartScan, LayerClock::Behavior),
+        (RestartBehavior, LayerClock::Line),
+    ] {
+        let [mut runner, mut twin] = [playing(), playing()];
+        set_launch_at(&mut runner, Step);
+        run_to(&mut runner, 30);
+        run_to(&mut twin, 30);
+        tap(&mut runner, action, SCAN);
+        for _ in 0..150 {
+            internal_pulses(&mut runner, 1);
+            internal_pulses(&mut twin, 1);
+            let next = [&runner, &twin].map(|one| one.next_step_pulse(SCAN, other));
+            assert_eq!(next[0], next[1], "{action:?}");
+            if other == LayerClock::Line {
+                assert_eq!(place(&runner, SCAN).1, place(&twin, SCAN).1);
+            }
+        }
+    }
+}

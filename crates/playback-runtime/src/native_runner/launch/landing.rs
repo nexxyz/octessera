@@ -103,13 +103,20 @@ impl NativeRunner {
         }
     }
 
-    /// Lands the `due` presses the parts of layer `index` wait with, the behavior's first.
+    /// Lands the `due` presses the parts of layer `index` wait with, the behavior's first. Where both
+    /// start over the layer starts like Play, with none of its notes sounding.
     fn land_presses(
         &mut self,
         index: usize,
         due: [bool; 2],
         landed: &mut Landed,
     ) -> Result<(), String> {
+        let restart = Some(PartAction::Restart);
+        if due == [true; 2]
+            && LayerClock::ALL.map(|clock| self.waiting_action(index, clock)) == [restart; 2]
+        {
+            self.drain_layer_for_pause(index);
+        }
         for clock in LayerClock::ALL {
             let waiting = &mut self.play_live.waiting_presses[index][clock as usize];
             if let Some(press) = waiting.take_if(|_| due[clock as usize]) {

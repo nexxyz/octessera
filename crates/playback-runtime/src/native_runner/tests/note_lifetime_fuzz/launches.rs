@@ -75,7 +75,8 @@ impl Run {
 
     /// The Launch page's restart or Restart Layer while playing, at once, on a random changed layer under a tile
     /// and a Notes In key pressed there just before: every key a live key down holds rings on,
-    /// nothing the layer's steps started is held any more, and the key's key-up lets go of it.
+    /// nothing the layer's steps started is held any more, but where a scan line plays on over a
+    /// Restart Layer, and the key's key-up lets go of it.
     pub(super) fn start_over_under_keys(&mut self, at: &str, step: usize) {
         self.ensure_playing(at);
         for (round, on_page) in [true, false].into_iter().enumerate() {
@@ -89,8 +90,9 @@ impl Run {
             self.notes_in(&at, layer as u8, note, 100);
             let rings = self.ringing_keys();
             if on_page {
-                self.runner.restart_behavior(layer).unwrap();
-                self.runner.start_clock_over(layer, LayerClock::Line);
+                let restart = LaunchAction::RestartLayer;
+                self.runner.press_launch(restart, layer, false).unwrap();
+                self.runner.land_all_before_rewind().unwrap();
             } else {
                 self.runner.restart_layer(layer).unwrap();
             }
@@ -101,6 +103,7 @@ impl Run {
             let cut = rings.iter().filter(|key| !held.contains(key));
             let cut = cut.collect::<Vec<_>>();
             assert!(cut.is_empty(), "{at}: {cut:?} cut, which live keys hold");
+            let line_plays_on = !on_page && self.runner.layer_scans(layer);
             for slot in 0..INSTRUMENT_COUNT as u8 {
                 for (pitch, sound, _, origin, _, live) in self.runner.held_keys.keys_of(slot) {
                     let held_live = self.runner.live_keys.iter().any(|key| {
@@ -108,7 +111,7 @@ impl Run {
                             && key.holds(slot, pitch, sound.pad_voice())
                     });
                     assert!(
-                        origin.0 != Some(layer) || live || held_live,
+                        line_plays_on || origin.0 != Some(layer) || live || held_live,
                         "{at}: slot {slot} still holds pitch {pitch} as {sound:?} of L{}'s steps",
                         layer + 1
                     );
