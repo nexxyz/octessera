@@ -20,6 +20,7 @@ mod held_through_restart;
 mod landing;
 mod loop_jumps;
 mod loop_recording;
+mod one_part;
 mod page;
 mod pause;
 mod queued;

@@ -218,12 +218,10 @@ impl NativeRunner {
             && !self.transport.awaiting_external_downbeat
     }
 
-    /// The swung pulse a press of now on part `clock` of layer `index` lands on. At `step` a scan line
-    /// that is not there goes with the behavior.
+    /// The swung pulse a press of now on part `clock` of layer `index` lands on.
     pub(super) fn launch_pulse(&self, index: usize, clock: LayerClock) -> u64 {
         let length = match self.launch_at {
-            LaunchAt::Step if self.layer_scans(index) => u64::from(self.step_pulses(index, clock)),
-            LaunchAt::Step => u64::from(self.step_pulses(index, LayerClock::Behavior)),
+            LaunchAt::Step => u64::from(self.step_pulses(index, clock)),
             LaunchAt::Beat => BEAT_PULSES,
             LaunchAt::Bar => BAR_PULSES,
         };
@@ -232,7 +230,8 @@ impl NativeRunner {
 
     /// A press of `action` on layer `index`, or with `all` on every layer it applies to, which the
     /// pressed one decides for: it waits, or takes back the one that waits. Pause pauses what still
-    /// runs, and lets it go on once all of it is paused.
+    /// runs, and lets it go on once all of it is paused. On a layer with one part every action is for
+    /// the whole layer.
     pub(super) fn press_launch(
         &mut self,
         action: LaunchAction,
@@ -258,7 +257,15 @@ impl NativeRunner {
             if !self.launch_applies(action, layer) {
                 continue;
             }
-            for clock in action.parts() {
+            let has_both = LayerClock::ALL
+                .iter()
+                .all(|clock| self.layer_has_part(layer, *clock));
+            let parts = if has_both {
+                action.parts()
+            } else {
+                &LayerClock::ALL
+            };
+            for clock in parts {
                 if takes_back {
                     self.take_press_back(layer, *clock, to);
                 } else {
@@ -275,6 +282,7 @@ impl NativeRunner {
         let toggles = |action| matches!(action, PartAction::Pause | PartAction::GoOn);
         self.play_live.waiting_presses[index][clock as usize]
             .take_if(|press| press.action == action || toggles(press.action) && toggles(action));
+        self.keep_missing_part_along(index);
     }
 
     /// Has part `clock` of layer `index` do `action` at Launch At, in place of what it waited with, or
@@ -305,19 +313,45 @@ impl NativeRunner {
                 self.land_press(index, clock, action, landed)?;
             }
         }
+        self.keep_missing_part_along(index);
         Ok(())
+    }
+
+    /// A part layer `index` does not have is paused and waits as the one that plays its notes, so
+    /// nothing is left that no tile shows, and a scan switched on later stays paused with its layer. A
+    /// rate or Scan Dir is for its own part alone.
+    pub(super) fn keep_missing_part_along(&mut self, index: usize) {
+        let (plays, other) = match self.note_clock(index) {
+            LayerClock::Behavior => (LayerClock::Behavior, LayerClock::Line),
+            LayerClock::Line => (LayerClock::Line, LayerClock::Behavior),
+        };
+        if self.layer_has_part(index, other) {
+            return;
+        }
+        let paused = self.transport.layer_clocks[index].count(plays).paused;
+        self.set_clock_paused(index, other, paused);
+        let its_own = |press: &WaitingPress| {
+            matches!(press.action, PartAction::Rate(_) | PartAction::Turn(_))
+        };
+        let waiting = &mut self.play_live.waiting_presses[index];
+        // The Rate page also sets the Step Rate of Keys, which moves nothing by itself.
+        if other == LayerClock::Line || !waiting[other as usize].as_ref().is_some_and(its_own) {
+            waiting[other as usize] = waiting[plays as usize].filter(|press| !its_own(press));
+        }
     }
 
     /// Drops what layer `index` waits with on a part it no longer has. A press for the whole layer stays,
     /// unless the layer is empty.
     pub(super) fn drop_presses_without_a_part(&mut self, index: usize) {
-        let waiting = self.play_live.waiting_presses[index];
-        let for_the_layer = waiting[0] == waiting[1] && !self.layer_is_empty(index);
-        for clock in LayerClock::ALL {
-            if !for_the_layer && !self.layer_has_part(index, clock) {
-                self.play_live.waiting_presses[index][clock as usize] = None;
-            }
+        let [behavior, line] = LayerClock::ALL.map(|clock| self.waiting_action(index, clock));
+        let has_none = LayerClock::ALL
+            .iter()
+            .all(|clock| !self.layer_has_part(index, *clock));
+        let stays = behavior == line || matches!(behavior, Some(PartAction::Rate(_)));
+        if self.layer_is_empty(index) || has_none && !stays {
+            self.play_live.waiting_presses[index] = [None; 2];
         }
+        self.keep_missing_part_along(index);
     }
 
     /// Says what a press on layer `index` or on `all` came to: taken back, landed at once, or waiting.

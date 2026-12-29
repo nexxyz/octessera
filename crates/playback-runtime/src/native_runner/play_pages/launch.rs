@@ -74,7 +74,7 @@ impl NativeRunner {
             if !self.layer_has_part(layer, LayerClock::Line) {
                 continue;
             }
-            if self.layers[layer].link.scan_direction != to {
+            if to != playing && self.layers[layer].link.scan_direction != to {
                 self.press_part(layer, LayerClock::Line, PartAction::Turn(to), &mut landed)?;
             } else if let Some(waiting) = self.waiting_scan_direction(layer) {
                 self.take_press_back(layer, LayerClock::Line, PartAction::Turn(waiting));

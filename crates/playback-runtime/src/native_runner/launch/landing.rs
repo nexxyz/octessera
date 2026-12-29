@@ -123,6 +123,7 @@ impl NativeRunner {
                 self.land_press(index, clock, press.action, landed)?;
             }
         }
+        self.keep_missing_part_along(index);
         Ok(())
     }
 

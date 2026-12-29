@@ -92,7 +92,12 @@ fn every_action_comes_at_launch_at_from_every_control() {
                     assert!(!has_landed(&runner, action, layer), "{case}: early");
                     run_to(&mut runner, due);
                     assert!(has_landed(&runner, action, layer), "{case}: late");
-                    let expected = format!("L{} {}", layer + 1, said(action));
+                    // On a layer with one part every action is for the whole layer.
+                    let said = match said(action) {
+                        said if layer == SCAN => said,
+                        said => said.trim_start_matches("behavior "),
+                    };
+                    let expected = format!("L{} {said}", layer + 1);
                     assert_eq!(toast(&runner), expected, "{case}");
                     assert_eq!(runner.play_live.waiting_presses, NOTHING, "{case}");
                     for other in LAYERS.into_iter().filter(|other| *other != layer) {

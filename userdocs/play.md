@@ -247,6 +247,10 @@ A few things worth knowing:
   play yourself: there's no line to read the tiles.
 - Pause Layer on a layer with one part already paused stops the other one too.
   Press again and both go on.
+- A layer that doesn't scan has just the one part, so Pause Layer and Pause Behavior
+  do the same there. Switch the scan on while it's paused, and the line waits too.
+- Restart the behavior under a scan line, and the line plays right on:
+  the note it's holding rings until the line moves on.
 - A paused part's own notes end. Tiles and keys you're holding play on, and so
   does the arp on them. On Keys with its Quantize at `step`, a key you're holding
   stops for a moment and comes back on the next step the layer plays.
@@ -261,8 +265,8 @@ A few things worth knowing:
   fresh world right away, but the count and the scan line play on in time, and what's
   paused stays paused.
 
-Hold *Fn* anywhere, and a layer with both parts paused is red in the left-hand column.
-If only one part is paused, you see it on this page. All nine actions also work from an [Aux
+Hold *Fn* anywhere, and a paused layer is red in the left-hand column.
+If only one of its two parts is paused, you see that on this page. All nine actions also work from an [Aux
 click](controls-reference.md) or a Faders tile: pick one from the `Launch` group.
 
 ## Play FX

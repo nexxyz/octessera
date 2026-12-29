@@ -1,0 +1,172 @@
+//! A layer with one part, as it does not scan or plays Keys: every action is for the whole layer, and
+//! nothing waits or stays paused that no tile shows, also as parts come and go.
+
+use super::*;
+
+fn scan_mode(runner: &mut NativeRunner, layer: usize, mode: &str) {
+    runner.catch_up_menu();
+    set_menu_enum(runner, &format!("layers.{layer}.link.scanMode"), mode);
+}
+
+/// L2 plays Keys under a scan line.
+fn scanned_keys() -> NativeRunner {
+    let mut runner = playing();
+    runner.select_layer_behavior(WORLD, "keys").unwrap();
+    scan_mode(&mut runner, WORLD, "scanning");
+    runner
+}
+
+fn both(runner: &NativeRunner, layer: usize) -> [bool; 2] {
+    LayerClock::ALL.map(|clock| part_paused(runner, layer, clock))
+}
+
+/// Whether a tile of the page, or a rate, shows that something waits on `layer`.
+fn shows_waiting(runner: &NativeRunner, layer: usize) -> bool {
+    LaunchAction::ALL
+        .iter()
+        .any(|action| runner.launch_applies(*action, layer) && runner.launch_waits(*action, layer))
+}
+
+#[test]
+fn each_pause_tile_takes_back_the_other_ones_pause() {
+    for (keys, single) in [(false, PauseBehavior), (true, PauseScan)] {
+        for (first, second) in [(single, PauseLayer), (PauseLayer, single)] {
+            let mut runner = if keys { scanned_keys() } else { playing() };
+            tap_and_land(&mut runner, first, WORLD);
+            assert_eq!(both(&runner, WORLD), [true; 2], "{first:?}");
+            assert_eq!(toast(&runner), "L2 paused");
+            tap_and_land(&mut runner, second, WORLD);
+            assert_eq!(both(&runner, WORLD), [false; 2], "{second:?}");
+        }
+    }
+}
+
+#[test]
+fn a_press_on_either_tile_takes_the_other_ones_press_back() {
+    let mut runner = playing();
+    run_to(&mut runner, 10);
+    for action in [RestartLayer, RestartBehavior] {
+        tap(&mut runner, action, WORLD);
+        assert!(runner.launch_waits(RestartLayer, WORLD));
+        assert!(runner.launch_waits(RestartBehavior, WORLD));
+        let other = if action == RestartLayer {
+            RestartBehavior
+        } else {
+            RestartLayer
+        };
+        tap(&mut runner, other, WORLD);
+        assert_eq!(toast(&runner), "L2 canceled");
+        assert_eq!(runner.play_live.waiting_presses, NOTHING);
+    }
+}
+
+/// A rate or a Scan Dir takes the place of a waiting press for the layer whole, so taking it back
+/// leaves nothing.
+#[test]
+fn a_setting_takes_the_place_of_the_whole_press() {
+    let mut runner = playing();
+    run_to(&mut runner, 10);
+    for _ in 0..2 {
+        tap(&mut runner, RestartLayer, WORLD);
+        tap_rate(&mut runner, 6, WORLD, false);
+        tap_rate(&mut runner, 6, WORLD, false);
+        assert_eq!(runner.play_live.waiting_presses, NOTHING);
+    }
+    let mut runner = scanned_keys();
+    run_to(&mut runner, 10);
+    tap(&mut runner, RestartLayer, WORLD);
+    tap_column(&mut runner, 6, WORLD);
+    let turn = PartAction::Turn(ScanDirection::Reverse);
+    let waiting = LayerClock::ALL.map(|clock| runner.waiting_action(WORLD, clock));
+    assert_eq!(waiting, [None, Some(turn)]);
+}
+
+/// Keys have a Step Rate though they do not move: a pick of it waits beside a pause of the line, and
+/// both come.
+#[test]
+fn a_step_rate_for_keys_waits_beside_their_scan() {
+    let mut runner = scanned_keys();
+    run_to(&mut runner, 10);
+    tap(&mut runner, PauseScan, WORLD);
+    tap_rate(&mut runner, 6, WORLD, false);
+    runner.catch_up_menu();
+    set_menu_enum(&mut runner, "layers.1.link.scanAxis", "rows");
+    run_to(&mut runner, 96);
+    assert_eq!(runner.layer_step_rate_pulses(WORLD), 24);
+    assert_eq!(both(&runner, WORLD), [true; 2]);
+}
+
+/// A scan switched on later stays paused with its layer, its tile shows it, and one press lets both go.
+#[test]
+fn a_scan_switched_on_is_paused_as_its_layer_is() {
+    for presses in [
+        vec![PauseBehavior],
+        vec![PauseLayer],
+        vec![PauseLayer, PauseBehavior],
+    ] {
+        let mut runner = playing();
+        for action in &presses {
+            tap_and_land(&mut runner, *action, WORLD);
+        }
+        scan_mode(&mut runner, WORLD, "scanning");
+        scan_every_lit_step(&mut runner.layers[WORLD].link);
+        runner.refresh_all_layer_links();
+        let is_paused = presses.len() == 1;
+        assert_eq!(runner.launch_pauses(PauseScan, WORLD, false), is_paused);
+        let now = runner.transport.current_ppqn_pulse;
+        let heard = run_to(&mut runner, now + 200);
+        assert_eq!(notes_of(&heard, WORLD).is_empty(), is_paused, "{presses:?}");
+    }
+}
+
+/// A part that goes takes its pause with it: the layer is paused if the part left is.
+#[test]
+fn the_part_left_says_whether_the_layer_is_paused() {
+    for (action, is_paused) in [(PauseBehavior, true), (PauseScan, false)] {
+        let mut runner = playing();
+        tap_and_land(&mut runner, action, SCAN);
+        scan_mode(&mut runner, SCAN, "none");
+        assert_eq!(both(&runner, SCAN), [is_paused; 2], "{action:?}");
+        scan_mode(&mut runner, SCAN, "scanning");
+        assert_eq!(both(&runner, SCAN), [is_paused; 2], "{action:?}");
+    }
+    let mut runner = scanned_keys();
+    tap_and_land(&mut runner, PauseLayer, WORLD);
+    tap_and_land(&mut runner, PauseScan, WORLD);
+    scan_mode(&mut runner, WORLD, "none");
+    assert!(
+        runner.note_step_pulses(WORLD).is_some(),
+        "its Arp stands still"
+    );
+}
+
+/// A press for the layer whose parts come at different steps still comes whole once its scan is off.
+#[test]
+fn a_press_for_the_layer_outlasts_its_scan() {
+    let mut runner = playing();
+    runner.layers[SCAN].link.scan_unit = "1/2".into();
+    runner.refresh_all_layer_links();
+    runner.rebuild_menu();
+    set_launch_at(&mut runner, Step);
+    run_to(&mut runner, 5);
+    tap(&mut runner, PauseLayer, SCAN);
+    scan_mode(&mut runner, SCAN, "none");
+    run_to(&mut runner, 48);
+    assert!(paused(&runner, SCAN));
+    assert_eq!(runner.play_live.waiting_presses, NOTHING);
+}
+
+/// Whatever waits when another behavior is picked, a tile shows it or it is gone.
+#[test]
+fn a_behavior_pick_leaves_nothing_waiting_unseen() {
+    for to in ["keys", "none", "euclid"] {
+        for action in LaunchAction::ALL {
+            let mut runner = playing();
+            run_to(&mut runner, 10);
+            tap(&mut runner, action, SCAN);
+            runner.select_layer_behavior(SCAN, to).unwrap();
+            let shows = shows_waiting(&runner, SCAN);
+            assert_eq!(runner.change_is_queued(), shows, "{to} {action:?}");
+        }
+    }
+}

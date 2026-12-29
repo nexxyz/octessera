@@ -412,7 +412,7 @@ which [Step Rate](link.md#events-and-scanning) moves, and while the layer scans 
 
   | Column | Press | Shift + press | Color |
   |---|---|---|---|
-  | 1 | `Pause Layer` | - | green, red while both parts are paused |
+  | 1 | `Pause Layer` | - | green, red while everything the layer has is paused |
   | 2 | `Pause Behavior` | - | green, red while paused |
   | 3 | `Pause Scan` | - | green, red while paused |
   | 4 | `Restart Layer` | `Sync Layer` | dim white, yellow while either part is out of time |
@@ -428,7 +428,11 @@ which [Step Rate](link.md#events-and-scanning) moves, and while the layer scans 
   by the length of the pause, so it is then as much later than the song. While the scan line is paused
   its layer is silent as the behavior moves on; while the behavior is paused the scan line reads the tiles
   that stand there, presses included. Pause Layer pauses both parts if one still runs, and lets both go on
-  if both are paused. It also sets the scan's pause on a layer that does not scan.
+  if both are paused.
+- A layer with one part, as it does not scan or plays Keys, has no single part to act on: `Pause Behavior`, `Restart
+  Behavior` and the like do there what the action for the whole layer does (`L2 paused`). So a scan switched on
+  later is paused if the layer is, and its tile shows it. When a scan is switched off, only
+  what the behavior was doing counts: paused, the layer is paused, else it plays on.
 - `Restart`: the part starts from its first step, there, and its start is there from then on. A paused part
   goes on. The behavior starts its world over as `Restart Layer` in Build does: what the player drew,
   recorded or pressed into a pattern stays, a growing world is fresh. With Advance on, a Sequencer goes
@@ -485,7 +489,7 @@ which [Step Rate](link.md#events-and-scanning) moves, and while the layer scans 
 - `Restart Layer` in Build and Shift + Back is not one of them: it acts at once, whatever
   `Launch At` says, wakes nothing, and joins in time (see [build.md](build.md)).
 - The Arp's `synced` timing stays on Play's grid and the global LFOs run on, whatever a layer does here.
-- While Fn or Shift+Fn is held, a layer with both parts paused shows red in the layer column, bright where it
+- While Fn or Shift+Fn is held, a paused layer (both parts, or the one it has) shows red in the layer column, bright where it
   would be blue, dim where it would be green, before the magenta of a closed gate.
 - Fn + Main turn (single step) steps the parts that are not paused; where the part that plays a
   layer's notes is paused it only toasts `L3 is paused`.

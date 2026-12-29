@@ -279,6 +279,25 @@ fn scan_dir_presses_go_round_and_with_all_every_scan_goes_along() {
     }
 }
 
+/// Where the pressed tile's press takes its Scan Dir back, no other layer turns.
+#[test]
+fn canceling_a_scan_dir_with_all_cancels_it_on_every_layer() {
+    let mut runner = band();
+    runner.layers[PAGES].link.scan_mode = ScanMode::Scanning;
+    runner.layers[PAGES].link.scan_direction = ScanDirection::Reverse;
+    runner.refresh_all_layer_links();
+    runner.rebuild_menu();
+    press_play(&mut runner);
+    run_to(&mut runner, 10);
+    runner.active_play_mode = ActivePlayMode::Page(PlayMode::Launch);
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 7 }));
+    for _ in 0..3 {
+        grid_tap(&mut runner, 6, SCAN);
+    }
+    assert_eq!(toast(&runner), "All canceled");
+    assert_eq!(runner.play_live.waiting_presses, NOTHING);
+}
+
 #[test]
 fn a_waiting_scan_dir_stays_through_a_link_edit() {
     let mut runner = playing();
@@ -316,9 +335,13 @@ fn a_press_for_a_part_that_went_comes_to_nothing() {
     assert!(!runner.change_is_queued());
 }
 
+/// A layer with one part is red with that part paused, one with two only with both.
 #[test]
 fn a_paused_layer_is_red_in_the_layer_column() {
     let mut runner = band();
+    runner.layers[PAGES].link.scan_mode = ScanMode::Scanning;
+    runner.refresh_all_layer_links();
+    tap(&mut runner, PauseBehavior, PAGES);
     tap(&mut runner, PauseLayer, SCAN);
     tap(&mut runner, PauseLayer, WORLD);
     tap(&mut runner, PauseBehavior, PATTERN);
@@ -331,7 +354,10 @@ fn a_paused_layer_is_red_in_the_layer_column() {
         let leds = led_tiles(&runner.snapshot().unwrap());
         assert_eq!(leds[display_index(0, SCAN)], led_rgb(RED));
         assert_eq!(leds[display_index(0, WORLD)], led_rgb(world));
-        assert_ne!(leds[display_index(0, PATTERN)], led_rgb(RED));
+        let pattern = if play_page { RED } else { dim_rgb(RED, 4) };
+        assert_eq!(leds[display_index(0, PATTERN)], led_rgb(pattern));
+        let pages = &leds[display_index(0, PAGES)];
+        assert!(*pages != led_rgb(RED) && *pages != led_rgb(dim_rgb(RED, 4)));
     }
 }
 
