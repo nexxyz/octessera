@@ -95,7 +95,12 @@ impl Layer {
         let before = own.number;
         own.count([self.rate, self.scan.unit][part], place);
         match part {
-            BEHAVIOR => self.world.stand(own.number),
+            BEHAVIOR => {
+                self.world.stand(own.number);
+                if !own.is_paused() {
+                    self.world.run();
+                }
+            }
             _ => self.turned &= own.number == before,
         }
     }
@@ -180,12 +185,19 @@ impl Layer {
         }
         match self.parts[plays].is_paused() {
             true => self.parts[other].pause(place),
-            false => self.parts[other].go_on(place),
+            false => self.go_on(other, place),
         }
         let its_own = |press: &Press| matches!(press.does, Does::Rate(_) | Does::Turn(_));
         let keeps_its_own = other == BEHAVIOR && self.waits[other].as_ref().is_some_and(its_own);
         if !keeps_its_own {
             self.waits[other] = self.waits[plays].filter(|press| !its_own(press));
+        }
+    }
+
+    fn go_on(&mut self, part: usize, place: u64) {
+        self.parts[part].go_on(place);
+        if part == BEHAVIOR {
+            self.world.run();
         }
     }
 
@@ -197,7 +209,7 @@ impl Layer {
         let own = &mut self.parts[part];
         match does {
             Does::Pause => own.pause(place),
-            Does::GoOn => own.go_on(place),
+            Does::GoOn => self.go_on(part, place),
             Does::Restart => {
                 own.start_over(place);
                 match part {

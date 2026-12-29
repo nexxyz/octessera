@@ -6,7 +6,6 @@ pub(super) const BAR: u64 = 96;
 /// How far apart an external clock's pulses come; its steps play on them.
 pub(super) const CLOCKS_APART: Duration = Duration::from_millis(20);
 
-use super::allows_known;
 use std::time::Duration;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -68,14 +67,9 @@ impl Song {
         self.take_swing();
     }
 
-    /// An external clock's first pulse is the downbeat. Known: a swing set while Play waited for it comes
-    /// only with the second beat.
+    /// An external clock's first pulse is the downbeat.
     pub(super) fn take_the_first_clock(&mut self) {
-        let running = self.running;
         self.rewind();
-        if allows_known() {
-            self.running = running;
-        }
     }
 
     pub(super) fn count_pulse(&mut self) {

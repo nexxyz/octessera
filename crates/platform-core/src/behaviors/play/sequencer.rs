@@ -238,6 +238,11 @@ impl BehaviorWorld for SequencerState {
         Some(state.canvas())
     }
 
+    fn play_page_due(state: &mut SequencerState) {
+        let due = state.page_due;
+        turn_to(state, due);
+    }
+
     fn turn_page(state: &mut SequencerState, page: (usize, usize)) {
         turn_to(state, page);
         state.picked = true;

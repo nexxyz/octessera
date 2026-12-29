@@ -195,7 +195,10 @@ impl NativeRunner {
             self.transport.pending_resync = false;
             remaining -= 1;
             self.observe_next_external_clock();
-            // A Step Rate or Scan Unit set while Start waited sets the length of the first step.
+            // A swing set while Start waited comes in with the first beat, and a Step Rate or Scan Unit
+            // sets the length of the first step.
+            self.transport.applied_swing = self.swing();
+            self.transport.swing_before = (0, self.transport.applied_swing);
             self.reach_the_downbeat();
             let events = self.advance_due_layer_ticks()?;
             let anchor = self.pulse_tempo_anchor();

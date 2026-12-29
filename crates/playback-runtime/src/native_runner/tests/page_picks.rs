@@ -159,7 +159,7 @@ fn every_way_to_pick_a_page_waits_for_the_bar() {
         assert!(picked > 1, "{way}");
         assert_eq!(page(&runner), (1, 1), "{way}");
         let saved = &runner.patch_payload().unwrap()["runtimeConfig"]["layers"][0]["build"];
-        assert_eq!(saved["sequencer"]["pageX"], picked, "{way}");
+        assert_eq!(saved["sequencer"]["pageX"], 1, "{way}");
         let left = 95 - runner.transport.current_ppqn_pulse as u32;
         internal_pulses(&mut runner, left);
         assert_eq!(page(&runner), (1, 1), "{way}");
@@ -348,7 +348,7 @@ fn what_ends_a_waiting_pick() {
     runner
         .apply_patch_payload_preserving_device(picked)
         .unwrap();
-    assert_eq!(page(&runner), (2, 1), "saved as set");
+    assert_eq!(page(&runner), (1, 1), "a patch keeps the page that plays");
 }
 
 /// A smaller canvas keeps a waiting pick on its nearest page, also once it grows again, and drops it
@@ -435,4 +435,19 @@ fn a_restart_over_a_waiting_pick() {
             assert_eq!(shown(&mut runner), Some(3), "{paused}");
         }
     }
+}
+
+/// Two pages, Advance 4 at Step Rate 1/16: page 2 plays, but at 1/1 page 1 plays for four bars. The
+/// line reads it from its next step, and the menu row shows it.
+#[test]
+fn a_new_step_rate_plays_the_page_due_at_once() {
+    let mut runner = paged(two_scans());
+    set_menu_number(&mut runner, ADVANCE, 4);
+    set_menu_enum(&mut runner, "algorithmStep", "1/16");
+    press_play(&mut runner);
+    internal_pulses(&mut runner, 30);
+    assert_eq!(page(&runner), (2, 1));
+    runner.catch_up_menu();
+    set_menu_enum(&mut runner, "algorithmStep", "1/1");
+    assert_eq!((page(&runner), shown(&mut runner)), ((1, 1), Some(1)));
 }

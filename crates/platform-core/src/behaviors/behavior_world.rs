@@ -44,6 +44,10 @@ pub(crate) trait BehaviorWorld: Sized + Serialize + DeserializeOwned {
     /// due on that step does not come on top.
     fn turn_page(_state: &mut Self, _page: (usize, usize)) {}
 
+    /// Turns to the page due where `stand_at` put it, for a scan line that reads it before the step
+    /// to come.
+    fn play_page_due(_state: &mut Self) {}
+
     /// What the grid shows while the page seen is not the one that plays.
     fn seen_model(state: &Self) -> BehaviorRenderModel {
         Self::render_model(state)

@@ -172,9 +172,24 @@ impl NativeRunner {
         waiting.map(|press| press.action)
     }
 
+    /// The parts of layer `index` that show what `action` does there: on a layer with one part, the
+    /// one that plays its notes, as a rate may wait on the other.
+    fn parts_shown(&self, action: LaunchAction, index: usize) -> &'static [LayerClock] {
+        if LayerClock::ALL
+            .iter()
+            .all(|clock| self.layer_has_part(index, *clock))
+        {
+            return action.parts();
+        }
+        match self.note_clock(index) {
+            LayerClock::Behavior => &[LayerClock::Behavior],
+            LayerClock::Line => &[LayerClock::Line],
+        }
+    }
+
     /// Whether all that `action` pauses on layer `index` is paused, now or once what waits landed.
     pub(super) fn launch_pauses(&self, action: LaunchAction, index: usize, landed: bool) -> bool {
-        action.parts().iter().all(|clock| {
+        self.parts_shown(action, index).iter().all(|clock| {
             match self.waiting_action(index, *clock).filter(|_| landed) {
                 Some(PartAction::Pause) => true,
                 Some(PartAction::GoOn) => false,
@@ -189,9 +204,8 @@ impl NativeRunner {
             return self.launch_pauses(action, index, true)
                 != self.launch_pauses(action, index, false);
         }
-        let parts = action.parts().iter();
-        parts
-            .into_iter()
+        self.parts_shown(action, index)
+            .iter()
             .all(|clock| self.waiting_action(index, *clock) == Some(action.press()))
     }
 

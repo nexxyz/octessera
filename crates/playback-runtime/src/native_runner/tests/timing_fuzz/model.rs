@@ -148,15 +148,11 @@ impl Model {
     /// Everything that waits goes, and the pauses with it.
     fn load_the_patch(&mut self) {
         for layer in &mut self.layers {
-            let waited = layer.page.take();
+            layer.page = None;
             layer.waits = [None; 2];
             layer.parts = Default::default();
             if let World::Pages(pages) = &mut layer.world {
                 pages.seen = None;
-                // Known: the patch keeps the page that waits, not the one that plays.
-                if let Some((page, _)) = waited.filter(|_| allows_known()) {
-                    pages.pick(page);
-                }
             }
             // A patch saves no Step Rate for a layer without a behavior.
             if layer.is_empty() {

@@ -23,12 +23,6 @@ use rig::{band, Band, Rig, Route};
 use script::random_script;
 use watchdog::Watchdog;
 
-/// Whether the model takes the runner's side where a defect is known, each marked `Known:`;
-/// `OCTESSERA_TIMING_STRICT` holds it against the docs there too.
-fn allows_known() -> bool {
-    std::env::var("OCTESSERA_TIMING_STRICT").is_err()
-}
-
 /// How a script is told: who has the clock, how the menu's settings are edited and who plays.
 #[derive(Clone, Copy)]
 struct Told {

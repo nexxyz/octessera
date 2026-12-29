@@ -17,6 +17,11 @@ impl NativeLayerEngine {
         self.set_on_world(|state| state.turn_page(page));
     }
 
+    /// Turns to the page due where `start_world_at` put the behavior.
+    pub fn play_page_due(&mut self) {
+        self.set_on_world(NativeBehaviorState::play_page_due);
+    }
+
     fn set_on_world<T>(&mut self, set: impl FnOnce(&mut NativeBehaviorState) -> T) -> T {
         let paged = self.state.pages().is_some();
         let before = paged.then(|| self.state.render_model());

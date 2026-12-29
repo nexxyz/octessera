@@ -182,3 +182,29 @@ fn a_pause_at_once_says_that_the_layer_is_paused() {
         assert_eq!(toast(&runner), "L2 playing");
     }
 }
+
+/// Keys under a scan line also takes a Step Rate, which waits beside a press for the layer and does not
+/// hide it.
+#[test]
+fn a_waiting_press_for_keys_shows_beside_a_waiting_rate() {
+    for action in [PauseLayer, RestartLayer] {
+        let mut runner = scanned_keys();
+        run_to(&mut runner, 5);
+        tap(&mut runner, action, WORLD);
+        runner.handle_play_rate_press(6, WORLD);
+        assert!(runner.launch_waits(action, WORLD), "{action:?}");
+        tap(&mut runner, action, WORLD);
+        assert!(!runner.launch_waits(action, WORLD), "{action:?} taken back");
+    }
+}
+
+#[test]
+fn a_rate_that_waits_on_keys_outlasts_a_scan_edit() {
+    let mut runner = playing();
+    runner.select_layer_behavior(WORLD, "keys").unwrap();
+    run_to(&mut runner, 5);
+    runner.handle_play_rate_press(6, WORLD);
+    scan_mode(&mut runner, WORLD, "scanning");
+    internal_pulses(&mut runner, 96);
+    assert_eq!(runner.layer_step_rate_pulses(WORLD), 24);
+}

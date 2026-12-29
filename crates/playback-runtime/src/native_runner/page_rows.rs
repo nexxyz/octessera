@@ -15,12 +15,14 @@ impl NativeLayer {
         Some(self.waiting_page.map_or(pages.playing, |(page, _)| page))
     }
 
-    /// The layer's behavior settings as a patch keeps them: without Prepare, whose page is only
-    /// shown, on the page the layer plays.
+    /// The layer's behavior settings as a patch keeps them: on the page that plays, not on one that
+    /// waits or that Prepare only shows.
     pub(super) fn behavior_config_as_set(&self) -> Value {
         let mut config = self.behavior_config.clone();
-        if let (Some((x, y)), Value::Object(config)) = (self.page_as_set(), &mut config) {
-            if config.remove(PREPARE).is_some() {
+        let pages = self.engine.state().pages();
+        if let (Some(pages), Value::Object(config)) = (pages, &mut config) {
+            if config.remove(PREPARE).is_some() || self.waiting_page.is_some() {
+                let (x, y) = pages.playing;
                 config.insert(PAGE_X.into(), x.into());
                 config.insert(PAGE_Y.into(), y.into());
             }
@@ -79,7 +81,18 @@ impl NativeRunner {
         let layer = &mut self.layers[index];
         if let Some((page, _)) = layer.waiting_page.take() {
             layer.engine.turn_page(page);
+            self.mark_fast_autosave_dirty();
         }
+    }
+
+    /// Has layer `index` play the page due where its behavior was put, so its scan line reads it
+    /// too; a paused behavior turns to it only as it goes on.
+    pub(super) fn play_page_due(&mut self, index: usize) {
+        if self.transport.layer_clocks[index].behavior.paused {
+            return;
+        }
+        self.layers[index].engine.play_page_due();
+        self.sync_page_rows(index);
     }
 
     /// Moves a waiting page that a smaller canvas left out to the nearest one, and drops it where it

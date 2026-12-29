@@ -1,8 +1,6 @@
 //! What a behavior counts of its own steps, as the docs tell it: a loop's position, a pattern's
 //! steps, the steps to the next page of a Sequencer, the steps of an Interval.
 
-use super::allows_known;
-
 pub(super) type Page = (usize, usize);
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -23,8 +21,7 @@ pub(super) struct Pages {
     pub(super) count: u64,
     /// The page that plays.
     pub(super) view: Page,
-    /// Known: where a new rate or a sync puts the page elsewhere, the runner turns to it only with the
-    /// behavior's next step, so the scan line reads the old page until then.
+    /// The page a paused behavior shows until it goes on, where a new rate put it elsewhere.
     late: Option<Page>,
     /// Picked by hand since the last step: the next one plays it, a turn due there or not.
     picked: bool,
@@ -66,7 +63,7 @@ impl Pages {
             let shown = self.shown();
             self.view = self.page_after(turns);
             self.picked = false;
-            self.late = allows_known().then_some(shown);
+            self.late = Some(shown);
         }
     }
 
@@ -118,6 +115,11 @@ impl World {
     /// The first step, a Sequencer that turns its pages on the first one.
     pub(super) fn start(&mut self) {
         self.stand(0);
+        self.run();
+    }
+
+    /// It is not paused: the page that plays shows.
+    pub(super) fn run(&mut self) {
         if let Self::Pages(pages) = self {
             pages.late = None;
         }

@@ -226,3 +226,20 @@ fn external_sync_swing_lands_on_the_first_clock_at_or_after_its_time() {
     // The first clock is the downbeat; 4:5 puts the offbeat at 10 2/3 pulses, so it waits for 11.
     assert_eq!(times, vec![0, 11, 24, 35, 48]);
 }
+
+#[test]
+fn a_swing_set_while_play_waits_for_the_first_clock_comes_with_it() {
+    let mut runner = eighth_note_layer((4, 4));
+    runner.midi.respond_to_start_stop = true;
+    runner.test_set_midi_enabled(true);
+    runner.transport.sync_source = SyncSource::External;
+    runner.send(HostMessage::MidiRealtimeStart).unwrap();
+    set_swing_through_menu(&mut runner, 7, 4);
+    runner
+        .send(HostMessage::MidiRealtimeClock {
+            pulses: 1,
+            arrival: None,
+        })
+        .unwrap();
+    assert_eq!(runner.transport.applied_swing, runner.swing());
+}

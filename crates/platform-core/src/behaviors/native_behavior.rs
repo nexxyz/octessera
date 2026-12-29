@@ -135,6 +135,13 @@ macro_rules! native_behaviors {
                 }
             }
 
+            pub(crate) fn play_page_due(&mut self) {
+                match self {
+                    $(Self::$world(state) => <$state>::play_page_due(state),)*
+                    Self::Pattern(_) => {}
+                }
+            }
+
             fn serialize(&self) -> Result<Value, String> {
                 match self {
                     $(Self::$world(state) => <$state>::save(state),)*

@@ -178,7 +178,10 @@ impl NativeRunner {
         let step = usize::try_from(ticks).unwrap_or(usize::MAX);
         let engine = &mut self.layers[index].engine;
         match clock {
-            LayerClock::Behavior => engine.start_world_at(step),
+            LayerClock::Behavior => {
+                engine.start_world_at(step);
+                self.play_page_due(index);
+            }
             LayerClock::Line => engine.start_line_at(step),
         }
     }
@@ -197,6 +200,9 @@ impl NativeRunner {
         }
         count.origin += if paused { -unplayed } else { unplayed };
         count.paused = paused;
+        if clock == LayerClock::Behavior {
+            self.play_page_due(index);
+        }
         true
     }
 

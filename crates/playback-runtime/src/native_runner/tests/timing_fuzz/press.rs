@@ -51,16 +51,12 @@ impl Layer {
         }
     }
 
-    /// Those of them the layer has, which its tile shows. Known: on Keys with a scan the runner lets a
-    /// waiting Step Rate hide the press for the layer beside it from the tiles of the whole layer.
+    /// Those of them the layer has, which its tile shows.
     fn shown_parts(&self, action: LaunchAction) -> impl Iterator<Item = &'static usize> + '_ {
-        let all = allows_known() || !self.has(BEHAVIOR) && !self.has(LINE);
-        let parts = if allows_known() {
-            parts(action)
-        } else {
-            self.parts(action)
-        };
-        parts.iter().filter(move |part| all || self.has(**part))
+        let all = !self.has(BEHAVIOR) && !self.has(LINE);
+        self.parts(action)
+            .iter()
+            .filter(move |part| all || self.has(**part))
     }
 
     fn waits_with(&self, part: usize) -> Option<Does> {
