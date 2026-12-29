@@ -93,23 +93,25 @@ impl NativeRunner {
         self.with_menu_config(|menu, config| menu.show_instrument_identity(config, index));
     }
 
+    /// Rebuilds the rows of the instruments in `slots`; the cursor stays on its own row and open
+    /// groups.
     pub(in crate::native_runner) fn show_instruments_rows(&mut self, slots: &[usize]) {
         if slots.is_empty() {
             return;
         }
         self.with_menu_config(|menu, config| {
+            let open_path = menu.open_path_rows();
             for slot in slots {
                 menu.show_instrument_rows(config, *slot);
             }
+            menu.keep_open_path(&open_path);
         });
     }
 
     /// Rebuilds instrument `index`'s rows after a change of one of its own rows, from the menu or
-    /// from outside it: the cursor stays on its own row and open groups.
+    /// from outside it.
     pub(in crate::native_runner) fn show_instrument_rows_keeping_cursor(&mut self, index: usize) {
-        let open_path = self.menu.open_path_rows();
         self.show_instruments_rows(&[index]);
-        self.menu.keep_open_path(&open_path);
     }
 
     /// Rebuilds a Sampler whose Sample Slot changed. A focus on a row of the old slot's Edit
@@ -134,13 +136,13 @@ impl NativeRunner {
             return;
         };
         let mut open_path = self.menu.open_path_rows();
-        self.show_instruments_rows(&[index]);
+        self.with_menu_config(|menu, config| menu.show_instrument_rows(config, index));
         for row in [
             row,
             format!("{slots}{slot}.loop"),
             format!("{slots}{slot}.startPct"),
         ] {
-            if let Some(last) = open_path.last_mut() {
+            if let Some(last) = open_path.rows.last_mut() {
                 *last = row;
             }
             if self.menu.keep_open_path(&open_path) {

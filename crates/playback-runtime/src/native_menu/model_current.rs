@@ -1,7 +1,7 @@
 use super::format::{abbreviate_path, section_color_from_path};
 use super::help::canonicalize_help_path;
 use super::model_navigation_memory::navigation_memory_allowed;
-use super::{NativeMenuItem, NativeMenuModel, NativeMenuPick};
+use super::{NativeMenuItem, NativeMenuModel, NativeMenuPick, NativeMenuValue};
 
 impl NativeMenuModel {
     pub(super) fn remember_current_group_cursor(&mut self) {
@@ -113,9 +113,7 @@ impl NativeMenuModel {
         node
     }
 
-    /// The open path's rows as the menu shows them, the stack's and then the cursor's, each told
-    /// by its key, else its label.
-    pub(crate) fn open_path_rows(&self) -> Vec<String> {
+    pub(crate) fn open_path_rows(&self) -> OpenPath {
         let mut node = &*self.root;
         let mut rows = Vec::with_capacity(self.state.stack.len() + 1);
         for index in self.state.stack.iter().chain([&self.state.cursor]) {
@@ -128,16 +126,25 @@ impl NativeMenuModel {
             rows.push(row_identity(next).to_owned());
             node = next;
         }
-        rows
+        let text_cursor = match node.value {
+            NativeMenuValue::Text { cursor, .. } => Some(cursor),
+            _ => None,
+        };
+        OpenPath { rows, text_cursor }
     }
 
     /// After rows were replaced in place, keeps the cursor on its own row and open groups from
     /// `open_path_rows` before, wherever they sit now. A cursor whose row is gone stays at its
-    /// place, on a neighbor, and stops editing. Whether the cursor's row was found.
-    pub(crate) fn keep_open_path(&mut self, open_path: &[String]) -> bool {
-        let found = self.reopen_path_rows(open_path);
+    /// place, on a neighbor, and stops editing; a text row that stays keeps its text cursor.
+    /// Whether the cursor's row was found.
+    pub(crate) fn keep_open_path(&mut self, open_path: &OpenPath) -> bool {
+        let found = self.reopen_path_rows(&open_path.rows);
         if !found {
             self.state.editing = false;
+        } else if let (Some(at), NativeMenuValue::Text { value, cursor, .. }) =
+            (open_path.text_cursor, &mut self.current_item_mut().value)
+        {
+            *cursor = at.min(value.chars().count() + 1);
         }
         self.sync_open_picker();
         self.clamp_cursor_to_siblings();
@@ -208,6 +215,14 @@ impl NativeMenuModel {
         labels.extend(self.stack_labels());
         labels
     }
+}
+
+/// The open path as the menu shows it.
+pub(crate) struct OpenPath {
+    /// The stack's rows and then the cursor's, each told by its key, else its label.
+    pub(crate) rows: Vec<String>,
+    /// Where the text cursor stands, on a text row.
+    text_cursor: Option<usize>,
 }
 
 fn row_identity(item: &NativeMenuItem) -> &str {

@@ -26,6 +26,10 @@ fn runner_with_aux_action(kind: &str, key: &str) -> NativeRunner {
 
 fn click_aux_and_confirm(runner: &mut NativeRunner) {
     click_aux(runner);
+    confirm(runner);
+}
+
+fn confirm(runner: &mut NativeRunner) {
     assert!(runner.display.confirm_dialog.is_some());
     turn(runner, 1);
     press(runner);
@@ -46,6 +50,36 @@ fn editable_keys(item: &NativeMenuItem, keys: &mut Vec<String>) {
 
 fn send_result(runner: &mut NativeRunner, result: RuntimeStoreResult) {
     runner.send(HostMessage::RuntimeResult { result }).unwrap();
+}
+
+fn load_system_without_auto_map(runner: &mut NativeRunner) {
+    let config = config_with(
+        runner,
+        json!({ "runtimeConfig": { "auxAutoMapEnabled": false } }),
+    );
+    let system = split_system_patch_documents(&config).unwrap().system;
+    let request = crate::RuntimePlatformRequest::new(
+        RuntimePlatformEffect::StoreLoadSystem,
+        "load-system".into(),
+        None,
+    );
+    runner.register_platform_request(&request);
+    send_result(
+        runner,
+        RuntimeStoreResult::LoadSystemResult {
+            payload: Some(system),
+        }
+        .with_identity(request.request_id, request.revision),
+    );
+}
+
+/// The text of the open row and where its text cursor stands.
+fn open_text(runner: &NativeRunner) -> (String, usize) {
+    assert!(runner.menu.state.editing);
+    match &runner.menu.current_siblings()[runner.menu.state.cursor].value {
+        NativeMenuValue::Text { value, cursor, .. } => (value.clone(), *cursor),
+        other => panic!("not a text row: {other:?}"),
+    }
 }
 
 #[test]
@@ -124,30 +158,86 @@ fn a_rename_result_ends_the_edit_of_the_new_name_it_takes_away() {
 fn a_loaded_system_keeps_an_edit_on_its_row_and_ends_one_whose_row_is_gone() {
     for (key, stays) in [("auxAutoHints", true), ("auxPriority", false)] {
         let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-        let config = config_with(
-            &runner,
-            json!({ "runtimeConfig": { "auxAutoMapEnabled": false } }),
-        );
-        let system = split_system_patch_documents(&config).unwrap().system;
-        let request = crate::RuntimePlatformRequest::new(
-            RuntimePlatformEffect::StoreLoadSystem,
-            "load-system".into(),
-            None,
-        );
-        runner.register_platform_request(&request);
         enter_edit(&mut runner, key);
         assert!(runner.menu.state.editing);
 
-        send_result(
-            &mut runner,
-            RuntimeStoreResult::LoadSystemResult {
-                payload: Some(system),
-            }
-            .with_identity(request.request_id, request.revision),
-        );
+        load_system_without_auto_map(&mut runner);
 
         assert_eq!(runner.menu.item_for_key(key).is_some(), stays, "{key}");
         assert_eq!(runner.menu.state.editing, stays, "{key}");
         assert_eq!(runner.menu.current_key() == Some(key), stays, "{key}");
+    }
+}
+
+#[test]
+fn a_preset_result_leaves_an_open_name_as_typed() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    enter_edit(&mut runner, "system.draftName");
+    turn(&mut runner, 1);
+    back(&mut runner);
+    let saved = crate::clean_preset_name(&runner.menu.value_for_key("system.draftName").unwrap());
+    assert!(runner.menu.focus_item_key("preset.saveAs.save"));
+    press(&mut runner);
+    confirm(&mut runner);
+    enter_edit(&mut runner, "system.draftName");
+    turn(&mut runner, 1);
+    let typed = open_text(&runner);
+    assert_ne!(typed.0, saved);
+
+    send_result(
+        &mut runner,
+        RuntimeStoreResult::SavePresetResult {
+            name: saved.clone(),
+            outcome: "saved".into(),
+        },
+    );
+
+    assert_eq!(
+        runner.patch_store.current_preset_name.as_deref(),
+        Some(saved.as_str())
+    );
+    assert_eq!(open_text(&runner), typed);
+    back(&mut runner);
+    assert_eq!(runner.patch_store.preset_draft_name, typed.0);
+}
+
+#[test]
+fn a_preset_list_leaves_an_open_new_name_as_typed() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let names = |names: &[&str]| RuntimeStoreResult::ListPresetsResult {
+        names: names.iter().map(|name| (*name).into()).collect(),
+    };
+    send_result(&mut runner, names(&["B"]));
+    assert!(runner.menu.focus_item_key("preset.renamePick.B"));
+    press(&mut runner);
+    assert!(runner.menu.focus_item_key("preset.rename.apply"));
+    turn(&mut runner, -1);
+    press(&mut runner);
+    turn(&mut runner, 1);
+    let typed = open_text(&runner);
+
+    send_result(&mut runner, names(&["A", "B"]));
+
+    assert_eq!(open_text(&runner), typed);
+}
+
+#[test]
+fn a_loaded_system_leaves_every_open_name_as_typed() {
+    for key in [
+        "instruments.0.name",
+        "layers.0.name",
+        "mixer.buses.0.name",
+        "system.draftName",
+    ] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        enter_edit(&mut runner, key);
+        turn(&mut runner, 1);
+        let typed = open_text(&runner);
+
+        load_system_without_auto_map(&mut runner);
+
+        assert!(!runner.aux_auto_map_enabled);
+        assert_eq!(runner.menu.current_key(), Some(key));
+        assert_eq!(open_text(&runner), typed, "{key}");
     }
 }

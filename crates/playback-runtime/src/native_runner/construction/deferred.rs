@@ -151,6 +151,13 @@ impl NativeRunner {
         }
     }
 
+    /// Applies an edit still waiting for its time, before its row is drawn again from the settings.
+    pub(in crate::native_runner) fn land_pending_menu_key(&mut self) {
+        if let Some(pending) = self.pending.pending_menu_apply.take() {
+            self.apply_deferred_menu_key_fast(&pending.key);
+        }
+    }
+
     /// Ending an edit applies its deferred change now, so the next edit always lands after it.
     pub(in crate::native_runner) fn apply_menu_key_at_edit_end(
         &mut self,

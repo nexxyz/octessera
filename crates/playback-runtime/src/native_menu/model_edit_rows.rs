@@ -15,9 +15,8 @@ use super::link_axis::{axis_group, intensity_group};
 use super::link_sections::scanning_group;
 use super::model_root::{instrument_item, instrument_item_label};
 use super::model_search::{
-    find_item_by_key, find_item_by_key_mut, find_item_path_by_key,
-    replace_group_children_containing_direct_key, replace_group_label_containing_direct_key,
-    update_items,
+    find_item_by_key_mut, find_item_path_by_key, replace_group_children_containing_direct_key,
+    replace_group_label_containing_direct_key, update_items,
 };
 use super::note_mapping::note_mapping_group;
 use super::play::play_fx_page_children;
@@ -76,7 +75,7 @@ impl NativeMenuModel {
             bound_label,
         );
         name_click_pickers_from_menu(&mut self.root, &self.parameter_tree);
-        self.reopen_path_rows(&open_path);
+        self.reopen_path_rows(&open_path.rows);
     }
 
     /// Shows a layer's Build `items` in its group, reached by its fixed place under Build.
@@ -122,9 +121,9 @@ impl NativeMenuModel {
             self.show_layer_build_items(previous_index, previous_items);
         }
         self.show_layer_build_items(layer_index, items);
-        let refound = self.reopen_path_rows(&open_path);
+        let refound = self.reopen_path_rows(&open_path.rows);
         if let Some(key) = selected.filter(|_| !refound) {
-            self.refocus_swapped_row(&key, selected_runs_action, open_path.len() - 1);
+            self.refocus_swapped_row(&key, selected_runs_action, open_path.rows.len() - 1);
         }
         self.sync_open_picker();
         self.clamp_cursor_to_siblings();
@@ -179,17 +178,7 @@ impl NativeMenuModel {
                 })
             });
         if let (Some(item), Some(label)) = (item, config.instrument_labels.get(index)) {
-            let name_key = format!("instruments.{index}.name");
-            let name_cursor = match find_item_by_key(item, &name_key).map(|name| &name.value) {
-                Some(NativeMenuValue::Text { cursor, .. }) => *cursor,
-                _ => 0,
-            };
             *item = instrument_item(config, index, label);
-            if let Some(NativeMenuValue::Text { value, cursor, .. }) =
-                find_item_by_key_mut(item, &name_key).map(|name| &mut name.value)
-            {
-                *cursor = name_cursor.min(value.chars().count() + 1);
-            }
         }
         update_instrument_bindings(&mut self.parameter_tree, config, index);
         self.refresh_open_picker();

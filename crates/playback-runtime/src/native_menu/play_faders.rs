@@ -154,7 +154,7 @@ impl NativeMenuModel {
             .iter()
             .fold(&mut *self.root, |node, index| &mut node.children[*index]);
         show_click_binding(picker, slot, action, bound_label);
-        self.reopen_path_rows(&open_path);
+        self.reopen_path_rows(&open_path.rows);
     }
 }
 
