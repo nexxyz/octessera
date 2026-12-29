@@ -190,3 +190,29 @@ fn two_fingers_on_one_pitch_each_let_go_of_their_own_turn() {
         assert_eq!(pooled(&mut runner), [0_u8; 0], "both up");
     }
 }
+
+/// The layer's own event and a finger on one tile hold one turn together, which stays until both
+/// let go.
+#[test]
+fn a_layers_event_and_a_finger_on_one_tile_hold_one_turn() {
+    use platform_core::TileTriggerKind::{Activate, Deactivate};
+    for finger_first in [false, true] {
+        let mut runner = runner(Tile::Live);
+        layer_event(&mut runner, 0, TILE, Activate);
+        finger(&mut runner, "grid_press", TILE.0);
+        let both = pooled(&mut runner);
+        assert_eq!(both.len(), 1, "both down");
+        if finger_first {
+            finger(&mut runner, "grid_release", TILE.0);
+        } else {
+            layer_event(&mut runner, 0, TILE, Deactivate);
+        }
+        assert_eq!(pooled(&mut runner), both, "one up");
+        if finger_first {
+            layer_event(&mut runner, 0, TILE, Deactivate);
+        } else {
+            finger(&mut runner, "grid_release", TILE.0);
+        }
+        assert_eq!(pooled(&mut runner), [0_u8; 0], "both up");
+    }
+}
