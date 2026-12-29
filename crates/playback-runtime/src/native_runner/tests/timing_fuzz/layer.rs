@@ -156,15 +156,15 @@ impl Layer {
     /// A press that waits for a part the layer no longer has comes to nothing; one for the whole layer
     /// stays, unless it is empty.
     fn drop_presses_on_nothing(&mut self) {
-        // Known: the runner takes the two halves of one press at `step` for two presses, as they come at
-        // different times, and drops the one for the part that is gone.
+        // Known: the runner knows the two halves of one press by when they come, so at `step` it drops the
+        // one for the part that is gone.
         let [one, other] = self.waits.map(|press| {
             press.map(|press| {
-                (
-                    press.does,
-                    press.at,
-                    press.place * u64::from(allows_known()),
-                )
+                let at = match allows_known() {
+                    true => press.place,
+                    false => press.at as u64,
+                };
+                (press.does, at)
             })
         });
         let whole = one == other && !self.is_empty();
@@ -215,8 +215,10 @@ impl Layer {
                 let number = turned(&self.scan, next, came, to);
                 self.scan.dir = to;
                 self.parts[LINE].go_to(number, len);
-                self.turned = came.is_some_and(|(section, along, back)| {
-                    line_place(&self.scan, number) == (section, along, !back)
+                self.turned = came.is_some_and(|(_, _, back)| match to {
+                    ScanDirection::Forward => back,
+                    ScanDirection::Reverse => !back,
+                    ScanDirection::PingPong => false,
                 });
             }
         }

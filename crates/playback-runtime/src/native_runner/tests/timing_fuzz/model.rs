@@ -89,15 +89,16 @@ impl Model {
             "pageX" | "pageY" => {
                 let as_set = pages.seen.or(layer.page.map(|(page, _)| page));
                 let (x, y) = as_set.unwrap_or(pages.shown());
-                let picked = pages.fit(if key == "pageX" {
+                let picked = if key == "pageX" {
                     (value, y)
                 } else {
                     (x, value)
-                });
+                };
+                let page = pages.fit(picked);
                 if pages.seen.is_some() {
-                    pages.seen = Some(picked);
+                    pages.seen = Some(page);
                 } else if picked != (x, y) {
-                    self.pick_page(index, picked);
+                    self.pick_page(index, page);
                 }
             }
             _ => {
