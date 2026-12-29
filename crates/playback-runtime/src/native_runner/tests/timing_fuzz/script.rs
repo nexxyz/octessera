@@ -49,7 +49,12 @@ pub(super) fn random_script(seed: u64, external: bool) -> Vec<Act> {
         // Most bursts meet on one or two layers.
         let layers = [rng.below(UNTOUCHED), rng.below(UNTOUCHED)];
         for _ in 0..1 + rng.below(5) {
-            script.push(random_act(&mut rng, layers, external));
+            let act = random_act(&mut rng, layers, external);
+            script.push(act);
+            // Round to the Scan Dir that plays, which takes the press back.
+            if matches!(act, Act::DirTile(..)) && rng.chance(40) {
+                script.extend([act; 2]);
+            }
             if rng.chance(50) {
                 let few = 1 + rng.below(14);
                 pulses(&mut rng, &mut script, few);
