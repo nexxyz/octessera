@@ -162,7 +162,8 @@ fn stopped_every_action_comes_at_once_and_a_pause_stays_over_play() {
     assert_eq!(runner.play_live.waiting_presses, NOTHING, "Stop drops them");
 }
 
-/// While the transport is paused a press comes at once, and one made before keeps waiting.
+/// While the transport is paused a press comes at once, and one made before keeps waiting. What starts
+/// over there plays its first step on its next step in the song.
 #[test]
 fn a_paused_transport_lets_a_press_act_at_once() {
     let mut runner = playing();
@@ -175,8 +176,14 @@ fn a_paused_transport_lets_a_press_act_at_once() {
     tap(&mut runner, RestartScan, SCAN);
     assert_eq!(toast(&runner), "L1 scan restarted");
     play_key(&mut runner);
+    let column = |runner: &NativeRunner| place(runner, SCAN).1[0] % GRID_WIDTH;
     internal_pulses(&mut runner, 1);
-    assert_eq!(place(&runner, SCAN).1[0] % GRID_WIDTH, 0, "at once");
+    assert_eq!(column(&runner), 0, "at once");
+    assert_eq!(runner.next_step_pulse(SCAN, LayerClock::Line), 60);
+    run_to(&mut runner, 60);
+    assert_eq!(column(&runner), 0, "its first step");
+    run_to(&mut runner, 72);
+    assert_eq!(column(&runner), 1);
     run_to(&mut runner, 95);
     assert!(!paused(&runner, LOOPER));
     run_to(&mut runner, 96);

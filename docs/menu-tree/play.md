@@ -455,7 +455,8 @@ which [Step Rate](link.md#events-and-scanning) moves, and while the layer scans 
   it is, and a press for the layer counts for both parts. The same press again, from any control, takes it
   back (`L3 canceled`). The blinking tile shows what comes: for column 4 to 6 white a restart, yellow
   a sync, else the color it will have.
-- While Stopped, paused, or waiting for an external clock's first pulse, a press acts at once. What
+- While Stopped, paused, or waiting for an external clock's first pulse, a press acts at once. A part
+  restarted while the transport is paused plays its first step on its next step in the song once Play goes on. What
   waited when the transport was paused goes on waiting. Stop drops waiting presses, while a waiting rate, Scan Dir
   or page comes in at once. An external resync or an accepted MIDI Start counts as a bar: all that waits lands
   there, then every part starts from the top. A patch load drops everything.

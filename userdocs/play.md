@@ -228,7 +228,8 @@ Until its moment comes, the tile you pressed blinks, and a `Q` (for queued) sits
 right of the screen. Changed your mind? The same press again takes it back (with *Shift*, if you
 held it). Press something else for the same part, and that comes in instead. Scan Dir goes
 one direction further with each press; once it's back at the one that's playing, nothing
-waits. While Octessera is paused or stopped, a press works right away.
+waits. While Octessera is paused or stopped, a press works right away. What you restart
+in a pause comes in on its next step once you press Play, so it's right on the beat.
 
 The colors: what runs is green, what's paused is red. A yellow Restart tile means
 that part is out of time, so *Shift* and that same tile brings it home. The Scan Dir

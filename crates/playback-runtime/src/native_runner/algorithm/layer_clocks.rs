@@ -3,7 +3,7 @@
 //! steps from its own origin, Play or where it started over, and can stand still by itself. Where
 //! both step at one time the behavior goes first.
 
-use crate::native_runner::{NativeRunner, ScanMode};
+use crate::native_runner::{NativeRunner, RuntimeTransportState, ScanMode};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::native_runner) enum LayerClock {
@@ -200,10 +200,15 @@ impl NativeRunner {
         true
     }
 
-    /// `clock` on layer `index` starts over with its step 0 on the pulse it stands on.
+    /// `clock` on layer `index` starts over with its step 0 on the pulse it stands on, or while the
+    /// transport is paused on its next step in the song, so it goes on with the beat.
     pub(in crate::native_runner) fn start_clock_over(&mut self, index: usize, clock: LayerClock) {
-        let stands_on = self.stands_on(index, clock);
-        self.transport.layer_clocks[index].count_mut(clock).origin = stands_on;
+        let mut start = self.stands_on(index, clock);
+        if self.transport.transport == RuntimeTransportState::Paused {
+            let step = i64::from(self.step_pulses(index, clock));
+            start = (start + step - 1) / step * step;
+        }
+        self.transport.layer_clocks[index].count_mut(clock).origin = start;
         self.count_in_time(index, clock);
     }
 
