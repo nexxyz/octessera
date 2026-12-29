@@ -280,13 +280,14 @@ fn world_enum_setting(state: &platform_core::NativeBehaviorState, key: &str) -> 
         .map(str::to_owned)
 }
 
-/// The layer of a Build target (`layers.N.build.*` or `layers.N.algorithmStep`); a Link or Play
-/// key on a layer is an ordinary menu row.
+/// The layer of a Build target, a behavior setting or `layers.N.algorithmStep`; any other key on a
+/// layer, such as its Seeded, is an ordinary menu row.
 pub(super) fn parse_generated_behavior_target_layer_index(key: &str) -> Option<usize> {
-    let rest = key.strip_prefix("layers.")?;
-    let (index, field) = rest.split_once('.')?;
-    if field != "algorithmStep" && !field.starts_with("build.") {
-        return None;
+    if let Some((layer_index, _, _)) = parse_behavior_setting_key(key) {
+        return Some(layer_index);
     }
+    let index = key
+        .strip_prefix("layers.")?
+        .strip_suffix(".algorithmStep")?;
     index.parse().ok()
 }

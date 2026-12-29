@@ -90,6 +90,7 @@ mod bluetooth;
 mod bound_behavior_actions;
 mod bound_link_rows;
 mod bound_picker_names;
+mod bound_rows_turn;
 mod browser_and_help;
 mod canonical_defaults;
 mod catch_up_order;
