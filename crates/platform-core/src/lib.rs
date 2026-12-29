@@ -13,6 +13,7 @@ mod mapping;
 mod note_sets;
 pub mod palette;
 mod platform_capabilities;
+mod step_cycle;
 mod transforms;
 mod wire_name_enum;
 

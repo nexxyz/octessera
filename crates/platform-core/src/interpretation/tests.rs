@@ -5,16 +5,6 @@ fn snapshot(tiles: &[u8]) -> GridSnapshot {
         width: 4,
         height: 2,
         tiles: tiles.iter().map(|tile| *tile != 0).collect(),
-        trigger_types: None,
-    }
-}
-
-fn snapshot_with_triggers(tiles: &[u8], trigger_types: Vec<TileTriggerType>) -> GridSnapshot {
-    GridSnapshot {
-        width: 4,
-        height: 2,
-        tiles: tiles.iter().map(|tile| *tile != 0).collect(),
-        trigger_types: Some(trigger_types),
     }
 }
 
@@ -198,7 +188,6 @@ fn zero_sized_scan_snapshot_is_safe() {
         width: 0,
         height: 0,
         tiles: Vec::new(),
-        trigger_types: None,
     };
     assert!(interpret_scan_step(
         &[],
@@ -212,46 +201,6 @@ fn zero_sized_scan_snapshot_is_safe() {
         false,
     )
     .is_empty());
-}
-
-#[test]
-fn fresh_tick_markers_preserve_nonzero_activation_intents() {
-    let previous = snapshot_with_triggers(
-        &[1, 0, 0, 0, 0, 0, 0, 0],
-        vec![
-            TileTriggerType::Activate,
-            TileTriggerType::None,
-            TileTriggerType::None,
-            TileTriggerType::None,
-            TileTriggerType::None,
-            TileTriggerType::None,
-            TileTriggerType::None,
-            TileTriggerType::None,
-        ],
-    );
-    let next = snapshot_with_triggers(
-        &[2, 0, 0, 0, 0, 0, 0, 0],
-        vec![
-            TileTriggerType::Activate,
-            TileTriggerType::None,
-            TileTriggerType::None,
-            TileTriggerType::None,
-            TileTriggerType::None,
-            TileTriggerType::None,
-            TileTriggerType::None,
-            TileTriggerType::None,
-        ],
-    );
-
-    let intents = interpret_grid_step(
-        &previous,
-        &next,
-        &profile(TickStrategy::WholeGridTransitions),
-        false,
-    );
-
-    assert_eq!(intents.len(), 1);
-    assert_eq!(intents[0].kind, TileTriggerKind::Activate);
 }
 
 #[test]

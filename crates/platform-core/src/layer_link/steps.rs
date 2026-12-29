@@ -1,46 +1,41 @@
-//! What a layer's step plays: the scan line reads the tiles, or without one their changes play.
+//! What a layer's step plays: the scan line reads the tiles, or without one the behavior's own
+//! events play.
 
-use super::{to_snapshot, unplayed_presses, LayerLink};
+use super::LayerLink;
 use crate::behavior::BehaviorRenderModel;
-use crate::interpretation::{
-    interpret_grid_step, interpret_scan_step, GridSnapshot, TileTriggerIntent,
-};
-use crate::layer_tiles::StandingTiles;
+use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
+use crate::interpretation::{interpret_scan_step, GridSnapshot, TileTriggerIntent};
+use crate::interpretation_scan::compute_degree;
+use crate::layer_tiles::{StandingTiles, TileEvent};
 use crate::mapping::{map_intents_to_musical_events, TriggerAction};
-use crate::NativeTickResult;
+use crate::{NativeTickResult, TileTriggerKind};
 
 impl LayerLink {
-    /// Plays the tiles as they stand `now`; see `NativeLayerEngine::play_step`.
+    /// Plays the tiles as they stand `now`, by the scan line or else by the behavior's `events`; see
+    /// `NativeLayerEngine::play_step`.
     pub(crate) fn play_step(
         &mut self,
-        moved_from: Option<BehaviorRenderModel>,
         now: StandingTiles,
+        events: Vec<TileEvent>,
         mut filter_intent: impl FnMut(&TileTriggerIntent) -> bool,
     ) -> NativeTickResult {
-        let mut after = now.model;
-        if moved_from.is_none() {
-            after.trigger_types = None;
-        }
-        let scanning = self.interpretation_profile.scans();
+        let after = now.model;
+        let scanning = self.scans();
         // A new page's first lit column is a downbeat, not a Hold; the old page's Offs still go.
         let page_turned =
             now.page != std::mem::replace(&mut self.page_played, now.page) && scanning;
-        let stable = page_turned
-            || (scanning || now.reports_stable)
-                && self.mapping_config.stable.action != TriggerAction::None;
-        let next = to_snapshot(&after);
+        let stable = page_turned || self.mapping_config.stable.action != TriggerAction::None;
         let intents = if scanning {
-            self.read_scan_line(&next, stable)
+            self.read_scan_line(&after, stable)
         } else {
-            let previous = moved_from.map_or_else(|| next.clone(), |before| to_snapshot(&before));
-            self.read_changes(&previous, &next, stable, now.strikes_each_press)
+            self.read_events(events, stable)
         };
         // From here on a tile plays as the one whose mapping it has, at its own intensity.
         let intents = intents
             .into_iter()
             .map(|mut intent| {
-                if page_turned && intent.kind == crate::TileTriggerKind::Stable {
-                    intent.kind = crate::TileTriggerKind::Activate;
+                if page_turned && intent.kind == TileTriggerKind::Stable {
+                    intent.kind = TileTriggerKind::Activate;
                 }
                 intent.intensity = after.tile_intensity(intent.x, intent.y);
                 self.with_mapping_tile(intent)
@@ -68,34 +63,37 @@ impl LayerLink {
         }
     }
 
-    fn read_scan_line(&mut self, next: &GridSnapshot, stable: bool) -> Vec<TileTriggerIntent> {
+    fn read_scan_line(
+        &mut self,
+        now: &BehaviorRenderModel,
+        stable: bool,
+    ) -> Vec<TileTriggerIntent> {
+        let next = GridSnapshot {
+            width: GRID_WIDTH,
+            height: GRID_HEIGHT,
+            tiles: now.tiles.clone(),
+        };
         let profile = &self.interpretation_profile;
-        let intents = interpret_scan_step(&self.scan_line, next, self.tick, profile, stable);
-        self.remember_scan_line(next);
+        let intents = interpret_scan_step(&self.scan_line, &next, self.tick, profile, stable);
+        self.remember_scan_line(&next);
         intents
     }
 
-    /// The behavior's own events between two grids, with the presses no step has played yet.
-    fn read_changes(
-        &mut self,
-        previous: &GridSnapshot,
-        next: &GridSnapshot,
-        stable: bool,
-        strikes_each_press: bool,
-    ) -> Vec<TileTriggerIntent> {
+    fn read_events(&self, events: Vec<TileEvent>, stable: bool) -> Vec<TileTriggerIntent> {
         let profile = &self.interpretation_profile;
-        let intents = interpret_grid_step(previous, next, profile, stable);
-        let Some(unplayed) = self.unplayed_before.take() else {
-            return intents;
-        };
-        unplayed_presses::fold_unplayed_presses(
-            &unplayed,
-            previous,
-            next,
-            profile,
-            stable,
-            strikes_each_press,
-            intents,
-        )
+        events
+            .into_iter()
+            .filter(|(_, kind)| stable || *kind != TileTriggerKind::Stable)
+            .map(|(tile, kind)| {
+                let (x, y) = (tile % GRID_WIDTH, tile / GRID_WIDTH);
+                TileTriggerIntent {
+                    x,
+                    y,
+                    kind,
+                    degree: compute_degree(GRID_WIDTH, GRID_HEIGHT, x, y, profile),
+                    intensity: crate::DEFAULT_TILE_INTENSITY,
+                }
+            })
+            .collect()
     }
 }

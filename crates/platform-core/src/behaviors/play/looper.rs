@@ -5,7 +5,7 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
-use crate::behaviors::{BehaviorWorld, KeptAtRestart};
+use crate::behaviors::{BehaviorWorld, KeptAtRestart, LitTile, PlayStyle};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -99,6 +99,22 @@ pub enum LooperEventKind {
 }
 
 impl BehaviorWorld for LooperState {
+    fn play_style() -> PlayStyle {
+        PlayStyle::ImmediatePlay
+    }
+
+    fn lit_tile() -> LitTile {
+        LitTile::StruckAgain
+    }
+
+    fn draws_random_numbers() -> bool {
+        false
+    }
+
+    fn grid_interaction() -> GridInteraction {
+        GridInteraction::Momentary
+    }
+
     fn init(config: Value) -> Result<LooperState, String> {
         Ok(saved::fresh(&config))
     }
@@ -337,10 +353,6 @@ fn no_tiles() -> Vec<bool> {
 
 fn default_intensities() -> [u8; TILE_COUNT] {
     [DEFAULT_TILE_INTENSITY; TILE_COUNT]
-}
-
-pub fn grid_interaction_for_looper() -> Option<GridInteraction> {
-    Some(GridInteraction::Momentary)
 }
 
 fn apply_grid_input(

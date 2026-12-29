@@ -404,13 +404,16 @@ fn every_native_behavior_routes_input_and_tick() {
 fn behavior_metadata_matches_expected_interaction_modes() {
     assert_eq!(
         NativeBehavior::Keys.grid_interaction(),
-        Some(GridInteraction::Momentary)
+        GridInteraction::Momentary
     );
     assert_eq!(
         NativeBehavior::Looper.grid_interaction(),
-        Some(GridInteraction::Momentary)
+        GridInteraction::Momentary
     );
-    assert_eq!(NativeBehavior::Life.grid_interaction(), None);
+    assert_eq!(
+        NativeBehavior::Life.grid_interaction(),
+        GridInteraction::Paint
+    );
 }
 
 #[test]

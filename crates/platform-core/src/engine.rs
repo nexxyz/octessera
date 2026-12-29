@@ -6,7 +6,7 @@ use crate::behavior_random::RandomSeed;
 use crate::behaviors::{NativeBehavior, NativeBehaviorState};
 use crate::grid::GRID_WIDTH;
 use crate::interpretation::{InterpretationProfile, TileTriggerIntent};
-use crate::layer_link::{same_step, LayerLink};
+use crate::layer_link::LayerLink;
 use crate::layer_tiles::TileChange;
 use crate::mapping::MappingConfig;
 use crate::MusicalEvent;
@@ -42,7 +42,8 @@ pub struct NativeInputResult {
     /// down, `Deactivate` its key-up. Each is the tile pressed, whichever tile's mapping it plays
     /// with; see `NativeLayerEngine::with_mapping_tile`.
     pub live_tiles: Vec<TileTriggerIntent>,
-    /// The Offs a Looper key ends at once: still waiting on the tile it went down on.
+    /// The Offs a key ends at once: still waiting on the tile it went down on, of a behavior
+    /// whose every press is a note of its own.
     pub waiting_offs: WaitingOffs,
     pub model: BehaviorRenderModel,
 }
@@ -104,8 +105,15 @@ impl NativeLayerEngine {
         moved_from: Option<BehaviorRenderModel>,
         filter_intent: impl FnMut(&TileTriggerIntent) -> bool,
     ) -> Result<NativeTickResult, String> {
-        let now = self.world.standing_tiles()?;
-        Ok(self.link.play_step(moved_from, now, filter_intent))
+        let now = self.world.standing_tiles(moved_from.is_some())?;
+        let events = if self.link.scans() {
+            Vec::new()
+        } else {
+            let heard = self.link.take_unplayed();
+            self.world
+                .step_events(moved_from.as_ref(), &now.model, heard.as_deref())
+        };
+        Ok(self.link.play_step(now, events, filter_intent))
     }
 
     pub fn on_input(&mut self, input: DeviceInput) -> Result<BehaviorRenderModel, String> {
@@ -113,9 +121,9 @@ impl NativeLayerEngine {
     }
 
     /// Runs `input` on the behavior. A press or release it plays live comes back as a live tile;
-    /// with Note Preview on, a grid sequencer or generative world plays every press and release
-    /// of the grid live, but for a press on a page that does not play. Every other change waits for
-    /// the next step, which plays it on a layer that does not scan.
+    /// with Note Preview on, so does every press and release of the grid on a behavior that does not
+    /// play its presses itself, but for a press on a page that does not play. Every other change
+    /// waits for the next step, which plays it on a layer that does not scan.
     pub fn on_input_result(&mut self, input: DeviceInput) -> Result<NativeInputResult, String> {
         let input = self.world.input(input)?;
         Ok(self.link.play_input(input))
@@ -137,7 +145,7 @@ impl NativeLayerEngine {
         Ok(recorded.then_some(waiting_offs))
     }
 
-    /// True for an overdubbing Looper, which records the keys played on its layer elsewhere.
+    /// Whether the behavior records the keys played on its layer elsewhere now.
     pub fn records_outside_notes(&self) -> bool {
         self.state().records_outside_tiles()
     }
@@ -226,8 +234,7 @@ impl NativeLayerEngine {
 
     /// Whether the behavior plays its step `step` next, within the cycle it counts.
     pub fn world_stands_at(&self, step: usize) -> bool {
-        let counted = self.world.step_in_cycle();
-        counted.is_none_or(|(at, cycle)| same_step(at, step, cycle))
+        self.world.stands_at(step)
     }
 
     pub fn reset_transport_phase(&mut self) {

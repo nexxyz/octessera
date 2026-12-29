@@ -216,7 +216,7 @@ impl NativeRunner {
             ScanMode::None
         };
         link.scan_direction = ScanDirection::Forward;
-        link.note_preview = matches!(style, PlayStyle::GridSequencer | PlayStyle::Generative);
+        link.note_preview = !style.plays_its_presses();
         self.apply_link_change(index, before);
         let sense = &self.layers[index].link;
         self.menu.show_link_scanning_rows(index, sense);

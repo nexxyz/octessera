@@ -5,7 +5,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::enum_item;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::field;
-use crate::behaviors::BehaviorWorld;
+use crate::behaviors::{BehaviorWorld, LitTile, PlayStyle};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -42,6 +42,22 @@ crate::wire_name_enum! {
 }
 
 impl BehaviorWorld for KeysState {
+    fn play_style() -> PlayStyle {
+        PlayStyle::ImmediatePlay
+    }
+
+    fn lit_tile() -> LitTile {
+        LitTile::Silent
+    }
+
+    fn draws_random_numbers() -> bool {
+        false
+    }
+
+    fn grid_interaction() -> GridInteraction {
+        GridInteraction::Momentary
+    }
+
     fn init(config: Value) -> Result<KeysState, String> {
         Ok(from_value(&config))
     }
@@ -182,10 +198,6 @@ impl BehaviorWorld for KeysState {
     }
 }
 
-pub fn grid_interaction_for_keys() -> Option<GridInteraction> {
-    Some(GridInteraction::Momentary)
-}
-
 /// Only the tiles still down stay lit.
 fn start_over(state: &mut KeysState) {
     for (tile, held) in state.tiles.iter_mut().zip(&state.held_tiles) {
@@ -250,10 +262,6 @@ mod tests {
         let menu = KeysState::config_menu();
         assert_eq!(menu.len(), 1);
         assert_eq!(menu[0].key, "quantize");
-        assert_eq!(
-            grid_interaction_for_keys(),
-            Some(GridInteraction::Momentary)
-        );
     }
 
     #[test]

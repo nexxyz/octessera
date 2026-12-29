@@ -5,6 +5,7 @@ use super::LayerLink;
 use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
 use crate::interpretation::GridSnapshot;
 use crate::interpretation_scan::{scan_line, scan_pass, turned_round_tick};
+use crate::step_cycle::same_step;
 use crate::TickStrategy;
 
 /// The longest scan line: a whole column or row.
@@ -88,8 +89,4 @@ impl LayerLink {
             scan_pass(GRID_WIDTH, GRID_HEIGHT, strategy),
         )
     }
-}
-
-pub(crate) fn same_step(at: usize, step: usize, cycle: usize) -> bool {
-    at % cycle.max(1) == step % cycle.max(1)
 }

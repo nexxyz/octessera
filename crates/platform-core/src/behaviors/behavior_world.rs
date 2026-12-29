@@ -1,7 +1,8 @@
 use super::native_impl::state_codec;
-use super::{KeptAtRestart, Pages};
+use super::{KeptAtRestart, LitTile, Pages, PlayStyle};
 use crate::behavior::{
-    ActionAnswer, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput, StepPhase,
+    ActionAnswer, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput,
+    GridInteraction, StepPhase,
 };
 use serde::de::DeserializeOwned;
 use serde::Serialize;
@@ -24,6 +25,33 @@ pub(crate) trait BehaviorWorld: Sized + Serialize + DeserializeOwned {
 
     fn save(state: &Self) -> Result<Value, String> {
         state_codec::serialize(state)
+    }
+
+    /// How the behavior is usually played; a layer that picks it takes that style's Link setup.
+    fn play_style() -> PlayStyle {
+        PlayStyle::Generative
+    }
+
+    /// What it says at a step of a tile lit before and now. A tile going on or off it reports by its
+    /// render model's trigger types, or by the change alone where it sets none.
+    fn lit_tile() -> LitTile {
+        LitTile::StaysOn
+    }
+
+    /// Whether it draws random numbers, which Build's Seeded repeats.
+    fn draws_random_numbers() -> bool {
+        true
+    }
+
+    /// Whether a drag across the grid paints tiles or plays each as a key held down.
+    fn grid_interaction() -> GridInteraction {
+        GridInteraction::Paint
+    }
+
+    /// Saved settings that a behavior action turns but that have no settings row of their own; a
+    /// settings change keeps them like the rows.
+    fn action_setting_keys() -> &'static [&'static str] {
+        &[]
     }
 
     fn on_input(state: Self, input: DeviceInput, context: &mut BehaviorContext) -> Self;

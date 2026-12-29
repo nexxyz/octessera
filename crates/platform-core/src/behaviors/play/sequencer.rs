@@ -14,7 +14,9 @@ use crate::behaviors::native_impl::config_items::{
     action_item, bool_item, clear_grid_item, number_item,
 };
 use crate::behaviors::native_impl::state_codec::{array_items, number_field};
-use crate::behaviors::{BehaviorWorld, KeptAtRestart, Pages, PAGE_X, PAGE_Y, PREPARE};
+use crate::behaviors::{
+    BehaviorWorld, KeptAtRestart, LitTile, Pages, PlayStyle, PAGE_X, PAGE_Y, PREPARE,
+};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use levels::{all_default, fitted, LevelRows, MED, OFF};
 use pages::{next_page, page_after, store_page, turns_to, StoredPage, MAX_PAGES_PER_AXIS};
@@ -94,6 +96,18 @@ fn while_paged(
 }
 
 impl BehaviorWorld for SequencerState {
+    fn play_style() -> PlayStyle {
+        PlayStyle::GridSequencer
+    }
+
+    fn lit_tile() -> LitTile {
+        LitTile::Silent
+    }
+
+    fn draws_random_numbers() -> bool {
+        false
+    }
+
     fn init(config: Value) -> Result<SequencerState, String> {
         let empty = serde_json::json!({
             "width": GRID_WIDTH,

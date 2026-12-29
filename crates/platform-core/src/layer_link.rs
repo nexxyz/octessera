@@ -3,7 +3,7 @@
 
 use crate::behavior::BehaviorRenderModel;
 use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
-use crate::interpretation::{GridSnapshot, InterpretationProfile, TileTriggerIntent};
+use crate::interpretation::{InterpretationProfile, TileTriggerIntent};
 use crate::interpretation_scan::{compute_degree, mapping_tile};
 use crate::layer_tiles::{InputTiles, TileChange};
 use crate::mapping::{activate_tile_for_note, map_intents_to_musical_events, MappingConfig};
@@ -11,17 +11,15 @@ use crate::{MusicalEvent, NativeInputResult, TileTriggerKind, WaitingOffs};
 use scan_line::SCAN_LINE_LEN;
 use tile_notes::TileNotes;
 
-pub(crate) use scan_line::same_step;
-
 pub(crate) struct LayerLink {
     interpretation_profile: InterpretationProfile,
     mapping_config: MappingConfig,
     tick: usize,
     /// The tiles under the scan line at its last step, one per line position.
     scan_line: [bool; SCAN_LINE_LEN],
-    /// The grid before the first input since the last step that changed tiles it did not play
+    /// The tiles before the first input since the last step that changed some it did not play
     /// live, so the next step plays what they changed.
-    unplayed_before: Option<GridSnapshot>,
+    unplayed_before: Option<Vec<bool>>,
     /// Whether the scan line turned round and reads the line it played last again at its next step.
     reads_again: bool,
     tile_notes: TileNotes,
@@ -44,6 +42,16 @@ impl LayerLink {
             tile_notes: TileNotes::new(),
             page_played: None,
         }
+    }
+
+    /// Whether a scan line, not the behavior's own events, plays the layer.
+    pub(crate) fn scans(&self) -> bool {
+        self.interpretation_profile.scans()
+    }
+
+    /// The tiles as Link last played them, where inputs changed some the step to come has to play.
+    pub(crate) fn take_unplayed(&mut self) -> Option<Vec<bool>> {
+        self.unplayed_before.take()
     }
 
     pub(crate) fn interpretation_profile(&self) -> &InterpretationProfile {
@@ -109,15 +117,15 @@ impl LayerLink {
         self.unplayed_before.is_some()
     }
 
-    /// Plays at once what the behavior plays live and, with Note Preview on, the tile it leaves to
-    /// that; the other changes wait for the next step.
+    /// Plays at once what the behavior plays live and, with Note Preview on, the tile pressed or let
+    /// go that it does not play itself; the other changes wait for the next step.
     pub(crate) fn play_input(&mut self, input: InputTiles) -> NativeInputResult {
         let InputTiles {
             change,
             mut live,
-            preview,
+            left_unplayed,
         } = input;
-        live.extend(preview.filter(|_| self.interpretation_profile.event.enabled));
+        live.extend(left_unplayed.filter(|_| self.interpretation_profile.event.enabled));
         let (live_tiles, waiting_offs) = self.play_change(&change, &live);
         NativeInputResult {
             live_tiles,
@@ -126,12 +134,12 @@ impl LayerLink {
         }
     }
 
-    /// Plays the `live` tiles of a `change`, as (x, y, down), as far as the tile-note count plays
-    /// them, on every layer, and on one that does not scan remembers what the step has still to
-    /// play; see `unplayed_presses::remember_unplayed`. On a behavior that strikes each press,
-    /// whose keys hold their tiles as long as they are down, also returns the Offs still waiting
-    /// on tiles a live key went down on, which its key ends at once; a toggled tile keeps its Off
-    /// waiting.
+    /// Plays the `live` tiles of a `change`, as (x, y, down), leaving out a press at intensity 0
+    /// with no note to end; see `TileNotes::note_live`. On a layer that does not scan it also
+    /// remembers what the step has still to play; see `unplayed_presses::remember_unplayed`. Where a
+    /// press ends the note its tile still sounds, also returns the Offs still waiting on tiles a
+    /// live key went down on, which its key ends at once; any other tile, such as a toggled one,
+    /// keeps its Off waiting.
     pub(crate) fn play_change(
         &mut self,
         change: &TileChange,
@@ -152,14 +160,14 @@ impl LayerLink {
         }
         let (unplayed, offs) = unplayed_presses::remember_unplayed(
             self.unplayed_before.take(),
-            &to_snapshot(&change.before),
-            &to_snapshot(&change.after),
+            &change.before.tiles,
+            &change.after.tiles,
             &pressed,
             self.tile_notes.struck(),
         );
         self.unplayed_before = unplayed;
         self.tile_notes.forget_dark(&change.after.tiles);
-        if !change.strikes_each_press {
+        if !change.press_ends_note {
             return (live_tiles, Vec::new());
         }
         let mut offs = map_intents_to_musical_events(&offs, &self.mapping_config);
@@ -194,15 +202,6 @@ impl LayerLink {
                 intensity: model.tile_intensity(x, y),
             })
             .collect()
-    }
-}
-
-fn to_snapshot(model: &BehaviorRenderModel) -> GridSnapshot {
-    GridSnapshot {
-        width: GRID_WIDTH,
-        height: GRID_HEIGHT,
-        tiles: model.tiles.clone(),
-        trigger_types: model.trigger_types.clone(),
     }
 }
 

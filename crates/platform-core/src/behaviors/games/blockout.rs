@@ -9,7 +9,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
 use crate::behaviors::native_impl::tile_strength::loudest_on_tile;
-use crate::behaviors::BehaviorWorld;
+use crate::behaviors::{BehaviorWorld, LitTile, PlayStyle};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use crate::palette::{WHITE, YELLOW};
 use serde::{Deserialize, Serialize};
@@ -81,6 +81,14 @@ struct Accents {
 }
 
 impl BehaviorWorld for BlockoutState {
+    fn play_style() -> PlayStyle {
+        PlayStyle::Game
+    }
+
+    fn lit_tile() -> LitTile {
+        LitTile::Silent
+    }
+
     fn init(config: Value) -> Result<BlockoutState, String> {
         Ok(from_value(config))
     }

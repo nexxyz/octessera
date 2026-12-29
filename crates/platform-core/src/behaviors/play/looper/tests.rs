@@ -20,10 +20,6 @@ fn init_exposes_overdub_length_and_clear_menu() {
     assert_eq!(menu[0].label, "Punch In/Out");
     assert_eq!(menu[1].key, "lengthSteps");
     assert_eq!(menu[2].key, "clearLoop");
-    assert_eq!(
-        grid_interaction_for_looper(),
-        Some(GridInteraction::Momentary)
-    );
 }
 
 #[test]

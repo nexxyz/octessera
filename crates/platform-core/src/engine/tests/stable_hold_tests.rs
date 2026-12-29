@@ -1,4 +1,5 @@
 use super::*;
+use crate::behaviors::LitTile;
 
 /// A Life block: four cells that stay alive forever.
 fn block_engine(behavior: NativeBehavior, stable: TriggerAction) -> NativeLayerEngine {
@@ -68,9 +69,9 @@ fn play_and_game_behaviors_add_no_hold_events() {
         NativeBehavior::Pong,
         NativeBehavior::Blockout,
     ] {
-        assert!(!behavior.reports_stable_tiles(), "{behavior:?}");
+        assert_ne!(behavior.lit_tile(), LitTile::StaysOn, "{behavior:?}");
     }
-    assert!(NativeBehavior::Life.reports_stable_tiles());
+    assert_eq!(NativeBehavior::Life.lit_tile(), LitTile::StaysOn);
 }
 
 #[test]

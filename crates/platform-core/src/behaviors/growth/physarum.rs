@@ -61,6 +61,10 @@ pub struct PhysarumState {
 }
 
 impl BehaviorWorld for PhysarumState {
+    fn action_setting_keys() -> &'static [&'static str] {
+        &["foodPattern"]
+    }
+
     fn init(config: Value) -> Result<PhysarumState, String> {
         let mut s = from_config(&config);
         seed_if_empty(&mut s);

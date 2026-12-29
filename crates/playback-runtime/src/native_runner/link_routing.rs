@@ -72,8 +72,9 @@ impl NativeRunner {
     }
 
     /// Ends at once, whatever its tile's Delay Stamp, the Link notes whose Offs still waited on a
-    /// Looper tile a key went down on, dropping the tile's Retrig copies and Arp key. They end
-    /// before the key's own press sounds, so on its Live Inst they never cut the key itself.
+    /// tile a key went down on, of a behavior whose every press is a note of its own, dropping the
+    /// tile's Retrig copies and Arp key. They end before the key's own press sounds, so on its Live
+    /// Inst they never cut the key itself.
     pub(super) fn end_waiting_link_offs(
         &mut self,
         layer_index: usize,

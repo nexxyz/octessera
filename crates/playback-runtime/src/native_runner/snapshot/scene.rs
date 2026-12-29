@@ -240,11 +240,7 @@ impl NativeRunner {
                 .ticks,
             play_mode: self.play_mode,
             active_play_mode: self.active_play_mode,
-            momentary_grid: self
-                .active_behavior()
-                .grid_interaction()
-                .unwrap_or(GridInteraction::Paint)
-                == GridInteraction::Momentary,
+            momentary_grid: self.active_behavior().grid_interaction() == GridInteraction::Momentary,
             ui: self.display.ui.clone(),
             voice_stealing_mode: self.voice_stealing_mode,
             leds_dimmed: self.leds_dimmed(),

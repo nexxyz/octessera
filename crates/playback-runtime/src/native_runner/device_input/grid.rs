@@ -3,7 +3,7 @@
 //! release, so the release reaches that layer even when a modal opened in between; a layer
 //! switch, a Play page or a grid assignment lets the held presses up at once instead. While a
 //! layer whose tiles have levels holds a tile's press, Main turns that tile's level when those
-//! levels turn (a Sequencer in Low/Med/High).
+//! levels turn.
 
 use super::super::play_pages::{ActivePlayMode, PlayBank, PlayMode, LAUNCH_ALL_TILE};
 use super::super::{

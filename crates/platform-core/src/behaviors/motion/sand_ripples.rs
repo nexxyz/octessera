@@ -40,6 +40,10 @@ pub struct SandRipplesState {
 }
 
 impl BehaviorWorld for SandRipplesState {
+    fn action_setting_keys() -> &'static [&'static str] {
+        &["windDir"]
+    }
+
     fn init(config: Value) -> Result<SandRipplesState, String> {
         let mut s = from_config(&config);
         if s.sand.iter().all(|value| *value == 0) && s.crest.iter().all(|value| *value == 0) {

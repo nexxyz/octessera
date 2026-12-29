@@ -1,51 +1,23 @@
 use super::activate_cadence_table::{Expect, CADENCE};
-use super::{get_native_behavior, list_native_behavior_ids, NativeBehavior};
+use super::{get_native_behavior, list_native_behavior_ids, step_events, NativeBehavior};
 use crate::behavior::BehaviorContext;
 use crate::behavior_random::LayerRandom;
-use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
-use crate::interpretation::{
-    interpret_grid_step, AxisStrategy, GridSnapshot, InterpretationEventProfile,
-    InterpretationProfile, InterpretationStateProfile, TickStrategy, TileTriggerKind,
-};
+use crate::TileTriggerKind;
 use serde_json::Value;
 
-fn event_profile() -> InterpretationProfile {
-    InterpretationProfile {
-        id: "cadence".into(),
-        event: InterpretationEventProfile { enabled: true },
-        state: InterpretationStateProfile {
-            enabled: false,
-            tick: TickStrategy::WholeGridTransitions,
-        },
-        x: AxisStrategy::Ignore,
-        y: AxisStrategy::Ignore,
-    }
-}
-
-fn snapshot(behavior: NativeBehavior, state: &super::NativeBehaviorState) -> GridSnapshot {
-    let model = behavior.render_model(state).unwrap();
-    GridSnapshot {
-        width: GRID_WIDTH,
-        height: GRID_HEIGHT,
-        tiles: model.tiles,
-        trigger_types: model.trigger_types,
-    }
-}
-
-/// Activate ticks of one default-init run, as the runtime's event interpretation sees them.
+/// Activate ticks of one default-init run, as a layer that does not scan plays them.
 fn activate_ticks(behavior: NativeBehavior, salt: u64, ticks: usize) -> Vec<usize> {
     LayerRandom::new(Some(salt)).scope(|| {
-        let profile = event_profile();
         let mut context = BehaviorContext::new();
         let mut state = behavior.init(Value::Null).unwrap();
-        let mut previous = snapshot(behavior, &state);
+        let mut previous = behavior.render_model(&state).unwrap();
         let mut activates = Vec::new();
         for tick in 1..=ticks {
             state = behavior.on_tick(state, &mut context).unwrap();
-            let next = snapshot(behavior, &state);
-            if interpret_grid_step(&previous, &next, &profile, false)
+            let next = behavior.render_model(&state).unwrap();
+            if step_events(&previous.tiles, &next, None, behavior.lit_tile())
                 .iter()
-                .any(|intent| intent.kind == TileTriggerKind::Activate)
+                .any(|(_, kind)| *kind == TileTriggerKind::Activate)
             {
                 activates.push(tick);
             }

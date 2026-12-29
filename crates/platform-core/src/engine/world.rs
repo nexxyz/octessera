@@ -3,9 +3,9 @@
 
 use crate::behavior::{BehaviorContext, BehaviorRenderModel, DeviceInput, StepPhase};
 use crate::behavior_random::{LayerRandom, RandomSeed};
-use crate::behaviors::{NativeBehavior, NativeBehaviorState};
-use crate::layer_tiles::{InputTiles, StandingTiles, TileChange};
-use crate::PlayStyle;
+use crate::behaviors::{step_events, LitTile, NativeBehavior, NativeBehaviorState};
+use crate::layer_tiles::{InputTiles, StandingTiles, TileChange, TileEvent};
+use crate::step_cycle::same_step;
 use serde_json::Value;
 
 pub(super) struct LayerWorld {
@@ -63,13 +63,27 @@ impl LayerWorld {
         self.behavior.render_model(&self.state)
     }
 
-    pub(super) fn standing_tiles(&self) -> Result<StandingTiles, String> {
+    /// The tiles as they are, which say nothing of their own when the world has not `moved`.
+    pub(super) fn standing_tiles(&self, moved: bool) -> Result<StandingTiles, String> {
+        let mut model = self.model()?;
+        if !moved {
+            model.trigger_types = None;
+        }
         Ok(StandingTiles {
-            model: self.model()?,
+            model,
             page: self.state.pages().map(|pages| pages.playing),
-            reports_stable: self.behavior.reports_stable_tiles(),
-            strikes_each_press: self.behavior.strikes_each_press(),
         })
+    }
+
+    /// What the behavior says of the step that led to the tiles `now`; see `step_events`.
+    pub(super) fn step_events(
+        &self,
+        moved_from: Option<&BehaviorRenderModel>,
+        now: &BehaviorRenderModel,
+        heard: Option<&[bool]>,
+    ) -> Vec<TileEvent> {
+        let before = moved_from.unwrap_or(now);
+        step_events(&before.tiles, now, heard, self.behavior.lit_tile())
     }
 
     /// Steps the behavior, which plays nothing by itself.
@@ -97,15 +111,13 @@ impl LayerWorld {
             .random
             .scope(|| behavior.on_input(state, input, &mut context))?;
         let after = self.model()?;
-        let previews = matches!(
-            behavior.play_style(),
-            PlayStyle::GridSequencer | PlayStyle::Generative
-        );
         let seen_plays = self.plays_the_page_seen();
         Ok(InputTiles {
             change: self.change(before, after),
             live: context.live_tiles,
-            preview: grid_tile.filter(|(_, _, down)| previews && (seen_plays || !down)),
+            left_unplayed: grid_tile.filter(|(_, _, down)| {
+                !behavior.play_style().plays_its_presses() && (seen_plays || !down)
+            }),
         })
     }
 
@@ -154,7 +166,7 @@ impl LayerWorld {
         TileChange {
             before,
             after,
-            strikes_each_press: self.behavior.strikes_each_press(),
+            press_ends_note: self.behavior.lit_tile() == LitTile::StruckAgain,
         }
     }
 
@@ -199,8 +211,9 @@ impl LayerWorld {
         self.state.stand_at(step);
     }
 
-    pub(super) fn step_in_cycle(&self) -> Option<(usize, usize)> {
-        self.state.step_in_cycle()
+    pub(super) fn stands_at(&self, step: usize) -> bool {
+        let counted = self.state.step_in_cycle();
+        counted.is_none_or(|(at, cycle)| same_step(at, step, cycle))
     }
 
     /// Goes on where `replaced` stood, with what the player drew or recorded on it and the presses

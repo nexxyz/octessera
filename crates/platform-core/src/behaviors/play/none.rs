@@ -1,5 +1,5 @@
 use crate::behavior::{BehaviorContext, BehaviorRenderModel, DeviceInput};
-use crate::behaviors::BehaviorWorld;
+use crate::behaviors::{BehaviorWorld, LitTile, PlayStyle};
 use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -12,6 +12,18 @@ pub struct NoneState {
 }
 
 impl BehaviorWorld for NoneState {
+    fn play_style() -> PlayStyle {
+        PlayStyle::ImmediatePlay
+    }
+
+    fn lit_tile() -> LitTile {
+        LitTile::Silent
+    }
+
+    fn draws_random_numbers() -> bool {
+        false
+    }
+
     fn init(_config: Value) -> Result<NoneState, String> {
         Ok(NoneState {
             tiles: vec![false; TILE_COUNT],

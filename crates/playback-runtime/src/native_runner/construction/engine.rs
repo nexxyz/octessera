@@ -28,8 +28,8 @@ impl NativeRunner {
 
     /// Play from Stopped, an external Start and a resync rewind as a reset does, but the keys
     /// still under the fingers or down on a keyboard stay down, so the Arp goes on playing them,
-    /// a Looper press that sounded live ahead of its step is recorded on step 0, and a Keys
-    /// tap still waiting for its step plays on the first one. What still waits lands
+    /// a recorded press that sounded live ahead of its step is recorded on step 0, and a tap still
+    /// waiting for its step plays on the first one. What still waits lands
     /// first: the new start is a bar.
     pub(in crate::native_runner) fn rewind_keeping_live_keys(&mut self) -> Result<(), String> {
         self.land_all_before_rewind()?;

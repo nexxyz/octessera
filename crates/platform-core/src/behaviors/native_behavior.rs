@@ -4,21 +4,23 @@ use super::pattern_music::{
     pattern_render_model, pattern_restore, pattern_save,
 };
 use super::{cellular, fields, games, geometry, growth, motion};
-use super::{play, BehaviorWorld, KeptAtRestart, Pages, PatternBehaviorState};
+use super::{play, BehaviorWorld, KeptAtRestart, LitTile, Pages, PatternBehaviorState, PlayStyle};
 use crate::behavior::{
     ActionAnswer, BehaviorConfigItem, BehaviorConfigItemType, BehaviorContext, BehaviorRenderModel,
-    DeviceInput, StepPhase,
+    DeviceInput, GridInteraction, StepPhase,
 };
 use serde_json::Value;
 
 /// Registers every native behavior once. A world row names the behavior, its saved id, its Build
 /// menu label and category, and the state type that implements `BehaviorWorld`; a pattern row
-/// names a pattern-music behavior, which shares `PatternBehaviorState`. Row order is the registry
-/// order of `NativeBehavior::ALL`; the Build menu order lives in `catalog.rs`.
+/// names a pattern-music behavior and its `PlayStyle`, and shares `PatternBehaviorState`. Row order
+/// is the registry order of `NativeBehavior::ALL`; the Build menu order lives in `catalog.rs`.
 macro_rules! native_behaviors {
     (
         worlds { $($world:ident($id:literal, $label:literal, $category:literal, $state:ty),)* }
-        patterns { $($pattern:ident($p_id:literal, $p_label:literal, $p_category:literal),)* }
+        patterns {
+            $($pattern:ident($p_id:literal, $p_label:literal, $p_category:literal, $style:ident),)*
+        }
     ) => {
         #[derive(Clone, Debug, PartialEq)]
         pub enum NativeBehaviorState {
@@ -60,6 +62,44 @@ macro_rules! native_behaviors {
 
             pub fn is_pattern(self) -> bool {
                 matches!(self, $(NativeBehavior::$pattern)|*)
+            }
+
+            /// How the behavior is usually played; see `BehaviorWorld`.
+            pub fn play_style(self) -> PlayStyle {
+                match self {
+                    $(Self::$world => <$state>::play_style(),)*
+                    $(Self::$pattern => PlayStyle::$style,)*
+                }
+            }
+
+            pub(crate) fn lit_tile(self) -> LitTile {
+                match self {
+                    $(Self::$world => <$state>::lit_tile(),)*
+                    _ => LitTile::StaysOn,
+                }
+            }
+
+            /// Whether it draws random numbers, which Build's Seeded repeats.
+            pub fn draws_random_numbers(self) -> bool {
+                match self {
+                    $(Self::$world => <$state>::draws_random_numbers(),)*
+                    _ => true,
+                }
+            }
+
+            pub fn grid_interaction(self) -> GridInteraction {
+                match self {
+                    $(Self::$world => <$state>::grid_interaction(),)*
+                    _ => GridInteraction::Paint,
+                }
+            }
+
+            /// Saved settings that a behavior action turns but that have no settings row.
+            pub fn action_setting_keys(self) -> &'static [&'static str] {
+                match self {
+                    $(Self::$world => <$state>::action_setting_keys(),)*
+                    _ => &[],
+                }
             }
 
             pub fn init(self, config: Value) -> Result<NativeBehaviorState, String> {
@@ -328,20 +368,20 @@ native_behaviors! {
         Blockout("blockout", "blockout", "games", games::blockout::BlockoutState),
     }
     patterns {
-        Weave("weave", "weave", "play"),
-        Polyrhythm("polyrhythm", "polyrhythm", "rhythm"),
-        Breaks("breaks", "breaks", "rhythm"),
-        Fills("fills", "fills", "rhythm"),
-        Clave("clave", "clave", "rhythm"),
-        Groove("groove", "groove", "rhythm"),
-        Euclid("euclid", "euclid", "rhythm"),
-        Ostinato("ostinato", "ostinato", "musical"),
-        Motif("motif", "motif", "musical"),
-        Canon("canon", "canon", "musical"),
-        Chords("chords", "chords", "musical"),
-        Contour("contour", "contour", "musical"),
-        Cadence("cadence", "cadence", "musical"),
-        Phrase("phrase", "phrase", "musical"),
+        Weave("weave", "weave", "play", Generative),
+        Polyrhythm("polyrhythm", "polyrhythm", "rhythm", GridSequencer),
+        Breaks("breaks", "breaks", "rhythm", GridSequencer),
+        Fills("fills", "fills", "rhythm", Generative),
+        Clave("clave", "clave", "rhythm", GridSequencer),
+        Groove("groove", "groove", "rhythm", GridSequencer),
+        Euclid("euclid", "euclid", "rhythm", GridSequencer),
+        Ostinato("ostinato", "ostinato", "musical", Generative),
+        Motif("motif", "motif", "musical", Generative),
+        Canon("canon", "canon", "musical", Generative),
+        Chords("chords", "chords", "musical", Generative),
+        Contour("contour", "contour", "musical", GridSequencer),
+        Cadence("cadence", "cadence", "musical", GridSequencer),
+        Phrase("phrase", "phrase", "musical", Generative),
     }
 }
 

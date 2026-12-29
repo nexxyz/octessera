@@ -80,6 +80,10 @@ pub struct IsingState {
 }
 
 impl BehaviorWorld for IsingState {
+    fn action_setting_keys() -> &'static [&'static str] {
+        &["fieldSign"]
+    }
+
     fn init(config: Value) -> Result<IsingState, String> {
         let mut s = from_config(&config);
         s.trigger_types = triggers(&s.spins, &s.spins);
