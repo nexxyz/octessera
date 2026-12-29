@@ -128,6 +128,13 @@ impl NativeMenuModel {
             )
     }
 
+    /// Whether the open page itself holds the row with `key`.
+    pub fn open_page_has_key(&self, key: &str) -> bool {
+        self.current_siblings()
+            .iter()
+            .any(|row| row.key.as_deref() == Some(key))
+    }
+
     /// Moves the cursor to the first row when the group with `key` is the open page.
     pub fn focus_first_row_in(&mut self, key: &str) {
         if self.open_page_key() == Some(key) {

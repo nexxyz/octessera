@@ -272,3 +272,30 @@ fn an_aux_turn_of_an_auto_label_leaves_the_open_edit_alone() {
         }
     }
 }
+
+#[test]
+fn a_reset_from_an_aux_click_outside_the_instrument_closes_a_lost_group_in_place() {
+    let entry = "aux:1:turn.instruments.0.synth.osc1.levelPct";
+    let mut runner = runner_with_aux_on("synth", "instruments.0.reset");
+    assert!(runner.menu.focus_item_key(entry));
+    let turn = "Menu > Link > Mappings > Aux Mappings > Aux 2 > Turn: (none)";
+    let page = format!("{turn} > Shape > Instrument * > Synth > Osc 1");
+    assert_eq!(runner.menu.current_group_path(), page);
+
+    click_aux_and_confirm(&mut runner);
+
+    let closed = format!("{turn} > Shape > Instrument 1");
+    assert_eq!(runner.menu.current_group_path(), closed);
+}
+
+#[test]
+fn a_reset_from_an_aux_click_inside_the_instrument_lands_on_its_type() {
+    let mut runner = runner_with_aux_on("synth", "instruments.0.reset");
+    assert!(runner
+        .menu
+        .focus_item_key("instruments.0.synth.osc1.levelPct"));
+
+    click_aux_and_confirm(&mut runner);
+
+    assert_eq!(runner.menu.current_key(), Some("instruments.0.type"));
+}
