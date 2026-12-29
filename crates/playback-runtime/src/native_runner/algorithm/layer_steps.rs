@@ -1,6 +1,6 @@
 use super::{
-    trigger_probability_allows, DueSteps, LandingRounds, LayerClock, LayerTick, LayerTicks,
-    LinkRoutingInput, NativeRunner, SyncSource, TickPhase,
+    trigger_probability_allows, DueSteps, LandingRounds, LayerTick, LayerTicks, LinkRoutingInput,
+    NativeRunner, SyncSource, TickPhase,
 };
 use crate::native_runner::link_step_span::{StepSpan, POSITIONS_PER_PULSE};
 use crate::native_runner::RoutedMusicalEvents;
@@ -125,7 +125,7 @@ impl NativeRunner {
         ticks: &mut LayerTicks,
     ) -> Result<Option<Vec<TileTriggerIntent>>, String> {
         if !due.has(self.note_clock(index)) {
-            self.step_between_notes(index)?;
+            self.step_behavior(index)?;
             return Ok(None);
         }
         let (events, intents) =
@@ -155,6 +155,13 @@ impl NativeRunner {
         transpose_offset: i8,
     ) -> Result<(RoutedMusicalEvents, Vec<TileTriggerIntent>), String> {
         let flushed = self.flush_link_events(index);
+        let moved_from = match due.behavior {
+            true => Some(self.layers[index].engine.model()?),
+            false => None,
+        };
+        if due.behavior {
+            self.step_behavior(index)?;
+        }
         let mut rng = self.probability_rng(index);
         let layer = &mut self.layers[index];
         let (link, probability_map) = (&layer.link, &layer.trigger_probability_map);
@@ -162,15 +169,10 @@ impl NativeRunner {
         let plays = |intent: &TileTriggerIntent| {
             trigger_probability_allows(Some(link), Some(probability_map), &mut rng, intent)
         };
-        let tick = if due.behavior {
-            layer.engine.tick_filtered(plays)?
-        } else {
-            layer.engine.tick_over_still_world(plays)?
-        };
+        let tick = layer.engine.play_step(moved_from, plays)?;
         crate::pulse_stage_profile::lap(PulseStage::Engine);
         self.store_probability_rng(index, rng);
-        self.sync_page_rows(index);
-        self.count_layer_steps(index, due);
+        self.transport.layer_clocks[index].line.ticks += u64::from(due.line);
         let span = self.layer_step_span(index);
         let (lane_ends, lane_end_intents) = self.mono_lane_ends(index, &tick.unstamped_offs);
         let mut tick_events = tick.events;
@@ -193,8 +195,8 @@ impl NativeRunner {
         Ok((events, tick.mapped_intents))
     }
 
-    /// A step of layer `index`'s behavior between two of its scan line, which plays nothing.
-    fn step_between_notes(&mut self, index: usize) -> Result<(), String> {
+    /// A step of layer `index`'s behavior, the same whether something plays at that moment or not.
+    fn step_behavior(&mut self, index: usize) -> Result<(), String> {
         crate::pulse_stage_profile::lap(PulseStage::Link);
         self.layers[index].engine.move_world()?;
         crate::pulse_stage_profile::lap(PulseStage::Engine);
@@ -221,12 +223,6 @@ impl NativeRunner {
         let at = self.layer_step_span(index).map(StepSpan::start);
         crate::pulse_stage_profile::lap(PulseStage::Link);
         self.play_through_arp(index, landed, at)
-    }
-
-    fn count_layer_steps(&mut self, index: usize, due: DueSteps) {
-        for clock in LayerClock::ALL.into_iter().filter(|clock| due.has(*clock)) {
-            self.transport.layer_clocks[index].count_mut(clock).ticks += 1;
-        }
     }
 
     /// Lands each step's modulation in order. A drain it reaches waits for its layer's next

@@ -336,6 +336,9 @@ impl NativeRunner {
                     };
                 if was_playing && self.transport.transport == RuntimeTransportState::Paused {
                     self.drain_all_but_live_keys();
+                    for layer in &mut self.layers {
+                        layer.engine.pause_world();
+                    }
                 } else if !starting {
                     self.transport.tempo_snap_due = true;
                     self.resume_arp_clocks();

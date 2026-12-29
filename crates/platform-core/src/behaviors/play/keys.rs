@@ -140,9 +140,12 @@ impl BehaviorWorld for KeysState {
         state.pressed_tiles = vec![false; TILE_COUNT];
     }
 
-    /// A key a step struck goes dark with its note, so one still down lights and plays at the next.
-    fn strike_held_presses_again(state: &mut KeysState) {
-        state.tiles.clone_from(&state.live_keys);
+    fn pause(state: &mut KeysState) {
+        forget_strikes(state);
+    }
+
+    fn reset_transport_phase(state: &mut KeysState) {
+        forget_strikes(state);
     }
 
     fn keep_handmade(state: &mut KeysState, before: KeysState) {
@@ -150,6 +153,7 @@ impl BehaviorWorld for KeysState {
             quantize: state.quantize,
             ..before
         };
+        forget_strikes(state);
     }
 
     fn render_model(state: &KeysState) -> BehaviorRenderModel {
@@ -177,6 +181,12 @@ impl BehaviorWorld for KeysState {
 
 pub fn grid_interaction_for_keys() -> Option<GridInteraction> {
     Some(GridInteraction::Momentary)
+}
+
+/// A key a step struck goes dark, so at a pause or a restart one still down lights and plays again
+/// at the next step.
+fn forget_strikes(state: &mut KeysState) {
+    state.tiles.clone_from(&state.live_keys);
 }
 
 /// A Keys layer with no key down and the quantize `data` holds, immediate when it holds none

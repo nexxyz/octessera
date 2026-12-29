@@ -155,6 +155,10 @@ impl NativeRunner {
                     LayerClock::Behavior => self.restart_behavior(index)?,
                     LayerClock::Line => self.start_clock_over(index, clock),
                 }
+                // Link's dice start over with the part that plays its notes.
+                if clock == self.note_clock(index) {
+                    self.restart_link_random_stream(index);
+                }
             }
             PartAction::Sync => {
                 self.set_clock_paused(index, clock, false);

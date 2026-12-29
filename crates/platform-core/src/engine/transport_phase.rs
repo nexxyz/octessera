@@ -92,9 +92,9 @@ impl NativeLayerEngine {
         self.state.forget_presses_ahead();
     }
 
-    /// Has the next step strike the presses still down again; see `BehaviorWorld`.
-    pub fn strike_held_presses_again(&mut self) {
-        self.state.strike_held_presses_again();
+    /// Tells the behavior that it stands still from here; see `BehaviorWorld`.
+    pub fn pause_world(&mut self) {
+        self.state.pause();
     }
 
     /// Ends the recording of the presses still down; see `BehaviorWorld`.

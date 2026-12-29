@@ -384,8 +384,10 @@ Aux mappings modal:
 - Randomness is unseeded unless a source opts in. Every layer draws its Build and Link randomness
   from streams of its own, so neither another layer nor which layer is selected changes what a
   layer rolls. An unseeded layer's streams start from fresh OS randomness when the runtime starts,
-  on every transport reset and patch load, when its Seeded switch turns off, and whenever its world
-  is built again (Restart Layer or Restart Behavior, a behavior change, or a setting that restarts the world). Hash-style
+  on every transport reset and patch load, and when its Seeded switch turns off; its Build stream
+  also whenever its world is built again (Restart Layer or Restart Behavior, a behavior change, or
+  a setting that restarts the world), and its Link stream also where a seeded one restarts, as
+  below. Hash-style
   choices follow that stream too, so a world drawn only from per-tile hashes (Cracks, Coral, Maze
   Growth and the like) also starts differently each time. Rhythm, Musical and weave patterns on
   an unseeded layer follow only their own `Pattern` menu row.
@@ -397,7 +399,9 @@ Aux mappings modal:
   probability and random arp order.
 - Seeded streams restart on every transport reset (stop, play-from-stop, accepted MIDI Start,
   resync), on patch load, and when Seed or the layer's Seeded switch changes. `Restart Layer`
-  and `Restart Behavior` restart that layer's own two, Build and Link. The same starting
+  restarts that layer's own two, Build and Link. `Restart Behavior` restarts Build's, and Link's
+  restart with the part that plays the notes: with `Restart Scan` on a layer that scans, with
+  `Restart Behavior` on one that does not. The same starting
   world, inputs, and timing then replay the same result on every platform.
 - Restarting a stream never resets an evolved grid, so an exact replay starts from the same world
   (a loaded patch with saved grid state, or Restart Layer).
@@ -2319,7 +2323,7 @@ Keys (instruments in either Note Mode):
   external Start and a resync do the same but keep the live keys still down. Pausing the part that plays the layer's notes (the scan line while it scans, otherwise the behavior), Pause Layer,
   Restart Layer, Restart Behavior and a setting that restarts the world end only the notes their own layer played, and keep
   live keys too, but on a layer that scans, a world that starts over ends none, as the scan line plays on over it (Launch's Restart Layer
-  starts the line over too and does end them); a pitch two layers share on one instrument is the last one's to strike it, on one step the loudest one's. A note-off still
+  starts the line over too and does end them), though a held Keys tile that a step played is dark until the behavior's next step; a pitch two layers share on one instrument is the last one's to strike it, on one step the loudest one's. A note-off still
   waiting for its tile's Delay Stamp lands with the drain, and a drain ends every sound, whatever the
   instrument's Note Off says, except that one keeping the live keys sends plain note-offs, so a
   One-Shot whose Note Off is `ignore` plays out. Changing an instrument's type, resetting it or changing its MIDI

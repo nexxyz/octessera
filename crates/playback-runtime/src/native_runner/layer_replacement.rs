@@ -132,8 +132,7 @@ impl NativeRunner {
         Ok(())
     }
 
-    /// Starts layer `layer_index`'s world and its Link's dice over, then puts the layer at its step
-    /// with `stand`.
+    /// Starts layer `layer_index`'s world over, then puts the layer at its step with `stand`.
     pub(super) fn start_world_over(
         &mut self,
         layer_index: usize,
@@ -143,16 +142,16 @@ impl NativeRunner {
         let phase = self.layer_step_phase(layer_index);
         self.layers[layer_index].engine.end_recorded_presses(phase);
         self.restart_layer_world(layer_index, &config, stand)?;
-        self.restart_link_random_stream(layer_index);
         self.set_layer_behavior_config(layer_index, config);
         self.sync_page_rows(layer_index);
         self.mark_fast_autosave_dirty();
         Ok(())
     }
 
-    /// Restart Layer in the Build menu and Shift + Back: the world starts over from its first step, and
-    /// what the layer counts goes on in time; stopped, that starts over too.
+    /// Restart Layer in the Build menu and Shift + Back: the world starts over from its first step, with
+    /// Link's dice, and what the layer counts goes on in time; stopped, that starts over too.
     pub(super) fn restart_layer(&mut self, layer_index: usize) -> Result<(), String> {
+        self.restart_link_random_stream(layer_index);
         self.start_world_over(layer_index, |runner| {
             if runner.steps_are_running() {
                 runner.count_layer_in_time(layer_index);

@@ -237,9 +237,9 @@ macro_rules! native_behaviors {
                 }
             }
 
-            pub(crate) fn strike_held_presses_again(&mut self) {
+            pub(crate) fn pause(&mut self) {
                 match self {
-                    $(Self::$world(state) => <$state>::strike_held_presses_again(state),)*
+                    $(Self::$world(state) => <$state>::pause(state),)*
                     Self::Pattern(_) => {}
                 }
             }

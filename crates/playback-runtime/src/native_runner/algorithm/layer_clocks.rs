@@ -201,6 +201,9 @@ impl NativeRunner {
         count.origin += if paused { -unplayed } else { unplayed };
         count.paused = paused;
         if clock == LayerClock::Behavior {
+            if paused {
+                self.layers[index].engine.pause_world();
+            }
             self.play_page_due(index);
         }
         true

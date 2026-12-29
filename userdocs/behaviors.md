@@ -332,6 +332,8 @@ something you love, you can ask for the same dice again:
 The dice now start over from the same place whenever you press Play after a
 stop, or load the patch. A world that has already grown keeps growing from where
 it is, so for a true repeat, choose **Restart Layer** or load the patch again.
+Want only Link's dice again? On a scanning layer, **Restart Scan** starts them over
+and leaves the world alone.
 
 All seeded layers share one number, `Build > Seed`, from 1 to 9999. Turn it to
 reroll them all at once. Your live playing still nudges things, which is rather

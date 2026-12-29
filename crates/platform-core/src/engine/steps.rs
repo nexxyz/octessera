@@ -1,9 +1,11 @@
-//! One step of a layer: its behavior moves the world, and its scan line reads the tiles, or without a
-//! line their changes play. Either can step without the other.
+//! The two halves of a layer's step, which know nothing of each other: its behavior moves the world,
+//! and what plays reads the tiles, with a scan line or without one by their changes.
 
 use super::{to_snapshot, unplayed_presses, NativeLayerEngine, NativeTickResult};
-use crate::behavior::BehaviorContext;
-use crate::interpretation::{interpret_grid_step, interpret_scan_step, TileTriggerIntent};
+use crate::behavior::{BehaviorContext, BehaviorRenderModel};
+use crate::interpretation::{
+    interpret_grid_step, interpret_scan_step, GridSnapshot, TileTriggerIntent,
+};
 use crate::mapping::{map_intents_to_musical_events, TriggerAction};
 
 impl NativeLayerEngine {
@@ -15,21 +17,12 @@ impl NativeLayerEngine {
         &mut self,
         filter_intent: impl FnMut(&TileTriggerIntent) -> bool,
     ) -> Result<NativeTickResult, String> {
-        self.step_and_play(true, filter_intent)
+        let before = self.model()?;
+        self.move_world()?;
+        self.play_step(Some(before), filter_intent)
     }
 
-    /// A step whose world stands still, as it is paused or steps at another time: the scan line
-    /// moves on over the tiles as they are, and without one only presses since the last step change
-    /// any.
-    pub fn tick_over_still_world(
-        &mut self,
-        filter_intent: impl FnMut(&TileTriggerIntent) -> bool,
-    ) -> Result<NativeTickResult, String> {
-        self.step_and_play(false, filter_intent)
-    }
-
-    /// Steps the behavior between two steps of the layer's scan line, which reads what it finds when
-    /// it comes.
+    /// Steps the behavior, which plays nothing by itself.
     pub fn move_world(&mut self) -> Result<(), String> {
         let behavior = self.behavior;
         let state = self.state.clone();
@@ -39,22 +32,18 @@ impl NativeLayerEngine {
         Ok(())
     }
 
-    /// A step of the layer that plays: the world `moves` first or stays as it is; then the scan line
-    /// reads it, or without a line its changes play.
-    fn step_and_play(
+    /// Plays the tiles as they are and moves nothing in the world: the scan line reads them, or
+    /// without a line the changes since `moved_from` play, what the grid was before the behavior
+    /// stepped. With none the world stood still, and only presses since the last step changed any.
+    pub fn play_step(
         &mut self,
-        moves: bool,
+        moved_from: Option<BehaviorRenderModel>,
         mut filter_intent: impl FnMut(&TileTriggerIntent) -> bool,
     ) -> Result<NativeTickResult, String> {
-        let mut before = self.behavior.render_model(&self.state)?;
-        let after = if moves {
-            self.move_world()?;
-            self.behavior.render_model(&self.state)?
-        } else {
-            before.trigger_types = None;
-            before.clone()
-        };
-
+        let mut after = self.model()?;
+        if moved_from.is_none() {
+            after.trigger_types = None;
+        }
         let scanning = self.interpretation_profile.scans();
         // A new page's first lit column is a downbeat, not a Hold; the old page's Offs still go.
         let page = self.state.pages().map(|pages| pages.playing);
@@ -64,26 +53,10 @@ impl NativeLayerEngine {
                 && self.mapping_config.stable.action != TriggerAction::None;
         let next = to_snapshot(&after);
         let intents = if scanning {
-            let profile = &self.interpretation_profile;
-            let intents = interpret_scan_step(&self.scan_line, &next, self.tick, profile, stable);
-            self.remember_scan_line(&next);
-            intents
+            self.read_scan_line(&next, stable)
         } else {
-            let previous = to_snapshot(&before);
-            let intents =
-                interpret_grid_step(&previous, &next, &self.interpretation_profile, stable);
-            match self.unplayed_before.take() {
-                Some(unplayed) => unplayed_presses::fold_unplayed_presses(
-                    &unplayed,
-                    &previous,
-                    &next,
-                    &self.interpretation_profile,
-                    stable,
-                    self.behavior.strikes_each_press(),
-                    intents,
-                ),
-                None => intents,
-            }
+            let previous = moved_from.map_or_else(|| next.clone(), |before| to_snapshot(&before));
+            self.read_changes(&previous, &next, stable)
         };
         // From here on a tile plays as the one whose mapping it has, at its own intensity.
         let intents = intents
@@ -116,5 +89,35 @@ impl NativeLayerEngine {
             unstamped_offs: mapped.unstamped_offs,
             model: after,
         })
+    }
+
+    fn read_scan_line(&mut self, next: &GridSnapshot, stable: bool) -> Vec<TileTriggerIntent> {
+        let profile = &self.interpretation_profile;
+        let intents = interpret_scan_step(&self.scan_line, next, self.tick, profile, stable);
+        self.remember_scan_line(next);
+        intents
+    }
+
+    /// The behavior's own events between two grids, with the presses no step has played yet.
+    fn read_changes(
+        &mut self,
+        previous: &GridSnapshot,
+        next: &GridSnapshot,
+        stable: bool,
+    ) -> Vec<TileTriggerIntent> {
+        let profile = &self.interpretation_profile;
+        let intents = interpret_grid_step(previous, next, profile, stable);
+        let Some(unplayed) = self.unplayed_before.take() else {
+            return intents;
+        };
+        unplayed_presses::fold_unplayed_presses(
+            &unplayed,
+            previous,
+            next,
+            profile,
+            stable,
+            self.behavior.strikes_each_press(),
+            intents,
+        )
     }
 }

@@ -193,7 +193,7 @@ fn a_frozen_world_keeps_its_tiles_while_the_line_plays_them() {
         engine.tick().unwrap();
         let tiles = engine.model().unwrap().tiles;
         for step in 1..9 {
-            let played = engine.tick_over_still_world(|_| true).unwrap();
+            let played = engine.play_step(None, |_| true).unwrap();
             assert_eq!(played.model.tiles, tiles, "{case} at {step}");
             if case.ends_with("false") && step > 1 {
                 assert!(played.events.is_empty(), "{case}: nothing changes");
@@ -227,7 +227,7 @@ fn a_page_turned_between_steps_strikes_its_first_column() {
                 engine.turn_page((*turn, 1));
             }
             let step = if still {
-                engine.tick_over_still_world(|_| true).unwrap()
+                engine.play_step(None, |_| true).unwrap()
             } else {
                 engine.tick().unwrap()
             };

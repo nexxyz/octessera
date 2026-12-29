@@ -141,9 +141,6 @@ impl NativeRunner {
         if spares != Spares::Nothing {
             self.keep_live_arp_hits(layer_index);
         }
-        if spares == Spares::Live {
-            self.layers[layer_index].engine.strike_held_presses_again();
-        }
         self.drain_link_arp_pools(layer_index, spares);
         let mut drained = RoutedMusicalEvents {
             keys: self.clear_delayed_link_events_for_layer(layer_index),
@@ -207,7 +204,6 @@ impl NativeRunner {
         }
         for layer_index in 0..self.layers.len() {
             self.keep_live_arp_hits(layer_index);
-            self.layers[layer_index].engine.strike_held_presses_again();
         }
         self.drain_layers_and_their_queues();
         self.keep_live_arp_keys();

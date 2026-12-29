@@ -101,9 +101,8 @@ pub(crate) trait BehaviorWorld: Sized + Serialize + DeserializeOwned {
     /// restart keeps them; only Stop forgets them.
     fn forget_presses_ahead(_state: &mut Self) {}
 
-    /// The notes the layer's steps struck have ended under the keys still down, as at a pause or a
-    /// restart: those the player still holds are struck again by the next step.
-    fn strike_held_presses_again(_state: &mut Self) {}
+    /// The behavior stands still from here, paused by itself or with the transport.
+    fn pause(_state: &mut Self) {}
 
     /// Before a restart, ends the recording of the presses still down, in time with `phase`; their
     /// keys stay down. A press that sounded ahead of the step to come goes on recording there.
