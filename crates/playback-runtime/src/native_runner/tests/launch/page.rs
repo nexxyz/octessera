@@ -72,15 +72,15 @@ fn each_grid_row_shows_its_layers_state() {
     );
 }
 
-/// The Keys behavior has nothing that moves by itself: its layer shows only the layer's own tiles.
+/// Keys has behavior tiles like every behavior, and without a scan no scan tiles.
 #[test]
-fn a_layer_played_by_hand_has_no_behavior_tiles() {
+fn a_layer_that_does_not_scan_has_no_scan_tiles() {
     let mut runner = playing();
     runner.select_layer_behavior(WORLD, "keys").unwrap();
     let dim = dim_rgb(WHITE, 3);
     assert_eq!(
         page_tiles(&mut runner, WORLD),
-        colors([GREEN, BLACK, BLACK, dim, BLACK, BLACK, BLACK])
+        colors([GREEN, GREEN, BLACK, dim, dim, BLACK, BLACK])
     );
 }
 

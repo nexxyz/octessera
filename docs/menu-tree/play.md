@@ -423,13 +423,13 @@ which [Step Rate](link.md#events-and-scanning) moves, and while the layer scans 
 - Column 8: the top tile is All, bright green while held; the bottom three pick `Launch At`, from top to
   bottom `bar`, `beat` and `step`, the current one bright green, the others dim. The four between are dark.
 - A tile that would do nothing is dark: every tile of a `none` layer, the scan tiles of a layer that does not
-  scan, the behavior tiles of Keys, which has no steps of its own.
+  scan.
 - `Pause`: the part stands still. After it, it goes on exactly where it stopped, and its start moves along
   by the length of the pause, so it is then as much later than the song. While the scan line is paused
   its layer is silent as the behavior moves on; while the behavior is paused the scan line reads the tiles
   that stand there, presses included. Pause Layer pauses both parts if one still runs, and lets both go on
   if both are paused.
-- A layer with one part, as it does not scan or plays Keys, has no single part to act on: `Pause Behavior`, `Restart
+- A layer that does not scan has only one part: `Pause Behavior`, `Restart
   Behavior` and the like do there what the action for the whole layer does (`L2 paused`). So a scan switched on
   later is paused if the layer is, and its tile shows it. When a scan is switched off, only
   what the behavior was doing counts: paused, the layer is paused, else it plays on.

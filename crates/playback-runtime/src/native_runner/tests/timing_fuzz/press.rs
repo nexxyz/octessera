@@ -45,7 +45,7 @@ impl Layer {
 
     /// The parts `action` acts on: on a layer with only one, every action is for the whole layer.
     fn parts(&self, action: LaunchAction) -> &'static [usize] {
-        match self.has(BEHAVIOR) && self.has(LINE) {
+        match self.has(LINE) {
             true => parts(action),
             false => &[BEHAVIOR, LINE],
         }
@@ -53,10 +53,7 @@ impl Layer {
 
     /// Those of them the layer has, which its tile shows.
     fn shown_parts(&self, action: LaunchAction) -> impl Iterator<Item = &'static usize> + '_ {
-        let all = !self.has(BEHAVIOR) && !self.has(LINE);
-        self.parts(action)
-            .iter()
-            .filter(move |part| all || self.has(**part))
+        self.parts(action).iter().filter(|part| self.has(**part))
     }
 
     fn waits_with(&self, part: usize) -> Option<Does> {
@@ -122,13 +119,13 @@ impl Model {
             let len = if on_the_beat { layer.len(part) } else { 1 };
             layer.does(part, does, place.next_multiple_of(len));
         }
-        layer.keep_the_missing_part_along(now);
+        layer.keep_the_missing_line_along(now);
     }
 
     fn take_back(&mut self, index: usize, part: usize, does: Does) {
         self.layers[index].waits[part]
             .take_if(|press| press.does == does || is_pause(press.does) && is_pause(does));
-        self.layers[index].keep_the_missing_part_along(self.song.next_place);
+        self.layers[index].keep_the_missing_line_along(self.song.next_place);
     }
 
     pub(super) fn press_launch(&mut self, pressed: usize, action: LaunchAction, all: bool) {
@@ -176,7 +173,7 @@ impl Model {
                 self.press(index, LINE, Does::Turn(to));
             } else if layer.waiting_dir().is_some() {
                 layer.waits[LINE] = None;
-                layer.keep_the_missing_part_along(place);
+                layer.keep_the_missing_line_along(place);
             }
         }
     }
@@ -191,7 +188,7 @@ impl Model {
         let rate = Does::Rate(length);
         if layer.waits_with(part) == Some(rate) {
             self.layers[index].waits[part] = None;
-            self.layers[index].keep_the_missing_part_along(self.song.next_place);
+            self.layers[index].keep_the_missing_line_along(self.song.next_place);
         } else if layer.len(part) == length {
             let sync = if shift { SyncScan } else { SyncBehavior };
             self.press_launch(index, sync, false);

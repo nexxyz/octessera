@@ -291,6 +291,17 @@ impl BehaviorWorld for SequencerState {
         true
     }
 
+    fn tile_level_label(state: &SequencerState, x: usize, y: usize) -> Option<&'static str> {
+        let index = (x < GRID_WIDTH && y < GRID_HEIGHT).then(|| grid_index(x, y))?;
+        let (tiles, levels) = page_tiles(state, state.page_seen());
+        Some(state.level_rows.label(tiles[index], levels[index]))
+    }
+
+    /// In Low/Med/High, not in On/Off.
+    fn tile_levels_turn(state: &SequencerState) -> bool {
+        state.level_rows.mode == levels::LevelMode::LowMedHigh
+    }
+
     fn config_menu() -> Vec<BehaviorConfigItem> {
         let max = MAX_PAGES_PER_AXIS as i32;
         vec![
@@ -451,18 +462,6 @@ impl SequencerState {
                 rows.tile_intensity(levels.get(tile).copied().unwrap_or(MED))
             })),
         }
-    }
-
-    /// Whether Main turns held tiles' levels: in Low/Med/High, not in On/Off.
-    pub fn levels_turn(&self) -> bool {
-        self.level_rows.mode == levels::LevelMode::LowMedHigh
-    }
-
-    /// The level tile `x`, `y` of the page seen plays, for the OLED.
-    pub fn tile_level_label(&self, x: usize, y: usize) -> Option<&'static str> {
-        let index = (x < GRID_WIDTH && y < GRID_HEIGHT).then(|| grid_index(x, y))?;
-        let (tiles, levels) = page_tiles(self, self.page_seen());
-        Some(self.level_rows.label(tiles[index], levels[index]))
     }
 }
 

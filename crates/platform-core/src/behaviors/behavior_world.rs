@@ -53,6 +53,33 @@ pub(crate) trait BehaviorWorld: Sized + Serialize + DeserializeOwned {
         Self::render_model(state)
     }
 
+    /// The level the player gave tile `x`, `y`, for the OLED; None for a behavior that sets the levels of
+    /// its tiles itself.
+    fn tile_level_label(_state: &Self, _x: usize, _y: usize) -> Option<&'static str> {
+        None
+    }
+
+    /// Whether Main turns the levels of held tiles.
+    fn tile_levels_turn(_state: &Self) -> bool {
+        false
+    }
+
+    /// Whether a note played elsewhere than on the grid, such as on a MIDI keyboard, would be recorded now.
+    fn records_outside_tiles(_state: &Self) -> bool {
+        false
+    }
+
+    /// Records a tile pressed, at an intensity, or let go elsewhere than on the grid; false when it
+    /// records nothing.
+    fn record_outside_tile(
+        _state: &mut Self,
+        _tile: usize,
+        _press: Option<u8>,
+        _phase: StepPhase,
+    ) -> bool {
+        false
+    }
+
     /// The behavior's settings rows. An empty list means the behavior has no Settings entry at
     /// all, so a behavior whose actions turn saved settings (`action_setting_keys`) must list rows.
     fn config_menu() -> Vec<BehaviorConfigItem> {
@@ -85,11 +112,6 @@ pub(crate) trait BehaviorWorld: Sized + Serialize + DeserializeOwned {
     /// Lets the behavior play step `step` next, as on a layer that ran up to there. The tiles stay
     /// until the next step, which ends the notes of those it leaves dark.
     fn stand_at(_state: &mut Self, _step: usize) {}
-
-    /// Whether the behavior has a world that moves by itself, not one that only plays what is pressed.
-    fn moves_by_itself() -> bool {
-        true
-    }
 
     /// What a restart with `config` keeps of the running world, and the config it starts with.
     fn restart_with(_state: &Self, config: Value) -> (KeptAtRestart, Value) {

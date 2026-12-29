@@ -4,7 +4,7 @@
 use super::super::algorithm::{LandingRounds, LayerClock, LayerTick, LayerTicks, TickPhase};
 use super::super::link_step_span::POSITIONS_PER_PULSE;
 use super::super::{NativeRunner, ScanDirection, SyncSource};
-use super::{Landed, LaunchAction, PartAction};
+use super::{Landed, PartAction};
 use crate::timing_units::note_unit_from_pulses;
 use serde_json::Value;
 
@@ -114,8 +114,7 @@ impl NativeRunner {
         let restarts = |clock: &LayerClock| {
             due[*clock as usize] && self.waiting_action(index, *clock) == Some(PartAction::Restart)
         };
-        let parts = self.parts_shown(LaunchAction::RestartLayer, index);
-        if parts.iter().all(restarts) {
+        if LayerClock::ALL.iter().all(restarts) {
             self.drain_layer_for_pause(index);
         }
         for clock in LayerClock::ALL {
@@ -124,7 +123,7 @@ impl NativeRunner {
                 self.land_press(index, clock, press.action, landed)?;
             }
         }
-        self.keep_missing_part_along(index);
+        self.keep_missing_line_along(index);
         Ok(())
     }
 
@@ -167,14 +166,7 @@ impl NativeRunner {
             PartAction::Rate(pulses) => self.land_rate(index, clock, pulses),
             PartAction::Turn(direction) => self.land_scan_direction(index, direction),
         }
-        let its_own = matches!(action, PartAction::Rate(_) | PartAction::Turn(_));
-        let is_the_whole_layer =
-            !its_own && self.parts_shown(LaunchAction::PauseLayer, index) == [clock];
-        let parts: &[LayerClock] = match is_the_whole_layer {
-            true => &LayerClock::ALL,
-            false => &[clock],
-        };
-        landed.note(action, parts, index);
+        landed.note(action, &[clock], index);
         Ok(())
     }
 

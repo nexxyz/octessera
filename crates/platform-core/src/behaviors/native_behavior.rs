@@ -142,6 +142,44 @@ macro_rules! native_behaviors {
                 }
             }
 
+            /// The level the player gave tile `x`, `y`; see `BehaviorWorld`.
+            pub fn tile_level_label(&self, x: usize, y: usize) -> Option<&'static str> {
+                match self {
+                    $(Self::$world(state) => <$state>::tile_level_label(state, x, y),)*
+                    Self::Pattern(_) => None,
+                }
+            }
+
+            /// Whether Main turns the levels of held tiles.
+            pub fn tile_levels_turn(&self) -> bool {
+                match self {
+                    $(Self::$world(state) => <$state>::tile_levels_turn(state),)*
+                    Self::Pattern(_) => false,
+                }
+            }
+
+            /// Whether a note played elsewhere than on the grid would be recorded now.
+            pub fn records_outside_tiles(&self) -> bool {
+                match self {
+                    $(Self::$world(state) => <$state>::records_outside_tiles(state),)*
+                    Self::Pattern(_) => false,
+                }
+            }
+
+            pub(crate) fn record_outside_tile(
+                &mut self,
+                tile: usize,
+                press: Option<u8>,
+                phase: StepPhase,
+            ) -> bool {
+                match self {
+                    $(Self::$world(state) => {
+                        <$state>::record_outside_tile(state, tile, press, phase)
+                    })*
+                    Self::Pattern(_) => false,
+                }
+            }
+
             fn serialize(&self) -> Result<Value, String> {
                 match self {
                     $(Self::$world(state) => <$state>::save(state),)*
@@ -193,14 +231,6 @@ macro_rules! native_behaviors {
                 match self {
                     $(Self::$world(state) => <$state>::stand_at(state, step),)*
                     Self::Pattern(state) => pattern_music::stand_at(state, step),
-                }
-            }
-
-            /// Whether it has a world that moves by itself; see `BehaviorWorld`.
-            pub fn moves_by_itself(&self) -> bool {
-                match self {
-                    $(Self::$world(_) => <$state>::moves_by_itself(),)*
-                    Self::Pattern(_) => true,
                 }
             }
 
@@ -391,30 +421,10 @@ impl NativeBehavior {
 }
 
 impl NativeBehaviorState {
-    /// The level a Sequencer's tile `x`, `y` plays, for the OLED; None for every other behavior.
-    pub fn tile_level_label(&self, x: usize, y: usize) -> Option<&'static str> {
-        match self {
-            NativeBehaviorState::Sequencer(state) => state.tile_level_label(x, y),
-            _ => None,
-        }
-    }
-
-    /// Whether Main turns the levels of a Sequencer's held tiles (Levels low/med/high); false for
-    /// every other behavior.
-    pub fn tile_levels_turn(&self) -> bool {
-        matches!(self, NativeBehaviorState::Sequencer(state) if state.levels_turn())
-    }
-
     /// Whether the running world can take `value`, fitted with `fit_setting`, for the settings
     /// row `key` without starting over; it changes nothing.
     pub fn takes_setting_in_place(&self, key: &str, value: &Value) -> bool {
         self.clone().set_setting(key, value)
-    }
-
-    /// True for a Looper that is overdubbing.
-    pub fn records_outside_tiles(&self) -> bool {
-        matches!(self, NativeBehaviorState::Looper(state)
-            if state.mode == play::looper::LooperMode::Overdub)
     }
 
     /// `value` fitted to the settings row `key`: a number rounded to the row's step within its
@@ -438,21 +448,6 @@ impl NativeBehaviorState {
             }
             BehaviorConfigItemType::Bool => value.as_bool().map(Value::Bool),
             BehaviorConfigItemType::Action => None,
-        }
-    }
-
-    /// See `play::looper::record_outside_tile`; false for every other behavior.
-    pub(crate) fn record_outside_tile(
-        &mut self,
-        tile: usize,
-        press: Option<u8>,
-        phase: StepPhase,
-    ) -> bool {
-        match self {
-            NativeBehaviorState::Looper(state) => {
-                play::looper::record_outside_tile(state, tile, press, phase)
-            }
-            _ => false,
         }
     }
 }

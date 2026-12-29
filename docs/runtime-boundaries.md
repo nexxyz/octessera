@@ -17,15 +17,15 @@ and the [Orange production reference](../hardware/docs/orange-pi-production-refe
 These come first, for every change and every review. If code, a test, the help or
 a doc breaks one of them, that is a bug.
 
-1. **Each section does its own job.** Build makes tiles, Link makes notes, Shape makes sound. Each hands its result on and knows nothing about what comes after it.
+1. **Each section does its own job and has its own words.** Build knows tiles, their states and events, and their intensity. Shape's instruments know notes and pads. Link translates between the two. Each hands its result on and knows nothing about what comes after it.
 2. **A layer is Build and Link together:** one behavior on 8x8 tiles, and the way it is played.
 3. **A behavior does its own thing.** It knows tiles, never notes, scales or instruments.
 4. **Step Rate alone moves the behavior,** and everything it counts.
 5. **A behavior speaks in events:** Tile On, Stays On, Tile Off. It decides when to emit which.
 6. **A layer plays in one of two ways.** Not scanning, the behavior's own events play. Scanning, a scan line reads the tiles as they are at that moment and finds the events itself, by comparing with what it read before.
 7. **Scan Unit alone moves the scan line.** Behavior and scan line never move each other. If both move at the same moment, the behavior goes first.
-8. **Link decides what a tile plays:** which note, how hard, on which instrument, and what modulates it. How it sounds is not its business.
-9. **Shape knows only notes and audio:** instruments, effects, mix and routing. No behaviors, no layers.
+8. **Link decides how a layer is heard.** The event chooses the action and the instrument, the tile chooses the note and the pad, and X, Y and intensity can each move parameters; by default, intensity sets the velocity. Link also decides if, when and how often it plays. How it sounds is not its business.
+9. **Shape turns notes and pads into sound:** instruments, effects, mix and routing. Synth, FM and Pluck play the note. Sampler and Drum play the pad, with the sample or drum sound Shape put on it. The pads are an 8x8 of their own, not the tiles. No behaviors, no layers.
 10. **Play is the remote control.** It changes the settings of the others just as their menus do, and adds only what exists live.
 
 *Example: Life steps once a bar, and the scan line reads one grid column every 1/8. The line reads the whole grid in one bar, then Life takes its step. You hear each generation for exactly one bar.*
@@ -180,7 +180,7 @@ Each section hands the next one a finished answer and knows nothing further down
 - Core logic layer (`crates/platform-core`)
   - deterministic behavior execution, grid state, interpretation, mapping, transforms, and native layer engine logic
   - owns the typed 25-entry note-set registry, category tree metadata, canonical flat IDs, roots, intervals, and root-relative pitch-class expansion; unknown note-set IDs are not expanded
-  - answers what sets one behavior apart (`behaviors/behavior_config.rs`: whether it draws random numbers, how its tiles are played; `behaviors/behavior_world.rs`: which step of its own cycle it is on, whether it moves by itself, what it keeps over a restart), so no shared core or runtime code asks which behavior it holds, other than `none`
+  - answers what sets one behavior apart (`behaviors/behavior_config.rs`: whether it draws random numbers, how its tiles are played; `behaviors/behavior_world.rs`: which step of its own cycle it is on, the level the player gave a tile, what it keeps over a restart), so no shared core or runtime code asks which behavior it holds, other than `none`
   - generated platform capability constants from `resources/platform-capabilities.json`
   - checked-in generated display palette constants from `resources/display-palette.json`, copied into `OUT_DIR` by the `platform-core` build script, so runtime, Pi, and desktop adapters share color values without moving UI policy into the core
   - owns the fixed 8×8 logical row-major index and logical/display tile and index projection helpers; the lower-left world-space rule is pure native logic, not a runtime projection table

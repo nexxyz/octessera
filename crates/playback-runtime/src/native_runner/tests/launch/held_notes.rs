@@ -157,9 +157,9 @@ fn quantized_keys_sound_at_once_on_a_paused_layer() {
     assert_eq!(held_on(&runner, PATTERN), Vec::<u8>::new());
 }
 
-/// A quantized key that a step has struck ends with its layer's own notes, going dark, at Pause
-/// Layer, a restart and a transport pause. Still down, it sounds again from the next step the layer
-/// plays; let go before that, it stays silent.
+/// The note of a quantized key that a step has struck ends with its layer's own notes at Pause Layer, a
+/// restart and a transport pause; its tile stays lit as long as it is down. Still down, it sounds again
+/// from the next step the layer plays; let go before that, it stays silent.
 #[test]
 fn a_struck_quantized_key_comes_back_with_the_next_step_while_it_is_down() {
     let pauses = ["pause layer", "transport pause"];
@@ -190,7 +190,7 @@ fn a_struck_quantized_key_comes_back_with_the_next_step_while_it_is_down() {
             let lit = |runner: &NativeRunner| place(runner, PATTERN).0[5 * GRID_WIDTH + 6];
             if !["launch restart", "midi start"].contains(&case) {
                 assert!(held_on(&runner, PATTERN).is_empty(), "{case}");
-                assert!(!lit(&runner), "{case}: lit without a note");
+                assert!(lit(&runner), "{case}: still down");
             }
             if let_go {
                 finger(&mut runner, false);
@@ -218,6 +218,59 @@ fn a_struck_quantized_key_comes_back_with_the_next_step_while_it_is_down() {
             assert!(!lit(&runner), "{case}");
         }
     }
+}
+
+/// A key pressed while the layer or the transport stands still sounds at once, so no step strikes it
+/// again, whether a step had struck it before the pause or a tap was still waiting for one.
+#[test]
+fn a_key_pressed_while_paused_is_not_struck_again() {
+    for struck in [false, true] {
+        for transport in [false, true] {
+            let mut runner = quantized_keys();
+            run_to(&mut runner, 13);
+            finger(&mut runner, true);
+            if struck {
+                run_to(&mut runner, 26);
+                assert_eq!(held_on(&runner, PATTERN).len(), 1);
+            } else {
+                finger(&mut runner, false);
+            }
+            let toggle = |runner: &mut NativeRunner| match transport {
+                true => play_key(runner),
+                false => runner.press_launch(PauseLayer, PATTERN, false).unwrap(),
+            };
+            set_launch_at(&mut runner, Step);
+            toggle(&mut runner);
+            while !transport && !paused(&runner, PATTERN) {
+                internal_pulses(&mut runner, 1);
+            }
+            if struck {
+                finger(&mut runner, false);
+            }
+            assert_eq!(notes_of(&finger(&mut runner, true), PATTERN).len(), 1);
+            toggle(&mut runner);
+            let heard = notes_of(&pulse_by_pulse(&mut runner, 60), PATTERN);
+            assert!(heard.is_empty(), "struck {struck}, transport {transport}");
+            finger(&mut runner, false);
+            assert!(held_on(&runner, PATTERN).is_empty());
+        }
+    }
+}
+
+/// A tap waiting for its step sounds no more once its key plays at once, and nothing hangs.
+#[test]
+fn a_waiting_tap_goes_when_its_key_plays_at_once() {
+    let mut runner = quantized_keys();
+    run_to(&mut runner, 13);
+    finger(&mut runner, true);
+    finger(&mut runner, false);
+    set_menu_enum(&mut runner, "layers.3.build.keys.quantize", "immediate");
+    assert_eq!(notes_of(&finger(&mut runner, true), PATTERN).len(), 1);
+    let heard = notes_of(&pulse_by_pulse(&mut runner, 48), PATTERN);
+    assert!(heard.is_empty(), "{heard:?}");
+    finger(&mut runner, false);
+    internal_pulses(&mut runner, 48);
+    assert!(held_on(&runner, PATTERN).is_empty());
 }
 
 /// Stop ends a struck quantized key for good: it stays lit under the finger, is not struck again by

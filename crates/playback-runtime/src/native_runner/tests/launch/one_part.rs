@@ -1,5 +1,5 @@
-//! A layer with one part, as it does not scan or plays Keys: every action is for the whole layer, and
-//! nothing waits or stays paused that no tile shows, also as parts come and go.
+//! A layer with one part, as it does not scan: every action is for the whole layer, and nothing waits or
+//! stays paused that no tile shows, also as parts come and go. Under a scan line every behavior has two.
 
 use super::*;
 
@@ -29,15 +29,13 @@ fn shows_waiting(runner: &NativeRunner, layer: usize) -> bool {
 
 #[test]
 fn each_pause_tile_takes_back_the_other_ones_pause() {
-    for (keys, single) in [(false, PauseBehavior), (true, PauseScan)] {
-        for (first, second) in [(single, PauseLayer), (PauseLayer, single)] {
-            let mut runner = if keys { scanned_keys() } else { playing() };
-            tap_and_land(&mut runner, first, WORLD);
-            assert_eq!(both(&runner, WORLD), [true; 2], "{first:?}");
-            assert_eq!(toast(&runner), "L2 paused");
-            tap_and_land(&mut runner, second, WORLD);
-            assert_eq!(both(&runner, WORLD), [false; 2], "{second:?}");
-        }
+    for (first, second) in [(PauseBehavior, PauseLayer), (PauseLayer, PauseBehavior)] {
+        let mut runner = playing();
+        tap_and_land(&mut runner, first, WORLD);
+        assert_eq!(both(&runner, WORLD), [true; 2], "{first:?}");
+        assert_eq!(toast(&runner), "L2 paused");
+        tap_and_land(&mut runner, second, WORLD);
+        assert_eq!(both(&runner, WORLD), [false; 2], "{second:?}");
     }
 }
 
@@ -72,28 +70,6 @@ fn a_setting_takes_the_place_of_the_whole_press() {
         tap_rate(&mut runner, 6, WORLD, false);
         assert_eq!(runner.play_live.waiting_presses, NOTHING);
     }
-    let mut runner = scanned_keys();
-    run_to(&mut runner, 10);
-    tap(&mut runner, RestartLayer, WORLD);
-    tap_column(&mut runner, 6, WORLD);
-    let turn = PartAction::Turn(ScanDirection::Reverse);
-    let waiting = LayerClock::ALL.map(|clock| runner.waiting_action(WORLD, clock));
-    assert_eq!(waiting, [None, Some(turn)]);
-}
-
-/// Keys have a Step Rate though they do not move: a pick of it waits beside a pause of the line, and
-/// both come.
-#[test]
-fn a_step_rate_for_keys_waits_beside_their_scan() {
-    let mut runner = scanned_keys();
-    run_to(&mut runner, 10);
-    tap(&mut runner, PauseScan, WORLD);
-    tap_rate(&mut runner, 6, WORLD, false);
-    runner.catch_up_menu();
-    set_menu_enum(&mut runner, "layers.1.link.scanAxis", "rows");
-    run_to(&mut runner, 96);
-    assert_eq!(runner.layer_step_rate_pulses(WORLD), 24);
-    assert_eq!(both(&runner, WORLD), [true; 2]);
 }
 
 /// A scan switched on later stays paused with its layer, its tile shows it, and one press lets both go.
@@ -130,14 +106,6 @@ fn the_part_left_says_whether_the_layer_is_paused() {
         scan_mode(&mut runner, SCAN, "scanning");
         assert_eq!(both(&runner, SCAN), [is_paused; 2], "{action:?}");
     }
-    let mut runner = scanned_keys();
-    tap_and_land(&mut runner, PauseLayer, WORLD);
-    tap_and_land(&mut runner, PauseScan, WORLD);
-    scan_mode(&mut runner, WORLD, "none");
-    assert!(
-        runner.note_step_pulses(WORLD).is_some(),
-        "its Arp stands still"
-    );
 }
 
 /// A press for the layer whose parts come at different steps still comes whole once its scan is off.
@@ -183,21 +151,6 @@ fn a_pause_at_once_says_that_the_layer_is_paused() {
     }
 }
 
-/// Keys under a scan line also takes a Step Rate, which waits beside a press for the layer and does not
-/// hide it.
-#[test]
-fn a_waiting_press_for_keys_shows_beside_a_waiting_rate() {
-    for action in [PauseLayer, RestartLayer] {
-        let mut runner = scanned_keys();
-        run_to(&mut runner, 5);
-        tap(&mut runner, action, WORLD);
-        runner.handle_play_rate_press(6, WORLD);
-        assert!(runner.launch_waits(action, WORLD), "{action:?}");
-        tap(&mut runner, action, WORLD);
-        assert!(!runner.launch_waits(action, WORLD), "{action:?} taken back");
-    }
-}
-
 #[test]
 fn a_rate_that_waits_on_keys_outlasts_a_scan_edit() {
     let mut runner = playing();
@@ -209,44 +162,134 @@ fn a_rate_that_waits_on_keys_outlasts_a_scan_edit() {
     assert_eq!(runner.layer_step_rate_pulses(WORLD), 24);
 }
 
-/// It also lands as one for the whole layer, and the toast says so.
+/// Restart strikes the note that sounds again.
 #[test]
-fn a_press_for_keys_lands_for_the_layer_beside_a_waiting_rate() {
-    for (action, says) in [
-        (PauseLayer, "L2 paused"),
-        (RestartLayer, "L2 restarted"),
-        (SyncLayer, "L2 in time"),
+fn a_restart_of_keys_ends_the_note_that_sounds() {
+    let mut runner = scanned_keys();
+    runner.select_active_layer(WORLD).unwrap();
+    runner.active_play_mode = ActivePlayMode::None;
+    set_launch_at(&mut runner, Beat);
+    for x in [0, 3] {
+        device_input(&mut runner, json!({ "type": "grid_press", "x": x, "y": 2 }));
+    }
+    run_to(&mut runner, 40);
+    tap(&mut runner, RestartLayer, WORLD);
+    run_to(&mut runner, 47);
+    assert_eq!(notes_of(&internal_pulses(&mut runner, 1), WORLD).len(), 1);
+}
+
+/// Nothing the player does to the scan line reaches the behavior: its tiles and its count stay those of a
+/// twin whose line was left alone, with presses going on.
+#[test]
+fn no_behavior_notices_what_its_scan_line_does() {
+    for (behavior, config) in [
+        ("keys", json!({ "quantize": "step" })),
+        ("keys", json!({ "quantize": "immediate" })),
+        ("looper", json!({ "mode": "overdub" })),
+        ("sequencer", json!({})),
+        ("life", json!({})),
     ] {
-        let mut runner = scanned_keys();
-        set_launch_at(&mut runner, Bar);
-        run_to(&mut runner, 5);
-        tap(&mut runner, action, WORLD);
-        set_launch_at(&mut runner, Beat);
-        runner.handle_play_rate_press(6, WORLD);
-        run_to(&mut runner, 96);
-        assert_eq!(toast(&runner), says);
+        for edit in [
+            None,
+            Some(("scanUnit", "1/2")),
+            Some(("scanAxis", "rows")),
+            Some(("scanDirection", "reverse")),
+            Some(("scanMode", "none")),
+        ] {
+            let world = |acts: bool| {
+                let mut runner = playing();
+                runner.select_layer_behavior(WORLD, behavior).unwrap();
+                runner.layers[WORLD].behavior_config = config.clone();
+                runner.restart_layer(WORLD).unwrap();
+                scan_mode(&mut runner, WORLD, "scanning");
+                set_launch_at(&mut runner, Step);
+                // Out of time with the song, so a sync that reached the behavior would move it.
+                internal_pulses(&mut runner, 5);
+                runner.start_clock_over(WORLD, LayerClock::Behavior);
+                let mut seen = Vec::new();
+                for round in 0..6 {
+                    match edit.filter(|_| acts && round == 2) {
+                        Some((key, value)) => {
+                            runner.catch_up_menu();
+                            set_menu_enum(
+                                &mut runner,
+                                &format!("layers.{WORLD}.link.{key}"),
+                                value,
+                            );
+                        }
+                        None if acts && edit.is_none() => {
+                            let action = [PauseScan, RestartScan, SyncScan][round % 3];
+                            runner.press_launch(action, WORLD, false).unwrap();
+                        }
+                        None => {}
+                    }
+                    runner.select_active_layer(WORLD).unwrap();
+                    runner.active_play_mode = ActivePlayMode::None;
+                    for kind in ["grid_press", "grid_release"] {
+                        device_input(&mut runner, json!({ "type": kind, "x": round, "y": 2 }));
+                        for _ in 0..17 {
+                            internal_pulses(&mut runner, 1);
+                            let ticks = runner.transport.layer_clocks[WORLD]
+                                .count(LayerClock::Behavior)
+                                .ticks;
+                            seen.push((ticks, runner.layers[WORLD].engine.model().unwrap().tiles));
+                        }
+                    }
+                }
+                assert!(seen.iter().any(|(_, tiles)| tiles.contains(&true)));
+                seen
+            };
+            assert!(world(true) == world(false), "{behavior} {config} {edit:?}");
+        }
     }
 }
 
-/// Restart strikes the note that sounds again, with a waiting rate beside it or not.
+/// A new Step Rate waits beside a pause of the line, and both come.
 #[test]
-fn a_restart_of_keys_ends_the_note_that_sounds() {
-    let strikes = [false, true].map(|rate| {
+fn a_step_rate_waits_beside_a_pause_of_the_scan() {
+    let mut runner = playing();
+    run_to(&mut runner, 10);
+    tap(&mut runner, PauseScan, SCAN);
+    tap_rate(&mut runner, 6, SCAN, false);
+    run_to(&mut runner, 96);
+    assert_eq!(runner.layer_step_rate_pulses(SCAN), 24);
+    assert_eq!(both(&runner, SCAN), [false, true]);
+}
+
+/// A key held on Keys stays lit while the behavior is paused or starts over, so the scan line plays it
+/// on; let go while paused, it goes dark at once.
+#[test]
+fn a_held_key_stays_lit_for_the_scan_line() {
+    for action in [PauseBehavior, RestartBehavior, RestartLayer] {
         let mut runner = scanned_keys();
+        runner.layers[WORLD].behavior_config = json!({ "quantize": "step" });
+        runner.restart_layer(WORLD).unwrap();
         runner.select_active_layer(WORLD).unwrap();
         runner.active_play_mode = ActivePlayMode::None;
         set_launch_at(&mut runner, Beat);
-        for x in [0, 3] {
-            device_input(&mut runner, json!({ "type": "grid_press", "x": x, "y": 2 }));
+        device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 2 }));
+        run_to(&mut runner, 30);
+        let lit = |runner: &NativeRunner| {
+            runner.layers[WORLD]
+                .engine
+                .model()
+                .unwrap()
+                .tiles
+                .contains(&true)
+        };
+        assert!(lit(&runner));
+        runner.press_launch(action, WORLD, false).unwrap();
+        for _ in 0..200 {
+            internal_pulses(&mut runner, 1);
+            assert!(lit(&runner), "{action:?}");
         }
-        run_to(&mut runner, 40);
-        tap(&mut runner, RestartLayer, WORLD);
-        if rate {
-            runner.handle_play_rate_press(6, WORLD);
+        device_input(
+            &mut runner,
+            json!({ "type": "grid_release", "x": 2, "y": 2 }),
+        );
+        if action != PauseBehavior {
+            internal_pulses(&mut runner, 48);
         }
-        run_to(&mut runner, 47);
-        notes_of(&internal_pulses(&mut runner, 1), WORLD)
-    });
-    assert_eq!(strikes[0].len(), 1);
-    assert_eq!(strikes[1], strikes[0]);
+        assert!(!lit(&runner), "{action:?} let go");
+    }
 }

@@ -23,6 +23,10 @@ pub struct KeysState {
     /// Tiles whose key went down live, so their release lets it up live whatever the quantize.
     #[serde(default, skip_serializing)]
     pub live_keys: Vec<bool>,
+    /// Tiles a step struck that were down at a pause or a restart: the next step strikes them again if
+    /// they still are.
+    #[serde(default, skip_serializing)]
+    pub strikes_again: Vec<bool>,
     pub quantize: KeysQuantize,
 }
 
@@ -49,8 +53,13 @@ impl BehaviorWorld for KeysState {
 
     /// Keys at immediate quantize plays each press live, its key down until its release; at step
     /// quantize a press waits for the next step while the transport runs and plays live while it
-    /// is stopped or paused, as there is no step to wait for; let go there, one still waiting goes.
-    fn on_input(state: KeysState, input: DeviceInput, context: &mut BehaviorContext) -> KeysState {
+    /// is stopped or paused, as there is no step to wait for; let go there, one still waiting goes, and
+    /// one a step struck goes dark.
+    fn on_input(
+        mut state: KeysState,
+        input: DeviceInput,
+        context: &mut BehaviorContext,
+    ) -> KeysState {
         let (x, y, is_press) = match input {
             DeviceInput::GridPress { x, y } => (x, y, true),
             DeviceInput::GridRelease { x, y } => (x, y, false),
@@ -60,43 +69,37 @@ impl BehaviorWorld for KeysState {
             return state;
         }
         let index = grid_index(x, y);
-        let mut held_tiles = state.held_tiles.clone();
-        held_tiles[index] = is_press;
-        let mut live_keys = state.live_keys.clone();
-        live_keys.resize(TILE_COUNT, false);
+        let stands_still = context.step_phase.stands_still();
+        for marks in [
+            &mut state.live_keys,
+            &mut state.pressed_tiles,
+            &mut state.strikes_again,
+        ] {
+            marks.resize(TILE_COUNT, false);
+        }
+        state.held_tiles[index] = is_press;
+        state.strikes_again[index] = false;
         let live = if is_press {
-            state.quantize == KeysQuantize::Immediate || context.step_phase.stands_still()
+            state.quantize == KeysQuantize::Immediate || stands_still
         } else {
-            live_keys[index]
+            state.live_keys[index]
         };
         if live {
-            live_keys[index] = is_press;
+            state.live_keys[index] = is_press;
+            state.pressed_tiles[index] = false;
             context.play_tile(x, y, is_press);
-            let mut tiles = state.tiles.clone();
-            let mut trigger_types = vec![TileTriggerType::None; TILE_COUNT];
-            tiles[index] = is_press;
-            trigger_types[index] = if is_press {
+            state.tiles[index] = is_press;
+            state.trigger_types = vec![TileTriggerType::None; TILE_COUNT];
+            state.trigger_types[index] = if is_press {
                 TileTriggerType::Activate
             } else {
                 TileTriggerType::Deactivate
             };
-            return KeysState {
-                tiles,
-                trigger_types,
-                held_tiles,
-                live_keys,
-                ..state
-            };
+            return state;
         }
-        let mut pressed_tiles = state.pressed_tiles.clone();
-        pressed_tiles.resize(TILE_COUNT, false);
-        pressed_tiles[index] =
-            is_press || pressed_tiles[index] && !context.step_phase.stands_still();
-        KeysState {
-            held_tiles,
-            pressed_tiles,
-            ..state
-        }
+        state.pressed_tiles[index] = is_press || state.pressed_tiles[index] && !stands_still;
+        state.tiles[index] &= is_press || !stands_still;
+        state
     }
 
     fn on_tick(state: KeysState, _context: &mut BehaviorContext) -> KeysState {
@@ -104,13 +107,15 @@ impl BehaviorWorld for KeysState {
         let mut trigger_types = vec![TileTriggerType::None; TILE_COUNT];
         for index in 0..TILE_COUNT {
             let pressed = state.pressed_tiles.get(index) == Some(&true);
-            let sounding = state.held_tiles[index] || pressed;
+            let held = state.held_tiles[index];
+            let struck = pressed || held && state.strikes_again.get(index) == Some(&true);
+            let sounding = held || pressed;
             match (sounding, state.tiles[index]) {
                 (true, false) => {
                     tiles[index] = true;
                     trigger_types[index] = TileTriggerType::Activate;
                 }
-                (true, true) if pressed => trigger_types[index] = TileTriggerType::Activate,
+                (true, true) if struck => trigger_types[index] = TileTriggerType::Activate,
                 (false, true) => {
                     tiles[index] = false;
                     trigger_types[index] = TileTriggerType::Deactivate;
@@ -123,12 +128,9 @@ impl BehaviorWorld for KeysState {
             tiles,
             trigger_types,
             pressed_tiles: vec![false; TILE_COUNT],
+            strikes_again: vec![false; TILE_COUNT],
             ..state
         }
-    }
-
-    fn moves_by_itself() -> bool {
-        false
     }
 
     /// Stop drops presses still waiting for a step, so none sounds at the next Play, and one still
@@ -138,14 +140,15 @@ impl BehaviorWorld for KeysState {
         state.tiles.clone_from(&state.held_tiles);
         state.live_keys.clone_from(&state.held_tiles);
         state.pressed_tiles = vec![false; TILE_COUNT];
+        state.strikes_again = vec![false; TILE_COUNT];
     }
 
     fn pause(state: &mut KeysState) {
-        forget_strikes(state);
+        strike_held_again(state);
     }
 
     fn reset_transport_phase(state: &mut KeysState) {
-        forget_strikes(state);
+        start_over(state);
     }
 
     fn keep_handmade(state: &mut KeysState, before: KeysState) {
@@ -153,7 +156,7 @@ impl BehaviorWorld for KeysState {
             quantize: state.quantize,
             ..before
         };
-        forget_strikes(state);
+        start_over(state);
     }
 
     fn render_model(state: &KeysState) -> BehaviorRenderModel {
@@ -183,10 +186,22 @@ pub fn grid_interaction_for_keys() -> Option<GridInteraction> {
     Some(GridInteraction::Momentary)
 }
 
-/// A key a step struck goes dark, so at a pause or a restart one still down lights and plays again
-/// at the next step.
-fn forget_strikes(state: &mut KeysState) {
-    state.tiles.clone_from(&state.live_keys);
+/// Only the tiles still down stay lit.
+fn start_over(state: &mut KeysState) {
+    for (tile, held) in state.tiles.iter_mut().zip(&state.held_tiles) {
+        *tile &= held;
+    }
+    strike_held_again(state);
+}
+
+/// Has the next step strike the keys again that a step struck and that are still down then.
+fn strike_held_again(state: &mut KeysState) {
+    state.strikes_again.resize(TILE_COUNT, false);
+    state.live_keys.resize(TILE_COUNT, false);
+    for index in 0..TILE_COUNT {
+        state.strikes_again[index] |=
+            state.tiles[index] && state.held_tiles[index] && !state.live_keys[index];
+    }
 }
 
 /// A Keys layer with no key down and the quantize `data` holds, immediate when it holds none
@@ -198,6 +213,7 @@ fn from_value(data: &Value) -> KeysState {
         held_tiles: vec![false; TILE_COUNT],
         pressed_tiles: vec![false; TILE_COUNT],
         live_keys: vec![false; TILE_COUNT],
+        strikes_again: vec![false; TILE_COUNT],
         quantize: field(data, "quantize")
             .and_then(|value| KeysQuantize::deserialize(value).ok())
             .unwrap_or(KeysQuantize::Immediate),

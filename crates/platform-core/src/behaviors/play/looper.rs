@@ -264,6 +264,19 @@ impl BehaviorWorld for LooperState {
         true
     }
 
+    fn records_outside_tiles(state: &LooperState) -> bool {
+        state.mode == LooperMode::Overdub
+    }
+
+    fn record_outside_tile(
+        state: &mut LooperState,
+        tile: usize,
+        press: Option<u8>,
+        phase: StepPhase,
+    ) -> bool {
+        record_outside_tile(state, tile, press, phase)
+    }
+
     fn config_menu() -> Vec<BehaviorConfigItem> {
         vec![
             action_item("toggleMode", "Punch In/Out"),

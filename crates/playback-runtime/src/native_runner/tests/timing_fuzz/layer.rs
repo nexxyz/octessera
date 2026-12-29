@@ -62,13 +62,9 @@ impl Layer {
         self.behavior == "none"
     }
 
-    /// Keys has no steps of its own, and a layer that does not scan has no line.
+    /// A layer that does not scan has no line, and an empty one has neither part.
     pub(super) fn has(&self, part: usize) -> bool {
-        !self.is_empty()
-            && match part {
-                BEHAVIOR => self.world != World::Keys,
-                _ => self.scan.on,
-            }
+        !self.is_empty() && (part == BEHAVIOR || self.scan.on)
     }
 
     pub(super) fn len(&self, part: usize) -> u64 {
@@ -164,34 +160,26 @@ impl Layer {
         }
     }
 
-    /// A press that waits for a part the layer no longer has comes to nothing, but one for the whole
-    /// layer, or the Step Rate Keys takes too.
+    /// An empty layer waits with nothing.
     fn drop_presses_on_nothing(&mut self, place: u64) {
-        let [behavior, line] = self.waits.map(|press| press.map(|press| press.does));
-        let stays = behavior == line || matches!(behavior, Some(Does::Rate(_)));
-        if self.is_empty() || !self.has(BEHAVIOR) && !self.has(LINE) && !stays {
+        if self.is_empty() {
             self.waits = [None; 2];
         }
-        self.keep_the_missing_part_along(place);
+        self.keep_the_missing_line_along(place);
     }
 
-    /// A part the layer does not have pauses and waits as the one that plays; a rate or a Scan Dir is
+    /// The line of a layer that does not scan pauses and waits as its behavior; a rate or a Scan Dir is
     /// for its own part alone.
-    pub(super) fn keep_the_missing_part_along(&mut self, place: u64) {
-        let plays = self.plays();
-        let other = 1 - plays;
-        if self.has(other) {
+    pub(super) fn keep_the_missing_line_along(&mut self, place: u64) {
+        if self.has(LINE) {
             return;
         }
-        match self.parts[plays].is_paused() {
-            true => self.parts[other].pause(place),
-            false => self.go_on(other, place),
+        match self.parts[BEHAVIOR].is_paused() {
+            true => self.parts[LINE].pause(place),
+            false => self.go_on(LINE, place),
         }
-        let its_own = |press: &Press| matches!(press.does, Does::Rate(_) | Does::Turn(_));
-        let keeps_its_own = other == BEHAVIOR && self.waits[other].as_ref().is_some_and(its_own);
-        if !keeps_its_own {
-            self.waits[other] = self.waits[plays].filter(|press| !its_own(press));
-        }
+        self.waits[LINE] = self.waits[BEHAVIOR]
+            .filter(|press| !matches!(press.does, Does::Rate(_) | Does::Turn(_)));
     }
 
     fn go_on(&mut self, part: usize, place: u64) {
@@ -266,7 +254,7 @@ impl Layer {
                 self.does(part, press.does, place);
             }
         }
-        self.keep_the_missing_part_along(place);
+        self.keep_the_missing_line_along(place);
         if let Some((page, _)) = self.page.filter(|(_, at)| *at == place) {
             self.turn_to(page);
         }
@@ -279,7 +267,7 @@ impl Layer {
                 self.does(part, press.does, place);
             }
         }
-        self.keep_the_missing_part_along(place);
+        self.keep_the_missing_line_along(place);
         if let Some((page, _)) = self.page {
             self.turn_to(page);
         }
