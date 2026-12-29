@@ -6,6 +6,8 @@ mod events;
 mod grid;
 mod interpretation;
 mod interpretation_scan;
+mod layer_link;
+mod layer_tiles;
 pub use interpretation_scan::{compute_degree, mapping_tile, scan_line_position};
 mod mapping;
 mod note_sets;

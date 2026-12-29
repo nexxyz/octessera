@@ -1,15 +1,17 @@
-use crate::behavior::{BehaviorContext, BehaviorRenderModel, DeviceInput, StepPhase};
-use crate::behavior_random::{LayerRandom, RandomSeed};
+//! A layer: its Build (`world`) and its Link (`layer_link`), which gets only the tiles Build gives
+//! out (`layer_tiles`).
+
+use crate::behavior::{BehaviorRenderModel, DeviceInput, StepPhase};
+use crate::behavior_random::RandomSeed;
 use crate::behaviors::{NativeBehavior, NativeBehaviorState};
-use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
-use crate::interpretation::{GridSnapshot, InterpretationProfile, TileTriggerIntent};
-use crate::interpretation_scan::{compute_degree, mapping_tile};
-use crate::mapping::{activate_tile_for_note, map_intents_to_musical_events, MappingConfig};
+use crate::grid::GRID_WIDTH;
+use crate::interpretation::{InterpretationProfile, TileTriggerIntent};
+use crate::layer_link::{same_step, LayerLink};
+use crate::layer_tiles::TileChange;
+use crate::mapping::MappingConfig;
 use crate::MusicalEvent;
-use crate::{PlayStyle, TileTriggerKind};
 use serde_json::Value;
-use tile_notes::TileNotes;
-use transport_phase::SCAN_LINE_LEN;
+use world::LayerWorld;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct NativeLayerEngineConfig {
@@ -46,73 +48,64 @@ pub struct NativeInputResult {
 }
 
 pub struct NativeLayerEngine {
-    behavior: NativeBehavior,
-    state: NativeBehaviorState,
-    interpretation_profile: InterpretationProfile,
-    mapping_config: MappingConfig,
-    tick: usize,
-    random: LayerRandom,
-    step_phase: StepPhase,
-    /// The tiles under the scan line at its last step, one per line position.
-    scan_line: [bool; SCAN_LINE_LEN],
-    /// The grid before the first input since the last step that changed tiles it did not play
-    /// live, so the next step plays what they changed.
-    unplayed_before: Option<GridSnapshot>,
-    /// Whether the scan line turned round and reads the line it played last again at its next step.
-    reads_again: bool,
-    tile_notes: TileNotes,
-    /// The page the last step played, of a behavior that has pages.
-    page_played: Option<(usize, usize)>,
+    world: LayerWorld,
+    link: LayerLink,
 }
 
 impl NativeLayerEngine {
     pub fn new(config: NativeLayerEngineConfig) -> Result<Self, String> {
-        let mut random = LayerRandom::for_seed(config.random_seed);
-        let behavior = config.behavior;
-        let behavior_config = config.behavior_config.clone();
-        let state = random.scope(|| behavior.init(behavior_config))?;
-        let mut engine = Self::from_state(config, state)?;
-        engine.random = random;
-        Ok(engine)
+        Ok(Self {
+            world: LayerWorld::new(config.behavior, config.behavior_config, config.random_seed)?,
+            link: LayerLink::new(config.interpretation_profile, config.mapping_config),
+        })
     }
 
     pub fn from_serialized_state(
         config: NativeLayerEngineConfig,
         state: Value,
     ) -> Result<Self, String> {
-        let mut random = LayerRandom::for_seed(config.random_seed);
-        let state = random.scope(|| config.behavior.deserialize(state))?;
-        let mut engine = Self::from_state(config, state)?;
-        engine.random = random;
-        Ok(engine)
-    }
-
-    fn from_state(
-        config: NativeLayerEngineConfig,
-        state: NativeBehaviorState,
-    ) -> Result<Self, String> {
         Ok(Self {
-            behavior: config.behavior,
-            state,
-            interpretation_profile: config.interpretation_profile,
-            mapping_config: config.mapping_config,
-            tick: 0,
-            random: LayerRandom::for_seed(config.random_seed),
-            step_phase: StepPhase::Stopped,
-            scan_line: [false; SCAN_LINE_LEN],
-            unplayed_before: None,
-            reads_again: false,
-            tile_notes: TileNotes::new(),
-            page_played: None,
+            world: LayerWorld::restored(config.behavior, state, config.random_seed)?,
+            link: LayerLink::new(config.interpretation_profile, config.mapping_config),
         })
     }
 
     pub fn serialized_state(&self) -> Result<Value, String> {
-        self.behavior.serialize(&self.state)
+        self.world.serialized_state()
     }
 
     pub fn capture_persistence_state(&self) -> (NativeBehavior, NativeBehaviorState) {
-        (self.behavior, self.state.clone())
+        (self.behavior(), self.state().clone())
+    }
+
+    pub fn tick(&mut self) -> Result<NativeTickResult, String> {
+        self.tick_filtered(|_| true)
+    }
+
+    pub fn tick_filtered(
+        &mut self,
+        filter_intent: impl FnMut(&TileTriggerIntent) -> bool,
+    ) -> Result<NativeTickResult, String> {
+        let before = self.model()?;
+        self.move_world()?;
+        self.play_step(Some(before), filter_intent)
+    }
+
+    /// Steps the behavior, which plays nothing by itself.
+    pub fn move_world(&mut self) -> Result<(), String> {
+        self.world.step()
+    }
+
+    /// Plays the tiles as they are and moves nothing in the world: the scan line reads them, or
+    /// without a line the changes since `moved_from` play, what the grid was before the behavior
+    /// stepped. With none the world stood still, and only presses since the last step changed any.
+    pub fn play_step(
+        &mut self,
+        moved_from: Option<BehaviorRenderModel>,
+        filter_intent: impl FnMut(&TileTriggerIntent) -> bool,
+    ) -> Result<NativeTickResult, String> {
+        let now = self.world.standing_tiles()?;
+        Ok(self.link.play_step(moved_from, now, filter_intent))
     }
 
     pub fn on_input(&mut self, input: DeviceInput) -> Result<BehaviorRenderModel, String> {
@@ -124,130 +117,160 @@ impl NativeLayerEngine {
     /// of the grid live, but for a press on a page that does not play. Every other change waits for
     /// the next step, which plays it on a layer that does not scan.
     pub fn on_input_result(&mut self, input: DeviceInput) -> Result<NativeInputResult, String> {
-        let before = self.behavior.render_model(&self.state)?;
-        let grid_tile = match input {
-            DeviceInput::GridPress { x, y } => Some((x, y, true)),
-            DeviceInput::GridRelease { x, y } => Some((x, y, false)),
-            _ => None,
-        };
-        let mut context = BehaviorContext::new();
-        context.step_phase = self.step_phase;
-        let behavior = self.behavior;
-        let state = self.state.clone();
-        self.state = self
-            .random
-            .scope(|| behavior.on_input(state, input, &mut context))?;
-        let after = self.behavior.render_model(&self.state)?;
-        let previews = self.interpretation_profile.event.enabled
-            && matches!(
-                self.behavior.play_style(),
-                PlayStyle::GridSequencer | PlayStyle::Generative
-            );
-        let seen_plays = self.plays_the_page_seen();
-        let preview = grid_tile.filter(|(_, _, down)| previews && (seen_plays || !down));
-        if let Some((x, y, down)) = preview {
-            context.play_tile(x, y, down);
+        let input = self.world.input(input)?;
+        Ok(self.link.play_input(input))
+    }
+
+    /// Records a press of `tile` at intensity `press`, or with None its release, played elsewhere,
+    /// which already sounded, so the next step does not play it again. None when it records nothing;
+    /// otherwise the Offs its press ends at once, of a tile whose Off still waits for the step, as
+    /// after Clear Loop.
+    pub fn record_outside_tile(
+        &mut self,
+        tile: usize,
+        press: Option<u8>,
+        phase: StepPhase,
+    ) -> Result<Option<WaitingOffs>, String> {
+        let (recorded, change) = self.world.record_outside_tile(tile, press, phase)?;
+        let live = (tile % GRID_WIDTH, tile / GRID_WIDTH, press.is_some());
+        let (_, waiting_offs) = self.link.play_change(&change, &[live]);
+        Ok(recorded.then_some(waiting_offs))
+    }
+
+    /// True for an overdubbing Looper, which records the keys played on its layer elsewhere.
+    pub fn records_outside_notes(&self) -> bool {
+        self.state().records_outside_tiles()
+    }
+
+    /// See `NativeBehaviorState::set_setting`.
+    pub fn set_behavior_setting(&mut self, key: &str, value: &Value) -> bool {
+        let (set, change) = self.world.set_setting(key, value);
+        self.play_page_change(change);
+        set
+    }
+
+    /// Plays page `page`, which the player picked, from the next step on; see `BehaviorWorld`.
+    pub fn turn_page(&mut self, page: (usize, usize)) {
+        let change = self.world.turn_page(page);
+        self.play_page_change(change);
+    }
+
+    /// Turns to the page due where `start_world_at` put the behavior.
+    pub fn play_page_due(&mut self) {
+        let change = self.world.play_page_due();
+        self.play_page_change(change);
+    }
+
+    fn play_page_change(&mut self, change: Option<TileChange>) {
+        if let Some(change) = change {
+            self.link.play_change(&change, &[]);
         }
-        let mut live_tiles = self.live_tile_intents(&context.live_tiles, &after);
-        let waiting_offs = self.remember_unplayed(&before, &after, &mut live_tiles);
-        Ok(NativeInputResult {
-            live_tiles,
-            waiting_offs,
-            model: after,
-        })
+    }
+
+    pub fn behavior(&self) -> NativeBehavior {
+        self.world.behavior()
+    }
+
+    pub fn state(&self) -> &NativeBehaviorState {
+        self.world.state()
+    }
+
+    /// The tiles the layer plays.
+    pub fn model(&self) -> Result<BehaviorRenderModel, String> {
+        self.world.model()
+    }
+
+    /// What the grid shows: the page seen, where the behavior has pages.
+    pub fn seen_model(&self) -> BehaviorRenderModel {
+        self.state().seen_model()
+    }
+
+    /// Where the transport is inside this layer's step for the inputs that follow.
+    pub fn set_step_phase(&mut self, phase: StepPhase) {
+        self.world.set_step_phase(phase);
+    }
+
+    pub fn set_random_seed(&mut self, seed: RandomSeed) {
+        self.world.set_random_seed(seed);
+    }
+
+    pub fn restart_random(&mut self) {
+        self.world.restart_random();
+    }
+
+    /// Forgets the presses kept for the next step, as Stop does; see `BehaviorWorld`.
+    pub fn forget_presses_ahead(&mut self) {
+        self.world.forget_presses_ahead();
+    }
+
+    /// Tells the behavior that it stands still from here; see `BehaviorWorld`.
+    pub fn pause_world(&mut self) {
+        self.world.pause();
+    }
+
+    /// Ends the recording of the presses still down; see `BehaviorWorld`.
+    pub fn end_recorded_presses(&mut self, phase: StepPhase) {
+        self.world.end_recorded_presses(phase);
+    }
+
+    /// Puts the behavior at its first step, under a scan line that goes on.
+    pub fn start_world_over(&mut self) {
+        self.world.start_over();
+    }
+
+    /// Puts what the behavior counts at its step `step`, as if it had run up to there. The tiles stay
+    /// until the step to come.
+    pub fn start_world_at(&mut self, step: usize) {
+        self.world.start_at(step);
+    }
+
+    /// Whether the behavior plays its step `step` next, within the cycle it counts.
+    pub fn world_stands_at(&self, step: usize) -> bool {
+        let counted = self.world.step_in_cycle();
+        counted.is_none_or(|(at, cycle)| same_step(at, step, cycle))
+    }
+
+    pub fn reset_transport_phase(&mut self) {
+        self.link.start_over();
+        self.world.start_over();
+    }
+
+    /// Goes on where `replaced`, the engine this one starts over from, stood.
+    pub fn take_place(&mut self, replaced: Self) {
+        self.world.take_place(replaced.world);
+        self.link.take_place(replaced.link);
+    }
+
+    pub fn interpretation_profile(&self) -> &InterpretationProfile {
+        self.link.interpretation_profile()
+    }
+
+    pub fn set_interpretation_profile(&mut self, interpretation_profile: InterpretationProfile) {
+        self.link.set_interpretation_profile(interpretation_profile);
+    }
+
+    pub fn mapping_config(&self) -> &MappingConfig {
+        self.link.mapping_config()
+    }
+
+    pub fn set_mapping_config(&mut self, mapping_config: MappingConfig) {
+        self.link.set_mapping_config(mapping_config);
     }
 
     /// `intent` on the tile whose mapping it plays with: under Mapping Repeat its matching tile in
     /// the first scan section.
-    pub fn with_mapping_tile(&self, mut intent: TileTriggerIntent) -> TileTriggerIntent {
-        (intent.x, intent.y) = mapping_tile(
-            GRID_WIDTH,
-            GRID_HEIGHT,
-            intent.x,
-            intent.y,
-            &self.interpretation_profile.state.tick,
-        );
-        intent
+    pub fn with_mapping_tile(&self, intent: TileTriggerIntent) -> TileTriggerIntent {
+        self.link.with_mapping_tile(intent)
     }
 
     /// The index of the tile whose mapping tile `index` plays with.
     pub fn mapping_tile_index(&self, index: usize) -> usize {
-        let (x, y) = (index % GRID_WIDTH, index / GRID_WIDTH);
-        let strategy = &self.interpretation_profile.state.tick;
-        let (x, y) = mapping_tile(GRID_WIDTH, GRID_HEIGHT, x, y, strategy);
-        y * GRID_WIDTH + x
+        self.link.mapping_tile_index(index)
     }
 
-    /// The tiles a behavior played live through `BehaviorContext::play_tile`, as intents at their
-    /// intensity in `model`: a key down `Activate`, up `Deactivate`.
-    fn live_tile_intents(
-        &self,
-        live_tiles: &[(usize, usize, bool)],
-        model: &BehaviorRenderModel,
-    ) -> Vec<TileTriggerIntent> {
-        live_tiles
-            .iter()
-            .filter(|(x, y, _)| *x < GRID_WIDTH && *y < GRID_HEIGHT)
-            .map(|&(x, y, down)| TileTriggerIntent {
-                x,
-                y,
-                kind: if down {
-                    TileTriggerKind::Activate
-                } else {
-                    TileTriggerKind::Deactivate
-                },
-                degree: compute_degree(GRID_WIDTH, GRID_HEIGHT, x, y, &self.interpretation_profile),
-                intensity: model.tile_intensity(x, y),
-            })
-            .collect()
-    }
-
-    /// Keeps only the live tiles the tile-note count plays, on every layer, and what the step has
-    /// still to play after an input led from `before` to `after` on a layer that does not scan;
-    /// see `unplayed_presses::remember_unplayed`. On a Looper, whose keys hold their tiles as long
-    /// as they are down, returns the Offs still waiting on tiles a live key went down on, which
-    /// its key ends at once; a toggled tile keeps its Off waiting.
-    fn remember_unplayed(
-        &mut self,
-        before: &BehaviorRenderModel,
-        after: &BehaviorRenderModel,
-        live_tiles: &mut Vec<TileTriggerIntent>,
-    ) -> WaitingOffs {
-        // A press at intensity 0 has played live even where the count keeps it from the
-        // runtime, so no later step plays it again.
-        let pressed = live_tiles.clone();
-        let scans = self.interpretation_profile.scans();
-        self.tile_notes.note_live(
-            live_tiles,
-            &self.mapping_config,
-            &self.interpretation_profile,
-        );
-        if scans {
-            return Vec::new();
-        }
-        let (unplayed, offs) = unplayed_presses::remember_unplayed(
-            self.unplayed_before.take(),
-            &to_snapshot(before),
-            &to_snapshot(after),
-            &pressed,
-            self.tile_notes.struck(),
-        );
-        self.unplayed_before = unplayed;
-        self.tile_notes.forget_dark(&after.tiles);
-        if !self.behavior.strikes_each_press() {
-            return Vec::new();
-        }
-        let mut offs = map_intents_to_musical_events(&offs, &self.mapping_config);
-        self.tile_notes
-            .note_played(&mut offs, &self.mapping_config, false);
-        offs.events
-            .into_iter()
-            .zip(offs.event_intents.into_iter().map(Some))
-            .collect()
-    }
-
-    pub fn model(&self) -> Result<BehaviorRenderModel, String> {
-        self.behavior.render_model(&self.state)
+    /// The lowest-index tile whose press this layer's mapping plays as `note`.
+    pub fn tile_for_note(&self, note: u8) -> Option<usize> {
+        self.link.tile_for_note(note)
     }
 
     /// Counts the notes of a scan's step as its lanes play them: `events`, each with its intent.
@@ -256,97 +279,60 @@ impl NativeLayerEngine {
         events: &[MusicalEvent],
         intents: &[Option<TileTriggerIntent>],
     ) {
-        self.tile_notes.note_scanned(events, intents);
+        self.link.note_scanned_events(events, intents);
     }
 
-    pub fn set_mapping_config(&mut self, mapping_config: MappingConfig) {
-        self.mapping_config = mapping_config;
+    /// Whether inputs changed tiles that wait for the next step to play them.
+    pub fn has_unplayed_presses(&self) -> bool {
+        self.link.has_unplayed_presses()
     }
 
-    /// A layer that scans strikes no tiles and plays presses with its line, so it forgets the
-    /// tiles its direct steps struck and the presses they had still to play, while it keeps
-    /// counting the notes each tile has sounding; turning back from scan, which drains it, it
-    /// counts none.
-    pub fn set_interpretation_profile(&mut self, interpretation_profile: InterpretationProfile) {
-        if interpretation_profile.scans() {
-            self.tile_notes.forget_strikes();
-            self.unplayed_before = None;
-        } else if self.interpretation_profile.scans() {
-            self.tile_notes.forget_notes();
-        }
-        self.interpretation_profile = interpretation_profile;
+    /// Forgets what the scan line saw, so its next step compares with dark tiles, and the notes
+    /// the layer's steps had sounding, which the drain that calls this ended.
+    pub fn forget_drained_notes(&mut self) {
+        self.link.forget_drained_notes();
     }
 
-    pub fn state(&self) -> &NativeBehaviorState {
-        &self.state
+    /// The tiles under the scan line as the grid shows them: none while it shows a page that does not
+    /// play.
+    pub fn shown_scan_line(&self) -> impl Iterator<Item = usize> {
+        let shown = self.world.plays_the_page_seen();
+        self.playing_scan_line().filter(move |_| shown)
     }
 
-    pub fn behavior(&self) -> NativeBehavior {
-        self.behavior
+    /// The tiles under the scan line at the step that sounded last, before the first step those it
+    /// plays first; none when the layer does not scan.
+    pub fn playing_scan_line(&self) -> impl Iterator<Item = usize> {
+        self.link.playing_scan_line().into_iter()
     }
 
-    pub fn interpretation_profile(&self) -> &InterpretationProfile {
-        &self.interpretation_profile
-    }
-
-    pub fn mapping_config(&self) -> &MappingConfig {
-        &self.mapping_config
-    }
-
-    /// True for an overdubbing Looper, which records the keys played on its layer elsewhere.
-    pub fn records_outside_notes(&self) -> bool {
-        self.state.records_outside_tiles()
-    }
-
-    /// The lowest-index tile whose press this layer's mapping plays as `note`.
-    pub fn tile_for_note(&self, note: u8) -> Option<usize> {
-        activate_tile_for_note(&self.interpretation_profile, &self.mapping_config, note)
-    }
-
-    /// Where the transport is inside this layer's step for the inputs that follow.
-    pub fn set_step_phase(&mut self, phase: StepPhase) {
-        self.step_phase = phase;
-    }
-
-    /// Records a press of `tile` at intensity `press`, or with None its release, played elsewhere,
-    /// which already sounded, so the next step does not play it again. None when it records nothing; otherwise the Offs its press
-    /// ends at once, of a tile whose Off still waits for the step, as after Clear Loop.
-    pub fn record_outside_tile(
+    /// The scan line, which ran as `before` until now, goes on as `after`, in another direction, from
+    /// where it is: where that turns it round it reads the line it is on again, as at a ping-pong's
+    /// ends.
+    pub fn turn_scan_line_round(
         &mut self,
-        tile: usize,
-        press: Option<u8>,
-        phase: StepPhase,
-    ) -> Result<Option<WaitingOffs>, String> {
-        let before = self.behavior.render_model(&self.state)?;
-        let recorded = self.state.record_outside_tile(tile, press, phase);
-        let after = self.behavior.render_model(&self.state)?;
-        let live_tile = (tile % GRID_WIDTH, tile / GRID_WIDTH, press.is_some());
-        let mut live = self.live_tile_intents(&[live_tile], &after);
-        let waiting_offs = self.remember_unplayed(&before, &after, &mut live);
-        Ok(recorded.then_some(waiting_offs))
+        before: &crate::TickStrategy,
+        after: &crate::TickStrategy,
+    ) {
+        self.link.turn_scan_line_round(before, after);
     }
 
-    pub fn set_random_seed(&mut self, seed: RandomSeed) {
-        if self.random.random_seed() != Some(seed) {
-            self.random = LayerRandom::for_seed(Some(seed));
-        }
+    pub fn interpretation_tick(&self) -> usize {
+        self.link.tick()
     }
-}
 
-fn to_snapshot(model: &BehaviorRenderModel) -> GridSnapshot {
-    GridSnapshot {
-        width: GRID_WIDTH,
-        height: GRID_HEIGHT,
-        tiles: model.tiles.clone(),
-        trigger_types: model.trigger_types.clone(),
+    /// Lets the scan line play its step `tick` next.
+    pub fn start_line_at(&mut self, tick: usize) {
+        self.link.start_line_at(tick);
+    }
+
+    /// Whether the scan line plays its step `step` next, within its pass.
+    pub fn line_stands_at(&self, step: usize) -> bool {
+        self.link.line_stands_at(step)
     }
 }
 
-mod steps;
-mod tile_notes;
-mod transport_phase;
-mod unplayed_presses;
-mod world_settings;
+mod world;
 
 #[cfg(test)]
 mod tests;

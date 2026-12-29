@@ -48,7 +48,7 @@ fn a_press_without_note_preview_plays_at_the_next_step() {
     assert_eq!(kinds(&mut engine), [(2, 1, TileTriggerKind::Deactivate)]);
     assert!(kinds(&mut engine).is_empty());
 
-    let direct = engine.interpretation_profile.clone();
+    let direct = engine.interpretation_profile().clone();
     assert!(press(&mut engine).is_empty());
     engine.set_interpretation_profile(InterpretationProfile {
         state: InterpretationStateProfile {

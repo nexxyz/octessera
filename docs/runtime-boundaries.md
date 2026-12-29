@@ -179,6 +179,7 @@ Each section hands the next one a finished answer and knows nothing further down
 
 - Core logic layer (`crates/platform-core`)
   - deterministic behavior execution, grid state, interpretation, mapping, transforms, and native layer engine logic
+  - keeps a layer's two sides apart: Build (`engine/world.rs`) owns the behavior, its state, random stream and step phase, and alone changes them; Link (`layer_link.rs` and `layer_link/`) owns the interpretation profile, the mapping, the scan line and the count of notes and presses still to play. Link gets only what Build gives out, as the types in `layer_tiles.rs`: tiles with their intensities, before and after a change, the tiles played at once, and the behavior's answers about them. `NativeLayerEngine` (`engine.rs`) is the pair callers use
   - owns the typed 25-entry note-set registry, category tree metadata, canonical flat IDs, roots, intervals, and root-relative pitch-class expansion; unknown note-set IDs are not expanded
   - answers what sets one behavior apart (`behaviors/behavior_config.rs`: whether it draws random numbers, how its tiles are played; `behaviors/behavior_world.rs`: which step of its own cycle it is on, the level the player gave a tile, what it keeps over a restart), so no shared core or runtime code asks which behavior it holds, other than `none`
   - generated platform capability constants from `resources/platform-capabilities.json`

@@ -83,7 +83,9 @@ fn a_pressed_tile_lit_again_by_the_step_plays_a_stable() {
 #[test]
 fn a_toggle_tile_tapped_twice_in_a_step_plays_no_off_at_the_second_tap() {
     let mut engine = life_with_a_block(TriggerAction::None);
-    engine.interpretation_profile.event.enabled = true;
+    let mut previewing = engine.interpretation_profile().clone();
+    previewing.event.enabled = true;
+    engine.set_interpretation_profile(previewing);
     for _ in 0..2 {
         for input in [
             DeviceInput::GridPress { x: 0, y: 0 },

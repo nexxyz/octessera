@@ -209,17 +209,22 @@ fn a_page_turned_between_steps_strikes_its_first_column() {
     let page = |lit: usize| (0..64).map(|tile| tile == lit).collect::<Vec<_>>();
     for still in [false, true] {
         for (turns, struck) in [(vec![2], vec![2]), (vec![2, 1], vec![])] {
-            let (_, mut engine) = counting_layers().remove(5);
-            engine.state = engine
-                .behavior
-                .deserialize(serde_json::json!({
+            let (_, scanning) = counting_layers().remove(5);
+            let mut engine = NativeLayerEngine::from_serialized_state(
+                NativeLayerEngineConfig {
+                    behavior: scanning.behavior(),
+                    interpretation_profile: scanning.interpretation_profile().clone(),
+                    ..base_config()
+                },
+                serde_json::json!({
                     "width": 8, "height": 8, "tiles": page(1), "pagesX": 2,
                     "pages": [
                         { "x": 1, "y": 1, "tiles": page(1) },
                         { "x": 2, "y": 1, "tiles": page(2) },
                     ],
-                }))
-                .unwrap();
+                }),
+            )
+            .unwrap();
             for _ in 0..2 {
                 engine.tick().unwrap();
             }

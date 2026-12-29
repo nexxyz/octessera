@@ -1,62 +1,39 @@
-//! The two halves of a layer's step, which know nothing of each other: its behavior moves the world,
-//! and what plays reads the tiles, with a scan line or without one by their changes.
+//! What a layer's step plays: the scan line reads the tiles, or without one their changes play.
 
-use super::{to_snapshot, unplayed_presses, NativeLayerEngine, NativeTickResult};
-use crate::behavior::{BehaviorContext, BehaviorRenderModel};
+use super::{to_snapshot, unplayed_presses, LayerLink};
+use crate::behavior::BehaviorRenderModel;
 use crate::interpretation::{
     interpret_grid_step, interpret_scan_step, GridSnapshot, TileTriggerIntent,
 };
+use crate::layer_tiles::StandingTiles;
 use crate::mapping::{map_intents_to_musical_events, TriggerAction};
+use crate::NativeTickResult;
 
-impl NativeLayerEngine {
-    pub fn tick(&mut self) -> Result<NativeTickResult, String> {
-        self.tick_filtered(|_| true)
-    }
-
-    pub fn tick_filtered(
-        &mut self,
-        filter_intent: impl FnMut(&TileTriggerIntent) -> bool,
-    ) -> Result<NativeTickResult, String> {
-        let before = self.model()?;
-        self.move_world()?;
-        self.play_step(Some(before), filter_intent)
-    }
-
-    /// Steps the behavior, which plays nothing by itself.
-    pub fn move_world(&mut self) -> Result<(), String> {
-        let behavior = self.behavior;
-        let state = self.state.clone();
-        self.state = self
-            .random
-            .scope(|| behavior.on_tick(state, &mut BehaviorContext::new()))?;
-        Ok(())
-    }
-
-    /// Plays the tiles as they are and moves nothing in the world: the scan line reads them, or
-    /// without a line the changes since `moved_from` play, what the grid was before the behavior
-    /// stepped. With none the world stood still, and only presses since the last step changed any.
-    pub fn play_step(
+impl LayerLink {
+    /// Plays the tiles as they stand `now`; see `NativeLayerEngine::play_step`.
+    pub(crate) fn play_step(
         &mut self,
         moved_from: Option<BehaviorRenderModel>,
+        now: StandingTiles,
         mut filter_intent: impl FnMut(&TileTriggerIntent) -> bool,
-    ) -> Result<NativeTickResult, String> {
-        let mut after = self.model()?;
+    ) -> NativeTickResult {
+        let mut after = now.model;
         if moved_from.is_none() {
             after.trigger_types = None;
         }
         let scanning = self.interpretation_profile.scans();
         // A new page's first lit column is a downbeat, not a Hold; the old page's Offs still go.
-        let page = self.state.pages().map(|pages| pages.playing);
-        let page_turned = page != std::mem::replace(&mut self.page_played, page) && scanning;
+        let page_turned =
+            now.page != std::mem::replace(&mut self.page_played, now.page) && scanning;
         let stable = page_turned
-            || (scanning || self.behavior.reports_stable_tiles())
+            || (scanning || now.reports_stable)
                 && self.mapping_config.stable.action != TriggerAction::None;
         let next = to_snapshot(&after);
         let intents = if scanning {
             self.read_scan_line(&next, stable)
         } else {
             let previous = moved_from.map_or_else(|| next.clone(), |before| to_snapshot(&before));
-            self.read_changes(&previous, &next, stable)
+            self.read_changes(&previous, &next, stable, now.strikes_each_press)
         };
         // From here on a tile plays as the one whose mapping it has, at its own intensity.
         let intents = intents
@@ -82,13 +59,13 @@ impl NativeLayerEngine {
         }
         self.tile_notes.note_unstamped_offs(&mapped.unstamped_offs);
         self.start_line_at(self.tick.saturating_add(1));
-        Ok(NativeTickResult {
+        NativeTickResult {
             events: mapped.events,
             mapped_intents: mapped.intents,
             event_intents: mapped.event_intents.into_iter().map(Some).collect(),
             unstamped_offs: mapped.unstamped_offs,
             model: after,
-        })
+        }
     }
 
     fn read_scan_line(&mut self, next: &GridSnapshot, stable: bool) -> Vec<TileTriggerIntent> {
@@ -104,6 +81,7 @@ impl NativeLayerEngine {
         previous: &GridSnapshot,
         next: &GridSnapshot,
         stable: bool,
+        strikes_each_press: bool,
     ) -> Vec<TileTriggerIntent> {
         let profile = &self.interpretation_profile;
         let intents = interpret_grid_step(previous, next, profile, stable);
@@ -116,7 +94,7 @@ impl NativeLayerEngine {
             next,
             profile,
             stable,
-            self.behavior.strikes_each_press(),
+            strikes_each_press,
             intents,
         )
     }
