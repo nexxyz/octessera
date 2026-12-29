@@ -1,10 +1,10 @@
 //! What a layer's Link sends its Delay queue and its Arp: the presses and releases it hands to
 //! the instruments, with what only Link needs of each, and the controls between them.
 
-use super::held_keys::{KeyEvent, KeyPress, KeyRelease, Sound};
+use super::held_keys::{KeyEvent, KeyPress, KeyRelease};
 use super::link_arp_pool::ArpGap;
 use super::live_keys::LiveFinger;
-use super::slot_control::{ControlPlace, SlotControl};
+use super::slot_control::SlotControl;
 use platform_core::TileTriggerIntent;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -12,13 +12,12 @@ pub(super) enum LinkEvent {
     Press(LinkPress),
     Release(LinkRelease),
     /// What a tile's lanes move on its slot, which rides with the press right after it.
-    Control(SlotControl, ControlPlace),
+    Control(SlotControl),
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct LinkPress {
     pub(super) key: KeyPress,
-    pub(super) sound: Sound,
     pub(super) source: PressSource,
     /// The tile its On came from, or on a scan the lane, whose Off drops it while it waits for
     /// its Delay or Retrig; None for Notes In and events with no tile.
@@ -44,8 +43,6 @@ pub(super) enum PressSource {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct LinkRelease {
     pub(super) key: KeyRelease,
-    /// The voice its pad played when it was routed, or none for every voice.
-    pub(super) voice: Option<u8>,
     /// The tile its Off came from, or on a scan the lane, as a press's origin.
     pub(super) tile: Option<u8>,
     /// The finger or Notes In key that let go, for an Arp pool to let only its key go; None for
@@ -78,16 +75,16 @@ impl LinkEvent {
 
 impl From<LinkRelease> for KeyEvent {
     fn from(release: LinkRelease) -> Self {
-        Self::Release(release.key, release.voice)
+        Self::Release(release.key, None)
     }
 }
 
 impl From<LinkEvent> for KeyEvent {
     fn from(event: LinkEvent) -> Self {
         match event {
-            LinkEvent::Press(press) => Self::Press(press.key, press.sound),
+            LinkEvent::Press(press) => Self::Press(press.key, None),
             LinkEvent::Release(release) => release.into(),
-            LinkEvent::Control(control, place) => Self::Control(control, place),
+            LinkEvent::Control(control) => Self::Control(control),
         }
     }
 }

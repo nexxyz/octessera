@@ -9,6 +9,7 @@ use super::modulation::RoutedMusicalEvents;
 use platform_core::INSTRUMENT_COUNT;
 
 mod key_events;
+use super::pad::Pad;
 use super::player::Player;
 use key_events::Voice;
 pub(in crate::native_runner) use key_events::{KeyEvent, KeyPress, KeyRelease, Landed, Sound};
@@ -18,6 +19,8 @@ const KEYS_PER_INSTRUMENT: usize = 64;
 #[derive(Clone, Debug)]
 struct HeldKey {
     note: u8,
+    /// The pad it was pressed on, whose turns an Arp's release ends.
+    pad: Option<Pad>,
     sound: Sound,
     cuts: bool,
     /// Down until a release, as pressed on a Hold instrument or by a Notes In key with no length
@@ -51,9 +54,10 @@ impl Default for HeldKeys {
 }
 
 impl HeldKeys {
-    /// Plays `events` into `out` in order, each press as `land` has it land. Lane bends go
-    /// through the runner's slot bends (`sound_keys`), never here. `held_live` names by slot, note
-    /// and pad voice the keys a live key holds down, which only a drain that spares nothing ends.
+    /// Plays `events`, what `land_keys` made of them, into `out` in order, each press as `land` has
+    /// it land. Controls go out from the runner (`play_landed_keys`), never here. `held_live` names
+    /// by slot, note and pad voice the keys a live key holds down, which only a drain that spares
+    /// nothing ends.
     pub(in crate::native_runner) fn play(
         &mut self,
         events: impl IntoIterator<Item = KeyEvent>,
@@ -62,14 +66,21 @@ impl HeldKeys {
         out: &mut RoutedMusicalEvents,
     ) {
         for event in events {
-            debug_assert!(!event.is_bend(), "a lane bend reached the held keys");
             match event {
-                KeyEvent::Press(press, sound) => {
+                KeyEvent::Press(press, Some(sound)) => {
                     let landed = land(&press);
                     self.press(press, sound, landed, out);
                 }
                 KeyEvent::Release(release, voice) => {
-                    self.release(release.slot, release.note, voice, out);
+                    let names = |key: &HeldKey| {
+                        key.note == release.note
+                            && voice.is_none_or(|voice| key.sound.pad_voice() == Some(voice))
+                    };
+                    self.release(release.slot, names, out);
+                }
+                KeyEvent::ReleaseTurns(release) => {
+                    let names = |key: &HeldKey| (key.note, key.pad) == (release.note, release.pad);
+                    self.release(release.slot, names, out);
                 }
                 KeyEvent::ReleaseAll { slots, drain } if drain.leaves_nothing() => {
                     self.release_slots(slots, out);
@@ -82,7 +93,9 @@ impl HeldKeys {
                     };
                     self.release_unless(keeps, drain.cuts_all(), out);
                 }
-                KeyEvent::Control(control, place) => control.send_filter(place, out),
+                KeyEvent::Press(_, None) | KeyEvent::Control(_) => {
+                    debug_assert!(false, "the held keys got {event:?}");
+                }
                 KeyEvent::NextTick => {}
             }
         }
@@ -164,6 +177,7 @@ impl HeldKeys {
         let holds = hold && landed.length_ms.is_none();
         let key = HeldKey {
             note: press.note,
+            pad: press.pad,
             sound,
             cuts: landed.cuts || holds,
             holds,
@@ -180,8 +194,7 @@ impl HeldKeys {
     fn release(
         &mut self,
         slot: u8,
-        note: u8,
-        pad_voice: Option<u8>,
+        names: impl Fn(&HeldKey) -> bool,
         out: &mut RoutedMusicalEvents,
     ) {
         let slot = usize::from(slot);
@@ -190,11 +203,9 @@ impl HeldKeys {
         }
         // A One-Shot key whose note-offs are ignored stays, so a drain can still end its sound.
         for index in 0..KEYS_PER_INSTRUMENT {
-            if let Some(key) = self.keys[slot][index].take_if(|key| {
-                key.note == note
-                    && pad_voice.is_none_or(|pad_voice| key.sound.pad_voice() == Some(pad_voice))
-                    && (key.holds || key.cuts)
-            }) {
+            if let Some(key) =
+                self.keys[slot][index].take_if(|key| names(key) && (key.holds || key.cuts))
+            {
                 self.end_key(&key, key.cuts, out);
             }
         }

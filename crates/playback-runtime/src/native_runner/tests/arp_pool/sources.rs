@@ -149,32 +149,6 @@ fn sustained_notes_in_keys_stay_in_the_pool_until_the_pedal_comes_up() {
     assert_eq!(arp_pool_keys(&runner, 0), [(0, 60)]);
 }
 
-/// A Drum's pads go round in pad order, take no Octaves copies and keep their own length.
-#[test]
-fn drum_pads_go_round_in_pad_order_without_octaves() {
-    let mut runner = arp_keys(ArpMode::Up, "1/16");
-    runner.layers[0].link.arp.octave_spread = 2;
-    let mut payload = runner.config_payload();
-    let drum = &mut payload["runtimeConfig"]["instruments"][0];
-    drum["type"] = json!("drum");
-    drum["drum"]["assignments"] = json!([
-        { "x": 1, "y": 1, "voice": 3 },
-        { "x": 2, "y": 2, "voice": 1 },
-        { "x": 4, "y": 3, "voice": 2 }
-    ]);
-    runner.apply_config_payload(payload).unwrap();
-    runner.transport.transport = RuntimeTransportState::Playing;
-    runner.wait_a_step_before_the_first();
-    for index in [1, 2, 3] {
-        press(&mut runner, index);
-    }
-    let voices = pad_hits(&pulse_by_pulse(&mut runner, 36))
-        .iter()
-        .map(|hit| hit.voice)
-        .collect::<Vec<_>>();
-    assert_eq!(voices, [1, 2, 3, 1, 2]);
-}
-
 /// Under an external clock each turn plays on the clock pulse at or after its time.
 #[test]
 fn under_an_external_clock_turns_play_on_the_clock_pulses() {

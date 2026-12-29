@@ -10,7 +10,7 @@
 
 use super::held_keys::KeyEvent;
 use super::link_arp_clock::{first_turn, is_due, turn_after, turn_length, ArpTime};
-use super::link_arp_order::{shift_key, Pattern, PatternNote};
+use super::link_arp_order::{Pattern, PatternNote};
 use super::link_arp_pool::{LinkArpState, PassNotes};
 use super::link_events::{LinkEvent, LinkPress, LinkRelease, PressSource};
 use super::link_step_span::POSITIONS_PER_PULSE;
@@ -64,7 +64,7 @@ impl NativeRunner {
             let slot = usize::from(release.key.slot);
             if let Some(pool) = self.link_arp.pools[layer_index].get_mut(slot) {
                 let pass = pool.pass_notes(&arp, struck);
-                pool.let_go(release.key.note, release.voice, release.finger);
+                pool.let_go(&release.key, release.finger, &mut Vec::new());
                 if let Some(pass) = pass {
                     pool.follow(pass, &arp, struck);
                 }
@@ -168,9 +168,9 @@ impl NativeRunner {
 
     /// What the layer plays of the presses and releases `landed` at `now` (None off the warped
     /// clock), with its pools' turns due by then. While its Arp is on, each release lets its key
-    /// go from its instrument's pool first, a struck key's release going on to end its hit unless
-    /// another holder keeps that key down, then each press joins its pool, and the pools play their
-    /// turns due.
+    /// go from its instrument's pool first and goes on as the release of its turns unless another
+    /// holder keeps that key down, then each press joins its pool, and the pools play their turns
+    /// due.
     pub(super) fn play_through_arp(
         &mut self,
         layer_index: usize,
@@ -200,7 +200,6 @@ impl NativeRunner {
         now: Option<ArpTime>,
     ) -> Vec<KeyEvent> {
         let struck = self.struck_keys();
-        let struck_slots = struck_slots(&self.instruments);
         // Only a pool empty before what lands starts again; one emptied and filled at one instant,
         // as a Retrig window closing just as its key's next hit lands, keeps its place, even when
         // later hits land with that one.
@@ -243,14 +242,8 @@ impl NativeRunner {
                     }
                 }
                 LinkEvent::Release(release) => {
-                    let (slot, note) = (release.key.slot, release.key.note);
-                    let pool = pools.get_mut(usize::from(slot));
-                    let (was_struck, still_down) = pool.map_or((false, false), |pool| {
-                        let was_struck = pool.let_go(note, release.voice, release.finger);
-                        (was_struck, pool.holds(note, release.voice))
-                    });
-                    if (was_struck || struck_slots >> slot & 1 == 1) && !still_down {
-                        keys.push(release.into());
+                    if let Some(pool) = pools.get_mut(usize::from(release.key.slot)) {
+                        pool.let_go(&release.key, release.finger, &mut keys);
                     }
                 }
                 control => keys.push(control.into()),
@@ -359,36 +352,25 @@ impl NativeRunner {
             Turn::Pattern(pattern, place) => pattern.turn(*place),
             Turn::Custom(note) => note.as_slice(),
         };
-        let mut struck_turn = false;
         for note in notes {
             let key = &keys[note.key];
             let again = match key.press.source {
                 PressSource::Keyboard(velocity) => {
                     self.keyboard_press_now(&key.press.key, velocity, transpose_offset, sense)
                 }
-                _ => press_at_lanes(&key.press, &self.instruments, sense, transpose_offset),
+                _ => Some(press_at_lanes(&key.press, sense, transpose_offset)),
             };
-            let Some((mut press, mut sound)) = again else {
+            let Some(mut press) = again else {
                 continue;
             };
-            let controls = lane_controls(&key.press, &self.instruments, sense);
+            let controls = lane_controls(&key.press, sense);
             out.extend(controls.map(KeyEvent::from));
             press.holds = false;
-            if struck(press.slot) {
-                struck_turn = true;
-            } else {
-                shift_key((&mut press, &mut sound), note.shift);
+            if !struck(press.slot) {
+                press.shift = note.shift;
                 press.length_ms = Some(length_ms.max(MIN_NOTE_DURATION_MS));
             }
-            out.push(KeyEvent::Press(press, sound));
-        }
-        if struck_turn {
-            let keys = &mut self.link_arp.pools[layer_index][slot].keys;
-            for note in notes {
-                if let Some(key) = keys.get_mut(note.key) {
-                    key.struck = true;
-                }
-            }
+            out.push(KeyEvent::Press(press, None));
         }
         if let Turn::Pattern(pattern, _) = played {
             self.link_arp.pools[layer_index][slot].put_back(pattern);

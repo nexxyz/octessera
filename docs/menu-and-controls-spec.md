@@ -2239,20 +2239,22 @@ Keys (instruments in either Note Mode):
   or layer is tied to the note. A source keeps only what it needs to make its events: the direct
   layer's previous grid, the scan's previous line and mono lane notes, the Arp's pools of keys
   down, and Notes In's list of keyboard keys down with the tiles its Loopers recorded them on.
-- On Drum and Sampler slots a key is its pitch on one sample pad (the Sampler sample slot or Drum
-  kit voice the tile plays, picked when the note-on is sent). Tiles on different pads are
-  different keys and never cut each other; the same pad again strikes its key again. A note-off
-  from a tile releases its pitch on that tile's pad; an unstamped tile releases nothing. Restamping a tile
-  to another pad, or clearing it, ends the keys held on its old pad at once, and every press of
-  that old pad still waiting for a Delay and every key on it in an Arp pool go, whatever tile
-  queued them.
+- What a note-on sounds as is worked out when it sounds, not when its tile lights: an edit reaches
+  the tile's own note on that step, a note waiting for its Delay, its Retrig copies and every Arp
+  turn still to come.
+- On Drum and Sampler slots a key is its pitch on one sound (the Sampler sample slot or Drum
+  kit voice its pad has when the note-on sounds). Pads with different sounds are
+  different keys and never cut each other; the same sound again strikes its key again. A note-off
+  from a tile releases its pitch on what that tile's pad has; an empty pad releases nothing. Assigning a pad
+  another sound, or clearing it, ends the keys held on its old one at once; presses still waiting
+  for a Delay play what the pad has when they land, nothing on an empty one.
 - Each instrument keeps one table of its held keys with what each sounds as (internal voice, MIDI
   channel and note, or Sampler and Drum tile). A key on a `oneshot` instrument, a pitched Arp
   turn, which plays its Gate of the Arp Speed, and a Link MIDI Drum hit are never held down; a
   Drum or Sampler turn is a fresh strike that a `hold` slot holds until the tile's release, and a
-  release that lands takes its key out of that layer's Arp pool (on a Sampler an Off names no pad, so its
-  pitch on any pad), but not one a finger, a Notes In key or the layer's events still hold on that
-  pitch, whose hit then plays on too. For keys never held down the table only
+  release that lands takes its own tile's key out of that layer's Arp pool, or with none there, as a
+  scan's Off from the lane's next tile, the keys the layer's events hold on that note; a finger or a
+  Notes In key keeps its own. For keys never held down the table only
   remembers what they sound, so a note-off (with `Note Off` at `cut`) or a drain can still end
   that sound whenever it comes; a Link MIDI Drum hit at Gate `Off` sends no note-off of its own,
   so only a drain, Stop or Panic ends it. A note-off it ignores
@@ -2264,7 +2266,7 @@ Keys (instruments in either Note Mode):
   (on MIDI out a note-off, then the note-on), a `oneshot` instrument sounds it once more over the
   ringing one. A Notes In key on a MIDI Drum strikes as `hold` does, held until its key-up.
 - A note-off releases every held key of its pitch on its instrument, from any source, so the
-  first note-off ends it; only an Arp pool keeps a finger's, a Notes In key's and the layer's own
+  first note-off ends it; only an Arp pool keeps every tile's and Notes In key's
   key of one pitch apart. A note-off with no held key sends nothing, to the engine, MIDI out or a
   Send MIDI copy. With the instrument's `Note Off` at `cut` a note-off cuts a One-Shot note
   whenever it comes while the note sounds, its Send MIDI copy too; that note then sends no second note-off, and an earlier scheduled end never
@@ -2467,7 +2469,7 @@ Keys (instruments in either Note Mode):
   Resume a Speed after its last paused turn, Synced on its grid's next step at or after that. Keys joining or leaving keep the pattern's place, a joining key playing in the current pass when its place is still ahead, else in the next pass (on Up, Down, Bounce and Octave Spread ahead of the note played last in the pattern's direction, even when that note's key has left since, that note pressed again not being ahead of itself, and on Bounce once it played its top only on the way down; after a Mode or Octaves change, until the next turn, and on Outside In, Rotating and Random when its place in the new pattern comes after the note due next or right before it with only other new keys between; on Strum, which plays keys in the order they went down, always; a pass that just played its last note takes a joining key the same way, so a key that sorts past the note played follows it at once and one behind it waits for the next pass, which starts from the beginning); an empty
   pool starts it again. A key that no Off reaches stays in the pool until Stop, a drain, a patch load, Restart
   Layer of its layer or a Reset of its instrument, as a held note that no Off reaches sounds
-  on; stamping a tile with another pad takes that tile's keys on the old pad out. An edit
+  on. Every tile down is a turn of its own, by note and then by pad, whatever its pad has on it. An edit
   that does not drain the layer plays from the next turn: see
   [Link > Arp](menu-tree/link.md#arp).
 - So on a scanning layer whose pitch stays put along the lane, lit steps in a row play one long

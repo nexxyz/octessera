@@ -260,10 +260,9 @@ fn a_drain_at_a_shared_step_takes_the_turn_struck_there() {
     assert_eq!(runner.held_keys.held_count(), 0, "{events:?}");
 }
 
-/// A MIDI Inst. sending on a MIDI Drum's channel goes round as struck keys do, with no length
-/// of its own, so its tile's release ends the turn still sounding: nothing is left held.
+/// A MIDI Inst. sending on a MIDI Drum's channel plays the Arp's Gate as on any other channel.
 #[test]
-fn a_midi_inst_on_a_midi_drums_channel_ends_its_turn_at_its_release() {
+fn a_midi_inst_on_a_midi_drums_channel_plays_the_gate() {
     let mut runner = arp_keys(ArpMode::Up, "1/8");
     runner.test_set_midi_enabled(true);
     let inst = &mut runner.instruments[0];
@@ -280,14 +279,14 @@ fn a_midi_inst_on_a_midi_drums_channel_ends_its_turn_at_its_release() {
     let mut played = routed_events(&pulse_by_pulse(&mut runner, 36), true);
     release(&mut runner, 1);
     played.extend(routed_events(&pulse_by_pulse(&mut runner, 36), true));
-    let (ons, offs) = played
+    let lengths = played
         .iter()
-        .fold((0, 0), |(ons, offs), event| match event {
-            MusicalEvent::NoteOn { .. } => (ons + 1, offs),
-            MusicalEvent::NoteOff { .. } => (ons, offs + 1),
-            MusicalEvent::Cc { .. } => (ons, offs),
-        });
-    assert!(ons > 1 && ons == offs, "{played:?}");
+        .filter_map(|event| match event {
+            MusicalEvent::NoteOn { duration_ms, .. } => Some(*duration_ms),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(lengths, [Some(200); 3], "{played:?}");
     assert_eq!(runner.held_keys.held_count(), 0, "{played:?}");
 }
 

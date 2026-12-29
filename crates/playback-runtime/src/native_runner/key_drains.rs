@@ -23,28 +23,40 @@ use platform_core::MusicalEvent;
 pub(super) const ALL_NOTES_OFF: u8 = 123;
 
 impl NativeRunner {
-    /// Plays `events` through the held keys into their output lanes, every release of a key
-    /// before its presses, after dropping what a mute silences and merging the tick's duplicates.
+    /// Lands `events` and plays them through the held keys.
     pub(super) fn sound_keys(&mut self, events: &mut RoutedMusicalEvents) {
-        self.drop_muted_midi_presses(&mut events.keys);
+        self.land_keys(&mut events.keys);
+        self.play_landed_keys(events);
+    }
+
+    /// Plays `events`, whose keys have landed, through the held keys into their output lanes,
+    /// every release of a key before its presses, after merging the tick's duplicates.
+    pub(super) fn play_landed_keys(&mut self, events: &mut RoutedMusicalEvents) {
         releases_before_presses(&mut events.keys);
         dedupe_note_ons(events, &self.instruments);
         let bpm = self.clock_bpm();
         let mut keys = std::mem::take(&mut events.keys).into_iter().peekable();
         while keys.peek().is_some() {
-            let run = std::iter::from_fn(|| keys.next_if(|key| !key.is_bend()));
+            let run = std::iter::from_fn(|| keys.next_if(|key| !key.is_control()));
             let (live_keys, layers) = (&self.live_keys, &self.layers);
-            let held_live =
-                |slot, note, voice| held_without_arp(live_keys, layers, slot, note, voice);
             let instruments = &self.instruments;
+            let held_live = |slot, note, voice| {
+                held_without_arp(live_keys, layers, instruments, (slot, note, voice))
+            };
             let land = |press: &_| super::note_gate::land_press(press, instruments, bpm);
             self.held_keys.play(run, land, held_live, events);
-            if let Some(KeyEvent::Control(control, _)) = keys.next() {
+            let Some(KeyEvent::Control(control)) = keys.next() else {
+                continue;
+            };
+            let Some(place) = control.place(&self.instruments) else {
+                continue;
+            };
+            if let ControlValue::Bend(share) = control.value {
                 let slot = usize::from(control.slot);
                 self.hand_over_played_bend(slot);
-                if let ControlValue::Bend(share) = control.value {
-                    self.play_lane_bend(slot, share, events);
-                }
+                self.play_lane_bend(slot, share, events);
+            } else {
+                control.send_filter(place, events);
             }
         }
         for event in &events.midi {
@@ -218,10 +230,12 @@ impl NativeRunner {
         self.drain_layers_and_their_queues();
         self.keep_live_arp_keys();
         let mut released = RoutedMusicalEvents::default();
-        let (live_keys, layers) = (&self.live_keys, &self.layers);
+        let (live_keys, layers, instruments) = (&self.live_keys, &self.layers, &self.instruments);
         // A live key keeps its own key sounding, down or One-Shot, but the turns an Arp layer
         // strikes get their note-off like every other key.
-        let held_live = |slot, note, voice| held_without_arp(live_keys, layers, slot, note, voice);
+        let held_live = |slot, note, voice| {
+            held_without_arp(live_keys, layers, instruments, (slot, note, voice))
+        };
         self.held_keys.release_all_but(held_live, &mut released);
         self.pending_note_offs.extend(released);
     }

@@ -45,7 +45,7 @@ impl RoutedMusicalEvents {
     pub(in crate::native_runner) fn pressed_sounds(&self) -> Self {
         let mut sounds = Self::default();
         for event in &self.keys {
-            if let KeyEvent::Press(press, sound) = event {
+            if let KeyEvent::Press(press, Some(sound)) = event {
                 sound.start_into(press.length_ms, &mut sounds);
             }
         }
@@ -69,7 +69,7 @@ impl RoutedMusicalEvents {
         self.sounded_through(&mut Default::default(), instruments)
     }
 
-    /// Sounds the presses and releases through the keys `held` holds.
+    /// Sounds the presses, releases and filter values through the keys `held` holds.
     #[cfg(test)]
     pub(in crate::native_runner) fn sounded_through(
         mut self,
@@ -79,10 +79,16 @@ impl RoutedMusicalEvents {
         let land = |press: &crate::native_runner::held_keys::KeyPress| {
             crate::native_runner::note_gate::land_press(press, instruments, 120.0)
         };
-        let keys = std::mem::take(&mut self.keys)
-            .into_iter()
-            .filter(|key| !key.is_bend());
-        held.play(keys, land, |_, _, _| false, &mut self);
+        for key in std::mem::take(&mut self.keys) {
+            match key {
+                KeyEvent::Control(control) => {
+                    if let Some(place) = control.place(instruments) {
+                        control.send_filter(place, &mut self);
+                    }
+                }
+                key => held.play([key], land, |_, _, _| false, &mut self),
+            }
+        }
         self
     }
 }

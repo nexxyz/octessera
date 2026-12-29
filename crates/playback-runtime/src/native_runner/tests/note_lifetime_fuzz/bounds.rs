@@ -3,6 +3,7 @@
 use super::super::*;
 use super::setup::{KEYS_LAYERS, LOOPER};
 use super::{remembered_voices, Pitches, Run, CHECK_PULSES, TILES};
+use crate::native_runner::key_sound::released_voice;
 use crate::native_runner::link_events::{LinkEvent, LinkRelease};
 use crate::native_runner::live_keys::LiveFinger;
 use platform_core::{TileTriggerIntent, TileTriggerKind};
@@ -152,9 +153,11 @@ impl Run {
     ) -> bool {
         let runner = &self.runner;
         let names = |event: &LinkEvent| match event {
-            LinkEvent::Release(LinkRelease { key, voice, .. }) => {
+            LinkEvent::Release(LinkRelease { key, .. }) => {
                 (key.slot, key.note) == (slot, pitch)
-                    && voice.is_none_or(|voice| Some(voice) == pad_voice)
+                    && released_voice(&runner.instruments, key)
+                        .flatten()
+                        .is_none_or(|voice| Some(voice) == pad_voice)
             }
             _ => false,
         };
@@ -168,7 +171,7 @@ impl Run {
         let live = runner
             .live_keys
             .iter()
-            .any(|key| key.holds(slot, pitch, pad_voice));
+            .any(|key| key.holds(&runner.instruments, (slot, pitch, pad_voice)));
         // An Off row sent elsewhere leaves a layer's own notes sounding by design, but a key
         // pressed live ends at its finger-up whatever that row plays.
         let off_left = !live

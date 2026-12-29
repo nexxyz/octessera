@@ -95,36 +95,17 @@ fn set_clamped<T: TryFrom<i32>>(field: &mut T, value: i32, (min, max): (u16, u16
     }
 }
 
-/// The output channels of the enabled MIDI Drum slots, one bit per channel.
-fn midi_drum_channels(instruments: &[NativeInstrumentSlot]) -> u16 {
-    instruments
-        .iter()
-        .filter(|instrument| instrument.kind == InstrumentType::MidiDrum)
-        .filter_map(NativeInstrumentSlot::midi_output_channel)
-        .fold(0, |mask, channel| mask | 1 << channel)
-}
-
-/// The slots that are struck rather than pitched, one bit each.
+/// The slots whose keys are pads, one bit each.
 pub(super) fn struck_slots(instruments: &[NativeInstrumentSlot]) -> u16 {
-    let drum_channels = midi_drum_channels(instruments);
     instruments
         .iter()
         .take(platform_core::INSTRUMENT_COUNT)
         .enumerate()
-        .filter(|(_, instrument)| instrument.is_struck(drum_channels))
+        .filter(|(_, instrument)| instrument.kind.plays_pads())
         .fold(0, |slots, (slot, _)| slots | 1 << slot)
 }
 
 impl NativeInstrumentSlot {
-    /// Whether its keys are hits, which nothing re-pitches: a Drum's, Sampler's or MIDI Drum's
-    /// pads, and a MIDI Inst.'s notes on one of `drum_channels`, the channels MIDI Drums send on.
-    fn is_struck(&self, drum_channels: u16) -> bool {
-        self.kind.plays_pads()
-            || self
-                .midi_output_channel()
-                .is_some_and(|channel| drum_channels & 1 << channel != 0)
-    }
-
     /// The 0-based channel a MIDI Inst. or MIDI Drum slot sends on while it is enabled.
     pub(super) fn midi_output_channel(&self) -> Option<u8> {
         let (enabled, channel) = match self.kind {

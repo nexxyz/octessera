@@ -4,7 +4,9 @@
 use super::super::*;
 use super::bounds::Shown;
 use super::Run;
+use crate::native_runner::held_keys::KeyPress;
 use crate::native_runner::link_events::{LinkEvent, LinkPress};
+use crate::native_runner::pad::Pad;
 use std::collections::BTreeSet;
 
 impl Run {
@@ -29,17 +31,28 @@ impl Run {
             .collect::<Vec<_>>();
         let mut still = BTreeSet::new();
         for (layer, press) in pooled {
-            let key = (press.key.slot, press.key.note, press.sound.pad_voice());
-            if self.backs(
-                key,
-                (press.key.player.layer(), press.origin),
-                press.key.player.is_live(),
-                shown,
-                keyboard,
-            ) {
+            let KeyPress {
+                slot, note, pad, ..
+            } = press.key;
+            let live = (self.runner.live_key_releases())
+                .flat_map(|(_, releases)| releases)
+                .any(|release| {
+                    (release.key.slot, release.key.note) == (slot, note)
+                        && (release.key.pad.is_none() || release.key.pad == pad)
+                });
+            let voice = pad.and_then(|pad| self.runner.pad_voices(usize::from(slot))[pad.index()]);
+            if live
+                || self.backs(
+                    (slot, note, voice),
+                    (press.key.player.layer(), press.origin),
+                    press.key.player.is_live(),
+                    shown,
+                    keyboard,
+                )
+            {
                 continue;
             }
-            let entry = (layer, key.0, key.1, key.2);
+            let entry = (layer, slot, note, pad);
             still.insert(entry);
             let since = *self.unbacked_arp.entry(entry).or_insert(self.pulses);
             let grace = self.grace_pulses(
@@ -51,8 +64,8 @@ impl Run {
                 self.pulses - since <= grace,
                 "{at}: layer {layer}'s Arp pool keeps slot {} pitch {} from {:?} with nothing \
                  down behind it for {} pulses, more than its grace of {grace}",
-                key.0,
-                key.1,
+                slot,
+                note,
                 (press.key.player.layer(), press.origin),
                 self.pulses - since,
             );
@@ -62,23 +75,23 @@ impl Run {
 
     /// Fails when a live key, a finger's or a Notes In key, is down on a layer whose Arp is on
     /// but missing from its instrument's pool, unless a Retrig copy of it still waits to bring it
-    /// back or a drain waits to forget it, or since it was last seen there a restamp of exactly its
-    /// pad took it out, or its press played nothing. Another holder's press or release of its
+    /// back or a drain waits to forget it, or since it was last seen there a Reset
+    /// Instrument took it out, or its press played nothing. Another holder's press or release of its
     /// pitch, a tile's or a finger's, never excuses it.
     pub(super) fn check_live_keys_pooled(&mut self, at: &str) {
         for (layer, pools) in self.runner.link_arp.pools.iter_mut().enumerate() {
             for (slot, pool) in pools.iter_mut().enumerate() {
                 let slot = slot as u8;
-                for (pitch, pad_voice) in std::mem::take(&mut pool.dropped_log) {
-                    self.arp_restamped.insert((layer, slot, pitch, pad_voice));
+                for (pitch, pad) in std::mem::take(&mut pool.dropped_log) {
+                    self.arp_dropped.insert((layer, slot, pitch, pad));
                 }
             }
         }
         let runner = &self.runner;
-        let names = |slot: u8, pitch: u8, pad_voice: Option<u8>| {
+        let names = |slot: u8, pitch: u8, pad: Option<Pad>| {
             move |press: &LinkPress| {
                 (press.key.slot, press.key.note) == (slot, pitch)
-                    && pad_voice.is_none_or(|pad_voice| press.sound.pad_voice() == Some(pad_voice))
+                    && pad.is_none_or(|pad| press.key.pad == Some(pad))
             }
         };
         let mut returned_keys = Vec::new();
@@ -90,13 +103,13 @@ impl Run {
                 continue;
             }
             for release in releases {
-                let (slot, pitch, pad_voice) = (release.key.slot, release.key.note, release.voice);
-                let key = (layer, slot, pitch, pad_voice);
+                let (slot, pitch, pad) = (release.key.slot, release.key.note, release.key.pad);
+                let key = (layer, slot, pitch, pad);
                 let pool = &runner.link_arp.pools[layer][usize::from(slot)];
                 let mut pooled = pool.keys.iter().chain(&pool.covered).map(|key| &key.press);
-                if pooled.any(|press| {
-                    press.finger == Some(finger) && names(slot, pitch, pad_voice)(press)
-                }) {
+                if pooled
+                    .any(|press| press.finger == Some(finger) && names(slot, pitch, pad)(press))
+                {
                     returned_keys.push(key);
                     continue;
                 }
@@ -104,34 +117,32 @@ impl Run {
                     .iter()
                     .flat_map(|entry| &entry.events)
                     .filter_map(LinkEvent::press)
-                    .any(|press| {
-                        press.finger == Some(finger) && names(slot, pitch, pad_voice)(press)
-                    });
-                let restamped = self.arp_restamped.contains(&key);
-                let unsounded = !runner.live_key_sounded((layer, finger), slot, pitch, pad_voice);
+                    .any(|press| press.finger == Some(finger) && names(slot, pitch, pad)(press));
+                let dropped = self.arp_dropped.contains(&key);
+                let unsounded = !runner.live_key_sounded((layer, finger), slot, pitch, pad);
                 assert!(
-                    coming || restamped || unsounded,
-                    "{at}: layer {layer}'s live key of {finger:?} on slot {slot} pitch {pitch} pad {pad_voice:?} is \
+                    coming || dropped || unsounded,
+                    "{at}: layer {layer}'s live key of {finger:?} on slot {slot} pitch {pitch} pad {pad:?} is \
                      down but not in its Arp pool, and nothing let it go"
                 );
             }
         }
-        for (layer, slot, pitch, pad_voice) in returned_keys {
-            self.arp_restamped.remove(&(layer, slot, pitch, pad_voice));
+        for (layer, slot, pitch, pad) in returned_keys {
+            self.arp_dropped.remove(&(layer, slot, pitch, pad));
         }
         // An excuse lasts only while a live key it names is down, so a later press of that key
-        // that fails to join its pool is not excused by an old restamp.
+        // that fails to join its pool is not excused by an old reset.
         let down = runner
             .live_key_releases()
             .flat_map(|(layer, releases)| releases.iter().map(move |release| (layer, release)))
-            .map(|(layer, release)| (layer, release.key.slot, release.key.note, release.voice))
+            .map(|(layer, release)| (layer, release.key.slot, release.key.note, release.key.pad))
             .collect::<Vec<_>>();
-        let held = |(layer, slot, pitch, pad_voice): &(usize, u8, u8, Option<u8>)| {
+        let held = |(layer, slot, pitch, pad): &(usize, u8, u8, Option<Pad>)| {
             down.iter().any(|key| {
                 (key.0, key.1, key.2) == (*layer, *slot, *pitch)
-                    && (pad_voice.is_none() || key.3.is_none() || key.3 == *pad_voice)
+                    && (pad.is_none() || key.3.is_none() || key.3 == *pad)
             })
         };
-        self.arp_restamped.retain(held);
+        self.arp_dropped.retain(held);
     }
 }

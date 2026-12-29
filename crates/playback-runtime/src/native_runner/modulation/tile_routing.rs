@@ -1,7 +1,6 @@
 use super::super::scan_lanes::scan_lane;
 use super::super::NativeLinkLayer;
 use crate::native_runner::held_keys::KeyRelease;
-use crate::native_runner::key_sound::released_voice;
 use crate::native_runner::link_events::{LinkEvent, LinkRelease};
 use crate::native_runner::pad::Pad;
 use crate::native_runner::{ArpMode, ScanMode};
@@ -20,7 +19,8 @@ use lane_press::{controls_at, tile_press, untiled_press};
 pub(in crate::native_runner) use lane_press::{lane_controls, press_at_lanes};
 pub(in crate::native_runner) use routed_events::RoutedMusicalEvents;
 
-/// Routes tile events as a step of a layer does, for tests to look at their keys.
+/// Routes tile events as a step of a layer does, for tests to look at their keys as they land on
+/// `instruments`.
 #[cfg(test)]
 pub(in crate::native_runner) fn routed_tile_events(
     events: Vec<MusicalEvent>,
@@ -29,9 +29,11 @@ pub(in crate::native_runner) fn routed_tile_events(
     sense: Option<&NativeLinkLayer>,
     transpose: i8,
 ) -> RoutedMusicalEvents {
-    let keys = route_tile_events(&events, intents, instruments, sense, transpose);
+    let routed = route_tile_events(&events, intents, sense, transpose);
+    let mut keys = routed.into_iter().map(Into::into).collect();
+    crate::native_runner::key_sound::land_keys_on(instruments, 0, &mut keys);
     RoutedMusicalEvents {
-        keys: keys.into_iter().map(Into::into).collect(),
+        keys,
         ..RoutedMusicalEvents::default()
     }
 }
@@ -48,13 +50,11 @@ pub(in crate::native_runner) fn sounded_tile_events(
 }
 
 /// Routes a step's events: each note-on becomes a press of the key the event names and its tile's
-/// pad, with what its instrument sounds for it now; each note-off a release of that key. A press
-/// takes its Note Mode, Gate and Note Off when it lands. An event past the last of `intents`
-/// names no tile and presses its key untransposed.
+/// pad, each note-off a release of that key, whatever its instrument makes of them as they land. An
+/// event past the last of `intents` names no tile and presses its key untransposed.
 pub(in crate::native_runner) fn route_tile_events(
     events: &[MusicalEvent],
     intents: &[TileTriggerIntent],
-    instruments: &[super::super::NativeInstrumentSlot],
     sense: Option<&NativeLinkLayer>,
     transpose: i8,
 ) -> Vec<LinkEvent> {
@@ -68,18 +68,9 @@ pub(in crate::native_runner) fn route_tile_events(
                 velocity,
                 ..
             } => {
-                let press = match intent {
-                    Some(intent) => tile_press(
-                        instruments,
-                        intent,
-                        (slot, note, velocity),
-                        transpose,
-                        sense,
-                    ),
-                    None => untiled_press(instruments, slot, note, velocity),
-                };
-                let Some(mut press) = press else {
-                    continue;
+                let mut press = match intent {
+                    Some(intent) => tile_press(intent, (slot, note, velocity), transpose, sense),
+                    None => untiled_press(slot, note, velocity),
                 };
                 if let Some(intent) = intent {
                     press.name_origin(tile_or_lane(sense, intent));
@@ -87,7 +78,7 @@ pub(in crate::native_runner) fn route_tile_events(
                     // with each of its turns instead.
                     if let Some(sense) = sense.filter(|sense| sense.arp.mode == ArpMode::None) {
                         let input = LaneInput::of_intent(intent);
-                        routed.extend(controls_at(input, slot, instruments, sense));
+                        routed.extend(controls_at(input, slot, sense));
                     }
                 }
                 routed.push(LinkEvent::Press(press));
@@ -97,15 +88,11 @@ pub(in crate::native_runner) fn route_tile_events(
                 note,
             } => {
                 let pad = intent.map(|intent| Pad::of_tile(intent.x, intent.y));
-                let key = KeyRelease { slot, note, pad };
-                if let Some(voice) = released_voice(instruments, &key) {
-                    routed.push(LinkEvent::Release(LinkRelease {
-                        key,
-                        voice,
-                        tile: intent.map(|intent| tile_or_lane(sense, intent)),
-                        finger: None,
-                    }));
-                }
+                routed.push(LinkEvent::Release(LinkRelease {
+                    key: KeyRelease { slot, note, pad },
+                    tile: intent.map(|intent| tile_or_lane(sense, intent)),
+                    finger: None,
+                }));
             }
             MusicalEvent::Cc { .. } => {}
         }

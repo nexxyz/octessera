@@ -11,8 +11,10 @@ fn key(slot: u8, note: u8, length_ms: Option<u32>) -> KeyPress {
         pad: None,
         velocity: 100,
         transpose: 0,
+        shift: 0,
         length_ms,
         holds: length_ms.is_none(),
+        keyboard: false,
         player: Player::default(),
     }
 }
@@ -23,7 +25,7 @@ fn press(pitch: u8, note: u8, length_ms: Option<u32>) -> KeyEvent {
         note,
         velocity: 100,
     };
-    KeyEvent::Press(key(SYNTH, pitch, length_ms), sound)
+    KeyEvent::Press(key(SYNTH, pitch, length_ms), Some(sound))
 }
 
 /// A press of `slot`'s C4 on MIDI channel 2, held down or 150 ms long.
@@ -33,7 +35,7 @@ fn midi_key(slot: u8, holds: bool) -> KeyEvent {
         note: 60,
         velocity: 100,
     };
-    KeyEvent::Press(key(slot, 60, (!holds).then_some(150)), sound)
+    KeyEvent::Press(key(slot, 60, (!holds).then_some(150)), Some(sound))
 }
 
 fn release(note: u8) -> KeyEvent {

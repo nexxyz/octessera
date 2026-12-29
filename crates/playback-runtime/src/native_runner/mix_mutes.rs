@@ -1,6 +1,4 @@
-use super::held_keys::{KeyEvent, KeyPress, Sound};
 use super::modulation::RoutedMusicalEvents;
-use super::tick_keys::drop_presses;
 use super::{NativeRunner, Value, BUS_COUNT, INSTRUMENT_COUNT};
 use crate::native_runner::InstrumentType;
 use crate::protocol::RuntimeAudioCommand;
@@ -134,22 +132,6 @@ impl NativeRunner {
             _ => {}
         }
         command
-    }
-
-    /// Drops the MIDI presses of muted slots with their tiles' lane values, leaving a slot that
-    /// shares their channel playing.
-    pub(super) fn drop_muted_midi_presses(&self, keys: &mut Vec<KeyEvent>) {
-        let muted = (0..INSTRUMENT_COUNT)
-            .filter(|index| self.instrument_muted(*index))
-            .fold(0_u16, |mask, index| mask | 1 << index);
-        if muted == 0 {
-            return;
-        }
-        drop_presses(
-            keys,
-            KeyEvent::is_control,
-            |event| matches!(event, KeyEvent::Press(KeyPress { slot, .. }, Sound::Midi { .. }) if muted >> slot & 1 == 1),
-        );
     }
 
     pub(super) fn release_held_midi_keys(&mut self) {

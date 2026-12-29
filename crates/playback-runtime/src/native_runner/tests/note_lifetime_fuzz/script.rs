@@ -35,7 +35,7 @@ fn play(seed: u64, selected: usize, pace: Pace) -> (Sinks, usize) {
         released: [None; GRID_WIDTH * GRID_HEIGHT],
         unbacked: BTreeMap::new(),
         unbacked_arp: BTreeMap::new(),
-        arp_restamped: Default::default(),
+        arp_dropped: Default::default(),
         rows: [0; LAYER_COUNT],
         pitches: Default::default(),
         pulses: 0,

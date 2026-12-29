@@ -10,11 +10,17 @@
 //! a keyboard key plays its own note and velocity.
 
 use super::instrument_runtime::trigger_target;
+use super::key_sound::released_voice;
 use super::link_events::{tag_layer, LinkEvent, LinkPress, LinkRelease};
 use super::link_step_span::StepSpan;
 use super::modulation::{route_tile_events, RoutedMusicalEvents};
+#[cfg(test)]
+use super::pad::Pad;
 use super::player::Spares;
-use super::{ArpMode, NativeLayer, NativeLinkLayer, NativeRunner, GRID_WIDTH, INSTRUMENT_COUNT};
+use super::{
+    ArpMode, NativeInstrumentSlot, NativeLayer, NativeLinkLayer, NativeRunner, GRID_WIDTH,
+    INSTRUMENT_COUNT,
+};
 use crate::timing_units::LinkDelay;
 use platform_core::{
     map_intents_to_musical_events, TileTriggerIntent, TileTriggerKind, TriggerAction,
@@ -27,24 +33,29 @@ pub(super) enum LiveFinger {
     Note(u8),
 }
 
-/// A live key down: the layer and finger that pressed it, and the release that lets it up, none on
-/// an unassigned pad.
+/// A live key down: the layer and finger that pressed it, and the release that lets it up.
 #[derive(Clone, Debug)]
 pub(super) struct LiveKey {
     pub(super) layer: usize,
     finger: LiveFinger,
     release: Option<LinkRelease>,
-    /// The keys its press played, as (slot, pitch, pad voice), for the fuzz.
+    /// The keys its press played, as (slot, pitch, pad), for the fuzz.
     #[cfg(test)]
-    sounded: Vec<(u8, u8, Option<u8>)>,
+    sounded: Vec<(u8, u8, Option<Pad>)>,
 }
 
 impl LiveKey {
-    /// Whether this key holds `slot`'s key `note` on `voice`, as its release would let it up.
-    pub(super) fn holds(&self, slot: u8, note: u8, voice: Option<u8>) -> bool {
+    /// Whether this key holds `slot`'s key `note` on `voice`, as its release would let it up on
+    /// `instruments` now.
+    pub(super) fn holds(
+        &self,
+        instruments: &[NativeInstrumentSlot],
+        (slot, note, voice): (u8, u8, Option<u8>),
+    ) -> bool {
         self.release.is_some_and(|release| {
             (release.key.slot, release.key.note) == (slot, note)
-                && release.voice.is_none_or(|on| voice == Some(on))
+                && released_voice(instruments, &release.key)
+                    .is_some_and(|released| released.is_none_or(|on| voice == Some(on)))
         })
     }
 }
@@ -55,17 +66,17 @@ pub(super) fn hold_arp_key(live_keys: &[LiveKey], layer: usize, press: &LinkPres
     held.any(|key| press.finger == Some(key.finger))
 }
 
-/// Whether a live key keeps this key down itself: on an Arp layer it only strikes turns.
+/// Whether a live key keeps `held`, a key by slot, note and pad voice, down itself: on an Arp layer
+/// it only strikes turns.
 pub(super) fn held_without_arp(
     live_keys: &[LiveKey],
     layers: &[NativeLayer],
-    slot: u8,
-    note: u8,
-    voice: Option<u8>,
+    instruments: &[NativeInstrumentSlot],
+    held: (u8, u8, Option<u8>),
 ) -> bool {
     live_keys
         .iter()
-        .any(|key| layers[key.layer].link.arp.mode == ArpMode::None && key.holds(slot, note, voice))
+        .any(|key| layers[key.layer].link.arp.mode == ArpMode::None && key.holds(instruments, held))
 }
 
 impl NativeLinkLayer {
@@ -164,7 +175,7 @@ impl NativeRunner {
     pub(super) fn repitch_live_tile_keys(
         &mut self,
         layer_index: usize,
-        renamed: impl Fn(u8, usize, u8, Option<u8>) -> Option<(u8, Option<u8>)>,
+        renamed: impl Fn(u8, usize, u8) -> Option<u8>,
     ) {
         let engine = &self.layers[layer_index].engine;
         for key in self.live_keys.iter_mut() {
@@ -177,16 +188,11 @@ impl NativeRunner {
             let tile = engine.mapping_tile_index(usize::from(tile));
             if let Some(release) = &mut key.release {
                 let key = &mut release.key;
-                if let Some((to, to_voice)) = renamed(key.slot, tile, key.note, release.voice) {
-                    key.note = to;
-                    release.voice = release.voice.and(to_voice);
-                }
+                key.note = renamed(key.slot, tile, key.note).unwrap_or(key.note);
             }
             #[cfg(test)]
-            for (slot, pitch, pad_voice) in &mut key.sounded {
-                if let Some(to) = renamed(*slot, tile, *pitch, *pad_voice) {
-                    (*pitch, *pad_voice) = to;
-                }
+            for (slot, pitch, _) in &mut key.sounded {
+                *pitch = renamed(*slot, tile, *pitch).unwrap_or(*pitch);
             }
         }
     }
@@ -218,7 +224,6 @@ impl NativeRunner {
             let mut routed = route_tile_events(
                 &mapped.events,
                 &mapped.event_intents,
-                &self.instruments,
                 self.layers.get(layer_index).map(|layer| &layer.link),
                 transpose_offset,
             );
@@ -293,7 +298,7 @@ impl NativeRunner {
         let sounded = down
             .iter()
             .filter_map(LinkEvent::press)
-            .map(|press| (press.key.slot, press.key.note, press.sound.pad_voice()))
+            .map(|press| (press.key.slot, press.key.note, press.key.pad))
             .collect();
         self.live_keys.push(LiveKey {
             layer: layer_index,
@@ -331,21 +336,20 @@ impl NativeRunner {
         self.play_through_arp(layer_index, releases, self.arp_now())
     }
 
-    /// Whether `finger`'s live key on `layer_index` pressed `slot`'s key `pitch` on `pad_voice`
-    /// when it went down.
+    /// Whether `finger`'s live key on `layer_index` pressed `slot`'s key `pitch` on `pad` when it
+    /// went down.
     #[cfg(test)]
     pub(super) fn live_key_sounded(
         &self,
         (layer_index, finger): (usize, LiveFinger),
         slot: u8,
         pitch: u8,
-        pad_voice: Option<u8>,
+        pad: Option<Pad>,
     ) -> bool {
         self.live_keys.iter().any(|key| {
             (key.layer, key.finger) == (layer_index, finger)
                 && key.sounded.iter().any(|(s, p, on)| {
-                    (*s, *p) == (slot, pitch)
-                        && pad_voice.is_none_or(|pad_voice| *on == Some(pad_voice))
+                    (*s, *p) == (slot, pitch) && pad.is_none_or(|pad| *on == Some(pad))
                 })
         })
     }

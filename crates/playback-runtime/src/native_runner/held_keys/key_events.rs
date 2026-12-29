@@ -4,7 +4,7 @@
 use super::super::modulation::RoutedMusicalEvents;
 use super::super::pad::Pad;
 use super::super::player::{Drain, Player};
-use super::super::slot_control::{ControlPlace, ControlValue, SlotControl};
+use super::super::slot_control::SlotControl;
 use crate::protocol::{PadEvent, PadHit};
 use platform_core::MusicalEvent;
 
@@ -49,13 +49,6 @@ impl Sound {
         match self {
             Self::Audio { velocity, .. } | Self::Midi { velocity, .. } => *velocity,
             Self::Drum(hit) | Self::Sample(hit) => hit.velocity,
-        }
-    }
-
-    pub(in crate::native_runner) fn note_mut(&mut self) -> Option<&mut u8> {
-        match self {
-            Self::Audio { note, .. } | Self::Midi { note, .. } => Some(note),
-            Self::Drum(_) | Self::Sample(_) => None,
         }
     }
 
@@ -129,10 +122,14 @@ pub(in crate::native_runner) struct KeyPress {
     pub(in crate::native_runner) velocity: u8,
     /// Play Transpose, in semitones.
     pub(in crate::native_runner) transpose: i8,
+    /// How far off `note` an Arp turn plays it, in semitones.
+    pub(in crate::native_runner) shift: i8,
     /// An Arp turn's Gate; None for a press as long as its slot plays it.
     pub(in crate::native_runner) length_ms: Option<u32>,
     /// Down until a release whatever its slot's Note Mode, as a Notes In key on a MIDI Drum.
     pub(in crate::native_runner) holds: bool,
+    /// A MIDI keyboard's key, which plays as `keyboard_sound` has it.
+    pub(in crate::native_runner) keyboard: bool,
     pub(in crate::native_runner) player: Player,
 }
 
@@ -161,35 +158,23 @@ impl KeyEvent {
     pub(in crate::native_runner) fn is_control(&self) -> bool {
         matches!(self, Self::Control(..))
     }
-
-    pub(in crate::native_runner) fn is_bend(&self) -> bool {
-        matches!(
-            self,
-            Self::Control(
-                SlotControl {
-                    value: ControlValue::Bend(_),
-                    ..
-                },
-                _
-            )
-        )
-    }
 }
 
 /// What sources send the instrument keyboards, in the order they play.
 #[derive(Clone, Debug, PartialEq)]
 pub(in crate::native_runner) enum KeyEvent {
-    /// A press, with what it sounds as.
-    Press(KeyPress, Sound),
-    /// A release, with the voice its pad played when it was routed, or none for every voice of the
-    /// key.
+    /// A press, with what it sounds as once `land_keys` worked that out.
+    Press(KeyPress, Option<Sound>),
+    /// A release, with the voice its pad plays once `land_keys` looked it up, or none for every
+    /// voice of the key.
     Release(KeyRelease, Option<u8>),
+    /// A release of the key an Arp struck turns of: it ends what its pad still sounds of them,
+    /// while a pitched turn plays the length it was struck with.
+    ReleaseTurns(KeyRelease),
     /// Releases every key the slots in this bit mask hold, but for those `drain` leaves down.
     ReleaseAll { slots: u16, drain: Drain },
-    /// What a tile's lanes move on its slot, which rides with the press right after it, and where
-    /// it plays. The runner sends a bend through the slot's bend, in order with the notes around
-    /// it.
-    Control(SlotControl, ControlPlace),
+    /// What a tile's lanes move on its slot, which rides with the press right after it.
+    Control(SlotControl),
     /// Where one tick ends and the next begins at one time, as a round or phase of a pulse step
     /// changes: releases go before presses only within a tick.
     NextTick,

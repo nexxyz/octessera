@@ -528,10 +528,15 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   instrument's pool at once; an Off routed to another instrument leaves this one's pool alone.
   Keys a step presses together join in the order the layer plays them. A pool has no cap: a dense
   world gives a long sweep, so tame it with the Speed or the behavior.
-- A pool plays each pitch (and pad) once, however many hold it. The layer's events, each finger on
-  a live tile and each Notes In key hold it on their own: the last to press plays, and the pitch
-  stays until all of them let go. Two tiles the layer's events play on one pitch are one key, as on
-  a plain `hold` instrument, and the first of them to let go takes it out.
+- Every tile down is a turn of its own, on every instrument, also when several tiles play one note:
+  with X Steps at 0 a grid row plays one note, so three tiles on C and one on E play `C C C E` in
+  `up`. A Notes In key is a turn of its own too, next to a tile on the same note, unless it plays that
+  tile's pad at that tile's note. Each lets go of its own turn only. The
+  layer's events and a finger on one tile hold one turn together: the last to press plays, and the
+  turn stays until both let go. A `mono` scan lane is one turn, as it plays one note at a time.
+  Keys of one note go round by pad, bottom left first, a Notes In key on no pad before them.
+- The Arp never asks what an instrument has on a pad: two pads with one sample are two turns, and a
+  pad with nothing on it takes its turn in silence.
 - Off a scan the lit tiles of the layer are in the pool. On a scan the column (or grid row) under the
   line is the pool for as long as its tiles are down, so a Speed faster than the Scan Unit
   arpeggiates the column inside its step, and the line moving on empties it.
@@ -632,8 +637,9 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
 - Each turn strikes its key from a tile anew, as its instrument plays the tile then: a pad's Tune
   and Level, a MIDI Drum's note, the tile's intensity, Play Transpose, its Vel Scale and Vel Curve,
   and the layer's X/Y Velocity, filter and Bend lanes at its tile, its
-  filter controls and lane bend going out right before it and before each of its Octaves copies. A tile its
-  instrument plays nothing for at that turn, such as a MIDI Drum tile cleared, sits the turn out.
+  filter controls and lane bend going out right before it and before each of its Octaves copies. A pad
+  with nothing on it at that turn, such as a MIDI Drum pad cleared, makes no sound, and neither do its
+  lanes. A pad that got another sample plays it from the next turn.
   A MIDI keyboard's key plays its own note and velocity under the Play Transpose (with In Transp.), Vel Curve and Vel Scale as they are at that turn. Every edit that does
   not drain the layer (Speed, Timing, Gate, Octaves, Mode between modes, the lanes, from the menu
   or any binding) plays from the next turn.
@@ -643,18 +649,15 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   end, but its pools, its fingers on live tiles and its Notes In keys stay down. Each tile's key
   takes the pitch its tile plays now, so from that step the turns play as if the keys had gone
   down in the new scale, and the tile's Off or finger-up still lets it go; a Notes In key keeps
-  its own note, which Custom counts its Degrees from in the new scale. Tiles the layer's
-  events hold on one shared pitch (X Steps 0, or a clamped Range) share one key, so a move that
-  splits them keeps that one key until the others are pressed again; fingers and Notes In keys
-  each go their own way. In Stamp mode, or switching
+  its own note, which Custom counts its Degrees from in the new scale. In Stamp mode, or switching
   between Scale and Stamp, the move drains the layer as below.
 - Turning the Arp on or off drains the layer, and so does changing an instrument's type or MIDI
   route. Panic, a patch load, a drain of the layer (its trigger gate closing, a behavior change,
   a scan change, a Stamp mapping change that moves its keys) empty the pools, and Reset
   Instrument takes that instrument's keys out of every pool; Clone Instrument leaves them alone.
   Stop empties them too; Pause, Play from Stopped, Pause Layer and Restart Layer keep only
-  the live keys' places in them.
-  Stamping a Drum or Sampler tile with another pad takes that tile's keys on the old pad out.
+  the live keys' places in them. Assigning a pad another sample or sound leaves its keys down: the
+  sample ringing on it ends at once, and its next turn plays the new one.
 - Clamps: `speed`, `timing`, `degrees` and `direction` one of their values, `gatePct` 1..100,
   `octaveSpread` 0..3, `length` 1..8, a step's `degree` 1..8. `degrees`, `direction` and `length` are
   mapping targets; `Pattern > Assign` is a click action (`Arp Pattern` in the click pickers,

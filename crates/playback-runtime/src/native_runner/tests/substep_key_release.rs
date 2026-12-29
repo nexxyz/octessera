@@ -105,7 +105,6 @@ fn a_later_off_on_another_instrument_keeps_a_press_routed_after_its_own_off() {
                 note: 60,
                 pad: None,
             },
-            voice: None,
             tile: Some(26),
             finger: None,
         })

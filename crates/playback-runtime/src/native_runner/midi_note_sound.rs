@@ -1,101 +1,105 @@
 //! What a slot sounds for a key of a MIDI keyboard: a pitched slot its note, a Sampler a sample
-//! slot, a Drum the voice of that General MIDI note, a MIDI slot its own channel, with the pad
+//! slot, a Drum the voice of that General MIDI note, a MIDI slot its own channel; and the pad
 //! a Drum, Sampler or MIDI Drum key plays. A Sampler or Drum key with a pad plays as that pad: its
 //! Tune and Level, and Follow Transp.
 
 use super::drum_config::drum_voice_midi_note;
-use super::held_keys::Sound;
+use super::held_keys::{KeyPress, Sound};
 use super::pad::Pad;
 use super::pad_hits::{drum_pad_hit, sampler_pad_hit};
 use super::{InstrumentType, NativeInstrumentSlot, NativeLinkLayer};
 use crate::protocol::PadHit;
-use crate::runtime::MidiNote;
 use realtime_engine::synth::{SAMPLER_FIRST_NOTE, SAMPLE_SLOTS_PER_INSTRUMENT};
 use serde_json::Value;
 
-/// What slot `slot` of `instruments` sounds for a keyboard `note` moved by `offset`, with, on a
-/// Drum, Sampler or MIDI Drum, the pad it plays under `link`, if any; None when it plays nothing
-/// for the note. The slot's Vel Curve and Vel Scale shape its velocity. A pitched note moves by
-/// `offset`, a pad by it under Follow Transp.; a MIDI slot sounds only with Notes Thru on.
-pub(super) fn keyboard_sound(
-    instruments: &[NativeInstrumentSlot],
-    slot: u8,
-    note: MidiNote,
-    offset: i8,
+/// The pad a keyboard's `note` plays on `instrument` under `link`, if any, on a Drum, Sampler or
+/// MIDI Drum; the outer None when the slot plays nothing for the note. A MIDI slot sounds only with
+/// Notes Thru on.
+pub(super) fn keyboard_pad(
+    instrument: &NativeInstrumentSlot,
+    note: u8,
     notes_thru: bool,
     link: &NativeLinkLayer,
-) -> Option<(Sound, Option<Option<Pad>>)> {
-    let instrument = instruments.get(usize::from(slot))?;
-    let moved = (i16::from(note.note) + i16::from(offset)).clamp(0, 127) as u8;
-    let mut played = match instrument.kind {
-        InstrumentType::Synth | InstrumentType::Fm | InstrumentType::Pluck => Some((
-            Sound::Audio {
-                channel: slot,
-                note: moved,
-                velocity: note.velocity,
-            },
-            None,
-        )),
+) -> Option<Option<Option<Pad>>> {
+    match instrument.kind {
+        InstrumentType::Synth | InstrumentType::Fm | InstrumentType::Pluck => Some(None),
         InstrumentType::Sampler => {
-            let sample_slot = usize::from(note.note.wrapping_sub(SAMPLER_FIRST_NOTE));
-            (sample_slot < SAMPLE_SLOTS_PER_INSTRUMENT).then(|| {
-                let pad = assigned_pad(instrument, sample_slot, link);
-                let hit = pad.and_then(|pad| {
-                    sampler_pad_hit(instrument, slot, pad, note.velocity, offset, None)
-                });
-                let sound = hit.map_or(
-                    Sound::Audio {
-                        channel: slot,
-                        note: note.note,
-                        velocity: note.velocity,
-                    },
-                    Sound::Sample,
-                );
-                (sound, Some(pad))
-            })
+            let sample_slot = usize::from(note.wrapping_sub(SAMPLER_FIRST_NOTE));
+            (sample_slot < SAMPLE_SLOTS_PER_INSTRUMENT)
+                .then(|| Some(assigned_pad(instrument, sample_slot, link)))
         }
         InstrumentType::Drum => {
-            let hit = drum_hit_for_note(&instrument.drum_config, slot, note)?;
-            let pad = assigned_pad(instrument, usize::from(hit.voice), link);
-            let pad_hit = pad
-                .and_then(|pad| drum_pad_hit(instrument, slot, pad, note.velocity, offset, None));
-            Some((Sound::Drum(pad_hit.unwrap_or(hit)), Some(pad)))
+            let voice = drum_voice_for_note(&instrument.drum_config, note)?;
+            Some(Some(assigned_pad(instrument, usize::from(voice), link)))
         }
         InstrumentType::Midi | InstrumentType::MidiDrum => {
-            let channel = instrument.midi_output_channel().filter(|_| notes_thru)?;
-            let drum = instrument.kind == InstrumentType::MidiDrum;
-            let pad = drum.then(|| {
+            instrument.midi_output_channel().filter(|_| notes_thru)?;
+            Some((instrument.kind == InstrumentType::MidiDrum).then(|| {
                 let pads = instrument.midi_drum.assignments.iter();
-                let pads = pads.filter(|assigned| assigned.note == note.note);
+                let pads = pads.filter(|assigned| assigned.note == note);
                 played_pad(pads.map(|assigned| assigned.pad), link)
-            });
-            let sound = Sound::Midi {
-                channel,
-                note: if drum { note.note } else { moved },
-                velocity: note.velocity,
-            };
-            Some((sound, pad))
+            }))
         }
         InstrumentType::None => None,
-    };
-    if let Some((sound, _)) = &mut played {
-        sound.shape_velocity(instrument.velocity_shape);
     }
-    played
 }
 
-/// A Drum slot plays the voice whose Sound has this General MIDI note, as Send MIDI copies
-/// its hits.
-fn drum_hit_for_note(drum_config: &Value, slot: u8, note: MidiNote) -> Option<PadHit> {
-    let voice = (0..8).find(|voice| drum_voice_midi_note(drum_config, *voice) == note.note)?;
-    Some(PadHit {
-        instrument_slot: slot,
-        voice,
-        pad: 0,
-        pitch_cents: 0,
-        velocity: note.velocity,
-        midi_note: note.note,
+/// What `press`, a keyboard's key, sounds as on `instrument`, before its Vel Curve and Vel Scale;
+/// None when it plays nothing for it. A pitched note moves by the press's transpose, a pad by it
+/// under Follow Transp.
+pub(super) fn keyboard_sound(instrument: &NativeInstrumentSlot, press: &KeyPress) -> Option<Sound> {
+    let KeyPress {
+        slot,
+        note,
+        pad,
+        velocity,
+        transpose,
+        ..
+    } = *press;
+    let audio = |note| Sound::Audio {
+        channel: slot,
+        note,
+        velocity,
+    };
+    Some(match instrument.kind {
+        InstrumentType::Synth | InstrumentType::Fm | InstrumentType::Pluck => {
+            audio(press.transposed_note())
+        }
+        InstrumentType::Sampler => pad
+            .and_then(|pad| sampler_pad_hit(instrument, slot, pad, velocity, transpose, None))
+            .map_or(audio(note), Sound::Sample),
+        InstrumentType::Drum => {
+            let pad_hit =
+                pad.and_then(|pad| drum_pad_hit(instrument, slot, pad, velocity, transpose, None));
+            Sound::Drum(match pad_hit {
+                Some(hit) => hit,
+                None => PadHit {
+                    instrument_slot: slot,
+                    voice: drum_voice_for_note(&instrument.drum_config, note)?,
+                    pad: 0,
+                    pitch_cents: 0,
+                    velocity,
+                    midi_note: note,
+                },
+            })
+        }
+        InstrumentType::Midi => Sound::Midi {
+            channel: instrument.midi_output_channel()?,
+            note: press.transposed_note(),
+            velocity,
+        },
+        InstrumentType::MidiDrum => Sound::Midi {
+            channel: instrument.midi_output_channel()?,
+            note,
+            velocity,
+        },
+        InstrumentType::None => return None,
     })
+}
+
+/// The Drum voice whose Sound has this General MIDI note, as Send MIDI copies its hits.
+pub(super) fn drum_voice_for_note(drum_config: &Value, note: u8) -> Option<u8> {
+    (0..8).find(|voice| drum_voice_midi_note(drum_config, *voice) == note)
 }
 
 fn assigned_pad(

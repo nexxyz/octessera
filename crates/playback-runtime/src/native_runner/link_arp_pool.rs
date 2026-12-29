@@ -4,10 +4,12 @@
 //! note. The layer's steps, each finger and each Notes In key hold a pitch on their own: the
 //! last to press it plays, over the others, and each lets go of only its own key.
 
+use super::held_keys::{KeyEvent, KeyRelease};
 use super::link_arp_clock::ArpTime;
-use super::link_arp_order::{NoteId, Pass, Pattern, PatternNote};
+use super::link_arp_order::{NoteId, Pass, Pattern, PatternNote, Rank};
 use super::link_events::LinkPress;
 use super::live_keys::LiveFinger;
+use super::pad::Pad;
 use super::{ArpMode, ArpSpeed, ArpTiming, NativeLinkArp};
 use platform_core::{INSTRUMENT_COUNT, LAYER_COUNT};
 
@@ -32,19 +34,24 @@ impl ArpGap {
 }
 
 /// A key down in a pool: its press, for an earlier Retrig hit's key the place its presence
-/// ends, and whether a turn struck it, so its release ends that hit even once its slot is no
-/// longer struck.
+/// ends.
 #[derive(Clone, Debug)]
 pub(super) struct PoolKey {
     pub(super) press: LinkPress,
     pub(super) until: Option<u64>,
-    pub(super) struck: bool,
+}
+
+/// A key as the pattern has it once, however many hold it.
+pub(super) type KeyId = (u8, Option<Pad>);
+
+/// What makes two keys down one key of the pattern.
+fn key_id(note: u8, pad: Option<Pad>) -> KeyId {
+    (note, pad)
 }
 
 impl PoolKey {
-    /// The pitch and pad voice it plays, which the pattern has once.
-    pub(super) fn id(&self) -> (u8, Option<u8>) {
-        (self.press.key.note, self.press.sound.pad_voice())
+    pub(super) fn id(&self) -> KeyId {
+        key_id(self.press.key.note, self.press.key.pad)
     }
 
     fn same_holder(&self, other: &Self) -> bool {
@@ -59,13 +66,13 @@ impl PoolKey {
 #[derive(Clone, Debug, Default)]
 pub(super) struct ArpPool {
     pub(super) keys: Vec<PoolKey>,
-    /// Keys down under one of `keys` on the same pitch and pad voice that another holder pressed
+    /// Keys down under one of `keys` with the same id that another holder pressed
     /// later, in the order they went under; the last one plays again once that key leaves.
     pub(super) covered: Vec<PoolKey>,
     pub(super) place: usize,
     pub(super) last: Option<NoteId>,
     /// Where the note it played last sorts, as `rank` has it, even once that note's key left.
-    pub(super) played: Option<(i32, i8)>,
+    pub(super) played: Option<Rank>,
     /// Whether this pass has played its top on Bounce.
     pub(super) turned: bool,
     pub(super) rotation: usize,
@@ -75,9 +82,9 @@ pub(super) struct ArpPool {
     /// The Custom step it played last, for Assign to mark; a turn of another Mode clears it.
     pub(super) step: Option<usize>,
     scratch: Vec<PatternNote>,
-    /// The (pitch, pad voice) of each key a restamp dropped, for the fuzz to tell it from a key lost.
+    /// Each key a Reset Instrument dropped, for the fuzz to tell it from a key lost.
     #[cfg(test)]
-    pub(super) dropped_log: Vec<(u8, Option<u8>)>,
+    pub(super) dropped_log: Vec<KeyId>,
 }
 
 /// A pool's pass as it was before keys join or leave: its notes in the order they play, those
@@ -85,7 +92,7 @@ pub(super) struct ArpPool {
 /// played last sorts, as `rank` has it, and whether it has turned at its top on Bounce.
 pub(super) struct PassNotes {
     pub(super) notes: Vec<NoteId>,
-    pub(super) played: Option<(i32, i8)>,
+    pub(super) played: Option<Rank>,
     pub(super) turned: bool,
 }
 
@@ -193,10 +200,9 @@ impl ArpPool {
     }
 
     /// Takes out the keys `stays` does not pick, a covered key playing in the place of the one
-    /// over it; true when a turn struck one of them.
-    pub(super) fn retain(&mut self, stays: impl Fn(&PoolKey) -> bool) -> bool {
-        self.covered.retain(&stays);
-        let mut struck = false;
+    /// over it.
+    pub(super) fn retain(&mut self, mut stays: impl FnMut(&PoolKey) -> bool) {
+        self.covered.retain(&mut stays);
         let mut index = 0;
         while index < self.keys.len() {
             let key = &mut self.keys[index];
@@ -204,16 +210,10 @@ impl ArpPool {
                 index += 1;
                 continue;
             }
-            struck |= key.struck;
-            match self
-                .covered
-                .iter()
-                .rposition(|under| under.id() == key.id())
-            {
+            let id = key.id();
+            match self.covered.iter().rposition(|under| under.id() == id) {
                 Some(under) => {
-                    let under = self.covered.remove(under);
-                    let over = std::mem::replace(key, under);
-                    key.struck |= over.struck;
+                    *key = self.covered.remove(under);
                     index += 1;
                 }
                 None => {
@@ -221,27 +221,45 @@ impl ArpPool {
                 }
             }
         }
-        struck
     }
 
-    /// Takes out the keys of `pitch` on `pad_voice`, or with none on every voice, that `finger`
-    /// holds, or with none the layer's steps; true when a turn struck one of them.
+    /// Takes out the key `release` names that `finger` holds, or with none the layer's steps, and
+    /// sends the release of its turns into `out` unless someone else still holds it. A release on
+    /// no pad, or from a tile that holds no key itself, as a scan's Off from the next tile of its
+    /// lane, names every key of its note.
     pub(super) fn let_go(
         &mut self,
-        pitch: u8,
-        pad_voice: Option<u8>,
+        release: &KeyRelease,
         finger: Option<LiveFinger>,
-    ) -> bool {
+        out: &mut Vec<KeyEvent>,
+    ) {
+        let id = key_id(release.note, release.pad);
+        let held = |key: &PoolKey| (key.press.key.note, key.press.finger) == (release.note, finger);
+        let own = release.pad.is_some()
+            && (self.keys.iter().chain(&self.covered)).any(|key| held(key) && key.id() == id);
+        let from = out.len();
         self.retain(|key| {
-            let (down, on) = key.id();
-            (down, key.press.finger) != (pitch, finger)
-                || pad_voice.is_some_and(|pad_voice| on != Some(pad_voice))
-        })
-    }
-
-    /// Whether anyone still holds the key a release of `pitch` on `pad_voice` names.
-    pub(super) fn holds(&self, pitch: u8, pad_voice: Option<u8>) -> bool {
-        self.keys.iter().any(|key| key.id() == (pitch, pad_voice))
+            let stays = !held(key) || own && key.id() != id;
+            if !stays {
+                out.push(KeyEvent::ReleaseTurns(KeyRelease {
+                    pad: key.press.key.pad,
+                    ..*release
+                }));
+            }
+            stays
+        });
+        if out.len() == from {
+            out.push(KeyEvent::ReleaseTurns(*release));
+        }
+        let mut index = from;
+        while let Some(KeyEvent::ReleaseTurns(gone)) = out.get(index) {
+            let id = key_id(gone.note, gone.pad);
+            if self.keys.iter().any(|key| key.id() == id) {
+                out.remove(index);
+            } else {
+                index += 1;
+            }
+        }
     }
 
     /// Every key down, those that play first.
@@ -320,17 +338,12 @@ impl ArpPool {
             (Some(ArpTime::At(now)), Some(hit)) => hit.until(now, arp.gate_pct),
             _ => None,
         };
-        let mut joining = PoolKey {
-            press,
-            until,
-            struck: false,
-        };
+        let joining = PoolKey { press, until };
         let down = self.keys.iter().position(|key| key.id() == joining.id());
         let Some(down) = down else {
             self.keys.push(joining);
             return;
         };
-        joining.struck = self.keys[down].struck;
         let over = std::mem::replace(&mut self.keys[down], joining);
         let key = &self.keys[down];
         self.covered.retain(|under| !under.same_holder(key));

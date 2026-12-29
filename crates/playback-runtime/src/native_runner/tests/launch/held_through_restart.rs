@@ -5,6 +5,8 @@
 use super::super::midi_note_in::send_note;
 use super::super::restart_layer::{restart_row, shift_back};
 use super::*;
+use crate::native_runner::link_arp_pool::PoolKey;
+use crate::native_runner::live_keys::LiveFinger;
 
 const RESTARTS: [&str; 3] = ["launch", "restart", "shift back"];
 
@@ -275,7 +277,12 @@ fn a_key_down_that_a_step_struck_again_sounds_on() {
             }
             if arpeggiated {
                 let pools = &runner.link_arp.pools[WORLD];
-                assert_eq!(pools[EMPTY].keys.len(), 1, "{case}: the arp lost it");
+                let key = Some(LiveFinger::Note(pitch));
+                let held = |pooled: &PoolKey| pooled.press.finger == key;
+                assert!(
+                    pools[EMPTY].keys.iter().any(held),
+                    "{case}: the arp lost it"
+                );
             } else {
                 assert_eq!(held_on(&runner, EMPTY), [pitch], "{case}: cut");
             }

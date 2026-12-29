@@ -138,7 +138,7 @@ mod tests {
     #[test]
     fn a_landed_press_plays_a_tick_before_a_step_release_of_its_key_at_one_offset_and_round() {
         let (key, sound) = crate::native_runner::tests::arp_fixtures::synth_key(0, 60);
-        let press = KeyEvent::Press(key, sound);
+        let press = KeyEvent::Press(key, Some(sound));
         let release = KeyRelease {
             slot: 0,
             note: 60,

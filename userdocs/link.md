@@ -364,6 +364,15 @@ Set `Link > Lx > Arp > Mode`:
 - **Octaves** adds copies one to three octaves up. Drum and Sampler pads and
   MIDI Drum notes don't get any: a kick an octave up is still a kick.
 
+Every lit tile gets its own turn, even when several tiles play the same note.
+Out of the box all tiles in a grid row do just that, so the more of them you
+light, the more often you hear that note: three tiles on C and one on E play
+C C C E. A handy way to lean on a note. If you'd rather have a melody, turn up
+**X Steps**, and the tiles of a row spread over different notes.
+
+On a Drum or Sampler every pad is a turn, and a pad with nothing on it is a
+little silence. Leave one empty on purpose and you have a rhythm.
+
 If you add a note while the Arp runs, it slips into the pattern without starting
 it over. A tile that never sends its note off stays in the pattern until you
 press Stop. Lovely as a drone, startling by accident.

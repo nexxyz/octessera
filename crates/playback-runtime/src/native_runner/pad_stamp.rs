@@ -1,8 +1,5 @@
-use super::held_keys::Sound;
-use super::link_events::LinkEvent;
 use super::pad::Pad;
 use super::pad_assignment::NativePadAssignment;
-use super::tick_keys::drop_presses;
 use super::{NativePadStamp, NativeRunner, GRID_HEIGHT, GRID_WIDTH};
 use crate::native_runner::InstrumentType;
 use std::sync::Arc;
@@ -85,10 +82,9 @@ impl NativeRunner {
         voices
     }
 
-    /// A pad assigned another voice, or cleared, no longer releases its old voice, so the keys
-    /// `slot` holds on that old voice end now, and every press of it still waiting for a Delay
-    /// and every Arp turn on it go, whatever pad queued them: they could otherwise sound on a
-    /// voice no release names any more.
+    /// A pad assigned another voice, or cleared, no longer releases its old voice, and a scan's Off
+    /// may come from another pad than the one that struck it, so the keys `slot` holds on that old
+    /// voice end now. What the pad still has to play plays its new voice.
     fn release_restamped_pads(&mut self, slot: usize, before: &[Option<u8>]) {
         let after = self.pad_voices(slot);
         let old_voices = before
@@ -97,21 +93,6 @@ impl NativeRunner {
             .filter(|(before, after)| before.is_some() && before != after)
             .filter_map(|(before, _)| *before)
             .fold(0_u16, |voices, voice| voices | 1 << voice);
-        let on_old_voice = |sound: &Sound| {
-            matches!(sound, Sound::Drum(hit) | Sound::Sample(hit)
-                if usize::from(hit.instrument_slot) == slot && old_voices & (1 << hit.voice) != 0)
-        };
-        for queue in &mut self.delayed_link_events {
-            for entry in queue.iter_mut() {
-                drop_presses(
-                    &mut entry.events,
-                    LinkEvent::is_control,
-                    |event| matches!(event, LinkEvent::Press(press) if on_old_voice(&press.sound)),
-                );
-            }
-            queue.retain(|entry| !entry.events.is_empty());
-        }
-        self.drop_arp_notes(|press| on_old_voice(&press.sound));
         let Ok(slot) = u8::try_from(slot) else {
             return;
         };

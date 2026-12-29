@@ -246,7 +246,7 @@ impl NativeRunner {
             .min()
     }
 
-    /// The turns due while the transport does not play, at the clock's tempo.
+    /// The turns due while the transport does not play, at the clock's tempo, landed.
     pub(super) fn play_stopped_arp_turns(&mut self) -> RoutedMusicalEvents {
         let mut out = RoutedMusicalEvents::default();
         if self.transport.transport == RuntimeTransportState::Playing {
@@ -260,6 +260,7 @@ impl NativeRunner {
                 out.extend(self.play_through_arp(layer, Vec::new(), None));
             }
         }
+        self.land_keys(&mut out.keys);
         out
     }
 }

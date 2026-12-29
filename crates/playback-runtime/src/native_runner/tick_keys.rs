@@ -16,11 +16,11 @@ pub(super) fn releases_before_presses(keys: &mut [KeyEvent]) {
                 tick_start = index + 1;
                 continue;
             }
-            KeyEvent::Release(..) | KeyEvent::ReleaseAll { .. } => {}
+            KeyEvent::Release(..) | KeyEvent::ReleaseTurns(_) | KeyEvent::ReleaseAll { .. } => {}
             KeyEvent::Press(..) | KeyEvent::Control(..) => continue,
         }
         let first_press = keys[tick_start..index].iter().position(
-            |earlier| matches!(earlier, KeyEvent::Press(press, sound) if releases(&keys[index], press, sound)),
+            |earlier| matches!(earlier, KeyEvent::Press(press, Some(sound)) if releases(&keys[index], press, sound)),
         );
         if let Some(first) = first_press {
             let start = lane_values_start(keys, KeyEvent::is_control, tick_start + first);
@@ -34,6 +34,9 @@ fn releases(event: &KeyEvent, press: &KeyPress, sound: &Sound) -> bool {
         KeyEvent::Release(release, voice) => {
             (release.slot, release.note) == (press.slot, press.note)
                 && voice.is_none_or(|voice| sound.pad_voice() == Some(voice))
+        }
+        KeyEvent::ReleaseTurns(release) => {
+            (release.slot, release.note, release.pad) == (press.slot, press.note, press.pad)
         }
         KeyEvent::ReleaseAll { slots, drain } => {
             slots & (1 << press.slot) != 0 && !drain.leaves(press.player)
@@ -54,19 +57,21 @@ pub(super) fn dedupe_note_ons(
     let keys = &mut routed.keys;
     let mut index = 0;
     while index < keys.len() {
-        let KeyEvent::Press(press, sound) = &keys[index] else {
+        let KeyEvent::Press(press, Some(sound)) = &keys[index] else {
             index += 1;
             continue;
         };
         let earlier = keys[..index].iter().rposition(|event| match event {
-            KeyEvent::Press(other, heard) => merges((other, heard), (press, sound), instruments),
+            KeyEvent::Press(other, Some(heard)) => {
+                merges((other, heard), (press, sound), instruments)
+            }
             KeyEvent::NextTick => true,
             release => releases(release, press, sound),
         });
         match earlier {
-            Some(first) if matches!(&keys[first], KeyEvent::Press(other, heard) if merges((other, heard), (press, sound), instruments)) =>
+            Some(first) if matches!(&keys[first], KeyEvent::Press(other, Some(heard)) if merges((other, heard), (press, sound), instruments)) =>
             {
-                let KeyEvent::Press(_, kept) = &keys[first] else {
+                let KeyEvent::Press(_, Some(kept)) = &keys[first] else {
                     unreachable!("checked a press");
                 };
                 let loser = if sound.velocity() > kept.velocity() {

@@ -4,7 +4,7 @@
 use super::arp_fixtures::synth_key;
 use super::*;
 use crate::native_runner::held_keys::{KeyEvent, KeyRelease, Sound};
-use crate::native_runner::slot_control::{ControlPlace, ControlValue, SlotControl};
+use crate::native_runner::slot_control::{ControlValue, SlotControl};
 use crate::native_runner::tick_keys::drop_presses;
 use realtime_engine::synth::{bend_position, BEND_MSB};
 
@@ -14,7 +14,7 @@ fn press(note: u8, velocity: u8) -> KeyEvent {
         note,
         velocity,
     };
-    KeyEvent::Press(synth_key(0, note).0, sound)
+    KeyEvent::Press(synth_key(0, note).0, Some(sound))
 }
 
 fn release(note: u8) -> KeyEvent {
@@ -26,24 +26,26 @@ fn release(note: u8) -> KeyEvent {
     KeyEvent::Release(release, None)
 }
 
-fn lane_value(value: ControlValue, place: ControlPlace) -> KeyEvent {
-    KeyEvent::Control(SlotControl { slot: 0, value }, place)
+fn lane_value(value: ControlValue) -> KeyEvent {
+    KeyEvent::Control(SlotControl { slot: 0, value })
 }
 
 fn cutoff(value: u8) -> KeyEvent {
-    lane_value(ControlValue::Cutoff(value), ControlPlace::Engine)
+    lane_value(ControlValue::Cutoff(value))
 }
 
 fn lane_bend(share: u16) -> KeyEvent {
-    lane_value(ControlValue::Bend(share), ControlPlace::Engine)
+    lane_value(ControlValue::Bend(share))
 }
 
 /// What each key is, by its note, filter value or bend share.
 fn shape(keys: &[KeyEvent]) -> Vec<String> {
     keys.iter()
         .map(|key| match key {
-            KeyEvent::Press(press, sound) => format!("on {} v{}", press.note, sound.velocity()),
-            KeyEvent::Control(control, _) => match control.value {
+            KeyEvent::Press(press, Some(sound)) => {
+                format!("on {} v{}", press.note, sound.velocity())
+            }
+            KeyEvent::Control(control) => match control.value {
                 ControlValue::Cutoff(value) => format!("cutoff {value}"),
                 ControlValue::Resonance(value) => format!("res {value}"),
                 ControlValue::Bend(share) => format!("bend {share}"),
@@ -54,7 +56,7 @@ fn shape(keys: &[KeyEvent]) -> Vec<String> {
         .collect()
 }
 
-/// Dropping a press drops the internal and MIDI filter values and the bend right before it; another
+/// Dropping a press drops the filter values and the bend right before it; another
 /// press's and a release stay.
 #[test]
 fn dropping_a_press_drops_its_tiles_lane_values_and_nothing_else() {
@@ -63,7 +65,7 @@ fn dropping_a_press_drops_its_tiles_lane_values_and_nothing_else() {
         lane_bend(100),
         press(60, 100),
         cutoff(30),
-        lane_value(ControlValue::Resonance(40), ControlPlace::Midi(2)),
+        lane_value(ControlValue::Resonance(40)),
         lane_bend(200),
         press(62, 100),
         release(60),
@@ -219,10 +221,10 @@ fn each_chord_strike_octaves_copy_comes_with_its_own_tiles_lane_values() {
     assert_ne!(cutoffs.values().next(), cutoffs.values().last());
 }
 
-/// Restamping a tile drops its press still waiting for a Delay Stamp, and its X Cutoff value
-/// with it.
+/// A press waiting for its Delay Stamp on a pad emptied meanwhile lands on nothing, and its X
+/// Cutoff value with it.
 #[test]
-fn a_restamp_dropped_delay_copy_takes_its_lane_values_along() {
+fn a_press_landing_on_an_emptied_pad_sends_no_lane_values() {
     use super::sampler_tiles::{held_on, intent, route, sampler_runner};
     let mut runner = sampler_runner("hold");
     runner.layers[0].link.x.filter_cutoff.enabled = true;
@@ -235,8 +237,10 @@ fn a_restamp_dropped_delay_copy_takes_its_lane_values_along() {
         shape(&events.map(KeyEvent::from).collect::<Vec<_>>())
     };
     assert_eq!(waiting(&runner).len(), 2, "{:?}", waiting(&runner));
-    runner.handle_sample_assignment_grid_press(0, 5, 1, 0);
-    assert_eq!(waiting(&runner), Vec::<String>::new());
+    runner.instruments[0].sample_assignments.clear();
+    let mut landed = land_waiting(&mut runner, 0).remove(0);
+    runner.sound_keys(&mut landed);
+    assert_eq!(landed, RoutedMusicalEvents::default());
 }
 
 /// A release that moves ahead of a press of its key moves ahead of the press's lane values too.

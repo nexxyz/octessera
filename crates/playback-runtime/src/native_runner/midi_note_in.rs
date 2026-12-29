@@ -5,10 +5,10 @@
 //! lanes play, and through the layer's Play Transpose only with Notes In Transpose on. The layer's Looper, while overdubbing, records them as tile presses. Channels 9-16 play
 //! nothing.
 
-use super::held_keys::{KeyPress, KeyRelease, Sound};
+use super::held_keys::{KeyPress, KeyRelease};
 use super::link_events::{LinkEvent, LinkPress, LinkRelease, PressSource};
 use super::live_keys::LiveFinger;
-use super::midi_note_sound::keyboard_sound;
+use super::midi_note_sound::keyboard_pad;
 use super::modulation::tile_routing::lane_controls;
 use super::modulation::RoutedMusicalEvents;
 use super::pad::Pad;
@@ -144,18 +144,11 @@ impl NativeRunner {
         let velocity = key_velocity(&link.intensity, note.velocity);
         let sounding = link.live_target().and_then(|slot| {
             let instrument = self.instruments.get(slot)?;
-            let (sound, pad) = keyboard_sound(
-                &self.instruments,
-                slot as u8,
-                MidiNote { velocity, ..note },
-                offset,
-                self.midi.notes_thru,
-                link,
-            )?;
-            Some((slot as u8, instrument.kind, sound, pad))
+            let pad = keyboard_pad(instrument, note.note, self.midi.notes_thru, link)?;
+            Some((slot as u8, instrument.kind, pad))
         });
         // A key its layer plays nothing for is not recorded either.
-        let Some((slot, kind, sound, pad)) = sounding else {
+        let Some((slot, kind, pad)) = sounding else {
             return Ok(None);
         };
         // A drain waiting for the layer's step lands first, as at a grid press, so it ends the keys
@@ -170,7 +163,6 @@ impl NativeRunner {
                 note: note.note,
                 pad: pad.flatten(),
             },
-            voice: sound.pad_voice(),
             tile: None,
             finger: Some(finger),
         };
@@ -196,12 +188,13 @@ impl NativeRunner {
                 pad: pad.flatten(),
                 velocity,
                 transpose: offset,
+                shift: 0,
                 length_ms: None,
                 // A MIDI Drum forwards the key as played; every other slot plays it as a Link note.
                 holds: kind == InstrumentType::MidiDrum,
+                keyboard: true,
                 player: Player::keyboard(),
             },
-            sound,
             source: PressSource::Keyboard(note.velocity),
             origin: None,
             finger: Some(finger),
@@ -210,7 +203,7 @@ impl NativeRunner {
         let link = &self.layers[layer].link;
         // The lane values ride with the press; the Arp sends them with each of its turns instead.
         let mut down = match link.arp.mode {
-            ArpMode::None => lane_controls(&press, &self.instruments, link).collect(),
+            ArpMode::None => lane_controls(&press, link).collect(),
             _ => Vec::new(),
         };
         down.push(LinkEvent::Press(press));
@@ -223,41 +216,28 @@ impl NativeRunner {
     }
 
     /// A Notes In key's `press`, played at `velocity`, struck again at an Arp turn: under
-    /// `transpose_offset`, the layer's Play Transpose, with In Transp. on, and its `link`, its
-    /// slot's Vel Curve and Vel Scale as they are now; None when its slot plays nothing for it
-    /// now.
+    /// `transpose_offset`, the layer's Play Transpose, with In Transp. on, and its `link` as they
+    /// are now; None when its slot plays nothing for it now.
     pub(super) fn keyboard_press_now(
         &self,
         press: &KeyPress,
         velocity: u8,
         transpose_offset: i8,
         link: &NativeLinkLayer,
-    ) -> Option<(KeyPress, Sound)> {
+    ) -> Option<KeyPress> {
         let offset = if self.midi.notes_in_transpose {
             transpose_offset
         } else {
             0
         };
-        let velocity = key_velocity(&link.intensity, velocity);
-        let note = MidiNote {
-            channel: 0,
-            note: press.note,
-            velocity,
-        };
-        let (sound, _) = keyboard_sound(
-            &self.instruments,
-            press.slot,
-            note,
-            offset,
-            self.midi.notes_thru,
-            link,
-        )?;
-        let press = KeyPress {
-            velocity,
+        let instrument = self.instruments.get(usize::from(press.slot))?;
+        let pad = keyboard_pad(instrument, press.note, self.midi.notes_thru, link)?;
+        Some(KeyPress {
+            pad: pad.flatten(),
+            velocity: key_velocity(&link.intensity, velocity),
             transpose: offset,
             ..*press
-        };
-        Some((press, sound))
+        })
     }
 
     /// The keyboard keys down, as (channel, note).

@@ -5,64 +5,54 @@
 
 use super::intent_values::LaneInput;
 use super::{lane_values, velocity_from_intent};
-use crate::native_runner::held_keys::{KeyPress, Sound};
+use crate::native_runner::held_keys::KeyPress;
 use crate::native_runner::instrument_runtime::BASE_TRIGGER_VELOCITY;
-use crate::native_runner::key_sound::sound_of;
 use crate::native_runner::link_events::{LinkEvent, LinkPress, PressSource};
 use crate::native_runner::pad::Pad;
 use crate::native_runner::pad_hits::velocity_against_base;
 use crate::native_runner::player::Player;
 use crate::native_runner::slot_control::SlotControl;
-use crate::native_runner::{NativeInstrumentSlot, NativeLinkLayer};
+use crate::native_runner::NativeLinkLayer;
 use platform_core::TileTriggerIntent;
 
-/// The press of `slot`'s key `note` from `intent`'s tile at `velocity`, remembering its tile;
-/// None when the instrument plays nothing for it.
+/// The press of `slot`'s key `note` from `intent`'s tile at `velocity`, remembering its tile.
 /// On `sense` its X/Y Velocity, where it has one, replaces `velocity`, and the tile's intensity
 /// through its Intensity lanes scales either against the base velocity.
 pub(super) fn tile_press(
-    instruments: &[NativeInstrumentSlot],
     intent: &TileTriggerIntent,
     (slot, note, velocity): (u8, u8, u8),
     transpose: i8,
     sense: Option<&NativeLinkLayer>,
-) -> Option<LinkPress> {
-    let key = tile_key(intent, (slot, note, velocity), transpose, sense);
-    Some(LinkPress {
-        key,
-        sound: sound_of(instruments, &key)?,
+) -> LinkPress {
+    LinkPress {
+        key: tile_key(intent, (slot, note, velocity), transpose, sense),
         source: PressSource::Tile(intent.clone()),
         origin: None,
         finger: None,
         arp_gap: None,
-    })
+    }
 }
 
 /// The press of `slot`'s key `note` from an event that names no tile, and so no pad.
-pub(super) fn untiled_press(
-    instruments: &[NativeInstrumentSlot],
-    slot: u8,
-    note: u8,
-    velocity: u8,
-) -> Option<LinkPress> {
-    let key = KeyPress {
-        slot,
-        note,
-        pad: None,
-        velocity,
-        transpose: 0,
-        length_ms: None,
-        holds: false,
-        player: Player::default(),
-    };
-    Some(LinkPress {
-        key,
-        sound: sound_of(instruments, &key)?,
+pub(super) fn untiled_press(slot: u8, note: u8, velocity: u8) -> LinkPress {
+    LinkPress {
+        key: KeyPress {
+            slot,
+            note,
+            pad: None,
+            velocity,
+            transpose: 0,
+            shift: 0,
+            length_ms: None,
+            holds: false,
+            keyboard: false,
+            player: Player::default(),
+        },
         source: PressSource::Event,
         origin: None,
         finger: None,
         arp_gap: None,
-    })
+    }
 }
 
 fn tile_key(
@@ -77,8 +67,10 @@ fn tile_key(
         pad: Some(Pad::of_tile(intent.x, intent.y)),
         velocity: sense.map_or(velocity, |sense| laned_velocity(intent, velocity, sense)),
         transpose,
+        shift: 0,
         length_ms: None,
         holds: false,
+        keyboard: false,
         player: Player::default(),
     }
 }
@@ -94,46 +86,36 @@ fn laned_velocity(intent: &TileTriggerIntent, velocity: u8, sense: &NativeLinkLa
 }
 
 /// What `sense`'s X/Y and Intensity lanes move on `slot` for `input`, ahead of the press they ride
-/// with, but for what the slot has no use for.
-pub(in crate::native_runner) fn controls_at<'a>(
+/// with.
+pub(in crate::native_runner) fn controls_at(
     input: LaneInput,
     slot: u8,
-    instruments: &'a [NativeInstrumentSlot],
     sense: &NativeLinkLayer,
-) -> impl Iterator<Item = LinkEvent> + 'a {
-    lane_values(input, sense).filter_map(move |value| {
-        let control = SlotControl { slot, value };
-        let place = control.place(instruments)?;
-        Some(LinkEvent::Control(control, place))
-    })
+) -> impl Iterator<Item = LinkEvent> {
+    lane_values(input, sense).map(move |value| LinkEvent::Control(SlotControl { slot, value }))
 }
 
-/// `press` struck again from its tile now, as its slot and `sense` play the tile under
-/// `transpose_offset`: its intensity, X/Y Velocity, channel, pad, Tune, Level, Vel Curve and Vel
-/// Scale and MIDI Drum note and Duration as they are now; None when the slot plays nothing for the
-/// tile now. A press from no tile, such as a MIDI keyboard key, comes back as it landed.
+/// `press` struck again from its tile now, as `sense` plays the tile under `transpose`: its
+/// intensity and X/Y Velocity as they are now. A press from no tile comes back as it landed.
 pub(in crate::native_runner) fn press_at_lanes(
     press: &LinkPress,
-    instruments: &[NativeInstrumentSlot],
     sense: &NativeLinkLayer,
     transpose: i8,
-) -> Option<(KeyPress, Sound)> {
+) -> KeyPress {
     let PressSource::Tile(intent) = &press.source else {
-        return Some((press.key, press.sound.clone()));
+        return press.key;
     };
     let from = (press.key.slot, press.key.note, BASE_TRIGGER_VELOCITY);
-    let key = KeyPress {
+    KeyPress {
         player: press.key.player.arp_turn(),
         ..tile_key(intent, from, transpose, Some(sense))
-    };
-    Some((key, sound_of(instruments, &key)?))
+    }
 }
 
 /// What `press`'s tile moves on its slot at `sense`'s X/Y and Intensity lanes now, a Notes In key at
 /// the Intensity lanes alone; nothing for a press from no tile or key.
 pub(in crate::native_runner) fn lane_controls<'a>(
     press: &LinkPress,
-    instruments: &'a [NativeInstrumentSlot],
     sense: &'a NativeLinkLayer,
 ) -> impl Iterator<Item = LinkEvent> + 'a {
     let input = match &press.source {
@@ -147,5 +129,5 @@ pub(in crate::native_runner) fn lane_controls<'a>(
     let slot = press.key.slot;
     input
         .into_iter()
-        .flat_map(move |input| controls_at(input, slot, instruments, sense))
+        .flat_map(move |input| controls_at(input, slot, sense))
 }

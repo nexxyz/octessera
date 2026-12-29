@@ -96,9 +96,8 @@ impl NativeRunner {
         Ok(self.play_through_arp(layer_index, landed, self.arp_now()))
     }
 
-    /// Routes with the runner's instrument slots and layers lent out for the call instead of
-    /// cloning the instruments and Link per tick or press; routing never reads `self.instruments`
-    /// or `self.layers`. Delay and Retrig place their hits in `span`; with none, as while the
+    /// Routes with the runner's layers lent out for the call instead of cloning the Link per tick or
+    /// press; routing never reads `self.layers`. Delay and Retrig place their hits in `span`; with none, as while the
     /// transport is not playing, everything lands at once. Returns what lands at once, before the
     /// layer's Arp plays it.
     pub(super) fn route_events_before_arp(
@@ -137,24 +136,21 @@ impl NativeRunner {
                 engine.note_scanned_events(&input.events, input.event_intents);
             }
         }
-        let instruments = std::mem::take(&mut self.instruments);
         let layers = std::mem::take(&mut self.layers);
         let context = GroupRouting {
             layer_index,
-            instruments: &instruments,
             sense: layers.get(layer_index).map(|layer| &layer.link),
             transpose_offset: input.transpose_offset,
             span,
             stamps: &stamps,
         };
-        let routed = self.route_with_instruments(input, &context);
-        self.instruments = instruments;
+        let routed = self.route_groups(input, &context);
         self.layers = layers;
         routed
     }
 
     /// Routes the step's events in groups of one kind, instrument and Delay Stamp.
-    fn route_with_instruments(
+    fn route_groups(
         &mut self,
         input: LinkRoutingInput<'_>,
         context: &GroupRouting<'_>,
@@ -216,13 +212,8 @@ impl NativeRunner {
         intents: &[TileTriggerIntent],
         stamp: u8,
     ) -> Vec<LinkEvent> {
-        let mut routed = route_tile_events(
-            events,
-            intents,
-            context.instruments,
-            context.sense,
-            context.transpose_offset,
-        );
+        let mut routed =
+            route_tile_events(events, intents, context.sense, context.transpose_offset);
         tag_layer(&mut routed, context.layer_index);
         if intents.is_empty() {
             return routed;
@@ -233,7 +224,6 @@ impl NativeRunner {
 
 struct GroupRouting<'a> {
     layer_index: usize,
-    instruments: &'a [super::NativeInstrumentSlot],
     sense: Option<&'a super::NativeLinkLayer>,
     transpose_offset: i8,
     span: Option<StepSpan>,

@@ -264,9 +264,8 @@ impl Run {
         }
         self.darken_row(at, 2, 6, step);
         let tiles = [GRID_WIDTH * 6, GRID_WIDTH * 6 + 1];
-        // A Sampler tile with no pad stamped plays nothing and joins no pool, and the random
-        // stamps may have cleared either tile, so with both bare the first gets a pad on the
-        // assign page.
+        // An empty pad's turns are silent, and the random stamps may have cleared either pad, so
+        // with both empty the first gets a sample on the assign page.
         let stamped = |run: &Run, index: usize| {
             let (x, y) = (index % GRID_WIDTH, index / GRID_WIDTH);
             let stamps = &run.runner.instruments[2].sample_assignments;
@@ -290,8 +289,7 @@ impl Run {
                 })
                 .collect::<std::collections::BTreeSet<_>>()
         };
-        // Pressed, each stamped tile's pitch joined the pool, and no bare tile's, so the turns
-        // this phase counts are theirs. Their Offs landed at the layer's first step after the
+        // Pressed, each tile's key joined the pool, an empty pad's too. Their Offs landed at the layer's first step after the
         // release: no turn of theirs is left.
         for lit in [true, false] {
             for index in tiles {
@@ -304,18 +302,12 @@ impl Run {
             }
             let expected = tiles
                 .into_iter()
-                .filter(|index| lit && stamped(self, *index))
-                .filter_map(|index| self.pitch_of(2, index))
-                .collect();
-            // Tiles of one pitch on one pad share a key, so the pool holds it once.
-            let pooled = pooled(self);
-            let pitches = pooled
-                .iter()
-                .map(|(_, pitch)| *pitch)
+                .filter(|_| lit)
+                .filter_map(|index| Some((index, self.pitch_of(2, index)?)))
                 .collect::<std::collections::BTreeSet<_>>();
-            let bare = pooled.iter().filter(|(tile, _)| !stamped(self, *tile));
+            let pooled = pooled(self);
             assert!(
-                pitches == expected && bare.count() == 0 && pitches.is_empty() != lit,
+                pooled == expected && pooled.is_empty() != lit,
                 "{at}: layer 3's Arp pool holds tiles and pitches {pooled:?}, not {expected:?}, \
                  lit: {lit}"
             );

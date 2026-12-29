@@ -240,60 +240,38 @@ fn restamping_a_held_tile_ends_its_old_pad_and_its_off_acts_on_the_new_one() {
     assert!(matches!(released[..], [PadEvent::Release { voice: 5, .. }]));
 }
 
-/// Restamping a tile whose held press still waits for its Delay Stamp drops that press: it would
-/// start the old pad after the restamp, where the tile's Off, now on the new pad, cannot end it.
+/// A held press still waiting for its Delay Stamp when its pad gets another sample plays that
+/// sample, and the tile's Off ends it, also when the slot turned from One-Shot to Hold meanwhile.
 #[test]
-fn restamping_a_tile_drops_its_held_press_waiting_for_its_delay() {
-    let mut runner = sampler_runner("hold");
-    runner.layers[0].link.stamp_every_tile("1/2", 0);
-    let on = [Some(intent(1, TileTriggerKind::Activate))];
-    assert!(route(&mut runner, vec![held_on()], &on).is_empty());
+fn a_press_waiting_for_its_delay_plays_the_new_sample_until_its_off() {
+    for note_behavior in ["hold", "oneshot"] {
+        let mut runner = sampler_runner(note_behavior);
+        runner.instruments[0].note_off_cuts = false;
+        runner.layers[0].link.stamp_every_tile("1/2", 0);
+        let on = [Some(intent(1, TileTriggerKind::Activate))];
+        assert!(route(&mut runner, vec![held_on()], &on).is_empty());
+        runner.instruments[0].note_behavior = NoteBehavior::Hold;
 
-    runner.handle_sample_assignment_grid_press(0, 5, 1, 0);
-    let mut due = land_all(&mut runner, 0);
-    runner.sound_keys(&mut due);
-    let off_intent = [Some(intent(1, TileTriggerKind::Deactivate))];
-    route(&mut runner, vec![off()], &off_intent);
-    assert_eq!(runner.held_keys.held_count(), 0, "{:?}", due.pads);
-}
-
-/// A One-Shot press that ignores note-offs, still waiting for its Delay Stamp when the slot turns
-/// Hold, lands as a held key; restamping its tile meanwhile drops it all the same, or it would
-/// start the old pad where the tile's Off, on the new pad, cannot end it.
-#[test]
-fn restamping_drops_a_waiting_one_shot_press_that_would_land_on_a_hold_slot() {
-    let mut runner = sampler_runner("oneshot");
-    runner.instruments[0].note_off_cuts = false;
-    runner.layers[0].link.stamp_every_tile("1/2", 0);
-    let on = [Some(intent(1, TileTriggerKind::Activate))];
-    assert!(route(&mut runner, vec![held_on()], &on).is_empty());
-    runner.instruments[0].note_behavior = NoteBehavior::Hold;
-
-    runner.handle_sample_assignment_grid_press(0, 5, 1, 0);
-    let mut due = land_all(&mut runner, 0);
-    runner.sound_keys(&mut due);
-    let off_intent = [Some(intent(1, TileTriggerKind::Deactivate))];
-    route(&mut runner, vec![off()], &off_intent);
-    assert_eq!(runner.held_keys.held_count(), 0, "{:?}", due.pads);
-}
-
-/// Restamping a tile drops its keys on the old pad from the Arp pool: the tile's release names
-/// the new pad, so a key on the old one could never leave.
-#[test]
-fn restamping_a_tile_drops_its_arp_turns_on_the_old_pad() {
-    let mut runner = sampler_runner("hold");
-    runner.layers[0].link.arp.mode = ArpMode::Up;
-    let mut second = held_on();
-    if let MusicalEvent::NoteOn { note, .. } = &mut second {
-        *note = 62;
+        runner.handle_sample_assignment_grid_press(0, 5, 1, 0);
+        let mut due = land_all(&mut runner, 0);
+        runner.sound_keys(&mut due);
+        assert_eq!(
+            due.pad_hits()
+                .iter()
+                .map(|hit| hit.voice)
+                .collect::<Vec<_>>(),
+            [5]
+        );
+        assert_eq!(runner.held_keys.held_count(), 1);
+        let off_intent = [Some(intent(1, TileTriggerKind::Deactivate))];
+        route(&mut runner, vec![off()], &off_intent);
+        let mut ended = land_all(&mut runner, 0);
+        runner.sound_keys(&mut ended);
+        assert_eq!(
+            runner.held_keys.held_count(),
+            0,
+            "{note_behavior}: {:?}",
+            ended.pads
+        );
     }
-    let on = [
-        Some(intent(1, TileTriggerKind::Activate)),
-        Some(intent(2, TileTriggerKind::Activate)),
-    ];
-    route(&mut runner, vec![held_on(), second], &on);
-    assert_eq!(arp_pool_keys(&runner, 0).len(), 2);
-
-    runner.handle_sample_assignment_grid_press(0, 5, 2, 0);
-    assert!(arp_pool_keys(&runner, 0).is_empty());
 }

@@ -11,9 +11,8 @@
 use super::held_keys::KeyEvent;
 use super::instrument_runtime::trigger_target;
 use super::link_arp_order::{rank, NoteId};
-use super::link_arp_pool::PassNotes;
+use super::link_arp_pool::{KeyId, PassNotes};
 use super::link_events::PressSource;
-use super::modulation::tile_routing::press_at_lanes;
 use super::modulation::RoutedMusicalEvents;
 use super::player::{Drain, Spares};
 use super::{ArpMode, NativeRunner, GRID_HEIGHT, GRID_WIDTH};
@@ -22,12 +21,12 @@ use platform_core::{
     TileTriggerKind, TriggerAction,
 };
 
-/// A pool key a pitch move moved: its slot and tile, and its pitch and pad voice before and after.
+/// A pool key a pitch move moved: its slot and tile, and the key before and after.
 struct Moved {
     slot: u8,
     tile: usize,
-    from: (u8, Option<u8>),
-    to: (u8, Option<u8>),
+    from: KeyId,
+    to: KeyId,
 }
 
 impl NativeRunner {
@@ -51,22 +50,17 @@ impl NativeRunner {
         let waiting = self.flush_link_events_at(layer_index, self.arp_now());
         self.let_go_of_arp_keys(layer_index, &waiting);
         let moved = self.repitch_arp_pools(layer_index);
-        // A tile whose key merged into another tile's follows that key.
-        let renamed = |slot: u8, tile: usize, pitch: u8, pad_voice: Option<u8>| {
-            let names = |moved: &&Moved| {
-                (moved.slot, moved.from.0) == (slot, pitch)
-                    && pad_voice.is_none_or(|pad_voice| moved.from.1 == Some(pad_voice))
-            };
+        // A tile with no key of its own in the pool follows another tile's key of its note.
+        let renamed = |slot: u8, tile: usize, pitch: u8| {
+            let names = |moved: &&Moved| (moved.slot, moved.from.0) == (slot, pitch);
             let mut keys = moved.iter().filter(names);
             keys.clone()
                 .find(|moved| moved.tile == tile)
                 .or_else(|| keys.next())
-                .map(|moved| moved.to)
+                .map(|moved| moved.to.0)
         };
         self.repitch_live_tile_keys(layer_index, renamed);
-        self.layers[layer_index]
-            .mono_lanes
-            .repitch(|slot, tile, pitch| renamed(slot, tile, pitch, None).map(|(pitch, _)| pitch));
+        self.layers[layer_index].mono_lanes.repitch(renamed);
         // After the keys above in this pulse, so it ends a turn at an old pitch still on its way out too.
         RoutedMusicalEvents {
             keys: vec![KeyEvent::ReleaseAll {
@@ -86,7 +80,7 @@ impl NativeRunner {
         let struck = self.struck_keys();
         let transpose_offset = self.play_transpose_offset_for_layer(layer_index);
         let layer = &self.layers[layer_index];
-        let (arp, sense) = (layer.link.arp, &layer.link);
+        let arp = layer.link.arp;
         let profile = layer.engine.interpretation_profile();
         let mapping = layer.engine.mapping_config();
         // Every row that plays a note maps a tile to the same pitch; with none, only the Live Inst
@@ -154,10 +148,7 @@ impl NativeRunner {
                 };
                 let from = key.id();
                 key.press.key.note = note;
-                let again = press_at_lanes(&key.press, &self.instruments, sense, transpose_offset);
-                if let Some((_, sound)) = again {
-                    key.press.sound = sound;
-                }
+                key.press.key.transpose = transpose_offset;
                 moved.push(Moved {
                     slot: slot as u8,
                     tile,
@@ -170,20 +161,14 @@ impl NativeRunner {
             let rename = |note: NoteId| {
                 moved[first..playing]
                     .iter()
-                    .find(|moved| moved.from == (note.0, note.1))
-                    .map_or(note, |moved| (moved.to.0, moved.to.1, note.2))
+                    .find(|moved| moved.from == note.0)
+                    .map_or(note, |moved| (moved.to, note.1))
             };
             pool.last = pool.last.map(rename);
-            let played = pool
-                .played
-                .and(pool.last)
-                .and_then(|(pitch, pad_voice, shift)| {
-                    let key = pool
-                        .keys
-                        .iter()
-                        .find(|key| key.id() == (pitch, pad_voice))?;
-                    Some(rank(arp.mode, &key.press, shift))
-                });
+            let played = pool.played.and(pool.last).and_then(|(id, shift)| {
+                let key = pool.keys.iter().find(|key| key.id() == id)?;
+                Some(rank(arp.mode, &key.press, shift))
+            });
             pool.played = played.or(pool.played);
             if let Some(pass) = pass {
                 let notes = pass.notes.into_iter().map(rename).collect();

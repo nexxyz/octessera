@@ -45,7 +45,7 @@ pub(super) fn pi_audio_command_rejection(command: &RuntimeAudioCommand) -> Optio
 pub(super) fn hold_key(runner: &mut NativeRunner, slot: u8, pitch: u8) {
     let mut pressed = RoutedMusicalEvents::default();
     let (key, sound) = arp_fixtures::synth_key(slot, pitch);
-    let press = crate::native_runner::held_keys::KeyEvent::Press(key, sound);
+    let press = crate::native_runner::held_keys::KeyEvent::Press(key, Some(sound));
     pressed.keys.push(press);
     runner.sound_keys(&mut pressed);
 }

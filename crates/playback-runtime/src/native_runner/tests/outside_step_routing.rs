@@ -31,7 +31,8 @@ pub(in crate::native_runner) fn layer_event(
 impl NativeRunner {
     /// Routes events through layer `layer_index`'s Link outside a step, which production never
     /// does: after the drain waiting for the layer, their Delay and Retrig taking the rest of its
-    /// step, and what lands at once through its Arp now. Composes only production routing pieces.
+    /// step, and what lands at once through its Arp now, landed on its instruments. Composes only
+    /// production routing pieces.
     pub(in crate::native_runner) fn route_outside_step(
         &mut self,
         layer_index: usize,
@@ -41,6 +42,7 @@ impl NativeRunner {
         let mut landed = self.take_layer_drain(layer_index);
         let routed = self.route_events_before_arp(layer_index, input, span)?;
         landed.extend(self.play_through_arp(layer_index, routed, self.arp_now()));
+        self.land_keys(&mut landed.keys);
         Ok(landed)
     }
 

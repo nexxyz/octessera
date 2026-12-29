@@ -16,8 +16,10 @@ pub(crate) fn synth_key(
         pad: None,
         velocity: 100,
         transpose: 0,
+        shift: 0,
         length_ms: None,
         holds: true,
+        keyboard: false,
         player: Default::default(),
     };
     let sound = crate::native_runner::held_keys::Sound::Audio {
@@ -30,10 +32,9 @@ pub(crate) fn synth_key(
 
 /// A key `note` on Synth `slot`, as a layer's press puts it on its Arp's list.
 pub(crate) fn arp_key(slot: u8, note: u8) -> crate::native_runner::link_events::LinkPress {
-    let (key, sound) = synth_key(slot, note);
+    let (key, _) = synth_key(slot, note);
     crate::native_runner::link_events::LinkPress {
         key,
-        sound,
         source: crate::native_runner::link_events::PressSource::Event,
         origin: None,
         finger: None,
@@ -47,7 +48,6 @@ pub(crate) fn put_arp_key(runner: &mut NativeRunner, layer: usize, slot: u8, pit
         crate::native_runner::link_arp_pool::PoolKey {
             press: arp_key(slot, pitch),
             until: None,
-            struck: false,
         },
     );
 }

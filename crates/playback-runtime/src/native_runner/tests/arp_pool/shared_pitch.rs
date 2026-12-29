@@ -1,6 +1,5 @@
-//! A tile's note, a finger's live key and a Notes In key on one pitch are each down in the Arp
-//! until their own release: the pattern plays the pitch once, and a pitch move takes the tile and
-//! the finger along while the Notes In key keeps its note.
+//! Tiles and Notes In keys on one pitch are each down in the Arp until their own release, and each
+//! has its own turn; a pitch move takes the tile along while the Notes In key keeps its note.
 
 use super::super::midi_note_in::{keyboard_runner, send_note};
 use super::super::tempo_modulation::set_menu_enum;
@@ -98,7 +97,7 @@ fn a_notes_in_key_stays_in_the_arp_as_a_root_move_takes_a_tile_off_its_pitch() {
                 for holder in presses {
                     move_holder(&mut runner, holder, pitch, true);
                 }
-                assert_eq!(pooled(&mut runner), [pitch], "{case}");
+                assert_eq!(pooled(&mut runner), [pitch, pitch], "{case}");
                 set_menu_enum(&mut runner, "layers.0.link.pitch.root", "D");
                 let mut both = [pitch, moved];
                 both.sort_unstable();
@@ -147,10 +146,10 @@ fn finger(runner: &mut NativeRunner, kind: &str, x: usize) -> Vec<RunnerMessage>
     device_input(runner, json!({ "type": kind, "x": x, "y": TILE.1 }))
 }
 
-/// Two fingers in one grid row play one pitch: it stays in the pool, a Sampler's hit ringing on,
-/// until both let go, whichever goes first.
+/// Two fingers in one grid row play one pitch on two pads with one sample: each pad has its turn,
+/// and each finger lets go of its own, ending what that pad still sounds, whichever goes first.
 #[test]
-fn two_fingers_on_one_pitch_keep_it_down_until_both_let_go() {
+fn two_fingers_on_one_pitch_each_let_go_of_their_own_turn() {
     for (first, last) in [(2, 3), (3, 2)] {
         let mut runner = runner(Tile::Live);
         runner.instruments[0].kind = InstrumentType::Sampler;
@@ -165,11 +164,26 @@ fn two_fingers_on_one_pitch_keep_it_down_until_both_let_go() {
             .into();
         let mut heard = finger(&mut runner, "grid_press", 2);
         heard.extend(finger(&mut runner, "grid_press", 3));
-        heard.extend(internal_pulses(&mut runner, 12));
-        assert!(!pad_hits(&heard).is_empty());
-        assert_eq!(arp_pool_keys(&runner, 0).len(), 1);
+        heard.extend(internal_pulses(&mut runner, 24));
+        let pads = pad_hits(&heard)
+            .iter()
+            .map(|hit| hit.pad)
+            .collect::<Vec<_>>();
+        assert!(pads.contains(&18) && pads.contains(&19), "{pads:?}");
+        assert_eq!(arp_pool_keys(&runner, 0).len(), 2);
+        // A Hold Sampler's next hit of one sample ends the one before, so the last pad rings.
+        let ringing = *pads.last().unwrap();
         let up = finger(&mut runner, "grid_release", first);
-        assert!(pad_releases(&up).is_empty(), "{first} up");
+        let ended = pad_releases(&up)
+            .iter()
+            .map(|(_, pad)| *pad)
+            .collect::<Vec<_>>();
+        let own = Pad::of_tile(first, TILE.1).index() as u8;
+        assert_eq!(
+            ended,
+            if own == ringing { vec![own] } else { vec![] },
+            "{first} up"
+        );
         assert_eq!(pooled(&mut runner).len(), 1, "{first} up");
         let up = finger(&mut runner, "grid_release", last);
         assert_eq!(pad_releases(&up).len(), 1, "both up");

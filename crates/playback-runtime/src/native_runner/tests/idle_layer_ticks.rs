@@ -82,11 +82,7 @@ fn eight_bar_trace(mut runner: NativeRunner) -> String {
     let mut lines = vec![format!("0 {:?}", music(&start))];
     let span = runner.layer_step_span(5).unwrap();
     let mut waiting = arp_fixtures::arp_key(0, 50);
-    waiting.sound = crate::native_runner::held_keys::Sound::Audio {
-        channel: 0,
-        note: 50,
-        velocity: 90,
-    };
+    waiting.key.velocity = 90;
     let waiting = [crate::native_runner::link_events::LinkEvent::Press(waiting)];
     let places = span.hits(link_delay("2/3"), 0);
     runner.queue_link_events(5, places, &waiting, None);

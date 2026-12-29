@@ -336,15 +336,15 @@ impl NativeRunner {
         crate::pulse_stage_profile::lap(PulseStage::Emit);
     }
 
-    /// Pushes a pulse's events `at` nanos after the stamp, then each swung group after an offset
-    /// marker.
+    /// Pushes a pulse's events, whose keys have landed, `at` nanos after the stamp, then each swung
+    /// group after an offset marker.
     fn push_routed_events(
         &mut self,
         out: &mut Vec<RunnerMessage>,
         mut events: RoutedMusicalEvents,
         at: u64,
     ) {
-        self.sound_keys(&mut events);
+        self.play_landed_keys(&mut events);
         #[cfg(feature = "profiling")]
         let mut sounded = events.audio.len() + events.midi.len();
         self.push_event_messages(out, events);
@@ -355,7 +355,7 @@ impl NativeRunner {
             return;
         }
         for (nanos, mut events) in swung {
-            self.sound_keys(&mut events);
+            self.play_landed_keys(&mut events);
             #[cfg(feature = "profiling")]
             {
                 sounded += events.audio.len() + events.midi.len();
