@@ -47,6 +47,7 @@ impl NativeMenuModel {
         {
             self.rebuild_count = self.rebuild_count.saturating_add(1);
         }
+        let open_path = self.open_path_rows();
         self.numeric_display_mode = config.numeric_display_mode.clone();
         self.help_board = match (config.board, config.usb_data_role_available) {
             (false, _) => HelpBoard::Desktop,
@@ -58,7 +59,7 @@ impl NativeMenuModel {
         self.open_picker = None;
         self.navigation_memory.clear();
         self.sync_open_picker();
-        self.clamp_cursor_to_siblings();
+        self.keep_open_path(&open_path);
     }
 
     pub(super) fn clamp_cursor_to_siblings(&mut self) {
@@ -76,10 +77,7 @@ impl NativeMenuModel {
         draft_name: &str,
         rename_source: Option<&str>,
     ) {
-        let selected_key = self
-            .current_siblings()
-            .get(self.state.cursor)
-            .and_then(|item| item.key.clone());
+        let open_path = self.open_path_rows();
         if let Some(load) = find_item_by_key_mut(&mut self.root, "preset.load") {
             load.children = super::system_saves::preset_action_children(
                 "preset.load",
@@ -101,22 +99,7 @@ impl NativeMenuModel {
                 names,
             );
         }
-        if let Some(selected_key) = selected_key {
-            if let Some(index) = self
-                .current_siblings()
-                .iter()
-                .position(|item| item.key.as_deref() == Some(selected_key.as_str()))
-            {
-                self.state.cursor = index;
-                return;
-            }
-        }
-        let siblings_len = self.current_siblings().len();
-        if siblings_len == 0 {
-            self.state.cursor = 0;
-        } else {
-            self.state.cursor = self.state.cursor.min(siblings_len - 1);
-        }
+        self.keep_open_path(&open_path);
     }
 
     pub fn focus_item_key(&mut self, key: &str) -> bool {

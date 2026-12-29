@@ -108,11 +108,6 @@ impl WaitingMenu {
     pub(super) fn is_behind(&self) -> bool {
         !self.changes.is_empty()
     }
-
-    /// Forgets the changes: a rebuilt menu shows them all.
-    pub(super) fn clear(&mut self) {
-        self.changes.clear();
-    }
 }
 
 impl NativeRunner {
@@ -243,9 +238,7 @@ impl NativeRunner {
                 self.show_sampler_rows_for_slot(index);
             }
             StaleRows::Instrument(index, InstrumentRows::Identity) => {
-                let open_path = self.menu.open_path_rows();
                 self.show_instrument_identity_rows(index);
-                self.menu.keep_open_path(&open_path);
             }
         }
     }

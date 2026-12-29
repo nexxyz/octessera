@@ -278,8 +278,11 @@ impl NativeRunner {
         }
         self.queue_slot_bends();
         self.mark_config_dirty();
+        let open_groups = self.menu.state.stack.len();
         self.show_instrument_identity_rows(index);
-        self.menu
-            .keep_focus_on_open_page(&format!("instruments.{index}.type"));
+        if self.menu.state.stack.len() < open_groups {
+            self.menu
+                .focus_item_key(&format!("instruments.{index}.type"));
+        }
     }
 }

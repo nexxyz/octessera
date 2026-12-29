@@ -236,6 +236,7 @@ impl NativeMenuModel {
     /// An instrument's name and type also show in the Link instrument choices and the Aux
     /// Sample Assign rows.
     pub fn show_instrument_identity(&mut self, config: &NativeMenuConfig, index: usize) {
+        let open_path = self.open_path_rows();
         self.show_instrument_rows(config, index);
         let options = link_instrument_options(&config.instrument_labels);
         let sample_assign = format!(".click.sample.{index}");
@@ -261,7 +262,7 @@ impl NativeMenuModel {
                 }
             });
         }
-        self.clamp_cursor_to_siblings();
+        self.keep_open_path(&open_path);
     }
 
     pub fn show_link_scanning_rows(&mut self, layer_index: usize, sense: &NativeLinkLayer) {
@@ -310,20 +311,6 @@ impl NativeMenuModel {
             }
         }
         self.keep_open_path(&open_path);
-    }
-
-    /// Rows replaced in place can remove the page that is open; then `key` takes the focus.
-    pub fn keep_focus_on_open_page(&mut self, key: &str) {
-        let mut node = &*self.root;
-        for index in &self.state.stack {
-            match node.children.get(*index) {
-                Some(next) if !next.children.is_empty() => node = next,
-                _ => {
-                    self.focus_item_key(key);
-                    return;
-                }
-            }
-        }
     }
 
     pub fn keep_focus_on_key(&mut self, key: &str) {

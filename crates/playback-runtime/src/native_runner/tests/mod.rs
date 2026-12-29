@@ -120,6 +120,7 @@ mod drum_model;
 mod drum_routing;
 mod duck_fx_ranges;
 mod duplicate_menu_labels;
+mod edited_row_gone;
 mod engine_link_setup;
 mod enum_binding_guards;
 mod exit_deferred_flush;
