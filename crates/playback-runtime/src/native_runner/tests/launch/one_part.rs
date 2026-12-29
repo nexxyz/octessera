@@ -170,3 +170,15 @@ fn a_behavior_pick_leaves_nothing_waiting_unseen() {
         }
     }
 }
+
+/// The toast names the layer, also when the press acts at once, as while stopped.
+#[test]
+fn a_pause_at_once_says_that_the_layer_is_paused() {
+    let mut runner = band();
+    for action in [PauseLayer, PauseBehavior] {
+        tap(&mut runner, action, WORLD);
+        assert_eq!(toast(&runner), "L2 paused");
+        tap(&mut runner, action, WORLD);
+        assert_eq!(toast(&runner), "L2 playing");
+    }
+}

@@ -34,6 +34,7 @@ impl NativeRunner {
             self.press_part(layer, clock, rate, &mut landed)
                 .map(|()| self.toast_press(layer, false, false, landed))
         };
+        self.keep_missing_part_along(layer);
         if let Err(error) = answered {
             self.show_toast(error);
         }

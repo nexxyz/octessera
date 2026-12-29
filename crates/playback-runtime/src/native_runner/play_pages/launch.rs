@@ -79,6 +79,7 @@ impl NativeRunner {
             } else if let Some(waiting) = self.waiting_scan_direction(layer) {
                 self.take_press_back(layer, LayerClock::Line, PartAction::Turn(waiting));
             }
+            self.keep_missing_part_along(layer);
         }
         self.toast_press(pressed, all, to == playing, landed);
         Ok(())

@@ -272,6 +272,7 @@ impl NativeRunner {
                     self.press_part(layer, *clock, to, &mut landed)?;
                 }
             }
+            self.keep_missing_part_along(layer);
         }
         self.toast_press(index, all, takes_back, landed);
         Ok(())
@@ -282,7 +283,6 @@ impl NativeRunner {
         let toggles = |action| matches!(action, PartAction::Pause | PartAction::GoOn);
         self.play_live.waiting_presses[index][clock as usize]
             .take_if(|press| press.action == action || toggles(press.action) && toggles(action));
-        self.keep_missing_part_along(index);
     }
 
     /// Has part `clock` of layer `index` do `action` at Launch At, in place of what it waited with, or
@@ -313,7 +313,6 @@ impl NativeRunner {
                 self.land_press(index, clock, action, landed)?;
             }
         }
-        self.keep_missing_part_along(index);
         Ok(())
     }
 
