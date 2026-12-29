@@ -232,7 +232,7 @@ impl NativeRunner {
                 self.with_menu_config(|menu, config| menu.show_instrument_label(config, index));
             }
             StaleRows::Instrument(index, InstrumentRows::All) => {
-                self.show_instrument_rows_keeping_cursor(index);
+                self.show_instruments_rows(&[index]);
             }
             StaleRows::Instrument(index, InstrumentRows::SampleSlot) => {
                 self.show_sampler_rows_for_slot(index);

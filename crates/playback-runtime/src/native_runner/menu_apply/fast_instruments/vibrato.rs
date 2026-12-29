@@ -52,7 +52,7 @@ pub(super) fn apply_vibrato_menu_key(
         return true;
     };
     if field == RATE_MODE_FIELD {
-        runner.show_instrument_rows_keeping_cursor(index);
+        runner.show_instruments_rows(&[index]);
     }
     if let Some(rate) = kept_rate {
         runner.queue_audio_command(vibrato_audio_command(index, "vibrato.rateHz", rate));

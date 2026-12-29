@@ -121,6 +121,6 @@ impl NativeRunner {
         self.instruments[index].route = route;
         self.commit_full_configuration_runtime_plan();
         self.mark_fast_autosave_dirty();
-        self.show_instrument_rows_keeping_cursor(index);
+        self.show_instruments_rows(&[index]);
     }
 }

@@ -63,7 +63,7 @@ fn apply_drum_voice_sound(
     if current["sound"] != sound {
         *current = next;
         runner.queue_instrument_slot_config(slot);
-        runner.show_instrument_rows_keeping_cursor(slot);
+        runner.show_instruments_rows(&[slot]);
         runner.mark_fast_autosave_dirty();
     }
     Some(true)
@@ -132,7 +132,7 @@ fn apply_drum_pad_setting(
     };
     if changed {
         if field == "drum.velocityLevelsEnabled" {
-            runner.show_instrument_rows_keeping_cursor(slot);
+            runner.show_instruments_rows(&[slot]);
         }
         runner.rebase_and_recompose_modulation_key(key);
         runner.mark_fast_autosave_dirty();

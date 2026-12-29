@@ -147,7 +147,7 @@ impl NativeRunner {
         }
         instrument.note_behavior = value;
         let sampler = instrument.kind == InstrumentType::Sampler;
-        self.show_instrument_rows_keeping_cursor(index);
+        self.show_instruments_rows(&[index]);
         if !self.rebase_and_recompose_modulation_key(key) && sampler {
             self.queue_instrument_slot_config(index);
         }
@@ -176,7 +176,7 @@ impl NativeRunner {
             return true;
         }
         if key.ends_with(".loop") {
-            self.show_instrument_rows_keeping_cursor(index);
+            self.show_instruments_rows(&[index]);
         }
         let value = self.menu.value_for_key(key).map_or_else(
             || self.menu.number_for_key(key).map(serde_json::Value::from),
@@ -215,7 +215,7 @@ impl NativeRunner {
         let changed = self.apply_sampler_menu_key(index, key);
         if changed {
             if key.ends_with(".velocityLevelsEnabled") {
-                self.show_instrument_rows_keeping_cursor(index);
+                self.show_instruments_rows(&[index]);
             }
             if sample_row_is_runtime_only(key) {
                 self.rebase_and_recompose_modulation_key(key);

@@ -108,12 +108,6 @@ impl NativeRunner {
         });
     }
 
-    /// Rebuilds instrument `index`'s rows after a change of one of its own rows, from the menu or
-    /// from outside it.
-    pub(in crate::native_runner) fn show_instrument_rows_keeping_cursor(&mut self, index: usize) {
-        self.show_instruments_rows(&[index]);
-    }
-
     /// Rebuilds a Sampler whose Sample Slot changed. A focus on a row of the old slot's Edit
     /// group moves to the same row of the new slot, or to its Loop or Start row when that one
     /// is hidden there.
@@ -132,7 +126,7 @@ impl NativeRunner {
         {
             format!("{slots}{slot}.{field}")
         } else {
-            self.show_instrument_rows_keeping_cursor(index);
+            self.show_instruments_rows(&[index]);
             return;
         };
         let mut open_path = self.menu.open_path_rows();

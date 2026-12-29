@@ -161,7 +161,7 @@ impl NativeRunner {
         }
         if after != before {
             if field == "gateMode" {
-                self.show_instrument_rows_keeping_cursor(slot);
+                self.show_instruments_rows(&[slot]);
             }
             self.rebase_and_recompose_modulation_key(key);
             self.mark_fast_autosave_dirty();
