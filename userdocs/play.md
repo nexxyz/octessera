@@ -250,7 +250,7 @@ A few things worth knowing:
 - A layer that doesn't scan has just the one part, so Pause Layer and Pause Behavior
   do the same there. Switch the scan on while it's paused, and the line waits too.
 - Restart the behavior under a scan line, and the line plays right on:
-  the note it's holding rings until the line moves on.
+  the note it's holding rings on until the line comes to a dark tile.
 - A paused part's own notes end. Tiles and keys you're holding play on, and so
   does the arp on them. On Keys with its Quantize at `step`, a key you're holding
   stops for a moment and comes back on the next step the layer plays. Under a scan

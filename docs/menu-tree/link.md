@@ -203,7 +203,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   section in turn, triggering events as the tile mapping defines them. With only On mapped a run
   of lit tiles sounds once; mapping Hold to `note on` as well sounds every lit step. A
   Sequencer page turn is read the same way: a run lit at the end of one page and the start of the
-  next rings on, as Hold.
+  next goes on as one run.
 - `Mapping` (`layers.N.link.scanMapping`, saved with the patch, default `continue`, shown while
   scanning with Sections above 1) decides which tile's mapping a tile of a later section plays
   with. `continue`: its own. `repeat`: its matching tile's in the first section, the bottom one for

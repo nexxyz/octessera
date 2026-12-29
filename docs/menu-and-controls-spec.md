@@ -2163,7 +2163,7 @@ the scan line is compared with the tile under the line one step before at the sa
 it (a lane: the grid row of a column scan's section, the column of a row scan's), across the lap wrap
 too; dark to dark fires nothing, and Hold fires for every behavior. A scanning layer's grid
 changes play nothing on their own. A Sequencer page turn is read the same way: a run lit at the
-end of one page and the start of the next rings on, as Hold.
+end of one page and the start of the next goes on as one run.
 A press plays live, at once, on the layer's `Live Inst`: Keys at `immediate` quantize and the
 Looper always, Keys at `step` while the transport is stopped or paused (a tap still waiting for
 a step when Stop comes is dropped, so none sounds at the next Play, while a resync or an
