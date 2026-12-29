@@ -67,6 +67,15 @@ fn mirrors(messages: &[RunnerMessage]) -> Vec<u8> {
         .collect()
 }
 
+/// Presses or releases strip column 7 at `now`, so nothing a test measures depends on the real clock.
+fn move_strip(runner: &mut NativeRunner, press: bool, now: Instant) {
+    if press {
+        runner.press_bend_strip(7, now);
+    } else {
+        runner.release_bend_strip(7, now);
+    }
+}
+
 /// Presses or releases strip column 7, then ticks the host every 8 ms for `ms`: what `sent` makes
 /// of each batch of messages, the first batch being the press itself.
 fn run_strip<T>(
@@ -76,14 +85,9 @@ fn run_strip<T>(
     sent: impl Fn(&[RunnerMessage]) -> Vec<T>,
 ) -> Vec<(u64, T)> {
     let start = Instant::now();
-    let kind = if press { "grid_press" } else { "grid_release" };
-    let mut out: Vec<_> = sent(&device_input(
-        runner,
-        json!({ "type": kind, "x": 7, "y": 7 }),
-    ))
-    .into_iter()
-    .map(|item| (0, item))
-    .collect();
+    move_strip(runner, press, start);
+    let messages = runner.messages_without_snapshot().unwrap();
+    let mut out: Vec<_> = sent(&messages).into_iter().map(|item| (0, item)).collect();
     for at in (TICK_MS..=ms).step_by(TICK_MS as usize) {
         runner
             .advance_xy_smoothing_at(start + Duration::from_millis(at))
@@ -106,14 +110,14 @@ fn bend_glide_defaults_to_80_in_and_150_out_and_400_gives_400_in_and_750_out() {
         if let Some(glide) = glide {
             set_glide(&mut runner, glide);
         }
-        for (kind, expected) in [("grid_press", ms_in), ("grid_release", ms_out)] {
-            let before = Instant::now();
-            device_input(&mut runner, json!({ "type": kind, "x": 7, "y": 7 }));
+        for (press, expected) in [(true, ms_in), (false, ms_out)] {
+            let now = Instant::now();
+            move_strip(&mut runner, press, now);
             let deadline = runner.next_xy_glide_deadline().unwrap();
-            let glide = deadline.saturating_duration_since(before).as_millis() as u64;
-            assert!(
-                glide.abs_diff(expected) <= 5,
-                "{kind} at {glide:?} ms, wanted {expected}"
+            assert_eq!(
+                deadline - now,
+                Duration::from_millis(expected),
+                "press {press}"
             );
         }
     }
