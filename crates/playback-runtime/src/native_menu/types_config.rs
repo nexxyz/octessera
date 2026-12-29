@@ -7,12 +7,18 @@ use realtime_engine::synth::{DspRuntimeConfig, VoiceStealingMode};
 
 use super::{NativeMenuAction, NativeMenuItem, NativeParamBindingSpec};
 
-#[derive(Clone, Debug)]
+/// Builds a layer's rows when they are read: most changes in place read none.
+pub trait LayerRows {
+    fn build_menu_items_for_layer(&self, layer_index: usize) -> Vec<NativeMenuItem>;
+    fn behavior_target_items_for_layer(&self, layer_index: usize) -> Vec<NativeMenuItem>;
+}
+
+#[derive(Clone)]
 pub struct NativeMenuConfig<'a> {
+    /// The active layer's Build rows.
     pub build_items: Vec<NativeMenuItem>,
-    pub build_items_by_layer: Vec<Vec<NativeMenuItem>>,
+    pub layer_rows: &'a dyn LayerRows,
     pub random_seed: u16,
-    pub behavior_target_items: Vec<Vec<NativeMenuItem>>,
     pub dsp_config: DspRuntimeConfig,
     pub layer_labels: Vec<String>,
     pub link_layers: Vec<&'a NativeLinkLayer>,

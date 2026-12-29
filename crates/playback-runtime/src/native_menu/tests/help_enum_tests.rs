@@ -135,7 +135,7 @@ fn representative_behavior_help_menus() -> Vec<NativeMenuModel> {
 
             let mut config = config();
             config.layer_labels[0] = format!("L1: {behavior_id}");
-            config.build_items_by_layer = vec![enum_items];
+            config.build_items = enum_items;
             Some(NativeMenuModel::new(config))
         })
         .collect()

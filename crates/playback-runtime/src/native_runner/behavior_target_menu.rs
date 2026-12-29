@@ -2,12 +2,6 @@ use super::*;
 use crate::native_menu::NativeMenuPick;
 
 impl NativeRunner {
-    pub(super) fn behavior_target_items(&self) -> Vec<Vec<crate::native_menu::NativeMenuItem>> {
-        (0..self.layers.len())
-            .map(|index| self.behavior_target_items_for_layer(index))
-            .collect()
-    }
-
     pub(super) fn generated_behavior_target_item(
         &self,
         key: &str,

@@ -232,9 +232,8 @@ pub(crate) fn config() -> NativeMenuConfig<'static> {
                 pick: NativeMenuPick::None,
             },
         ],
-        build_items_by_layer: vec![],
+        layer_rows: &FixtureLayerRows,
         random_seed: 1,
-        behavior_target_items: behavior_target_items(),
         dsp_config: DspRuntimeConfig::default(),
         layer_labels: (0..LAYER_COUNT)
             .map(|index| format!("L{}: life", index + 1))
@@ -334,60 +333,68 @@ pub(crate) fn config() -> NativeMenuConfig<'static> {
     }
 }
 
-pub(crate) fn behavior_target_items() -> Vec<Vec<NativeMenuItem>> {
-    (0..LAYER_COUNT)
-        .map(|layer_index| {
-            vec![
-                NativeMenuItem {
-                    label: "Step Rate".into(),
-                    breadcrumb: None,
-                    key: Some(format!("layers.{layer_index}.algorithmStep")),
-                    value: NativeMenuValue::Enum {
-                        options: crate::timing_units::NOTE_UNIT_OPTIONS
-                            .iter()
-                            .copied()
-                            .map(String::from)
-                            .collect(),
-                        selected: crate::timing_units::note_unit_selection_index(
-                            crate::timing_units::DEFAULT_NOTE_UNIT,
-                        ),
-                    },
-                    children: vec![],
-                    pick: NativeMenuPick::None,
-                },
-                NativeMenuItem {
-                    label: "Count".into(),
-                    breadcrumb: None,
-                    key: Some(format!(
-                        "layers.{layer_index}.build.life.randomCellsPerTick"
-                    )),
-                    value: NativeMenuValue::Number {
-                        value: 12,
-                        min: 0,
-                        max: 20,
-                        step: 1,
-                        curve: Default::default(),
-                    },
-                    children: vec![],
-                    pick: NativeMenuPick::None,
-                },
-                NativeMenuItem {
-                    label: "Interval".into(),
-                    breadcrumb: None,
-                    key: Some(format!(
-                        "layers.{layer_index}.build.life.randomTickInterval"
-                    )),
-                    value: NativeMenuValue::Number {
-                        value: 1,
-                        min: 1,
-                        max: 20,
-                        step: 1,
-                        curve: Default::default(),
-                    },
-                    children: vec![],
-                    pick: NativeMenuPick::None,
-                },
-            ]
-        })
-        .collect()
+struct FixtureLayerRows;
+
+impl LayerRows for FixtureLayerRows {
+    fn build_menu_items_for_layer(&self, layer_index: usize) -> Vec<NativeMenuItem> {
+        behavior_target_items(layer_index)
+    }
+
+    fn behavior_target_items_for_layer(&self, layer_index: usize) -> Vec<NativeMenuItem> {
+        behavior_target_items(layer_index)
+    }
+}
+
+fn behavior_target_items(layer_index: usize) -> Vec<NativeMenuItem> {
+    vec![
+        NativeMenuItem {
+            label: "Step Rate".into(),
+            breadcrumb: None,
+            key: Some(format!("layers.{layer_index}.algorithmStep")),
+            value: NativeMenuValue::Enum {
+                options: crate::timing_units::NOTE_UNIT_OPTIONS
+                    .iter()
+                    .copied()
+                    .map(String::from)
+                    .collect(),
+                selected: crate::timing_units::note_unit_selection_index(
+                    crate::timing_units::DEFAULT_NOTE_UNIT,
+                ),
+            },
+            children: vec![],
+            pick: NativeMenuPick::None,
+        },
+        NativeMenuItem {
+            label: "Count".into(),
+            breadcrumb: None,
+            key: Some(format!(
+                "layers.{layer_index}.build.life.randomCellsPerTick"
+            )),
+            value: NativeMenuValue::Number {
+                value: 12,
+                min: 0,
+                max: 20,
+                step: 1,
+                curve: Default::default(),
+            },
+            children: vec![],
+            pick: NativeMenuPick::None,
+        },
+        NativeMenuItem {
+            label: "Interval".into(),
+            breadcrumb: None,
+            key: Some(format!(
+                "layers.{layer_index}.build.life.randomTickInterval"
+            )),
+            value: NativeMenuValue::Number {
+                value: 1,
+                min: 1,
+                max: 20,
+                step: 1,
+                curve: Default::default(),
+            },
+            children: vec![],
+            pick: NativeMenuPick::None,
+        },
+    ]
 }

@@ -61,11 +61,11 @@ fn build_group(config: &NativeMenuConfig) -> NativeMenuItem {
                 breadcrumb: None,
                 key: None,
                 value: NativeMenuValue::Group,
-                children: config
-                    .build_items_by_layer
-                    .get(index)
-                    .cloned()
-                    .unwrap_or_else(|| config.build_items.clone()),
+                children: if index == config.active_layer_index {
+                    config.build_items.clone()
+                } else {
+                    config.layer_rows.build_menu_items_for_layer(index)
+                },
                 pick: NativeMenuPick::None,
             })
             .chain(std::iter::once(number_item(

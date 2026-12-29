@@ -1,19 +1,23 @@
 use super::behavior_target_menu::{behavior_target_menu_item, step_rate_menu_item};
 use super::*;
 
-impl NativeRunner {
-    pub(super) fn build_menu_items_by_layer(&self) -> Vec<Vec<crate::native_menu::NativeMenuItem>> {
-        (0..self.layers.len())
-            .map(|layer_index| {
-                if layer_index == self.active_layer_index {
-                    self.build_menu_items()
-                } else {
-                    self.build_menu_items_for_layer(layer_index)
-                }
-            })
-            .collect()
+impl crate::native_menu::LayerRows for NativeRunner {
+    fn build_menu_items_for_layer(
+        &self,
+        layer_index: usize,
+    ) -> Vec<crate::native_menu::NativeMenuItem> {
+        self.build_menu_items_for_layer(layer_index)
     }
 
+    fn behavior_target_items_for_layer(
+        &self,
+        layer_index: usize,
+    ) -> Vec<crate::native_menu::NativeMenuItem> {
+        self.behavior_target_items_for_layer(layer_index)
+    }
+}
+
+impl NativeRunner {
     pub(super) fn build_menu_items_for_layer(
         &self,
         layer_index: usize,

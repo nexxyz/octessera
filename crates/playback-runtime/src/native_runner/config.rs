@@ -12,9 +12,8 @@ impl NativeRunner {
     pub(crate) fn menu_config(&self) -> NativeMenuConfig<'_> {
         NativeMenuConfig {
             build_items: self.build_menu_items(),
-            build_items_by_layer: self.build_menu_items_by_layer(),
+            layer_rows: self,
             random_seed: self.random_seed,
-            behavior_target_items: self.behavior_target_items(),
             dsp_config: self.dsp_config,
             layer_labels: self.layer_labels(),
             link_layers: self.layers.iter().map(|layer| &layer.link).collect(),

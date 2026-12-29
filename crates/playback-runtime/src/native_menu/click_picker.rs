@@ -183,11 +183,17 @@ fn config_bound_behavior_action_label(
         NativeMenuAction::LayerBehaviorAction {
             layer_index,
             action_type,
-        } => behavior_action_label(config.behavior_target_items.get(*layer_index)?, action_type),
-        NativeMenuAction::RestartLayer { layer_index } => {
-            (!config.behavior_target_items.get(*layer_index)?.is_empty())
-                .then(|| RESTART_LAYER_LABEL.into())
-        }
+        } => behavior_action_label(
+            &config
+                .layer_rows
+                .behavior_target_items_for_layer(*layer_index),
+            action_type,
+        ),
+        NativeMenuAction::RestartLayer { layer_index } => (!config
+            .layer_rows
+            .behavior_target_items_for_layer(*layer_index)
+            .is_empty())
+        .then(|| RESTART_LAYER_LABEL.into()),
         _ => None,
     }
 }

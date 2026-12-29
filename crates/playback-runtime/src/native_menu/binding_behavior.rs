@@ -15,11 +15,9 @@ pub(super) fn behavior_binding_groups(
         .filter_map(|(layer_index, label)| {
             binding_group_from_behavior_items(
                 label,
-                config
-                    .behavior_target_items
-                    .get(layer_index)
-                    .map(Vec::as_slice)
-                    .unwrap_or(&[]),
+                &config
+                    .layer_rows
+                    .behavior_target_items_for_layer(layer_index),
                 target,
             )
         })

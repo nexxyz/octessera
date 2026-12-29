@@ -21,7 +21,7 @@ pub(crate) fn fresh_lightning_target_config_menu_uses_native_defaults() {
     })
     .unwrap();
 
-    assert_lightning_defaults(&runner.menu_config().behavior_target_items[0], 0);
+    assert_lightning_defaults(&runner.behavior_target_items_for_layer(0), 0);
 }
 
 fn assert_lightning_defaults(items: &[crate::native_menu::NativeMenuItem], layer_index: usize) {
@@ -57,7 +57,10 @@ pub(crate) fn invalid_step_rate_pulses_use_the_canonical_menu_default() {
         Some(crate::timing_units::DEFAULT_NOTE_UNIT.into())
     );
     assert_eq!(
-        enum_selected_for_key(&config.behavior_target_items[0], "layers.0.algorithmStep"),
+        enum_selected_for_key(
+            &runner.behavior_target_items_for_layer(0),
+            "layers.0.algorithmStep"
+        ),
         Some(crate::timing_units::DEFAULT_NOTE_UNIT.into())
     );
 }

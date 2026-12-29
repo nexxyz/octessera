@@ -7,19 +7,17 @@ pub(crate) fn behavior_target_picker_uses_each_layers_behavior_and_prunes_none()
     runner.layers[2].behavior_id = "brain".into();
     runner.layers[2].behavior_config = json!({ "randomSeedCells": 4 });
 
-    let config = runner.menu_config();
-
-    assert!(config.behavior_target_items[0].is_empty());
+    assert!(runner.behavior_target_items_for_layer(0).is_empty());
     assert!(contains_key_recursive(
-        &config.behavior_target_items[2],
+        &runner.behavior_target_items_for_layer(2),
         "layers.2.algorithmStep"
     ));
     assert!(contains_key_recursive(
-        &config.behavior_target_items[2],
+        &runner.behavior_target_items_for_layer(2),
         "layers.2.build.brain.randomSeedCells"
     ));
     assert!(!contains_key_recursive(
-        &config.behavior_target_items[2],
+        &runner.behavior_target_items_for_layer(2),
         "layers.0.build.life.randomCellsPerTick"
     ));
 }
