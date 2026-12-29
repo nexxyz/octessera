@@ -227,3 +227,26 @@ fn a_press_for_keys_lands_for_the_layer_beside_a_waiting_rate() {
         assert_eq!(toast(&runner), says);
     }
 }
+
+/// Restart strikes the note that sounds again, with a waiting rate beside it or not.
+#[test]
+fn a_restart_of_keys_ends_the_note_that_sounds() {
+    let strikes = [false, true].map(|rate| {
+        let mut runner = scanned_keys();
+        runner.select_active_layer(WORLD).unwrap();
+        runner.active_play_mode = ActivePlayMode::None;
+        set_launch_at(&mut runner, Beat);
+        for x in [0, 3] {
+            device_input(&mut runner, json!({ "type": "grid_press", "x": x, "y": 2 }));
+        }
+        run_to(&mut runner, 40);
+        tap(&mut runner, RestartLayer, WORLD);
+        if rate {
+            runner.handle_play_rate_press(6, WORLD);
+        }
+        run_to(&mut runner, 47);
+        notes_of(&internal_pulses(&mut runner, 1), WORLD)
+    });
+    assert_eq!(strikes[0].len(), 1);
+    assert_eq!(strikes[1], strikes[0]);
+}
