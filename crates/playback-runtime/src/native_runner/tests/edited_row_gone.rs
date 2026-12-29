@@ -364,3 +364,32 @@ fn an_aux_turn_leaves_a_name_open_for_editing_as_typed() {
         }
     }
 }
+
+#[test]
+fn a_letter_typed_after_an_aux_renames_the_instrument_follows_its_new_name() {
+    let mut runner = runner_with_aux_on("sampler", "instruments.0.type");
+    enter_edit(&mut runner, "instruments.0.name");
+    let (name, at) = open_text(&runner);
+    assert_eq!(at, name.len());
+
+    while open_text(&runner).0.len() >= name.len() {
+        turn_aux(&mut runner, 1);
+    }
+    let (renamed, at) = open_text(&runner);
+    assert_eq!(at, renamed.len());
+    turn(&mut runner, 1);
+
+    assert_eq!(open_text(&runner).0, format!("{renamed}A"));
+}
+
+#[test]
+fn a_layer_switch_leaves_a_layer_name_open_for_editing_as_typed() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let typed = type_a_letter(&mut runner, "layers.0.name");
+
+    held(&mut runner, "button_fn", |runner| grid_tap(runner, 0, 1));
+
+    assert_eq!(runner.active_layer_index, 1);
+    assert_eq!(runner.menu.current_key(), Some("layers.0.name"));
+    assert_eq!(open_text(&runner), typed);
+}

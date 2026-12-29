@@ -75,7 +75,7 @@ impl NativeMenuModel {
             bound_label,
         );
         name_click_pickers_from_menu(&mut self.root, &self.parameter_tree);
-        self.reopen_path_rows(&open_path.rows);
+        self.reopen_path_rows(&open_path);
     }
 
     /// Shows a layer's Build `items` in its group, reached by its fixed place under Build.
@@ -121,7 +121,7 @@ impl NativeMenuModel {
             self.show_layer_build_items(previous_index, previous_items);
         }
         self.show_layer_build_items(layer_index, items);
-        let refound = self.reopen_path_rows(&open_path.rows);
+        let refound = self.reopen_path_rows(&open_path);
         if let Some(key) = selected.filter(|_| !refound) {
             self.refocus_swapped_row(&key, selected_runs_action, open_path.rows.len() - 1);
         }

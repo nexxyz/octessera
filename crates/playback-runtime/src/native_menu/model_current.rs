@@ -135,30 +135,25 @@ impl NativeMenuModel {
 
     /// After rows were replaced in place, keeps the cursor on its own row and open groups from
     /// `open_path_rows` before, wherever they sit now. A cursor whose row is gone stays at its
-    /// place, on a neighbor, and stops editing; a text row that stays keeps its text cursor.
-    /// Whether the cursor's row was found.
+    /// place, on a neighbor, and stops editing. Whether the cursor's row was found.
     pub(crate) fn keep_open_path(&mut self, open_path: &OpenPath) -> bool {
-        let found = self.reopen_path_rows(&open_path.rows);
+        let found = self.reopen_path_rows(open_path);
         if !found {
             self.state.editing = false;
-        } else if let (Some(at), NativeMenuValue::Text { value, cursor, .. }) =
-            (open_path.text_cursor, &mut self.current_item_mut().value)
-        {
-            *cursor = at.min(value.chars().count() + 1);
         }
         self.sync_open_picker();
         self.clamp_cursor_to_siblings();
         found
     }
 
-    /// Finds the open path's `rows` again after rows came or went among their siblings. A cursor
+    /// Finds the open path's rows again after rows came or went among their siblings. A cursor
     /// row that is gone keeps its place; an open group that is gone closes onto its place, unless
-    /// that place holds the same group renamed, as `I1: Pluck` becoming `I1: FM`. Whether the
-    /// cursor's row was found.
-    pub(super) fn reopen_path_rows(&mut self, rows: &[String]) -> bool {
+    /// that place holds the same group renamed, as `I1: Pluck` becoming `I1: FM`. A text row that
+    /// stays keeps its text cursor. Whether the cursor's row was found.
+    pub(super) fn reopen_path_rows(&mut self, open_path: &OpenPath) -> bool {
         let depth = self.state.stack.len();
         let mut node = &*self.root;
-        for (level, row) in rows.iter().enumerate() {
+        for (level, row) in open_path.rows.iter().enumerate() {
             let at = self
                 .state
                 .stack
@@ -175,10 +170,16 @@ impl NativeMenuModel {
             let found = find(&|item| row_identity(item) == row)
                 .or_else(|| find(&|item| rekeyed_for_layer_switch(item, row)));
             if level == depth {
-                if let Some(found) = found {
-                    self.state.cursor = found;
+                let Some(found) = found else {
+                    return false;
+                };
+                self.state.cursor = found;
+                if let (Some(at), NativeMenuValue::Text { value, cursor, .. }) =
+                    (open_path.text_cursor, &mut self.current_item_mut().value)
+                {
+                    *cursor = at.min(value.chars().count());
                 }
-                return found.is_some();
+                return true;
             }
             let index = found.unwrap_or(at);
             let Some(next) = node
