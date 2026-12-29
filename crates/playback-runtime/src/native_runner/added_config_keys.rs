@@ -25,8 +25,7 @@ struct AddedKey {
 /// 0.10.0, at Amount 100 and Offset 0 with its Velocity lane on from 0 to 127, so a tile at the
 /// default intensity plays at the base velocity as before, its two Intensity Slots, empty, and its
 /// Always Note Off, on, so its note-offs pass its Trigger Prob., and
-/// each instrument's Vel Scale and Vel Curve, at 100 and linear, which leave a velocity alone;
-/// and each layer's Change At, at the bar.
+/// each instrument's Vel Scale and Vel Curve, at 100 and linear, which leave a velocity alone.
 const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
     AddedKey {
         kinds: PATCH_DOCUMENTS,

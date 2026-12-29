@@ -1,4 +1,4 @@
-//! What a behavior that plays one page of a larger canvas at a time says of its pages, so Change At
+//! What a behavior that plays one page of a larger canvas at a time says of its pages, so Launch At
 //! and Prepare work the same for each of them.
 
 /// The keys of the settings menu rows every behavior with pages lists: the page across, the page
