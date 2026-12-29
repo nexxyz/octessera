@@ -18,7 +18,6 @@ pub(crate) fn fast_dispatch_preserves_instrument_dynamic_and_structural_preceden
 
     assert_eq!(runner.instruments[0].kind, InstrumentType::Sampler);
     assert_eq!(runner.audio_revisions.revision, 0);
-    assert!(runner.pending.pending_menu_apply.is_none());
 }
 
 #[test]

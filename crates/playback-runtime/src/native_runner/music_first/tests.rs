@@ -336,14 +336,15 @@ fn presented_error_keeps_synchronous_input_path_while_playing() {
 #[test]
 fn music_first_defer_guard_resets_on_dispatch_failure() {
     let mut runner = playing_default();
-    runner.pending.pending_menu_apply = Some(PendingMenuApply {
-        due_at: Instant::now(),
-        key: "unknown.test.key".into(),
-    });
-    let failed = runner.send_music_first(HostMessage::TransportPulseStep {
-        pulses: 0,
-        source: SyncSource::Internal,
-        at_ppqn_pulse: None,
+    assert!(runner.menu.focus_item_key("masterVolume"));
+    let mut page = &mut *runner.menu.root;
+    for index in &runner.menu.state.stack {
+        page = &mut page.children[*index];
+    }
+    page.children[runner.menu.state.cursor].key = Some("unknown.test.key".into());
+    runner.menu.state.editing = true;
+    let failed = runner.send_music_first(HostMessage::DeviceInput {
+        input: json!({"type": "encoder_turn", "id": "main", "delta": -1}),
         request_snapshot: None,
     });
     assert!(failed.is_err());

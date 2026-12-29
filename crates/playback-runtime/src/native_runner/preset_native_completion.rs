@@ -171,7 +171,6 @@ impl NativeRunner {
     }
 
     pub(super) fn show_preset_catalog(&mut self) {
-        self.land_pending_menu_key();
         self.menu.update_preset_catalog(
             &self.patch_store.preset_names,
             &self.patch_store.preset_draft_name,

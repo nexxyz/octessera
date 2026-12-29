@@ -90,7 +90,7 @@ impl NativeRunner {
         self.reset_transport_position();
         self.pending.factory_load_due_at = Some(
             std::time::Instant::now()
-                + std::time::Duration::from_millis(super::DEFERRED_MENU_APPLY_MS),
+                + std::time::Duration::from_millis(super::FACTORY_LOAD_DELAY_MS),
         );
     }
 
@@ -161,7 +161,6 @@ impl NativeRunner {
         })?;
         candidate.copy_non_config_state_from(self);
         if let LoadKind::Patch(system) = kind {
-            candidate.pending.pending_menu_apply = None;
             candidate.pending.pending_aux_turn_toast = None;
             candidate.pending.pad_events.clear();
             candidate.sample_browser = None;

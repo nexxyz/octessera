@@ -403,7 +403,6 @@ impl Rig {
                 runner.menu.state.editing = false;
             }
         }
-        assert!(runner.pending.pending_menu_apply.is_none(), "{key} waits");
     }
 
     fn tap_page(&mut self, page: PlayMode, column: usize, layer: usize, shift: bool) {

@@ -138,7 +138,6 @@ fn edit(
     runner.menu.state.editing = true;
     if set(&mut runner.menu) {
         runner.apply_or_schedule_menu_key(key).unwrap();
-        assert!(runner.pending.pending_menu_apply.is_none(), "{key} waits");
     }
     runner.menu.state.editing = false;
     true

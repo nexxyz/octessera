@@ -41,13 +41,7 @@ impl NativeRunner {
         true
     }
 
-    pub(in crate::native_runner) fn apply_deferred_menu_key_fast(&mut self, key: &str) -> bool {
-        if self.apply_deferred_text_key(key) {
-            return true;
-        }
-        if key == "play.fx.type" {
-            return self.fast_play_fx_type_key(key);
-        }
+    pub(super) fn apply_fx_type_key(&mut self, key: &str) -> bool {
         if let Some(rest) = key.strip_prefix("mixer.buses.") {
             let Some((bus_index, rest)) = parse_indexed_key(rest) else {
                 return false;
@@ -71,7 +65,7 @@ impl NativeRunner {
         false
     }
 
-    fn apply_deferred_text_key(&mut self, key: &str) -> bool {
+    pub(super) fn apply_text_menu_key_fast(&mut self, key: &str) -> bool {
         if key == "system.draftName" {
             let Some(name) = self.menu.value_for_key(key) else {
                 return false;
@@ -79,7 +73,7 @@ impl NativeRunner {
             if self.patch_store.preset_draft_name != name {
                 self.menu.show_preset_draft_name(&name);
                 self.patch_store.preset_draft_name = name;
-                self.mark_config_dirty();
+                self.mark_fast_autosave_dirty();
             }
             return true;
         }
@@ -107,7 +101,7 @@ impl NativeRunner {
                 self.update_layer_menu_label(index, previous_label.as_deref());
                 self.menu
                     .set_bool_value_for_key(&format!("layers.{index}.autoName"), false);
-                self.mark_config_dirty();
+                self.mark_fast_autosave_dirty();
             }
             return true;
         }
@@ -129,7 +123,7 @@ impl NativeRunner {
                 instrument.name = name;
                 instrument.auto_name = false;
                 self.show_instrument_identity_rows(index);
-                self.mark_config_dirty();
+                self.mark_fast_autosave_dirty();
             }
             return true;
         }
@@ -154,7 +148,7 @@ impl NativeRunner {
                 self.menu
                     .set_bool_value_for_key(&format!("mixer.buses.{index}.autoName"), false);
                 self.menu.show_shape_group_bindings(FX_BUSES_LABEL);
-                self.mark_config_dirty();
+                self.mark_fast_autosave_dirty();
             }
             return true;
         }

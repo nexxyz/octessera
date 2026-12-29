@@ -28,10 +28,6 @@ impl NativeRunner {
             let shown = number.or_else(|| self.menu.value_for_key(&key));
             assert_eq!(world, shown, "{key} did not apply");
         }
-        if let Some(pending) = self.pending.pending_menu_apply.as_mut() {
-            pending.due_at = std::time::Instant::now();
-            self.apply_due_menu_key(std::time::Instant::now())?;
-        }
         Ok(())
     }
 

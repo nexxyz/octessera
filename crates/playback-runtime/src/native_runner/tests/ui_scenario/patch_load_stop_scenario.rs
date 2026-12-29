@@ -212,7 +212,7 @@ fn every_patch_load_stops_playback_and_ends_every_held_gesture() {
 /// A patch load drops what the menu still had going for the old patch: a layer rename not yet
 /// applied, an assign mode and the sample browser, so none of them lands in the loaded patch.
 #[test]
-fn a_patch_load_drops_a_pending_edit_the_assign_mode_and_the_sample_browser() {
+fn a_patch_load_drops_an_open_edit_the_assign_mode_and_the_sample_browser() {
     let mut device = factory_device();
     device.press_key("layers.0.link.triggerProbability.map");
     assert!(device.runner().grid_assign.is_some());
@@ -233,13 +233,13 @@ fn a_patch_load_drops_a_pending_edit_the_assign_mode_and_the_sample_browser() {
     assert!(device.runner().sample_browser.is_some());
     device.press_key("layers.0.name");
     device.turn_main(1);
-    assert!(device.runner().pending.pending_menu_apply.is_some());
+    assert!(device.runner().menu.state.editing);
 
     let preset: Value = serde_json::from_str(RELEASED_PRESETS[1].1).unwrap();
     load_named_preset(&mut device, preset.clone());
 
     let runner = device.runner();
-    assert!(runner.pending.pending_menu_apply.is_none());
+    assert!(!runner.menu.state.editing);
     assert!(runner.grid_assign.is_none());
     assert!(runner.sample_browser.is_none());
     device.settle_deferred_work();

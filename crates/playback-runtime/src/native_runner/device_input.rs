@@ -78,7 +78,7 @@ impl NativeRunner {
             if self.menu.edited_text_key() != Some(key.as_str())
                 && self.menu.value_for_key(&key).is_some()
             {
-                self.apply_menu_key_at_edit_end(&key)?;
+                self.apply_or_schedule_menu_key(&key)?;
             }
         }
         messages

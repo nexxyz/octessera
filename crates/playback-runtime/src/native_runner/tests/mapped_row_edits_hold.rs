@@ -139,7 +139,7 @@ fn edit_in_menu(runner: &mut NativeRunner, key: &str, target: &str) {
         other => panic!("{key} is not a value row: {other:?}"),
     };
     assert!(set, "{key}");
-    runner.apply_menu_key_at_edit_end(key).unwrap();
+    runner.apply_or_schedule_menu_key(key).unwrap();
 }
 
 fn turn_aux_to(runner: &mut NativeRunner, key: &str, target: &str) {

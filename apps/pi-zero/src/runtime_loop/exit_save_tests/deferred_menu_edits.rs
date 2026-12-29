@@ -1,9 +1,8 @@
-//! A menu edit still waiting in the runner's deferred apply when the board exits is applied
-//! and lands in the default patch on disk.
+//! A menu edit whose autosave still waits when the board exits lands in the default patch on disk.
 use super::*;
 
-/// Leaves a layer 0 name edit waiting in the runner's deferred menu apply.
-fn defer_layer_name_edit(
+/// Leaves a layer 0 name edit open, its autosave still waiting.
+fn edit_layer_name(
     playback: &mut PlaybackRuntime,
     runner: &mut NativeRunner,
     adapter: &mut PiHostAdapter,
@@ -24,7 +23,7 @@ fn defer_layer_name_edit(
         )
         .unwrap();
     }
-    assert!(runner.menu_work_pending());
+    assert!(runner.deferred_work_pending());
 }
 
 fn runner_patch(runner: &NativeRunner) -> Value {
@@ -39,7 +38,7 @@ fn layer_name(patch: &Value) -> &Value {
 }
 
 #[test]
-fn a_deferred_menu_edit_pending_at_exit_is_in_the_default_patch_on_disk() {
+fn a_menu_edit_open_at_exit_is_in_the_default_patch_on_disk() {
     let EditedStore {
         root,
         default_path,
@@ -48,7 +47,7 @@ fn a_deferred_menu_edit_pending_at_exit_is_in_the_default_patch_on_disk() {
         mut runner,
         mut adapter,
     } = edited_store("octessera-exit-save-menu");
-    defer_layer_name_edit(&mut playback, &mut runner, &mut adapter);
+    edit_layer_name(&mut playback, &mut runner, &mut adapter);
 
     crate::host_power_lifecycle::save_pending_persistence_for_exit(
         &mut playback,
@@ -64,7 +63,7 @@ fn a_deferred_menu_edit_pending_at_exit_is_in_the_default_patch_on_disk() {
 }
 
 #[test]
-fn a_deferred_menu_edit_still_lands_at_exit_while_a_power_request_is_pending() {
+fn a_menu_edit_still_lands_at_exit_while_a_power_request_is_pending() {
     let EditedStore {
         root,
         default_path,
@@ -73,7 +72,7 @@ fn a_deferred_menu_edit_still_lands_at_exit_while_a_power_request_is_pending() {
         mut runner,
         mut adapter,
     } = edited_store("octessera-exit-save-menu-power");
-    defer_layer_name_edit(&mut playback, &mut runner, &mut adapter);
+    edit_layer_name(&mut playback, &mut runner, &mut adapter);
     adapter.test_set_power_request(crate::power_lifecycle::PowerAction::Shutdown);
     assert!(adapter.shutdown_pending());
 
@@ -91,7 +90,7 @@ fn a_deferred_menu_edit_still_lands_at_exit_while_a_power_request_is_pending() {
 }
 
 #[test]
-fn a_termination_signal_applies_a_deferred_menu_edit_and_saves_it() {
+fn a_termination_signal_saves_a_menu_edit() {
     let EditedStore {
         root,
         default_path,
@@ -100,7 +99,7 @@ fn a_termination_signal_applies_a_deferred_menu_edit_and_saves_it() {
         mut runner,
         mut adapter,
     } = edited_store("octessera-exit-save-menu-signal");
-    defer_layer_name_edit(&mut playback, &mut runner, &mut adapter);
+    edit_layer_name(&mut playback, &mut runner, &mut adapter);
     let (seesaw_tx, _seesaw_rx) = mpsc::channel();
     let worker = RenderWorker::spawn_for_test(HardwareRenderTargets {
         oled: crate::render::test_oled_output::fake_oled_output(),
@@ -132,7 +131,6 @@ fn a_termination_signal_applies_a_deferred_menu_edit_and_saves_it() {
     .unwrap();
     crate::pi_store_test_support::wait_for_store_worker(&adapter.core.platform_service);
 
-    assert!(!runner.menu_work_pending());
     let saved: Value = serde_json::from_slice(&std::fs::read(&default_path).unwrap()).unwrap();
     assert_eq!(saved, runner_patch(&runner));
     assert_ne!(layer_name(&saved), layer_name(&edited));

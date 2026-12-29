@@ -21,17 +21,6 @@ impl NativeRunner {
         Ok(messages)
     }
 
-    pub(in crate::native_runner) fn schedule_deferred_menu_apply(&mut self, key: &str) {
-        self.pending.pending_menu_apply = Some(PendingMenuApply {
-            due_at: Instant::now() + Duration::from_millis(DEFERRED_MENU_APPLY_MS),
-            key: key.into(),
-        });
-    }
-
-    pub(in crate::native_runner) fn clear_deferred_menu_apply(&mut self) {
-        self.pending.pending_menu_apply = None;
-    }
-
     pub(in crate::native_runner) fn mark_config_dirty(&mut self) {
         self.config_revision = self.config_revision.saturating_add(1);
         self.dirty_revision = Some(self.config_revision);
@@ -86,8 +75,8 @@ impl NativeRunner {
         let autosave_due = autosave_due_at.is_some_and(|due_at| {
             !external || self.pending.autosave_payload_notified_at != Some(due_at)
         });
-        let menu_due = self.apply_due_menu_key(now)?;
-        if !menu_due && !autosave_due {
+        let factory_loaded = self.apply_due_factory_load(now);
+        if !factory_loaded && !autosave_due {
             return Ok(Vec::new());
         }
         if autosave_due && external {
@@ -108,14 +97,14 @@ impl NativeRunner {
             .filter(|due_at| *due_at <= now);
         let autosave_due = autosave_due_at
             .is_some_and(|due_at| self.pending.autosave_payload_notified_at != Some(due_at));
-        let menu_due = self.apply_due_menu_key(now)?;
-        if !menu_due && !autosave_due {
+        let factory_loaded = self.apply_due_factory_load(now);
+        if !factory_loaded && !autosave_due {
             return Ok(Vec::new());
         }
         if autosave_due {
             self.pending.autosave_payload_notified_at = autosave_due_at;
         }
-        if menu_due || !self.display_scene_pending() {
+        if factory_loaded || !self.display_scene_pending() {
             self.display.transients.mark_presentation_due();
         }
         self.messages_without_presentation()
@@ -124,7 +113,7 @@ impl NativeRunner {
     /// Finishes the edit of row `key` the way Main or Back does: its change applies, a
     /// restart setting asks to save, and a changed System value saves.
     pub(in crate::native_runner) fn finish_menu_edit(&mut self, key: &str) -> Result<(), String> {
-        self.apply_menu_key_at_edit_end(key)?;
+        self.apply_or_schedule_menu_key(key)?;
         self.finish_restart_sensitive_edit(key);
         if !super::super::restart_settings::is_restart_setting(key) {
             self.finish_system_parameter_edit(key);
@@ -151,68 +140,22 @@ impl NativeRunner {
         }
     }
 
-    /// Applies an edit still waiting for its time, before its row is drawn again from the settings.
-    pub(in crate::native_runner) fn land_pending_menu_key(&mut self) {
-        if let Some(pending) = self.pending.pending_menu_apply.take() {
-            self.apply_deferred_menu_key_fast(&pending.key);
-        }
-    }
-
-    /// Ending an edit applies its deferred change now, so the next edit always lands after it.
-    pub(in crate::native_runner) fn apply_menu_key_at_edit_end(
-        &mut self,
-        key: &str,
-    ) -> Result<(), String> {
-        self.apply_or_schedule_menu_key(key)?;
-        if self
-            .pending
-            .pending_menu_apply
-            .as_ref()
-            .is_none_or(|pending| pending.key != key)
-        {
-            return Ok(());
-        }
-        self.pending.pending_menu_apply = None;
-        if !self.apply_deferred_menu_key_fast(key) {
-            return Err(format!(
-                "unhandled deferred menu edit key `{key}`; add an explicit deferred handler"
-            ));
-        }
-        Ok(())
-    }
-
-    pub(in crate::native_runner) fn apply_due_menu_key(
-        &mut self,
-        now: Instant,
-    ) -> Result<bool, String> {
+    /// Builds the Factory patch once it is due; whether it did.
+    pub(in crate::native_runner) fn apply_due_factory_load(&mut self, now: Instant) -> bool {
         if self
             .pending
             .factory_load_due_at
-            .is_some_and(|due_at| due_at <= now)
+            .is_none_or(|due_at| due_at > now)
         {
-            self.pending.factory_load_due_at = None;
-            self.catch_up_menu();
-            if let Err(error) = self.apply_factory_payload() {
-                eprintln!("factory patch load rejected: {error}");
-                self.show_toast("Factory load rejected");
-            }
-            return Ok(true);
+            return false;
         }
-        let Some(pending) = self.pending.pending_menu_apply.as_ref() else {
-            return Ok(false);
-        };
-        if pending.due_at > now {
-            return Ok(false);
-        }
-        let key = pending.key.clone();
-        self.pending.pending_menu_apply = None;
+        self.pending.factory_load_due_at = None;
         self.catch_up_menu();
-        if !self.apply_deferred_menu_key_fast(&key) {
-            return Err(format!(
-                "unhandled deferred menu edit key `{key}`; add an explicit deferred handler"
-            ));
+        if let Err(error) = self.apply_factory_payload() {
+            eprintln!("factory patch load rejected: {error}");
+            self.show_toast("Factory load rejected");
         }
-        Ok(true)
+        true
     }
 
     pub fn flush_due_persistence_music_first(

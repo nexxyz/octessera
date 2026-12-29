@@ -38,12 +38,6 @@ pub(super) struct NativeUiState {
     pub(super) grid_taken: [[bool; GRID_WIDTH * GRID_HEIGHT]; LAYER_COUNT],
 }
 
-#[derive(Clone)]
-pub(super) struct PendingMenuApply {
-    pub(super) due_at: Instant,
-    pub(super) key: String,
-}
-
 #[derive(Clone, Default)]
 pub(super) struct NativePendingState {
     pub(super) pending_save_revision: Option<u64>,
@@ -56,7 +50,6 @@ pub(super) struct NativePendingState {
     pub(super) system_reset_pending: bool,
     pub(super) native_preset_write: Option<NativePendingPresetWrite>,
     pub(super) pending_aux_turn_toast: Option<PendingNativeToast>,
-    pub(super) pending_menu_apply: Option<PendingMenuApply>,
     pub(super) menu: super::menu_catch_up::WaitingMenu,
     pub(super) factory_load_due_at: Option<Instant>,
     /// The name of each saved behavior field the load being applied could not read.

@@ -571,7 +571,7 @@ Raspberry's selected initramfs writes one clean logo+wordmark frame and does not
   `target`, `shiftTarget`), whose shape depends on their kind and which the config schema
   validates. A full-config apply checks its patch half the same way.
 - A patch load stops playback as Stop does, with one MIDI panic, which is what ends the external
-  notes; it ends every held gesture, Play FX, mute and Transpose, drops a deferred menu edit,
+  notes; it ends every held gesture, Play FX, mute and Transpose, drops
   the assign mode and the sample browser, replaces the patch whole and never changes System
   settings. A patch carrying a System setting is refused
   (`a patch can't carry the System setting <key>`).

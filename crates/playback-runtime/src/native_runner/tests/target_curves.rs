@@ -76,10 +76,6 @@ fn choice_rows(item: &crate::native_menu::NativeMenuItem, rows: &mut Vec<String>
 fn set(runner: &mut NativeRunner, key: &str, value: &str) {
     runner.menu.set_enum_value_for_key(key, value);
     runner.apply_or_schedule_menu_key(key).unwrap();
-    if runner.pending.pending_menu_apply.is_some() {
-        let now = std::time::Instant::now() + std::time::Duration::from_secs(5);
-        runner.apply_due_menu_key(now).unwrap();
-    }
 }
 
 #[test]

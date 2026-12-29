@@ -39,7 +39,7 @@ pub(super) fn bring_into_effect(runner: &mut NativeRunner, key: &str) {
                 continue;
             }
         }
-        runner.apply_menu_key_at_edit_end(&key).unwrap();
+        runner.apply_or_schedule_menu_key(&key).unwrap();
         runner.menu.state.editing = false;
     }
 }

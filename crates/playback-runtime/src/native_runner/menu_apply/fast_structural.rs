@@ -18,7 +18,6 @@ pub(super) fn structural_draft_key(key: &str) -> bool {
 
 impl NativeRunner {
     pub(super) fn commit_structural_draft_key(&mut self, key: &str) -> Result<(), String> {
-        self.clear_deferred_menu_apply();
         if let Some(rest) = key.strip_prefix("instruments.") {
             if let Some((index, suffix)) = parse_indexed_key(rest) {
                 return match suffix {
@@ -36,7 +35,7 @@ impl NativeRunner {
                 };
             }
         }
-        if self.apply_deferred_menu_key_fast(key) {
+        if self.apply_fx_type_key(key) {
             return Ok(());
         }
         Err(format!(

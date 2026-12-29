@@ -21,14 +21,13 @@ fn turn_aux(runner: &mut NativeRunner, delta: i32) {
 /// An instrument of `kind` on I1, and Aux 1 bound to the row `key` by Fn and its click.
 fn runner_with_aux_on(kind: &str, key: &str) -> NativeRunner {
     let mut runner = runner_with_instrument(kind);
-    assert!(runner.menu.focus_item_key(key), "{key}");
-    device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
-    click_aux(&mut runner);
-    device_input(
-        &mut runner,
-        json!({ "type": "button_fn", "pressed": false }),
-    );
+    bind_aux(&mut runner, key);
     runner
+}
+
+fn bind_aux(runner: &mut NativeRunner, key: &str) {
+    assert!(runner.menu.focus_item_key(key), "{key}");
+    held(runner, "button_fn", click_aux);
 }
 
 fn click_aux_and_confirm(runner: &mut NativeRunner) {
@@ -326,6 +325,42 @@ fn system_rows_that_come_and_go_leave_the_cursor_and_the_edit_on_their_row() {
             show(&mut runner.menu, shown);
             assert_eq!(runner.menu.current_key(), Some(key));
             assert!(runner.menu.state.editing, "{key}");
+        }
+    }
+}
+
+/// Opens the name `key` and types one letter at its end.
+fn type_a_letter(runner: &mut NativeRunner, key: &str) -> (String, usize) {
+    enter_edit(runner, key);
+    turn(runner, 1);
+    open_text(runner)
+}
+
+#[test]
+fn an_aux_turn_leaves_a_name_open_for_editing_as_typed() {
+    for (name, turned) in [
+        ("instruments.0.name", "instruments.0.mixer.route"),
+        ("instruments.0.name", "instruments.0.noteBehavior"),
+        ("instruments.0.name", "instruments.0.vibrato.rateMode"),
+        ("instruments.0.name", "instruments.0.type"),
+        ("mixer.buses.0.name", "mixer.buses.0.slot1.type"),
+        ("mixer.buses.0.name", "mixer.buses.0.autoName"),
+    ] {
+        for delta in [1, -1] {
+            if delta == 1 && turned.ends_with("autoName") {
+                continue;
+            }
+            let mut runner = runner_with_instrument("synth");
+            runner.instruments[0].vibrato.enabled = true;
+            runner.rebuild_menu();
+            bind_aux(&mut runner, turned);
+            turn_aux(&mut runner, -delta);
+            let typed = type_a_letter(&mut runner, name);
+
+            turn_aux(&mut runner, delta);
+
+            assert_eq!(runner.menu.current_key(), Some(name), "{turned}");
+            assert_eq!(open_text(&runner), typed, "{turned}");
         }
     }
 }

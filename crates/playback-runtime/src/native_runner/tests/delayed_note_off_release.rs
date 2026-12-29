@@ -458,7 +458,6 @@ fn a_factory_load_releases_held_notes_now_and_builds_on_the_next_deferred_pass()
     runner.wait_a_step_before_the_first();
     runner.begin_factory_load();
     assert_eq!(runner.transport.transport, RuntimeTransportState::Stopped);
-    runner.pending.pending_menu_apply = None;
     let now = runner.messages_with_snapshot().unwrap();
 
     assert_eq!(note_events(&now, false, false), vec![note]);

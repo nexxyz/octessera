@@ -31,7 +31,6 @@ pub(crate) fn fx_bus_slot1_type_turn_applies_immediately() {
                     if fx_type == "delay"
             ))
     )));
-    assert!(runner.pending.pending_menu_apply.is_none());
     assert_eq!(
         runner.menu.root.children[2].children[8].children[0].label,
         "B1: Delay"
@@ -118,7 +117,6 @@ pub(crate) fn fx_bus_slot2_type_turn_applies_immediately() {
                     if fx_type == "tremolo"
             ))
     )));
-    assert!(runner.pending.pending_menu_apply.is_none());
 
     let flushed = press_main(&mut runner);
     assert_eq!(runner.fx_buses[0].slots[1].fx_type, "tremolo");
@@ -153,7 +151,6 @@ pub(crate) fn global_fx_type_turn_applies_immediately() {
                     if fx_type == "vinyl"
             ))
     )));
-    assert!(runner.pending.pending_menu_apply.is_none());
 
     let flushed = press_main(&mut runner);
     assert_eq!(runner.global_fx_slots[0], "vinyl");
@@ -195,7 +192,6 @@ pub(crate) fn instrument_type_turn_applies_immediately() {
             ))
     )));
     assert_no_store_save_default(&messages);
-    assert!(runner.pending.pending_menu_apply.is_none());
 
     let messages = press_main(&mut runner);
     assert_eq!(runner.instruments[0].kind, InstrumentType::Sampler);

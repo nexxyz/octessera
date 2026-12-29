@@ -6,11 +6,11 @@ impl NativeRunner {
         self.config_payload()
     }
 
-    /// Turns menu row `key` by `delta` as an edit does, its apply waiting as a deferred one.
+    /// Turns menu row `key` by `delta` as an edit does.
     pub fn test_turn_menu_key(&mut self, key: &str, delta: i8) {
         assert!(self.menu.focus_item_key(key), "{key}");
         self.menu.turn_key(key, delta);
-        self.schedule_deferred_menu_apply(key);
+        self.apply_or_schedule_menu_key(key).unwrap();
     }
 
     pub fn test_menu_build_count(&self) -> usize {

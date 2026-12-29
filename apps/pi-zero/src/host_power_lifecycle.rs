@@ -111,36 +111,23 @@ fn read_back_finished_store_jobs(
 
 const EXIT_RESULT_BUDGET: usize = 64;
 
-/// One deferred apply can schedule an autosave or leave another apply waiting behind it, so
-/// poll until no menu work is left, then pull the autosave debounce in. It polls the runner
-/// directly because the host's own deferred pass stands down once a power request is pending.
+/// Builds a Factory load still waiting, then pulls in the autosave debounce the build may have
+/// started. It polls the runner directly because the host's own deferred pass stands down once a
+/// power request is pending.
 fn settle_deferred_work_for_exit(
     playback: &mut PlaybackRuntime,
     runner: &mut NativeRunner,
     adapter: &mut PiHostAdapter,
 ) -> Result<(), String> {
-    for _ in 0..EXIT_DEFERRED_PASSES {
-        runner.make_deferred_work_due_now();
-        let responses = runner.poll_deferred_menu_apply_music_first()?;
-        if !responses.is_empty() {
-            let output = playback.dispatch_runner_messages(responses, runner, adapter)?;
-            process_runtime_output(playback, runner, adapter, output)?;
-        }
-        if !runner.menu_work_pending() {
-            break;
-        }
-    }
-    if runner.menu_work_pending() {
-        eprintln!(
-            "pi exit left deferred menu work unapplied: {}",
-            runner.pending_menu_work_label()
-        );
+    runner.make_deferred_work_due_now();
+    let responses = runner.poll_deferred_menu_apply_music_first()?;
+    if !responses.is_empty() {
+        let output = playback.dispatch_runner_messages(responses, runner, adapter)?;
+        process_runtime_output(playback, runner, adapter, output)?;
     }
     runner.make_deferred_work_due_now();
     Ok(())
 }
-
-const EXIT_DEFERRED_PASSES: usize = 8;
 
 /// Shows the current scene as the terminal frame before power goes away.
 pub(crate) fn publish_terminal_frame(

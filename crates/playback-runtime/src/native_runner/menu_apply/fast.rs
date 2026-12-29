@@ -30,23 +30,9 @@ impl NativeRunner {
         if structural_draft_key(key) {
             return self.commit_structural_draft_key(key);
         }
-        if self.should_defer_menu_key(key) {
-            self.schedule_deferred_menu_apply(key);
-            return Ok(());
-        }
         Err(format!(
             "unhandled menu edit key `{key}`; add an explicit keyed apply handler"
         ))
-    }
-
-    fn should_defer_menu_key(&self, key: &str) -> bool {
-        key == "playMode"
-            || key == "play.fx.type"
-            || key == "system.draftName"
-            || key.starts_with("layers.") && key.ends_with(".name")
-            || key.starts_with("instruments.") && key.ends_with(".name")
-            || key.starts_with("mixer.buses.") && key.ends_with(".name")
-            || structural_draft_key(key)
     }
 
     pub(in crate::native_runner) fn apply_menu_key_fast(&mut self, key: &str) -> bool {
@@ -58,6 +44,9 @@ impl NativeRunner {
         }
         if let Some(applied) = self.apply_runtime_menu_key_fast(key) {
             return applied;
+        }
+        if self.apply_text_menu_key_fast(key) {
+            return true;
         }
         if let Some(applied) = self.apply_auto_name_menu_key_fast(key) {
             return applied;

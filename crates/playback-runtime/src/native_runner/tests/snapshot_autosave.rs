@@ -196,7 +196,7 @@ pub(crate) fn save_default_flash_expires_by_time_not_snapshot_count() {
 }
 
 #[test]
-pub(crate) fn text_edit_turns_are_deferred_until_flush_or_exit() {
+pub(crate) fn a_typed_letter_names_the_layer_at_once_and_saves_later() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.auto_save_default = true;
     runner.menu.open_labels(&["Build", "L1: life"]);
@@ -208,7 +208,8 @@ pub(crate) fn text_edit_turns_are_deferred_until_flush_or_exit() {
         json!({ "type": "encoder_turn", "delta": 27, "id": "main" }),
     );
 
-    assert_eq!(runner.layers[0].name, "life");
+    assert_eq!(runner.layers[0].name, "lifea");
+    assert!(!runner.layers[0].auto_name);
     assert!(!messages.iter().any(|message| matches!(
         message,
         RunnerMessage::PlatformEffects { effects }
@@ -217,78 +218,22 @@ pub(crate) fn text_edit_turns_are_deferred_until_flush_or_exit() {
                 RuntimePlatformEffect::StoreSaveDefault { .. }
             ))
     )));
-
-    runner.make_deferred_work_due_now();
-    runner.flush_deferred_menu_apply().unwrap();
-
-    assert_eq!(runner.layers[0].name, "lifea");
-    assert!(!runner.layers[0].auto_name);
 }
 
 #[test]
-pub(crate) fn deferred_text_edit_survives_leaving_name_row_before_flush() {
+fn a_typed_letter_names_an_instrument_and_a_bus_at_once() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.menu.open_labels(&["Build", "L1: life"]);
-    runner.menu.select_label("Name");
-    runner.menu.press();
-
-    device_input(
-        &mut runner,
-        json!({ "type": "encoder_turn", "delta": 27, "id": "main" }),
-    );
-    runner.menu.back();
-    runner.menu.back();
-
-    runner.make_deferred_work_due_now();
-    runner.flush_deferred_menu_apply().unwrap();
-
-    assert_eq!(runner.layers[0].name, "lifea");
-    assert!(!runner.layers[0].auto_name);
-}
-
-#[test]
-pub(crate) fn deferred_instrument_name_edit_survives_leaving_row() {
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-
-    assert!(runner.menu.focus_item_key("instruments.0.name"));
-    runner.menu.state.editing = true;
-    runner.menu.turn_key("instruments.0.name", 27);
-    runner
-        .apply_or_schedule_menu_key("instruments.0.name")
-        .unwrap();
-    runner.menu.back();
-
-    assert_eq!(runner.instruments[0].name, "Synth");
-
-    runner.make_deferred_work_due_now();
-    runner.flush_deferred_menu_apply().unwrap();
+    for key in ["instruments.0.name", "mixer.buses.0.name"] {
+        runner.menu.turn_key(key, 27);
+        runner.apply_or_schedule_menu_key(key).unwrap();
+    }
 
     assert_eq!(runner.instruments[0].name, "tynth");
     assert!(!runner.instruments[0].auto_name);
-}
-
-#[test]
-pub(crate) fn deferred_bus_name_edit_survives_leaving_row() {
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.fx_buses[0].slots[0].fx_type = "delay".into();
-    runner.fx_buses[0].slots[1].fx_type = "duck".into();
-    runner.fx_buses[0].name = "Delay+Duck".into();
-    runner.rebuild_menu();
-
-    assert!(runner.menu.focus_item_key("mixer.buses.0.name"));
-    runner.menu.state.editing = true;
-    runner.menu.turn_key("mixer.buses.0.name", 27);
-    runner
-        .apply_or_schedule_menu_key("mixer.buses.0.name")
-        .unwrap();
-    runner.menu.back();
-
-    assert_eq!(runner.fx_buses[0].name, "Delay+Duck");
-
-    runner.make_deferred_work_due_now();
-    runner.flush_deferred_menu_apply().unwrap();
-
-    assert_eq!(runner.fx_buses[0].name, "eelay+Duck");
+    assert_eq!(
+        runner.menu.value_for_key("mixer.buses.0.name").as_deref(),
+        Some(runner.fx_buses[0].name.as_str())
+    );
     assert!(!runner.fx_buses[0].auto_name);
 }
 

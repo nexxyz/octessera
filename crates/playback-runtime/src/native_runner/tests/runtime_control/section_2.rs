@@ -194,8 +194,7 @@ fn factory_patch_forgets_the_loaded_preset_so_save_cannot_overwrite_it() {
         ))
         .unwrap();
     assert!(runner
-        .apply_due_menu_key(std::time::Instant::now() + std::time::Duration::from_secs(1))
-        .unwrap());
+        .apply_due_factory_load(std::time::Instant::now() + std::time::Duration::from_secs(1)));
 
     assert_eq!(runner.patch_store.current_preset_name, None);
     let saved = runner
