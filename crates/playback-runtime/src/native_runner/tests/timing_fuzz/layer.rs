@@ -1,402 +1,323 @@
-//! One layer of the model: what it plays, what the player set that still waits, and where its
-//! scan line and world stand. A layer has two clocks, both counted from its start: the Step Rate
-//! moves its behavior, scanning or not, and the Scan Unit moves the scan line, which reads the tiles
-//! as they stand.
+//! One layer of the model: its behavior and its scan line, each a part with steps, a start and a
+//! pause of its own, and what the player pressed that still waits.
 
 use super::act::{Edit, Scan};
-use super::line::{pass_len, turned};
+use super::line::{place as line_place, turned, Place};
+use super::part::Part;
 use super::song::{BAR, BEAT};
-use super::world::World;
+use super::world::{Page, World};
 use super::*;
 
-/// What a press of the Launch or Rate page left waiting.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub(super) struct Waits {
-    pub(super) pause: Option<bool>,
-    pub(super) freeze: Option<bool>,
-    pub(super) launch: bool,
-    pub(super) restart_scan: bool,
-    pub(super) sync: bool,
-    pub(super) rate_sync: bool,
+/// What a press does to one part.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum Does {
+    Pause,
+    GoOn,
+    Restart,
+    Sync,
+    Rate(u64),
+    Turn(ScanDirection),
 }
 
-impl Waits {
-    pub(super) fn holds(&self, action: LaunchAction) -> bool {
-        match action {
-            LaunchAction::Pause => self.pause.is_some(),
-            LaunchAction::Launch => self.launch,
-            LaunchAction::Freeze => self.freeze.is_some(),
-            LaunchAction::RestartScan => self.restart_scan,
-            LaunchAction::Sync => self.sync,
-        }
-    }
-
-    pub(super) fn drop_action(&mut self, action: LaunchAction) {
-        match action {
-            LaunchAction::Pause => self.pause = None,
-            LaunchAction::Launch => self.launch = false,
-            LaunchAction::Freeze => self.freeze = None,
-            LaunchAction::RestartScan => self.restart_scan = false,
-            LaunchAction::Sync => self.sync = false,
-        }
-    }
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct Press {
+    pub(super) does: Does,
+    /// The Launch At it was made with, and the warped pulse that makes.
+    pub(super) at: LaunchAt,
+    pub(super) place: u64,
 }
+
+pub(super) const BEHAVIOR: usize = 0;
+pub(super) const LINE: usize = 1;
 
 #[derive(Clone, Debug)]
 pub(super) struct Layer {
     pub(super) behavior: &'static str,
     pub(super) world: World,
-    pub(super) playing: Scan,
-    pub(super) waiting: Option<Scan>,
-    /// The waiting scan holds a direction from the Launch page, so it comes at Launch At.
-    pub(super) at_launch: bool,
+    pub(super) scan: Scan,
     pub(super) rate: u64,
-    pub(super) waiting_rate: Option<u64>,
-    /// Where the layer's beats and bars count from, the behavior's next step and the line's.
-    pub(super) start: u64,
-    pub(super) next_step: u64,
-    pub(super) next_read: u64,
-    /// The step of its pass the scan line plays next, counted on over the passes.
-    pub(super) line: u64,
-    pub(super) paused: bool,
-    pub(super) frozen: bool,
-    pub(super) waits: Waits,
-    /// The docs leave open which section a line goes on in when Sections or Scan Axis change at
-    /// `step`; the check takes the runner's once its place along the section is right.
-    pub(super) open_section: bool,
-    /// Known: after Restart Scan the runner counts on from a whole round of the count, not from its
-    /// start, so a new Advance, page count or Interval then falls elsewhere than the docs say.
-    pub(super) counted_over: bool,
-    /// The runner's one clock has put the world elsewhere, by a step or change of the line; see
-    /// `same_rates_only`.
-    pub(super) world_apart: bool,
-    /// It stands right again, but shows the page it had until its next step.
-    pub(super) page_apart: bool,
+    pub(super) parts: [Part; 2],
+    /// The line was turned round since its last step, so its next one reads the same tiles again.
+    turned: bool,
+    pub(super) waits: [Option<Press>; 2],
+    /// A page picked by hand and when it comes.
+    pub(super) page: Option<(Page, u64)>,
 }
 
 impl Layer {
+    pub(super) fn new(behavior: &'static str, world: World, scan: Scan, rate: u64) -> Self {
+        Self {
+            behavior,
+            world,
+            scan,
+            rate,
+            parts: [Part::default(); 2],
+            turned: false,
+            waits: [None; 2],
+            page: None,
+        }
+    }
+
     pub(super) fn is_empty(&self) -> bool {
         self.behavior == "none"
     }
 
-    pub(super) fn as_set(&self) -> Scan {
-        self.waiting.unwrap_or(self.playing)
-    }
-
-    pub(super) fn rate_as_set(&self) -> u64 {
-        self.waiting_rate.unwrap_or(self.rate)
-    }
-
-    /// The clock the player hears a layer step by: the line's, or without a scan the behavior's.
-    pub(super) fn heard_len(&self) -> u64 {
-        match self.playing.on {
-            true => self.playing.unit,
-            false => self.rate,
-        }
-    }
-
-    pub(super) fn next_heard(&self) -> u64 {
-        match self.playing.on {
-            true => self.next_read,
-            false => self.next_step,
-        }
-    }
-
-    /// Whether the runner's one clock leaves the world where the docs say.
-    pub(super) fn world_is_known(&self) -> bool {
-        !same_rates_only()
-            || !self.world_apart
-                && !self.page_apart
-                && (!self.playing.on || self.playing.unit == self.rate)
-    }
-
-    fn world_stands_right(&mut self) {
-        let same = !self.playing.on || self.playing.unit == self.rate;
-        self.page_apart |= std::mem::replace(&mut self.world_apart, !same);
-    }
-
-    /// Puts the behavior's next step on the first multiple of the Step Rate from `place` on, counted
-    /// from the layer's start, and returns its number.
-    fn count_steps(&mut self, place: u64) -> u64 {
-        let number = (place - self.start).div_ceil(self.rate);
-        self.next_step = self.start + number * self.rate;
-        number
-    }
-
-    /// The same for the scan line and the Scan Unit.
-    fn count_reads(&mut self, place: u64) -> u64 {
-        let number = (place - self.start).div_ceil(self.playing.unit);
-        self.next_read = self.start + number * self.playing.unit;
-        number
-    }
-
-    /// The world goes to where it would be had the layer run as it is now since its start.
-    fn world_goes_in_time(&mut self, place: u64) {
-        let number = self.count_steps(place);
-        self.world.stand(number);
-        self.counted_over = false;
-        self.world_stands_right();
-    }
-
-    fn line_goes_in_time(&mut self, place: u64) {
-        self.line = self.count_reads(place);
-    }
-
-    fn go_in_time(&mut self, place: u64) {
-        self.world_goes_in_time(place);
-        self.line_goes_in_time(place);
-    }
-
-    /// Both clocks count from `place`, the line from its first step.
-    fn count_from(&mut self, place: u64) {
-        (self.start, self.next_step, self.next_read) = (place, place, place);
-        self.line = 0;
-        self.world_stands_right();
-    }
-
-    pub(super) fn start_at(&mut self, place: u64) {
-        self.take_all_that_waits();
-        self.count_from(place);
-        self.world.start();
-        self.counted_over = false;
-    }
-
-    pub(super) fn take_all_that_waits(&mut self) {
-        self.playing = self.as_set();
-        self.rate = self.rate_as_set();
-        (self.waiting, self.waiting_rate, self.at_launch) = (None, None, false);
-    }
-
-    /// Whether both clocks are where they would be had the layer run as it is now since Play.
-    pub(super) fn is_in_time(&self, place: u64) -> bool {
-        let unit = self.playing.unit;
-        let pass = pass_len(&self.playing);
-        let line = !self.playing.on
-            || self.start.is_multiple_of(unit) && self.line % pass == place.div_ceil(unit) % pass;
-        line && self.start.is_multiple_of(self.rate)
-            && self.world.stands_at(place.div_ceil(self.rate))
-    }
-
-    pub(super) fn set_rate(&mut self, rate: u64, runs: bool, place: u64) {
-        if self.rate_as_set() == rate {
-            return;
-        }
-        if runs && self.as_set().at != ChangeAt::Step && rate != self.rate {
-            self.waiting_rate = Some(rate);
-        } else {
-            (self.rate, self.waiting_rate) = (rate, None);
-            self.count_steps(place);
-        }
-    }
-
-    pub(super) fn edit_scan(
-        &mut self,
-        edit: Edit,
-        from_page: bool,
-        launch_at: ChangeAt,
-        runs: bool,
-        place: u64,
-    ) {
-        let before = self.as_set();
-        let mut set = before;
-        edit.put_in(&mut set);
-        if set == before {
-            return;
-        }
-        let from_page = from_page || self.at_launch && !matches!(edit, Edit::Dir(_));
-        let at_launch = from_page && set.dir != self.playing.dir;
-        let at_same = Scan {
-            at: self.playing.at,
-            ..set
-        };
-        let heard = (set.on || self.playing.on) && at_same != self.playing;
-        let waits = runs
-            && if at_launch {
-                launch_at != ChangeAt::Step
-            } else {
-                set.at != ChangeAt::Step && (self.playing.at == ChangeAt::Step || heard)
-            };
-        if waits {
-            (self.waiting, self.at_launch) = (Some(set), at_launch);
-            return;
-        }
-        self.waiting = Some(set);
-        self.change_on_the_spot(place);
-        if !runs {
-            self.take_all_that_waits();
-        }
-    }
-
-    /// What waits as a scan plays from the next step on: a direction turns the line where it is,
-    /// scanning switched on starts it, and what the world counts goes on.
-    pub(super) fn change_on_the_spot(&mut self, place: u64) {
-        let was = self.playing;
-        self.playing = self.as_set();
-        (self.waiting, self.at_launch) = (None, false);
-        // At `step` no Step Rate goes on waiting either.
-        if self.playing.at == ChangeAt::Step && self.waiting_rate.is_some() {
-            self.rate = self.rate_as_set();
-            self.waiting_rate = None;
-            self.count_steps(place);
-        }
-        let number = self.count_reads(place);
-        if !self.playing.on {
-            return;
-        }
-        if !was.on {
-            self.line = match self.playing.at {
-                ChangeAt::Step => 0,
-                _ => number,
-            };
-            return;
-        }
-        if was.dir != self.playing.dir {
-            self.line = turned(&was, self.line, self.playing.dir);
-        }
-        self.open_section |=
-            was.sections != self.playing.sections || was.columns != self.playing.columns;
-    }
-
-    pub(super) fn change_is_due(&self, place: u64, launch_at: ChangeAt) -> bool {
-        let at = match self.at_launch {
-            true => launch_at,
-            false => self.as_set().at,
-        };
-        (self.waiting.is_some() || self.waiting_rate.is_some())
-            && match at {
-                ChangeAt::Step => place == self.next_heard(),
-                ChangeAt::Beat => (place - self.start).is_multiple_of(BEAT),
-                ChangeAt::Bar => (place - self.start).is_multiple_of(BAR),
+    /// Keys has no steps of its own, and a layer that does not scan has no line.
+    pub(super) fn has(&self, part: usize) -> bool {
+        !self.is_empty()
+            && match part {
+                BEHAVIOR => self.world != World::Keys,
+                _ => self.scan.on,
             }
     }
 
-    /// A new Step Rate puts the world in time and leaves the line, another change the line and leaves
-    /// the world; leaving `step` puts both in time.
-    pub(super) fn land_change(&mut self, place: u64, launch_at: ChangeAt) {
-        if self.at_launch && launch_at == ChangeAt::Step {
-            self.change_on_the_spot(place);
-            return;
-        }
-        let (scan, rate) = (self.playing, self.rate);
-        self.take_all_that_waits();
-        let left_step = scan.at == ChangeAt::Step && self.playing.at != ChangeAt::Step;
-        let mut in_time = self.world;
-        in_time.stand((place - self.start).div_ceil(self.rate));
-        if left_step || rate != self.rate {
-            self.world_goes_in_time(place);
-        }
-        // The runner's one clock stands the world in time with every change of the line, and with no
-        // other while the layer scans.
-        self.page_apart |= self.world_apart;
-        self.world_apart = scan.on && scan == self.playing || self.world != in_time;
-        if left_step || scan != self.playing {
-            self.line_goes_in_time(place);
-        }
+    pub(super) fn len(&self, part: usize) -> u64 {
+        [self.rate, self.scan.unit][part]
     }
 
-    /// Which waiting presses come at `place`: those that start or stop the layer, Sync Layer and
-    /// the Rate page's.
-    pub(super) fn presses_due(&self, place: u64, launch_at: ChangeAt) -> [bool; 3] {
-        let song = |at: ChangeAt, step: bool| match at {
-            ChangeAt::Step => step,
-            ChangeAt::Beat => place.is_multiple_of(BEAT),
-            ChangeAt::Bar => place.is_multiple_of(BAR),
+    pub(super) fn left(&self, part: usize, place: u64) -> i64 {
+        self.parts[part].left(self.len(part), place)
+    }
+
+    /// The song's next bar or beat, or the next multiple of the part's own step. A part that is
+    /// not there goes with the other one.
+    pub(super) fn moment(&self, part: usize, at: LaunchAt, place: u64) -> u64 {
+        let len = match at {
+            LaunchAt::Bar => BAR,
+            LaunchAt::Beat => BEAT,
+            LaunchAt::Step if allows_known() && self.scan.on => self.len(part),
+            LaunchAt::Step if self.has(part) => self.len(part),
+            LaunchAt::Step => self.len(if self.scan.on { LINE } else { BEHAVIOR }),
         };
-        let own_step = place == self.next_heard();
-        let waits = &self.waits;
-        let starts =
-            waits.pause.is_some() || waits.freeze.is_some() || waits.launch || waits.restart_scan;
-        [
-            starts && song(launch_at, own_step),
-            waits.sync && song(launch_at, place.is_multiple_of(self.heard_len())),
-            waits.rate_sync && song(self.as_set().at, own_step),
-        ]
+        place.next_multiple_of(len)
     }
 
-    /// Pause and freeze, then a launch or a restart of the scan, then the syncs.
-    pub(super) fn land_presses(&mut self, place: u64, [starts, sync, rate_sync]: [bool; 3]) {
-        let waits = self.waits;
-        if starts {
-            self.waits = Waits {
-                sync: waits.sync,
-                rate_sync: waits.rate_sync,
-                ..Waits::default()
-            };
+    /// The part goes where it would be had it always run as it does now from its own start.
+    fn go_in_time(&mut self, part: usize, place: u64) {
+        let own = &mut self.parts[part];
+        let before = own.number;
+        own.count([self.rate, self.scan.unit][part], place);
+        match part {
+            BEHAVIOR => self.world.stand(own.number),
+            _ => self.turned &= own.number == before,
         }
-        self.waits.sync &= !sync;
-        self.waits.rate_sync &= !rate_sync;
+    }
+
+    /// Where the line read last, and which way it was going.
+    fn came(&self) -> Option<Place> {
+        let number = self.parts[LINE].number;
+        if self.turned {
+            let (section, along, back) = line_place(&self.scan, number);
+            return Some((section, along, !back));
+        }
+        let last = number.checked_sub(1)?;
+        Some(line_place(&self.scan, last))
+    }
+
+    pub(super) fn set_rate(&mut self, rate: u64, place: u64) {
+        if self.rate != rate {
+            self.rate = rate;
+            self.go_in_time(BEHAVIOR, place);
+        }
+    }
+
+    pub(super) fn edit_scan(&mut self, edit: Edit, place: u64) {
+        let before = self.scan;
+        edit.put_in(&mut self.scan);
+        if self.scan != before {
+            self.go_in_time(LINE, place);
+            self.drop_presses_on_nothing();
+        }
+    }
+
+    /// Restart Layer in Build: a fresh world, in time, or while stopped both parts at the top.
+    pub(super) fn restart(&mut self, runs: bool, place: u64) {
+        if runs {
+            self.go_in_time(BEHAVIOR, place);
+            self.go_in_time(LINE, place);
+        } else {
+            self.rewind();
+        }
+    }
+
+    pub(super) fn pick(&mut self, behavior: &'static str, world: World, place: u64) {
+        self.behavior = behavior;
+        self.world = world;
+        self.page = None;
+        self.scan.on = ["sequencer", "euclid"].contains(&behavior);
+        self.scan.columns |= self.scan.on;
+        self.scan.dir = ScanDirection::Forward;
+        self.turned = false;
+        self.go_in_time(BEHAVIOR, place);
+        self.go_in_time(LINE, place);
+        self.drop_presses_on_nothing();
+    }
+
+    /// A press that waits for a part the layer no longer has comes to nothing; one for the whole layer
+    /// stays, unless it is empty.
+    fn drop_presses_on_nothing(&mut self) {
+        // Known: the runner takes the two halves of one press at `step` for two presses, as they come at
+        // different times, and drops the one for the part that is gone.
+        let [one, other] = self.waits.map(|press| {
+            press.map(|press| {
+                (
+                    press.does,
+                    press.at,
+                    press.place * u64::from(allows_known()),
+                )
+            })
+        });
+        let whole = one == other && !self.is_empty();
+        for part in [BEHAVIOR, LINE] {
+            let has = self.has(part);
+            self.waits[part].take_if(|press| match press.does {
+                // Known: Keys takes a rate from the Rate page, but one that waits goes with the presses.
+                Does::Rate(_) if part == BEHAVIOR && self.behavior != "none" => {
+                    allows_known() && !has && !whole
+                }
+                _ => !has && !whole,
+            });
+        }
+    }
+
+    pub(super) fn does(&mut self, part: usize, does: Does, place: u64) {
         if self.is_empty() {
             return;
         }
-        if starts {
-            self.paused = waits.pause.unwrap_or(self.paused);
-            self.frozen = waits.freeze.unwrap_or(self.frozen);
-            if waits.launch {
-                self.start_at(place);
-            } else if waits.restart_scan && self.as_set().on {
-                self.take_all_that_waits();
-                self.count_from(place);
-                self.world.stand(0);
-                self.counted_over = true;
+        let len = self.len(part);
+        let own = &mut self.parts[part];
+        match does {
+            Does::Pause => own.pause(place),
+            Does::GoOn => own.go_on(place),
+            Does::Restart => {
+                own.start_over(place);
+                match part {
+                    BEHAVIOR => {
+                        self.world.start();
+                        // Known: the runner forgets that the line was turned round.
+                        self.turned &= !allows_known();
+                    }
+                    _ => self.turned = false,
+                }
+            }
+            Does::Sync => {
+                own.go_with_the_song();
+                self.go_in_time(part, place);
+            }
+            Does::Rate(rate) if part == BEHAVIOR => self.set_rate(rate, place),
+            Does::Rate(unit) => {
+                self.scan.unit = unit;
+                self.go_in_time(LINE, place);
+            }
+            Does::Turn(to) => {
+                let came = self.came();
+                let next = self.parts[LINE].number;
+                let number = turned(&self.scan, next, came, to);
+                self.scan.dir = to;
+                self.parts[LINE].go_to(number, len);
+                self.turned = came.is_some_and(|(section, along, back)| {
+                    line_place(&self.scan, number) == (section, along, !back)
+                });
             }
         }
-        if sync && waits.sync || rate_sync && waits.rate_sync {
-            self.start = 0;
-            self.go_in_time(place);
+    }
+
+    pub(super) fn turn_to(&mut self, page: Page) {
+        self.page = None;
+        if let World::Pages(pages) = &mut self.world {
+            pages.pick(page);
         }
     }
 
-    pub(super) fn restart(&mut self, runs: bool, place: u64) {
-        if runs && self.playing.at != ChangeAt::Step {
-            self.go_in_time(place);
-        } else {
-            self.line = 0;
-            self.world.start();
-            self.counted_over = false;
-            self.world_stands_right();
+    /// A smaller canvas moves a waiting page to the nearest one left, and drops it where that one plays;
+    /// with `Advance` on, one it leaves alone may still differ when it comes.
+    pub(super) fn fit_the_waiting_page(&mut self) {
+        let (World::Pages(pages), Some((page, at))) = (self.world, self.page) else {
+            return;
+        };
+        let fitted = pages.fit(page);
+        let stays = fitted != pages.shown() || pages.advance > 0 && fitted == page;
+        self.page = stays.then_some((fitted, at));
+    }
+
+    /// Lands what waits for `place`: the behavior's press, the line's, then a picked page.
+    pub(super) fn land(&mut self, place: u64) {
+        for part in [BEHAVIOR, LINE] {
+            if let Some(press) = self.waits[part].take_if(|press| press.place == place) {
+                self.does(part, press.does, place);
+            }
+        }
+        if let Some((page, _)) = self.page.filter(|(_, at)| *at == place) {
+            self.turn_to(page);
         }
     }
 
-    pub(super) fn pick(&mut self, behavior: &'static str, world: World, runs: bool, place: u64) {
-        self.take_all_that_waits();
-        self.behavior = behavior;
-        self.world = world;
-        self.playing.on = ["sequencer", "euclid"].contains(&behavior);
-        self.playing.columns |= self.playing.on;
-        self.playing.dir = ScanDirection::Forward;
-        self.count_steps(place);
-        self.count_reads(place);
-        if runs && self.playing.at != ChangeAt::Step {
-            self.go_in_time(place);
-        } else {
-            self.line = 0;
-            self.world.stand(0);
-            self.counted_over = false;
-            self.world_stands_right();
+    /// A new start of the song is a bar: all that waits lands.
+    pub(super) fn land_all(&mut self, place: u64) {
+        for part in [BEHAVIOR, LINE] {
+            if let Some(press) = self.waits[part].take() {
+                self.does(part, press.does, place);
+            }
+        }
+        if let Some((page, _)) = self.page {
+            self.turn_to(page);
         }
     }
 
-    /// The behavior's step due now, whatever the line does; whether it plays. A paused or frozen
-    /// one counts on.
-    pub(super) fn step(&mut self) -> bool {
-        self.next_step += self.rate;
-        self.world_apart |= self.playing.on && self.playing.unit != self.rate;
-        if self.paused || self.frozen {
-            self.world.pass();
-        } else {
+    /// Stop drops the presses, but a rate, a Scan Dir or a page comes in.
+    pub(super) fn settle(&mut self, place: u64) {
+        for press in self.waits.iter_mut() {
+            press.take_if(|press| !matches!(press.does, Does::Rate(_) | Does::Turn(_)));
+        }
+        self.land_all(place);
+    }
+
+    pub(super) fn rewind(&mut self) {
+        self.parts.iter_mut().for_each(Part::rewind);
+        self.turned = false;
+        self.world.start();
+    }
+
+    pub(super) fn step(&mut self) {
+        self.parts[BEHAVIOR].step();
+        self.world.step();
+    }
+
+    /// The step of the line due now, whose tiles it reads.
+    pub(super) fn read(&mut self) -> u64 {
+        let number = self.parts[LINE].number;
+        self.turned = false;
+        self.parts[LINE].step();
+        number
+    }
+
+    /// Fn + Main: one step of each part that is not paused, unless the one that plays is.
+    pub(super) fn step_by_hand(&mut self) {
+        let plays = if self.scan.on { LINE } else { BEHAVIOR };
+        if self.parts[plays].is_paused() {
+            return;
+        }
+        if !self.parts[BEHAVIOR].is_paused() {
+            self.parts[BEHAVIOR].step_by_hand(self.rate);
             self.world.step();
-            self.page_apart = false;
         }
-        !self.paused
+        if !self.parts[LINE].is_paused() {
+            self.turned = false;
+            self.parts[LINE].step_by_hand(self.scan.unit);
+        }
     }
 
-    /// The line's step due now; whether it plays. At `step` a paused line stays where it stopped.
-    pub(super) fn read(&mut self) -> bool {
-        self.next_read += self.playing.unit;
-        let holds = self.paused && self.playing.at == ChangeAt::Step;
-        self.line += u64::from(!holds);
-        // The runner's world steps with the line, or holds with it.
-        self.world_apart |= holds || self.playing.unit != self.rate;
-        !self.paused
+    /// Whether the part is where it would be had it run as it does now since Play.
+    pub(super) fn is_in_time(&self, part: usize, place: u64) -> bool {
+        let len = self.len(part);
+        let next = place.next_multiple_of(len);
+        let step = next / len;
+        self.left(part, place) == (next - place) as i64
+            && match part {
+                BEHAVIOR => self.world.stands_at(step),
+                _ => {
+                    line_place(&self.scan, self.parts[LINE].number) == line_place(&self.scan, step)
+                }
+            }
     }
 }

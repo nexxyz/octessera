@@ -2,13 +2,15 @@
 //! note, so what sounds says which layer stepped, when, and where its line stood.
 
 use super::super::tempo_modulation::set_menu_enum;
-use super::act::{Act, Edit, Scan};
-use super::layer::{Layer, Waits};
+use super::act::{Act, By, Edit, Scan};
+use super::layer::Layer;
 use super::model::Model;
 use super::song::{Song, CLOCKS_APART};
 use super::watchdog::Watchdog;
 use super::world::{Pages, World};
 use super::*;
+use crate::native_menu::{NativeMenuAction, PlatformAction};
+use crate::native_runner::binding_specs::press_action_payload;
 use crate::native_runner::launch::LAUNCH_AT_KEY;
 use crate::protocol::ClockArrival;
 use crate::timing_units::note_unit_from_pulses;
@@ -33,6 +35,7 @@ pub(super) struct Rig {
 }
 
 const LOOP: usize = 64;
+const ALL_TILE: (usize, usize) = (GRID_WIDTH - 1, GRID_HEIGHT - 1);
 
 const fn scan(on: bool, unit: u64, dir: ScanDirection, sections: usize) -> Scan {
     Scan {
@@ -42,7 +45,6 @@ const fn scan(on: bool, unit: u64, dir: ScanDirection, sections: usize) -> Scan 
         dir,
         sections,
         repeat: false,
-        at: ChangeAt::Bar,
     }
 }
 
@@ -54,15 +56,7 @@ pub(super) type Band = [(&'static str, World, Scan, u64); LAYER_COUNT];
 /// Sequencer in two sections, out and back.
 pub(super) fn band() -> Band {
     use ScanDirection::{Forward, PingPong};
-    let pages = |size, advance| {
-        World::Pages(Pages {
-            advance,
-            size,
-            count: 0,
-            due: (1, 1),
-            view: (1, 1),
-        })
-    };
+    let pages = |size, advance| World::Pages(Pages::new(size, advance, (1, 1)));
     let off = scan(false, 6, Forward, 1);
     [
         ("sequencer", pages((1, 1), 0), scan(true, 12, Forward, 1), 6),
@@ -132,10 +126,6 @@ impl Rig {
         }
         let mut layers = Vec::new();
         for (index, (id, world, playing, rate)) in band.into_iter().enumerate() {
-            let rate = match playing.on && same_rates_only() {
-                true => playing.unit,
-                false => rate,
-            };
             runner.select_layer_behavior(index, id).unwrap();
             let behavior = platform_core::get_native_behavior(id).unwrap();
             let (config, state) = world_state(&world);
@@ -151,7 +141,6 @@ impl Rig {
             Edit::Unit(playing.unit).put_in_link(link);
             Edit::Dir(playing.dir).put_in_link(link);
             Edit::Sections(playing.sections).put_in_link(link);
-            link.change_at = playing.at;
             scan_every_lit_step(link);
             for row in [&mut link.activate, &mut link.stable, &mut link.deactivate] {
                 row.slot = index;
@@ -162,26 +151,7 @@ impl Rig {
             (link.x.pitch_steps, link.y.pitch_steps) = (1, 8);
             link.trigger_probability_mode = TriggerProbabilityMode::Full;
             runner.transport.layer_algorithm_step_pulses[index] = rate as u32;
-            layers.push(Layer {
-                behavior: id,
-                world,
-                playing,
-                waiting: None,
-                at_launch: false,
-                rate,
-                waiting_rate: None,
-                start: 0,
-                next_step: 0,
-                next_read: 0,
-                line: 0,
-                paused: false,
-                frozen: false,
-                waits: Waits::default(),
-                open_section: false,
-                counted_over: false,
-                world_apart: false,
-                page_apart: false,
-            });
+            layers.push(Layer::new(id, world, playing, rate));
         }
         for instrument in &mut runner.instruments {
             instrument.kind = InstrumentType::Synth;
@@ -199,11 +169,10 @@ impl Rig {
             model: Model {
                 song: Song::new(external),
                 layers,
-                launch_at: ChangeAt::Bar,
+                launch_at: LaunchAt::Bar,
                 selected: 0,
                 steps: Vec::new(),
                 call_pulses: 0,
-                lands_in_the_past: false,
             },
             route: Route::Menu,
             heard: Vec::new(),
@@ -214,24 +183,14 @@ impl Rig {
     /// Makes `act` on the runner and in the model and compares them; an act no menu row or tile
     /// offers now does nothing.
     pub(super) fn act(&mut self, act: Act, watchdog: &Watchdog) -> Result<(), String> {
-        if self.model.lands_in_the_past || !self.model.offers(act) {
+        if !self.model.offers(act) {
             return Ok(());
         }
         watchdog.call(act, || self.act_and_check(act))
     }
 
     fn act_and_check(&mut self, act: Act) -> Result<(), String> {
-        for rate in self.model.rates_to_match(act) {
-            self.make(rate)?;
-        }
         self.make(act)?;
-        // An empty layer takes a Step Rate only once it plays a behavior.
-        for rate in self.model.rates_to_match(Act::Select(self.model.selected)) {
-            self.make(rate)?;
-        }
-        if self.model.lands_in_the_past {
-            return Ok(());
-        }
         self.check()
     }
 
@@ -266,15 +225,17 @@ impl Rig {
                 let (row, value) = edit.row();
                 self.set(&format!("layers.{layer}.link.{row}"), value);
             }
-            Act::LaunchAt(at) => self.set(LAUNCH_AT_KEY, json!(at.wire_name())),
-            Act::Launch(layer, action, all) => {
-                let column = LaunchAction::ALL.iter().position(|one| *one == action);
-                self.tap_page(PlayMode::Launch, column.unwrap(), layer, all);
+            Act::LaunchAt(at) if self.route == Route::Menu => {
+                self.set(LAUNCH_AT_KEY, json!(at.wire_name()));
             }
-            Act::DirTile(layer, dir, all) => {
-                let column = ScanDirection::ALL.iter().position(|one| *one == dir);
-                self.tap_page(PlayMode::Launch, 5 + column.unwrap(), layer, all);
+            Act::LaunchAt(at) => {
+                let row = LaunchAt::ALL.iter().position(|one| *one == at);
+                self.tap_page(PlayMode::Launch, GRID_WIDTH - 1, row.unwrap(), false);
             }
+            Act::Launch(layer, action, by) => return self.launch(layer, action, by),
+            Act::DirTile(layer, back, all) => self.with_all(all, |rig| {
+                rig.tap_page(PlayMode::Launch, 6, layer, back);
+            }),
             Act::RateTile(layer, length, shift) => {
                 let column = super::act::TILE_LENGTHS
                     .iter()
@@ -293,6 +254,12 @@ impl Rig {
                 self.set(
                     &format!("layers.{layer}.build.{behavior}.{key}"),
                     json!(value),
+                );
+            }
+            Act::Prepare(layer, on) => {
+                self.set(
+                    &format!("layers.{layer}.build.sequencer.prepare"),
+                    json!(on),
                 );
             }
             Act::Select(layer) => runner.select_active_layer(layer)?,
@@ -320,6 +287,64 @@ impl Rig {
             }),
         }
         Ok(Vec::new())
+    }
+
+    fn launch(
+        &mut self,
+        layer: usize,
+        action: LaunchAction,
+        by: By,
+    ) -> Result<Vec<RunnerMessage>, String> {
+        let bound = NativeMenuAction::PlatformEffect(PlatformAction::Launch(action, layer));
+        let column = LaunchAction::ALL.iter().position(|one| *one == action);
+        let column = column.unwrap();
+        let (column, shift) = match column {
+            0..=5 => (column, false),
+            _ => (column - 3, true),
+        };
+        let messages = match by {
+            By::Tile | By::All => {
+                self.with_all(by == By::All, |rig| {
+                    rig.tap_page(PlayMode::Launch, column, layer, shift);
+                });
+                Vec::new()
+            }
+            By::Aux => {
+                self.runner.aux_bindings[0] = Some(NativeAuxBinding {
+                    turn_key: None,
+                    press_action: Some(bound),
+                });
+                let click = json!({ "type": "encoder_press", "id": "aux1" });
+                device_input(&mut self.runner, click)
+            }
+            By::Fader => {
+                let (x, y) = ALL_TILE;
+                let action = press_action_payload(Some(&bound));
+                let tile = json!({ "x": x, "y": y, "type": "action", "action": action });
+                let faders = json!({ "actionCols": 1, "tiles": [tile] });
+                self.runner.faders.apply_tiles_payload(&faders);
+                self.tap_page(PlayMode::Faders, x, y, false);
+                Vec::new()
+            }
+        };
+        Ok(messages)
+    }
+
+    /// Does `taps` while the All tile is down.
+    fn with_all(&mut self, all: bool, taps: impl FnOnce(&mut Self)) {
+        let (x, y) = ALL_TILE;
+        let hold = |runner: &mut NativeRunner, kind: &str| {
+            runner.active_play_mode = ActivePlayMode::Page(PlayMode::Launch);
+            device_input(runner, json!({ "type": kind, "x": x, "y": y }));
+        };
+        if all {
+            hold(&mut self.runner, "grid_press");
+        }
+        taps(self);
+        if all {
+            hold(&mut self.runner, "grid_release");
+            self.runner.active_play_mode = ActivePlayMode::None;
+        }
     }
 
     fn play_pulses(&mut self, pulses: u32) -> Result<Vec<RunnerMessage>, String> {
@@ -359,6 +384,13 @@ impl Rig {
         assert!(runner.menu.item_for_key(key).is_some(), "no row {key}");
         match value {
             Value::String(value) => set_menu_enum(runner, key, &value),
+            Value::Bool(value) => {
+                assert!(runner.menu.focus_item_key(key), "{key}");
+                runner.menu.state.editing = true;
+                runner.menu.set_bool_value_for_key(key, value);
+                runner.apply_or_schedule_menu_key(key).unwrap();
+                runner.menu.state.editing = false;
+            }
             value => {
                 let before = runner.menu.number_for_key(key);
                 assert!(runner.menu.focus_item_key(key), "{key}");
@@ -411,13 +443,11 @@ fn press(runner: &mut NativeRunner, button: &str) -> Vec<RunnerMessage> {
 fn world_of(runner: &NativeRunner, layer: usize) -> World {
     use platform_core::NativeBehaviorState as State;
     match runner.layers[layer].engine.state() {
-        State::Sequencer(state) => World::Pages(Pages {
-            advance: state.advance_steps as u64,
-            size: (state.pages_x, state.pages_y),
-            count: 0,
-            due: (state.page_x, state.page_y),
-            view: (state.page_x, state.page_y),
-        }),
+        State::Sequencer(state) => World::Pages(Pages::new(
+            (state.pages_x, state.pages_y),
+            state.advance_steps as u64,
+            (state.page_x, state.page_y),
+        )),
         State::Looper(state) => World::Loop {
             len: state.length_steps as u64,
             at: 0,
@@ -445,7 +475,6 @@ impl Edit {
                 "scanMapping",
                 json!(if repeat { "repeat" } else { "continue" }),
             ),
-            Self::ChangeAt(at) => ("changeAt", json!(at.wire_name())),
         }
     }
 
@@ -462,7 +491,7 @@ impl Edit {
             Self::Unit(unit) => link.scan_unit = note_unit_from_pulses(unit as u32).into(),
             Self::Dir(dir) => link.scan_direction = dir,
             Self::Sections(sections) => link.scan_sections = sections as u8,
-            Self::Repeat(_) | Self::ChangeAt(_) => {}
+            Self::Repeat(_) => {}
         }
     }
 }

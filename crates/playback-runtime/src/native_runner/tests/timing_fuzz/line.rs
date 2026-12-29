@@ -3,11 +3,11 @@
 
 use super::act::Scan;
 use super::ScanDirection::{Forward, PingPong, Reverse};
-use super::{GRID_HEIGHT, GRID_WIDTH};
+use super::{ScanDirection, GRID_HEIGHT, GRID_WIDTH};
 
 pub(super) const SPAN: usize = GRID_WIDTH;
 
-type Place = (usize, usize, bool);
+pub(super) type Place = (usize, usize, bool);
 
 /// `forward` runs through the first section, then the next; `reverse` runs the same steps
 /// backwards; `ping-pong` runs each section out and back before the next one.
@@ -48,20 +48,23 @@ pub(super) fn tiles(scan: &Scan, line: u64) -> Vec<usize> {
     tiles
 }
 
-/// The step a line that plays `line` next goes on with once `scan` runs in direction `to`: it turns
-/// round where it is, or starts to ping-pong going on the way it was going.
-pub(super) fn turned(scan: &Scan, line: u64, to: super::ScanDirection) -> u64 {
-    let Some(last) = line.checked_sub(1) else {
+/// The step a line that takes step `next` goes on with once it is turned to `to`, having read
+/// `came` last: it stands past that column the way it came, so turned round it reads it again, and
+/// a line that has read nothing starts at the first step. `ping-pong` goes on the way it came.
+pub(super) fn turned(scan: &Scan, next: u64, came: Option<Place>, to: ScanDirection) -> u64 {
+    let Some((section, along, back)) = came else {
         return 0;
     };
-    let (section, along, back) = place(scan, last);
-    let after = Scan { dir: to, ..*scan };
-    let at = pass(&after)
-        .iter()
-        .position(|one| (one.0, one.1) == (section, along) && (to != PingPong || one.2 == back))
-        .unwrap() as u64;
-    let len = pass_len(&after);
-    last - last % len + at + 1
+    let edge = along + usize::from(!back);
+    let lap = SPAN * scan.sections;
+    let at = match to {
+        Forward => section * SPAN + edge,
+        Reverse => 2 * lap - section * SPAN - edge,
+        PingPong if back => 2 * SPAN * (section + 1) - edge,
+        PingPong => 2 * SPAN * section + edge,
+    };
+    let len = pass_len(&Scan { dir: to, ..*scan });
+    next + (at as u64 + len - next % len) % len
 }
 
 /// The note tile `tile` plays: 36 for the first one and one more for each next, a later section

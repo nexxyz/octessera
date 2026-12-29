@@ -6,6 +6,7 @@ pub(super) const BAR: u64 = 96;
 /// How far apart an external clock's pulses come; its steps play on them.
 pub(super) const CLOCKS_APART: Duration = Duration::from_millis(20);
 
+use super::allows_known;
 use std::time::Duration;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -22,8 +23,6 @@ pub(super) struct Song {
     /// Play waits for an external clock's first pulse.
     pub(super) waits_for_clock: bool,
     pub(super) resync: bool,
-    /// A single step, a new swing or a change to a layer since Stop.
-    pub(super) changed_while_stopped: bool,
     pub(super) pulse: u64,
     /// The first warped pulse still to play.
     pub(super) next_place: u64,
@@ -40,7 +39,6 @@ impl Song {
             state: State::Stopped,
             waits_for_clock: false,
             resync: false,
-            changed_while_stopped: false,
             pulse: 0,
             next_place: 0,
             bpm: 120,
@@ -49,21 +47,35 @@ impl Song {
         }
     }
 
-    /// Whether steps go on or will, so that a press has something to wait for.
+    /// Whether Play's first step came.
     pub(super) fn runs(&self) -> bool {
         self.state != State::Stopped && !self.waits_for_clock
     }
 
-    pub(super) fn is_swung(&self) -> bool {
-        self.running.0 != self.running.1
+    /// Whether a press has steps to wait for; else it acts at once.
+    pub(super) fn presses_wait(&self) -> bool {
+        self.state == State::Playing && !self.waits_for_clock
+    }
+
+    pub(super) fn has_a_swing_to_come(&self) -> bool {
+        self.running != (u64::from(self.swing.0), u64::from(self.swing.1))
     }
 
     pub(super) fn rewind(&mut self) {
         (self.pulse, self.next_place) = (0, 0);
         self.resync = false;
         self.waits_for_clock = false;
-        self.changed_while_stopped = false;
         self.take_swing();
+    }
+
+    /// An external clock's first pulse is the downbeat. Known: a swing set while Play waited for it comes
+    /// only with the second beat.
+    pub(super) fn take_the_first_clock(&mut self) {
+        let running = self.running;
+        self.rewind();
+        if allows_known() {
+            self.running = running;
+        }
     }
 
     pub(super) fn count_pulse(&mut self) {

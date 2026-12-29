@@ -1,7 +1,7 @@
 //! Random scripts: bursts of timing actions, several of them within a bar, on a few layers, between
 //! runs of pulses one by one and in batches.
 
-use super::act::{Act, Edit, LENGTHS, TILE_LENGTHS, WORLDS};
+use super::act::{Act, By, Edit, LENGTHS, TILE_LENGTHS, WORLDS};
 use super::pairs::actions;
 use super::*;
 
@@ -99,26 +99,31 @@ fn transport_act(rng: &mut Rng, external: bool) -> Act {
 }
 
 pub(super) fn random_edit(rng: &mut Rng) -> Edit {
-    match rng.below(9) {
+    match rng.below(8) {
         0 => Edit::On(rng.chance(60)),
         1 => Edit::Columns(rng.chance(50)),
         2 | 3 => Edit::Unit(rng.pick(&LENGTHS)),
         4 | 5 => Edit::Dir(rng.pick(&ScanDirection::ALL)),
         6 => Edit::Sections(rng.pick(&[1, 2, 4, 8])),
-        7 => Edit::Repeat(rng.chance(50)),
-        _ => Edit::ChangeAt(rng.pick(&ChangeAt::ALL)),
+        _ => Edit::Repeat(rng.chance(50)),
     }
 }
 
 fn random_act(rng: &mut Rng, layers: [usize; 2], external: bool) -> Act {
     let layer = rng.pick(&layers);
     let all = rng.chance(10);
-    match rng.below(40) {
+    let by = match all {
+        true => By::All,
+        false => rng.pick(&[By::Tile, By::Tile, By::Aux, By::Fader]),
+    };
+    match rng.below(46) {
+        40..=42 => page_act(rng, layer),
+        43..=45 => Act::Launch(layer, rng.pick(&LaunchAction::ALL), by),
         0..=3 => Act::Rate(layer, rng.pick(&LENGTHS)),
         4..=13 => Act::Scan(layer, random_edit(rng)),
-        14..=16 => Act::LaunchAt(rng.pick(&ChangeAt::ALL)),
-        17..=24 => Act::Launch(layer, rng.pick(&LaunchAction::ALL), all),
-        25..=27 => Act::DirTile(layer, rng.pick(&ScanDirection::ALL), all),
+        14..=16 => Act::LaunchAt(rng.pick(&LaunchAt::ALL)),
+        17..=24 => Act::Launch(layer, rng.pick(&LaunchAction::ALL), by),
+        25..=27 => Act::DirTile(layer, rng.chance(50), all),
         28..=29 => Act::RateTile(layer, rng.pick(&TILE_LENGTHS), rng.chance(50)),
         30..=31 => Act::Pick(layer, rng.pick(&WORLDS)),
         32 => Act::Restart(layer),
@@ -127,6 +132,15 @@ fn random_act(rng: &mut Rng, layers: [usize; 2], external: bool) -> Act {
         37 => Act::Bpm(40 + rng.below(201) as i32),
         38 => Act::Select(layer),
         _ => transport_act(rng, external),
+    }
+}
+
+/// On a layer without pages this does nothing.
+fn page_act(rng: &mut Rng, layer: usize) -> Act {
+    match rng.below(3) {
+        0 => Act::Prepare(layer, rng.chance(50)),
+        1 => Act::Setting(layer, "pageX", 1 + rng.below(4) as i32),
+        _ => Act::Setting(layer, "pageY", 1 + rng.below(4) as i32),
     }
 }
 

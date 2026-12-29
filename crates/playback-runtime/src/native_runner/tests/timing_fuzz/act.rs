@@ -8,7 +8,7 @@ pub(super) const LENGTHS: [u64; 12] = [2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96
 pub(super) const TILE_LENGTHS: [u64; 8] = [3, 4, 6, 8, 12, 16, 24, 48];
 pub(super) const WORLDS: [&str; 6] = ["sequencer", "euclid", "looper", "raindrops", "keys", "none"];
 
-/// A layer's scan settings with its Change At.
+/// A layer's scan settings.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Scan {
     pub(super) on: bool,
@@ -17,7 +17,6 @@ pub(super) struct Scan {
     pub(super) dir: ScanDirection,
     pub(super) sections: usize,
     pub(super) repeat: bool,
-    pub(super) at: ChangeAt,
 }
 
 /// One edit of a layer's scan settings.
@@ -29,7 +28,6 @@ pub(super) enum Edit {
     Dir(ScanDirection),
     Sections(usize),
     Repeat(bool),
-    ChangeAt(ChangeAt),
 }
 
 impl Edit {
@@ -41,9 +39,17 @@ impl Edit {
             Self::Dir(dir) => scan.dir = dir,
             Self::Sections(sections) => scan.sections = sections,
             Self::Repeat(repeat) => scan.repeat = repeat,
-            Self::ChangeAt(at) => scan.at = at,
         }
     }
+}
+
+/// What makes a Launch action: its tile, with All held, an Aux click or a Faders tile.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum By {
+    Tile,
+    All,
+    Aux,
+    Fader,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -51,17 +57,17 @@ pub(super) enum Act {
     Pulses(u32),
     Rate(usize, u64),
     Scan(usize, Edit),
-    LaunchAt(ChangeAt),
-    /// A tile of the Launch page's first five columns, with Shift for every layer.
-    Launch(usize, LaunchAction, bool),
-    /// A Scan Dir tile of the Launch page.
-    DirTile(usize, ScanDirection, bool),
+    LaunchAt(LaunchAt),
+    Launch(usize, LaunchAction, By),
+    /// The Scan Dir tile of the Launch page, with Shift one back, and with All held.
+    DirTile(usize, bool, bool),
     /// A Rate page tile, in the Shift view for the Scan Unit.
     RateTile(usize, u64, bool),
     Pick(usize, &'static str),
     Restart(usize),
     /// A Build setting of the world the layer plays.
     Setting(usize, &'static str, i32),
+    Prepare(usize, bool),
     Select(usize),
     Bpm(i32),
     Swing(u8, u8),
@@ -79,7 +85,7 @@ impl Act {
     /// The one layer the act is about.
     pub(super) fn layer(self) -> Option<usize> {
         match self {
-            Self::Launch(_, _, true) | Self::DirTile(_, _, true) => None,
+            Self::Launch(_, _, By::All) | Self::DirTile(_, _, true) => None,
             Self::Rate(layer, _)
             | Self::Scan(layer, _)
             | Self::Launch(layer, ..)
@@ -88,6 +94,7 @@ impl Act {
             | Self::Pick(layer, _)
             | Self::Restart(layer)
             | Self::Setting(layer, ..)
+            | Self::Prepare(layer, _)
             | Self::Select(layer) => Some(layer),
             _ => None,
         }

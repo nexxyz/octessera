@@ -1,7 +1,7 @@
 //! Twins: one song told in two ways ends in the same places.
 
 use super::super::tempo_modulation::{map_cc, send_cc, set_menu_enum};
-use super::act::{Act, Edit, TILE_LENGTHS};
+use super::act::{Act, By, Edit, TILE_LENGTHS};
 use super::script::{random_edit, random_script, Rng, UNTOUCHED};
 use super::*;
 use crate::timing_units::{note_unit_from_pulses, note_unit_to_pulses};
@@ -12,46 +12,41 @@ fn places(runner: &NativeRunner) -> Vec<String> {
     let layers = runner.layers.iter().enumerate();
     layers
         .map(|(index, layer)| {
-            let next = transport.swung_ppqn_pulse as i64
-                + i64::from(transport.layer_counted_steps[index])
-                - i64::from(transport.layer_pulse_accumulators[index]);
-            let launch = runner.play_live.launch[index];
+            let clocks = LayerClock::ALL.map(|clock| {
+                let count = transport.layer_clocks[index].count(clock);
+                let from = match count.paused {
+                    true => 0,
+                    false => transport.swung_ppqn_pulse as i64,
+                };
+                let next = runner.next_step_pulse(index, clock) - from;
+                (next, count.ticks, count.paused)
+            });
             let line = layer.engine.shown_scan_line().collect::<Vec<_>>();
             format!(
-                "L{}: next step {next} after {}, from {}, line {} {line:?}, page {:?}, scan {:?} {:?} {:?} {}, \
-                 as set {:?} {}, rate {} {}, {:?} paused {} frozen {} waiting {:?} {:?} in time {}",
+                "L{}: next steps {clocks:?}, line {line:?}, {:?}, scan {:?} {:?} {:?} {} {:?}, rate {}, waiting {:?} {:?}",
                 index + 1,
-                transport.swung_ppqn_pulse,
-                transport.layer_origins[index],
-                layer.engine.interpretation_tick(),
-                layer.engine.state().page_in_view(),
+                layer.engine.state().pages(),
                 layer.link.scan_mode,
                 layer.link.scan_direction,
                 layer.link.scan_axis,
                 layer.link.scan_unit,
-                layer.link_as_set().scan_direction,
-                layer.link_as_set().scan_unit,
-                runner.layer_step_rate_pulses(index),
-                runner.step_rate_as_set(index),
                 (layer.link.scan_sections, layer.link.scan_mapping),
-                launch.paused,
-                launch.frozen,
-                (launch.waiting.pause, launch.waiting.freeze),
-                LaunchAction::ALL.map(|action| launch.waiting.holds(action)),
-                runner.layer_is_in_time(index),
+                runner.layer_step_rate_pulses(index),
+                runner.play_live.waiting_presses[index],
+                layer.waiting_page,
             )
         })
         .collect()
 }
 
-/// Where `script` ends; nothing when it meets the landing in the past the model leaves open.
-fn played(script: &[Act], external: bool) -> Option<Vec<String>> {
+/// Where `script` ends.
+fn played(script: &[Act], external: bool) -> Vec<String> {
     let watchdog = Watchdog::new("twin".into());
     let mut rig = Rig::new(external);
     for act in script.iter().chain([&Act::Pulses(1)]) {
         rig.act(*act, &watchdog).unwrap();
     }
-    (!rig.model.lands_in_the_past).then(|| places(&rig.runner))
+    places(&rig.runner)
 }
 
 /// `script` with its pulses put together as `batch` says.
@@ -120,17 +115,15 @@ fn an_internal_and_an_external_clock_end_in_the_same_places() {
     }
 }
 
-/// The places after an edit by `edit` in the second bar, two bars on.
+/// The places after an edit by `edit` in the second bar, from the bar after it on for six more.
 fn after_an_edit(
-    at: ChangeAt,
+    at: LaunchAt,
     setup: impl Fn(&mut NativeRunner),
     edit: impl Fn(&mut NativeRunner),
 ) -> Vec<String> {
     let watchdog = Watchdog::new("edit".into());
     let mut rig = Rig::new(false);
-    for act in [Act::LaunchAt(at), Act::Scan(LAYER, Edit::ChangeAt(at))] {
-        rig.act(act, &watchdog).unwrap();
-    }
+    rig.act(Act::LaunchAt(at), &watchdog).unwrap();
     setup(&mut rig.runner);
     rig.runner.catch_up_menu();
     for pulses in [0, 24, 24, 24, 24, 5] {
@@ -145,9 +138,11 @@ fn after_an_edit(
     rig.runner.catch_up_menu();
     watchdog.call(Act::Select(LAYER), || edit(&mut rig.runner));
     let mut after = Vec::new();
-    for pulses in [7, 12, 24, 24, 24, 24, 24, 24, 24, 5] {
+    for pulses in [96, 7, 12, 24, 24, 48, 96, 96, 96, 5] {
         watchdog.call(Act::Pulses(pulses), || {
-            internal_pulses(&mut rig.runner, pulses)
+            for _ in 0..pulses {
+                internal_pulses(&mut rig.runner, 1);
+            }
         });
         after.extend(places(&rig.runner));
     }
@@ -188,7 +183,7 @@ fn an_edit_from_the_menu_an_aux_and_a_cc_ends_in_the_same_places() {
     ] {
         let key = format!("layers.{LAYER}.{row}");
         let [before, last] = last_two(&key);
-        for at in ChangeAt::ALL {
+        for at in [LaunchAt::Step, LaunchAt::Bar] {
             let setup = |runner: &mut NativeRunner| {
                 if row == "algorithmStep" {
                     set_menu_enum(runner, &format!("layers.{LAYER}.link.scanMode"), "none");
@@ -228,16 +223,15 @@ fn tap_page(runner: &mut NativeRunner, page: PlayMode, column: usize, shift: boo
     runner.active_play_mode = ActivePlayMode::None;
 }
 
-/// With Launch At on the same moment as Change At, the pages edit as the menu does.
+/// A rate of the Rate page comes in time as one of the menu does, only later.
 #[test]
 fn an_edit_from_the_menu_and_a_play_page_ends_in_the_same_places() {
     let unit = format!("layers.{LAYER}.link.scanUnit");
     let rate = format!("layers.{LAYER}.algorithmStep");
-    let dir = format!("layers.{LAYER}.link.scanDirection");
     let band = Rig::new(false).runner;
     let scans_at = band.layers[LAYER].link.scan_unit.clone();
     let steps_at = band.layer_step_rate_pulses(LAYER);
-    for at in ChangeAt::ALL {
+    for at in LaunchAt::ALL {
         let same = |key: &str, value: &str, page: PlayMode, column: usize, shift: bool| {
             let setup = |runner: &mut NativeRunner| {
                 if key == rate {
@@ -258,8 +252,6 @@ fn an_edit_from_the_menu_and_a_play_page_ends_in_the_same_places() {
                 same(&rate, value, PlayMode::Rate, column, false);
             }
         }
-        same(&dir, "reverse", PlayMode::Launch, 6, false);
-        same(&dir, "ping_pong", PlayMode::Launch, 7, false);
     }
 }
 
@@ -275,10 +267,49 @@ fn edits_on_other_layers_leave_a_layer_alone() {
             let layer = rng.below(UNTOUCHED);
             script.extend([Act::Scan(layer, random_edit(&mut rng)), pulses]);
             let action = LaunchAction::ALL[rng.below(LaunchAction::ALL.len())];
-            script.push(Act::Launch(layer, action, false));
+            script.push(Act::Launch(layer, action, By::Tile));
             alone.push(pulses);
         }
-        let last = |script: &[Act]| played(script, false).unwrap().pop();
+        let last = |script: &[Act]| played(script, false).pop();
         assert_eq!(last(&script), last(&alone), "seed {seed}");
+    }
+}
+
+/// Forward for a bar, then reverse for a bar, and so on, plays what `ping-pong` plays and is in time
+/// at every bar, whatever Launch At was picked for the presses.
+#[test]
+fn a_scan_dir_turned_on_every_bar_plays_as_ping_pong_and_stays_in_time() {
+    for at in LaunchAt::ALL {
+        let watchdog = Watchdog::new("turned".into());
+        let [mut turned, mut pong] = [Rig::new(false), Rig::new(false)];
+        for rig in [&mut turned, &mut pong] {
+            rig.act(Act::Scan(0, Edit::Unit(12)), &watchdog).unwrap();
+            rig.act(Act::LaunchAt(at), &watchdog).unwrap();
+        }
+        let ping_pong = Edit::Dir(ScanDirection::PingPong);
+        pong.act(Act::Scan(0, ping_pong), &watchdog).unwrap();
+        for rig in [&mut turned, &mut pong] {
+            rig.act(Act::PlayKey, &watchdog).unwrap();
+        }
+        let struck = |rig: &Rig| {
+            let notes = musical_note_ons(&rig.heard).into_iter();
+            notes.filter(|(slot, _)| *slot == 0).collect::<Vec<_>>()
+        };
+        for pulse in 1..8 * 96 {
+            // Just ahead of the bar every Launch At is on it. Next goes from forward to reverse,
+            // previous back.
+            if pulse % 96 == 0 {
+                let back = pulse % 192 == 0;
+                turned.act(Act::DirTile(0, back, false), &watchdog).unwrap();
+            }
+            for rig in [&mut turned, &mut pong] {
+                rig.act(Act::Pulses(1), &watchdog).unwrap();
+            }
+            assert_eq!(struck(&turned), struck(&pong), "{at:?}, pulse {pulse}");
+            let out = turned
+                .runner
+                .launch_is_out_of_time(LaunchAction::RestartScan, 0);
+            assert!(!out, "{at:?}, pulse {pulse}");
+        }
     }
 }

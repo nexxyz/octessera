@@ -1,7 +1,9 @@
-//! What a behavior counts of its layer's steps, as the docs tell it: a loop's position, a pattern's
+//! What a behavior counts of its own steps, as the docs tell it: a loop's position, a pattern's
 //! steps, the steps to the next page of a Sequencer, the steps of an Interval.
 
-type Page = (usize, usize);
+use super::allows_known;
+
+pub(super) type Page = (usize, usize);
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum World {
@@ -19,71 +21,87 @@ pub(super) struct Pages {
     pub(super) size: Page,
     /// The steps counted; the next one turns the page when it is a multiple of `advance`.
     pub(super) count: u64,
-    /// The page the turns have come to, and the one in view, which stays behind while frozen.
-    pub(super) due: Page,
+    /// The page that plays.
     pub(super) view: Page,
+    /// Known: where a new rate or a sync puts the page elsewhere, the runner turns to it only with the
+    /// behavior's next step, so the scan line reads the old page until then.
+    late: Option<Page>,
+    /// Picked by hand since the last step: the next one plays it, a turn due there or not.
+    picked: bool,
+    /// The page the grid shows while Prepare is on.
+    pub(super) seen: Option<Page>,
 }
 
 impl Pages {
+    pub(super) fn new(size: Page, advance: u64, view: Page) -> Self {
+        Self {
+            advance,
+            size,
+            count: 0,
+            view,
+            late: None,
+            picked: false,
+            seen: None,
+        }
+    }
+
     fn page_after(&self, turns: u64) -> Page {
         let turns = turns as usize % (self.size.0 * self.size.1);
         (turns % self.size.0 + 1, turns / self.size.0 + 1)
     }
 
-    fn turns_to(&self, page: Page) -> u64 {
-        ((page.1 - 1) * self.size.0 + page.0 - 1) as u64
-    }
-
-    fn turns_next(&self) -> bool {
-        self.advance > 0 && self.count > 0 && self.count.is_multiple_of(self.advance)
-    }
-
-    fn count_step(&mut self) {
-        if self.turns_next() {
-            self.due = self.page_after(self.turns_to(self.due) + 1);
+    fn step(&mut self) {
+        let turns = self.advance > 0 && self.count > 0 && self.count.is_multiple_of(self.advance);
+        if turns && !self.picked {
+            let page = (self.view.1 - 1) * self.size.0 + self.view.0 - 1;
+            self.view = self.page_after(page as u64 + 1);
         }
+        (self.picked, self.late) = (false, None);
         self.count += 1;
     }
 
     fn stand(&mut self, step: u64) {
         self.count = step;
         if let Some(turns) = step.saturating_sub(1).checked_div(self.advance) {
-            self.due = self.page_after(turns);
+            let shown = self.shown();
+            self.view = self.page_after(turns);
+            self.picked = false;
+            self.late = allows_known().then_some(shown);
         }
+    }
+
+    pub(super) fn pick(&mut self, page: Page) {
+        (self.view, self.picked, self.late) = (page, true, None);
+    }
+
+    /// The page the line reads.
+    pub(super) fn shown(&self) -> Page {
+        self.late.unwrap_or(self.view)
     }
 
     /// The page the next step shows and how far it is into it.
     fn comes_to(&self) -> (Page, u64) {
         let mut next = *self;
-        next.count_step();
-        (next.due, self.count % self.advance)
+        next.step();
+        (next.view, self.count % self.advance)
     }
 
     fn is_a_sequence(&self) -> bool {
         self.advance > 0 && self.size != (1, 1)
     }
 
-    fn fit(&self, page: Page) -> Page {
+    pub(super) fn fit(&self, page: Page) -> Page {
         (page.0.min(self.size.0), page.1.min(self.size.1))
     }
 }
 
 impl World {
-    /// Counts a step the world plays.
     pub(super) fn step(&mut self) {
-        self.pass();
-        if let Self::Pages(pages) = self {
-            pages.view = pages.due;
-        }
-    }
-
-    /// Counts a step for which the world stands still.
-    pub(super) fn pass(&mut self) {
         match self {
             Self::Still | Self::Keys => {}
             Self::Loop { len, at } => *at = (*at + 1) % *len,
             Self::Pattern { count } | Self::Interval { count, .. } => *count += 1,
-            Self::Pages(pages) => pages.count_step(),
+            Self::Pages(pages) => pages.step(),
         }
     }
 
@@ -97,16 +115,11 @@ impl World {
         }
     }
 
-    /// Play and Launch Layer: the first step, a Sequencer that turns its pages on the first one.
+    /// The first step, a Sequencer that turns its pages on the first one.
     pub(super) fn start(&mut self) {
         self.stand(0);
         if let Self::Pages(pages) = self {
-            pages.view = if pages.advance > 0 {
-                (1, 1)
-            } else {
-                pages.view
-            };
-            pages.due = pages.view;
+            pages.late = None;
         }
     }
 
@@ -135,7 +148,7 @@ impl World {
             (Self::Pages(pages), "advanceSteps") => {
                 pages.advance = value as u64;
                 if value == 0 {
-                    pages.due = pages.view;
+                    pages.view = pages.shown();
                 }
             }
             (Self::Pages(pages), "pagesX" | "pagesY") => {
@@ -144,17 +157,9 @@ impl World {
                     _ => pages.size.1 = value,
                 }
                 pages.view = pages.fit(pages.view);
-                pages.due = pages.fit(pages.due);
-            }
-            (Self::Pages(pages), "pageX" | "pageY") => {
-                let picked = match key {
-                    "pageX" => (value, pages.view.1),
-                    _ => (pages.view.0, value),
-                };
-                if picked != pages.view {
-                    pages.view = pages.fit(picked);
-                    pages.due = pages.view;
-                }
+                pages.late = pages.late.map(|page| pages.fit(page));
+                let several = pages.size != (1, 1);
+                pages.seen = pages.seen.filter(|_| several).map(|seen| pages.fit(seen));
             }
             (Self::Pattern { .. }, "cycleLength" | "pattern") => {}
             (world, _) => panic!("{world:?} has no {key}"),

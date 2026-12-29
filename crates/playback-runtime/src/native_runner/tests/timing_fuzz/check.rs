@@ -1,14 +1,17 @@
-//! Compares the runner with the model after every call: the settings that play and that wait, each
-//! layer's next step, line and count, and what sounded, each note at its own time.
+//! Compares the runner with the model after every call: the settings and what waits, each part's next
+//! step, the line and the count, every tile of the Launch page, and what sounded, each note at its own
+//! time.
 
 use super::act::Scan;
-use super::layer::Layer;
-use super::line::{note, pass_len, place, tiles};
+use super::layer::{Does, Layer, BEHAVIOR, LINE};
+use super::line::{note, pass_len, tiles};
 use super::model::Step;
 use super::rig::Rig;
 use super::song::{State, BEAT};
 use super::world::World;
 use super::*;
+use crate::native_runner::launch::PartAction;
+use crate::native_runner::led_color::LedColor;
 use crate::timing_units::note_unit_to_pulses;
 use platform_core::NativeBehaviorState as Played;
 
@@ -33,7 +36,17 @@ fn scan_of(link: &NativeLinkLayer) -> Scan {
         dir: link.scan_direction,
         sections: usize::from(link.scan_sections),
         repeat: link.scan_mapping == ScanMapping::Repeat,
-        at: link.change_at,
+    }
+}
+
+fn does(action: PartAction) -> Does {
+    match action {
+        PartAction::Pause => Does::Pause,
+        PartAction::GoOn => Does::GoOn,
+        PartAction::Restart => Does::Restart,
+        PartAction::Sync => Does::Sync,
+        PartAction::Rate(pulses) => Does::Rate(u64::from(pulses)),
+        PartAction::Turn(dir) => Does::Turn(dir),
     }
 }
 
@@ -58,96 +71,87 @@ impl Rig {
                 self.check_place(index)?;
             }
         }
+        same!(
+            0,
+            "queued",
+            self.runner.change_is_queued(),
+            self.model.something_waits()
+        );
+        self.check_launch_page()?;
         self.check_sound()
     }
 
     fn check_settings(&self, index: usize) -> Result<(), String> {
         let (runner, layer) = (&self.runner, &self.model.layers[index]);
         let own = &runner.layers[index];
-        same!(index, "scan playing", scan_of(&own.link), layer.playing);
+        same!(index, "scan", scan_of(&own.link), layer.scan);
+        let rate = u64::from(runner.layer_step_rate_pulses(index));
+        same!(index, "Step Rate", rate, layer.rate);
+        let clocks = &runner.transport.layer_clocks[index];
         same!(
             index,
-            "scan set",
-            scan_of(&own.link_as_set()),
-            layer.as_set()
+            "paused",
+            LayerClock::ALL.map(|clock| clocks.count(clock).paused),
+            [BEHAVIOR, LINE].map(|part| layer.parts[part].is_paused())
         );
-        let set = u64::from(runner.step_rate_as_set(index));
-        same!(index, "Step Rate set", set, layer.rate_as_set());
-        if !same_rates_only() || !layer.playing.on {
-            let rate = u64::from(runner.layer_step_rate_pulses(index));
-            same!(index, "Step Rate playing", rate, layer.rate);
+        let waits = runner.play_live.waiting_presses[index];
+        same!(
+            index,
+            "waiting presses",
+            waits.map(|press| press.map(|press| (does(press.action), press.pulse))),
+            layer
+                .waits
+                .map(|press| press.map(|press| (press.does, press.place)))
+        );
+        same!(index, "waiting page", own.waiting_page, layer.page);
+        if let World::Pages(pages) = layer.world {
+            let there = own.engine.state().pages().unwrap();
+            same!(index, "page seen", there.prepared, pages.seen);
         }
-        let launch = &runner.play_live.launch[index];
-        same!(
-            index,
-            "paused and frozen",
-            [launch.paused, launch.frozen],
-            [layer.paused, layer.frozen]
-        );
-        let (waits, expected) = (launch.waiting, layer.waits);
-        same!(
-            index,
-            "waiting pause and freeze",
-            [waits.pause, waits.freeze],
-            [expected.pause, expected.freeze]
-        );
-        same!(
-            index,
-            "waiting launch, restart, sync, rate sync",
-            [
-                waits.launch,
-                waits.restart_scan,
-                waits.sync,
-                waits.rate_sync
-            ],
-            [
-                expected.launch,
-                expected.restart_scan,
-                expected.sync,
-                expected.rate_sync
-            ]
-        );
         Ok(())
     }
 
-    fn check_place(&mut self, index: usize) -> Result<(), String> {
-        let transport = &self.runner.transport;
-        let song = self.model.song;
-        let engine = &self.runner.layers[index].engine;
-        let layer = &mut self.model.layers[index];
-        // A new step length is counted with the next pulse.
-        if u64::from(transport.layer_counted_steps[index]) == layer.heard_len() {
-            let next = transport.swung_ppqn_pulse + layer.heard_len()
-                - u64::from(transport.layer_pulse_accumulators[index]);
-            same!(index, "next step", next, layer.next_heard());
+    fn check_place(&self, index: usize) -> Result<(), String> {
+        let runner = &self.runner;
+        let place = self.model.song.next_place;
+        let engine = &runner.layers[index].engine;
+        let layer = &self.model.layers[index];
+        for (part, clock) in LayerClock::ALL.into_iter().enumerate() {
+            if part == LINE && !layer.scan.on {
+                continue;
+            }
+            let from = match layer.parts[part].is_paused() {
+                true => 0,
+                false => place as i64,
+            };
+            let left = runner.next_step_pulse(index, clock) - from;
+            let what = ["to the behavior's next step", "to the line's next step"][part];
+            same!(index, what, left, layer.left(part, place));
         }
-        let starts = transport.layer_origins[index];
-        same!(index, "beats and bars start", starts, layer.start);
-        let in_time = self.runner.layer_is_in_time(index);
-        let expected = layer.is_in_time(song.next_place);
-        if layer.playing.on && !layer.paused {
+        if layer.scan.on {
             let line = engine.interpretation_tick() as u64;
-            let pass = pass_len(&layer.playing);
-            if std::mem::take(&mut layer.open_section) {
-                let along = |line| place(&layer.playing, line).1;
-                same!(
-                    index,
-                    "place along the line",
-                    along(line),
-                    along(layer.line)
-                );
-                layer.line = line;
-            } else {
-                same!(index, "line", line % pass, layer.line % pass);
-                if layer.world_is_known() {
-                    same!(index, "in time", in_time, expected);
-                }
+            let pass = pass_len(&layer.scan);
+            same!(index, "line", line % pass, layer.parts[LINE].number % pass);
+        }
+        check_count(index, engine.state(), layer)
+    }
+
+    /// Every tile of the Launch page; one that blinks may be dark right now.
+    fn check_launch_page(&self) -> Result<(), String> {
+        let mut leds = vec![LedColor::BLACK; GRID_WIDTH * GRID_HEIGHT];
+        self.runner.apply_play_launch_overlay(&mut leds);
+        for (y, x) in (0..GRID_HEIGHT).flat_map(|y| (0..GRID_WIDTH).map(move |x| (y, x))) {
+            let shown = leds[display_index(x, y)];
+            let (color, blinks) = self.model.tile(x, y);
+            if shown != color && !(blinks && shown == LedColor::BLACK) {
+                return Err(format!(
+                    "L{} Launch page column {}: it shows {shown:?}, the docs say {color:?}, blinking {blinks}",
+                    y + 1,
+                    x + 1
+                ));
             }
         }
-        match layer.world_is_known() {
-            true => check_count(index, engine.state(), layer),
-            false => Ok(()),
-        }
+        Ok(())
     }
 
     fn check_sound(&self) -> Result<(), String> {
@@ -230,19 +234,13 @@ impl Rig {
         } else if u64::from(last) > BEAT && step.call_pulse < last {
             return Some(Vec::new());
         }
-        if !step.sounds {
-            return Some(Vec::new());
-        }
         let line = step.line?;
-        if !step.known {
-            return None;
-        }
         let engine = &self.runner.layers[step.layer].engine;
         let single = steps.iter().filter(|one| one.layer == step.layer).count() == 1;
         let lit = match (step.world, engine.state()) {
             (World::Pages(pages), Played::Sequencer(state)) => {
                 let page = state.pages.iter().flatten();
-                let mut page = page.filter(|page| (page.x, page.y) == pages.view);
+                let mut page = page.filter(|page| (page.x, page.y) == pages.shown());
                 page.next()
                     .map_or(vec![false; 64], |page| page.tiles.clone())
             }
@@ -280,7 +278,7 @@ fn check_count(index: usize, state: &Played, layer: &Layer) -> Result<(), String
             same!(index, "Interval step", there, count % len.max(1));
         }
         (Played::Sequencer(state), World::Pages(pages)) => {
-            same!(index, "page", (state.page_x, state.page_y), pages.view);
+            same!(index, "page", (state.page_x, state.page_y), pages.shown());
             let round = pages.advance.max(1);
             let there = state.tick_counter as u64 % round;
             same!(index, "steps to the next page", there, pages.count % round);
