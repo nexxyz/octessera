@@ -55,14 +55,13 @@ impl Default for HeldKeys {
 
 impl HeldKeys {
     /// Plays `events`, what `land_keys` made of them, into `out` in order, each press as `land` has
-    /// it land. Controls go out from the runner (`play_landed_keys`), never here. `held_live` names
-    /// by slot, note and pad voice the keys a live key holds down, which only a drain that spares
-    /// nothing ends.
+    /// it land. Controls go out from `play_keys`, never here. `lets_up` tells whether a release lets
+    /// up the key of a slot, note and pad voice.
     pub(in crate::native_runner) fn play(
         &mut self,
         events: impl IntoIterator<Item = KeyEvent>,
         land: impl Fn(&KeyPress) -> Landed,
-        held_live: impl Fn(u8, u8, Option<u8>) -> bool,
+        lets_up: impl Fn(&KeyRelease, (u8, u8, Option<u8>)) -> bool,
         out: &mut RoutedMusicalEvents,
     ) {
         for event in events {
@@ -82,14 +81,16 @@ impl HeldKeys {
                     let names = |key: &HeldKey| (key.note, key.pad) == (release.note, release.pad);
                     self.release(release.slot, names, out);
                 }
-                KeyEvent::ReleaseAll { slots, drain } if drain.leaves_nothing() => {
+                KeyEvent::ReleaseAll { slots, drain, .. } if drain.leaves_nothing() => {
                     self.release_slots(slots, out);
                 }
-                KeyEvent::ReleaseAll { slots, drain } => {
+                KeyEvent::ReleaseAll { slots, drain, kept } => {
                     let keeps = |slot: u8, key: &HeldKey| {
                         slots >> slot & 1 == 0
                             || drain.leaves(key.player)
-                            || held_live(slot, key.note, key.sound.pad_voice())
+                            || kept.iter().any(|release| {
+                                lets_up(release, (slot, key.note, key.sound.pad_voice()))
+                            })
                     };
                     self.release_unless(keeps, drain.cuts_all(), out);
                 }

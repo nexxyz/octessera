@@ -1,10 +1,43 @@
-//! The order and merge of what one layer step sends the held keys: every release of a key
-//! before its presses, then one press per key or sound.
+//! Plays what a step, a press or a drain hands over on the instruments: every release of a key
+//! before its presses, then one press per key or sound. Shape gets no layer to ask here.
 
-use super::held_keys::{KeyEvent, KeyPress, Sound};
-use super::key_sound::plays_pads;
+use super::held_keys::{HeldKeys, KeyEvent, KeyPress, Sound};
+use super::key_sound::{lets_up, plays_pads};
 use super::modulation::RoutedMusicalEvents;
+use super::note_gate::land_press;
+use super::slot_bend::SlotBends;
+use super::slot_control::ControlValue;
 use super::NativeInstrumentSlot;
+
+/// Plays `events`, whose keys have landed, through the held keys and the slots' bends into their
+/// output lanes, every release of a key before its presses, after merging the tick's duplicates.
+pub(super) fn play_keys(
+    (held_keys, slot_bends): (&mut HeldKeys, &mut SlotBends),
+    instruments: &[NativeInstrumentSlot],
+    bpm: f64,
+    events: &mut RoutedMusicalEvents,
+) {
+    releases_before_presses(&mut events.keys);
+    dedupe_note_ons(events, instruments);
+    let land = |press: &_| land_press(press, instruments, bpm);
+    let lets_up = |release: &_, held| lets_up(instruments, release, held);
+    let mut keys = std::mem::take(&mut events.keys).into_iter().peekable();
+    while keys.peek().is_some() {
+        let run = std::iter::from_fn(|| keys.next_if(|key| !key.is_control()));
+        held_keys.play(run, land, lets_up, events);
+        let Some(KeyEvent::Control(control)) = keys.next() else {
+            continue;
+        };
+        let Some(place) = control.place(instruments) else {
+            continue;
+        };
+        if let ControlValue::Bend(share) = control.value {
+            slot_bends.play_lane_bend(instruments, usize::from(control.slot), share, events);
+        } else {
+            control.send_filter(place, events);
+        }
+    }
+}
 
 /// Within a tick every release of a key plays before any press of it, whatever layer, source or
 /// Delay produced them, so a key that goes dark on one tile as it lights on another sounds; the
@@ -39,7 +72,7 @@ fn releases(event: &KeyEvent, press: &KeyPress, sound: &Sound) -> bool {
         KeyEvent::ReleaseTurns(release) => {
             (release.slot, release.note, release.pad) == (press.slot, press.note, press.pad)
         }
-        KeyEvent::ReleaseAll { slots, drain } => {
+        KeyEvent::ReleaseAll { slots, drain, .. } => {
             slots & (1 << press.slot) != 0 && !drain.leaves(press.player)
         }
         KeyEvent::Press(..) | KeyEvent::Control(..) | KeyEvent::NextTick => false,

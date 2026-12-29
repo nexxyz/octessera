@@ -130,24 +130,29 @@ Each section hands the next one a finished answer and knows nothing further down
   (`pad_assignment.rs`, `drum_pads.rs`, `midi_drum.rs`) and plays them (`pad_hits.rs`) without
   knowing what tile, layer or behavior is behind one. A patch saves a pad by its tile's `x` and `y`,
   and the grid lights it there while you assign.
-- What Link hands to Shape is small (`native_runner/held_keys/key_events.rs`): a press is a slot, its
-  note and its pad, a velocity, Play Transpose, how far off its note an Arp turn plays it and how long
-  it lasts, whether a MIDI keyboard played it and holds it down itself, and a tag for who plays it
-  (`player.rs`), which Shape keeps with the key and only shows a drain again. A release is a slot, note
-  and pad, and says whether it ends a key or an Arp's turns of one. Link sends both note and pad whatever
-  the instrument is, and never asks what the instrument makes of them. What only Link needs of a press, its
-  tile and event, its finger and its place among Retrig hits, stays in Link's own
-  `link_events.rs`, which the Delay queue and the Arp pools hold.
+- What Link hands to Shape is small (`native_runner/held_keys/key_events.rs`), and `tick_keys.rs`
+  plays it with nothing in hand but the instruments and the tempo:
+  - A press is a slot, its note and its pad, a velocity, Play Transpose, how far off its note an Arp
+    turn plays it and that turn's length, whether it stays down until its release whatever its slot's
+    Note Mode, whether a MIDI keyboard played it, and a tag for who plays it (`player.rs`), which Shape
+    keeps with the key and only shows a drain again.
+  - A release is a slot, note and pad, and says whether it ends a key or an Arp's turns of one.
+  - A drain is the slots to let go, whose keys to spare there, and the releases of the keys that stay
+    down, which Link names (`keys_held_live` in `live_keys.rs`).
+  - Cutoff, Res or Bend is a value on a slot. Which controller and channel that is, and how a slot
+    gives a value back, is Shape's (`slot_control.rs`).
+
+  Link sends both note and pad whatever the instrument is, and never asks what the instrument makes of
+  them. What only Link needs of a press, its tile and event, its finger and its place among Retrig hits,
+  stays in Link's own `link_events.rs`, which the Delay queue and the Arp pools hold.
 - What a press sounds as is worked out in one place, `key_sound.rs`, when the press lands: Synth, FM,
   Plucked and MIDI Inst. play the note, Sampler, Drum and MIDI Drum the pad. The Delay queue and the Arp
   pools hold only keys, so an edit reaches everything still to come; a Notes In key has its own answer there
   (`midi_note_sound.rs`). How long a press lasts, whether its Off cuts it (`note_gate.rs`) and whether a
   muted MIDI slot plays it at all (`mix_mutes.rs`) is Shape's, decided as it lands.
-- Besides keys, Link tells Shape one more thing: Cutoff, Res or Bend = a value on a slot. Which
-  controller and channel that is, and how a slot gives a value back, is Shape's (`slot_control.rs`).
 - Shape bends a slot by one played bend and the slot's own Bend row (`slot_bend.rs`). Which slots a
   keyboard's pitch bend or the Transpose page's strip reaches is worked out from the layers in
-  `played_bends.rs`, which hands each slot the sum.
+  `played_bends.rs`, which hands each slot the sum whenever a keyboard, the strip or a layer changes it.
 - Play is a remote control over the other sections: it controls playback, shows their settings, and
   changes them through their own edit path or the modulation path of LFOs, X/Y and CC, so a setting has
   one owner and both places show the same. Only what is live belongs to Play, such as mutes, the

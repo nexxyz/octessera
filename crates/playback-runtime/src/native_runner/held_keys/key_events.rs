@@ -171,8 +171,13 @@ pub(in crate::native_runner) enum KeyEvent {
     /// A release of the key an Arp struck turns of: it ends what its pad still sounds of them,
     /// while a pitched turn plays the length it was struck with.
     ReleaseTurns(KeyRelease),
-    /// Releases every key the slots in this bit mask hold, but for those `drain` leaves down.
-    ReleaseAll { slots: u16, drain: Drain },
+    /// Releases every key the slots in this bit mask hold, but for those `drain` leaves down and,
+    /// unless it leaves nothing, those a release in `kept` would let up.
+    ReleaseAll {
+        slots: u16,
+        drain: Drain,
+        kept: Box<[KeyRelease]>,
+    },
     /// What a tile's lanes move on its slot, which rides with the press right after it.
     Control(SlotControl),
     /// Where one tick ends and the next begins at one time, as a round or phase of a pulse step

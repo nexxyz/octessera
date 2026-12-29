@@ -52,7 +52,11 @@ fn drain(slots: u16) -> KeyEvent {
         layer: 0,
         spares: Spares::Nothing,
     };
-    KeyEvent::ReleaseAll { slots, drain }
+    KeyEvent::ReleaseAll {
+        slots,
+        drain,
+        kept: Box::default(),
+    }
 }
 
 /// Lands a press as it is, its note ended by its release.
@@ -82,7 +86,7 @@ fn play_landed(
     land: impl Fn(&KeyPress) -> Landed,
 ) -> Vec<String> {
     let mut out = RoutedMusicalEvents::default();
-    keys.play(events, land, |_, _, _| false, &mut out);
+    keys.play(events, land, |_, _| false, &mut out);
     out.audio
         .iter()
         .map(|event| match event {
@@ -203,7 +207,7 @@ fn a_drain_of_a_remembered_key_leaves_a_shared_voice_held_by_another_slot() {
     keys.play(
         vec![midi_key(0, false), midi_key(1, true)],
         ignoring_releases,
-        |_, _, _| false,
+        |_, _| false,
         &mut out,
     );
 
@@ -211,7 +215,7 @@ fn a_drain_of_a_remembered_key_leaves_a_shared_voice_held_by_another_slot() {
     keys.play(
         vec![drain(1)],
         ignoring_releases,
-        |_, _, _| false,
+        |_, _| false,
         &mut drained,
     );
     assert!(drained.midi.is_empty(), "{:?}", drained.midi);
@@ -220,7 +224,7 @@ fn a_drain_of_a_remembered_key_leaves_a_shared_voice_held_by_another_slot() {
     keys.play(
         vec![drain(2)],
         ignoring_releases,
-        |_, _, _| false,
+        |_, _| false,
         &mut drained,
     );
     assert_eq!(
@@ -271,7 +275,7 @@ fn a_drain_keeping_a_one_shot_live_key_ends_a_held_key_on_its_voice() {
     keys.play(
         vec![midi_key(1, false), midi_key(0, true)],
         ignoring_releases,
-        |_, _, _| false,
+        |_, _| false,
         &mut out,
     );
 

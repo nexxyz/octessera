@@ -2,7 +2,7 @@
 //! layer Ln as its notes play there, and the Transpose page's bend strip, whose held column glides
 //! every slot a Play Transpose layer plays to its share of the Bend Range and springs back to no
 //! bend once let go. Which slots they reach is Link's to say, so each slot is handed one bend,
-//! theirs together, whenever the slot bends move.
+//! theirs together, whenever a keyboard, the strip, a layer or an instrument moves one.
 
 use super::slot_bend::{fraction, BendGlide, CENTER};
 use super::{InstrumentType, NativeRunner, TriggerAction, LAYER_COUNT};
@@ -47,29 +47,51 @@ impl Default for PlayedBends {
 }
 
 impl NativeRunner {
-    pub(super) fn hand_over_played_bends(&mut self) {
-        for slot in 0..INSTRUMENT_COUNT {
-            self.hand_over_played_bend(slot);
+    /// When the strip's glide or a MIDI Inst.'s Bend row ramp ends, for the host to tick until.
+    pub(super) fn next_bend_deadline(&self) -> Option<Instant> {
+        self.strip_glide_end()
+            .into_iter()
+            .chain(self.slot_bends.row_ramp_end())
+            .min()
+    }
+
+    /// Moves the strip and the Bend row ramps to `now` and queues the slots' new positions.
+    pub(super) fn advance_bends_at(&mut self, now: Instant) {
+        if self.advance_strip_glide(now) || self.slot_bends.row_ramp_end().is_some() {
+            self.queue_slot_bends_at(now);
         }
     }
 
-    /// Hands `slot` its played bend: the keyboard's on the channel of each layer whose Live Inst
-    /// it is, and the strip's when a layer Play Transpose is on for plays the slot.
-    pub(super) fn hand_over_played_bend(&mut self, slot: usize) {
-        let Some(instrument) = self.instruments.get(slot) else {
-            return;
-        };
-        let hears_keyboard = instrument.kind != InstrumentType::Midi || self.midi.notes_thru;
+    pub(super) fn queue_slot_bends(&mut self) {
+        self.queue_slot_bends_at(Instant::now());
+    }
+
+    /// Hands every slot its played bend, as whatever moves one does, a keyboard, the strip, a
+    /// layer or an instrument, and queues the bend of every slot that moved.
+    pub(super) fn queue_slot_bends_at(&mut self, now: Instant) {
+        for slot in 0..INSTRUMENT_COUNT {
+            let share = self.played_bend(slot);
+            self.slot_bends.set_played(slot, share);
+        }
+        let out = &mut self.pending_note_offs;
+        self.slot_bends.send_moved(&self.instruments, now, out);
+    }
+
+    /// What the player bends `slot` by, as a share of its range: the keyboard's bend on the channel
+    /// of each layer whose Live Inst it is, and the strip's when a layer Play Transpose is on for
+    /// plays the slot.
+    fn played_bend(&self, slot: usize) -> f32 {
+        let hears_keyboard =
+            self.instruments[slot].kind != InstrumentType::Midi || self.midi.notes_thru;
         let keyboard = (0..LAYER_COUNT)
             .filter(|&layer| hears_keyboard && self.layers[layer].link.live_target() == Some(slot))
             .map(|layer| fraction(self.played_bends.keyboard[layer]))
             .sum::<f32>();
-        let strip = if self.played_bends.strip != 0.0 && self.strip_bends_slot(slot) {
-            self.played_bends.strip
+        if self.played_bends.strip != 0.0 && self.strip_bends_slot(slot) {
+            keyboard + self.played_bends.strip
         } else {
-            0.0
-        };
-        self.slot_bends.set_played(slot, keyboard + strip);
+            keyboard
+        }
     }
 
     /// Whether the strip bends `slot`: a layer Play Transpose is on for plays it, as its Live

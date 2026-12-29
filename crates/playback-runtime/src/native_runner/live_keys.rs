@@ -9,18 +9,17 @@
 //! copies. A tile also keeps the layer's pitch mapping, Play Transpose, velocity and modulation;
 //! a keyboard key plays its own note and velocity.
 
+use super::held_keys::KeyRelease;
 use super::instrument_runtime::trigger_target;
-use super::key_sound::released_voice;
+#[cfg(test)]
+use super::key_sound::lets_up;
 use super::link_events::{tag_layer, LinkEvent, LinkPress, LinkRelease};
 use super::link_step_span::StepSpan;
 use super::modulation::{route_tile_events, RoutedMusicalEvents};
 #[cfg(test)]
 use super::pad::Pad;
 use super::player::Spares;
-use super::{
-    ArpMode, NativeInstrumentSlot, NativeLayer, NativeLinkLayer, NativeRunner, GRID_WIDTH,
-    INSTRUMENT_COUNT,
-};
+use super::{ArpMode, NativeLinkLayer, NativeRunner, GRID_WIDTH, INSTRUMENT_COUNT};
 use crate::timing_units::LinkDelay;
 use platform_core::{
     map_intents_to_musical_events, TileTriggerIntent, TileTriggerKind, TriggerAction,
@@ -44,19 +43,16 @@ pub(super) struct LiveKey {
     sounded: Vec<(u8, u8, Option<Pad>)>,
 }
 
+#[cfg(test)]
 impl LiveKey {
-    /// Whether this key holds `slot`'s key `note` on `voice`, as its release would let it up on
-    /// `instruments` now.
+    /// Whether this key holds the key of a slot, note and pad voice, as its release would let it up
+    /// on `instruments` now.
     pub(super) fn holds(
         &self,
-        instruments: &[NativeInstrumentSlot],
-        (slot, note, voice): (u8, u8, Option<u8>),
+        instruments: &[super::NativeInstrumentSlot],
+        held: (u8, u8, Option<u8>),
     ) -> bool {
-        self.release.is_some_and(|release| {
-            (release.key.slot, release.key.note) == (slot, note)
-                && released_voice(instruments, &release.key)
-                    .is_some_and(|released| released.is_none_or(|on| voice == Some(on)))
-        })
+        (self.release).is_some_and(|release| lets_up(instruments, &release.key, held))
     }
 }
 
@@ -64,19 +60,6 @@ impl LiveKey {
 pub(super) fn hold_arp_key(live_keys: &[LiveKey], layer: usize, press: &LinkPress) -> bool {
     let mut held = live_keys.iter().filter(|key| key.layer == layer);
     held.any(|key| press.finger == Some(key.finger))
-}
-
-/// Whether a live key keeps `held`, a key by slot, note and pad voice, down itself: on an Arp layer
-/// it only strikes turns.
-pub(super) fn held_without_arp(
-    live_keys: &[LiveKey],
-    layers: &[NativeLayer],
-    instruments: &[NativeInstrumentSlot],
-    held: (u8, u8, Option<u8>),
-) -> bool {
-    live_keys
-        .iter()
-        .any(|key| layers[key.layer].link.arp.mode == ArpMode::None && key.holds(instruments, held))
 }
 
 impl NativeLinkLayer {
@@ -366,6 +349,16 @@ impl NativeRunner {
     #[cfg(test)]
     pub(super) fn live_key_fingers(&self) -> impl Iterator<Item = (usize, LiveFinger)> + '_ {
         self.live_keys.iter().map(|key| (key.layer, key.finger))
+    }
+
+    /// The keys the live keys hold down themselves, as the releases that would let them up: on an
+    /// Arp layer a live key only strikes turns.
+    pub(super) fn keys_held_live(&self) -> Box<[KeyRelease]> {
+        self.live_keys
+            .iter()
+            .filter(|key| self.layers[key.layer].link.arp.mode == ArpMode::None)
+            .filter_map(|key| Some(key.release?.key))
+            .collect()
     }
 
     /// Keeps of every Arp pool only the keys a live key of its layer holds, as Play from Stopped

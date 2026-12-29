@@ -158,6 +158,17 @@ pub(super) fn shifted(note: u8, semitones: i8) -> u8 {
     note.saturating_add_signed(semitones).min(127)
 }
 
+/// Whether `release` lets up the key of this slot, note and pad voice.
+pub(super) fn lets_up(
+    instruments: &[NativeInstrumentSlot],
+    release: &KeyRelease,
+    (slot, note, voice): (u8, u8, Option<u8>),
+) -> bool {
+    (release.slot, release.note) == (slot, note)
+        && released_voice(instruments, release)
+            .is_some_and(|released| released.is_none_or(|on| voice == Some(on)))
+}
+
 /// The voice `release` lets go of: on a Drum or Sampler the one assigned to its pad, or none at
 /// all (the outer None) on an unassigned pad, and for a Drum key on no pad the voice of its General
 /// MIDI note; every voice of its key on other slots and for a Sampler key on no pad.

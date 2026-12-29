@@ -69,6 +69,7 @@ impl NativeRunner {
                     layer: layer_index as u8,
                     spares: Spares::HeldLive,
                 },
+                kept: self.keys_held_live(),
             }],
             ..RoutedMusicalEvents::default()
         }

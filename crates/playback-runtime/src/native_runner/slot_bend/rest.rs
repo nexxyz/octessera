@@ -2,6 +2,7 @@
 //! slot's bend back where it starts, Stop takes an internal slot's lane bend back to its own bend,
 //! and Panic sends every bend again for gear that lost it.
 
+use super::wanted_bend;
 use crate::native_runner::NativeRunner;
 use platform_core::INSTRUMENT_COUNT;
 
@@ -19,7 +20,7 @@ impl NativeRunner {
     pub(in crate::native_runner) fn rest_internal_lane_bends(&mut self) {
         let mut rested = false;
         for slot in 0..INSTRUMENT_COUNT {
-            let (_, internal) = self.wanted_bend(slot, 0.0);
+            let (_, internal) = wanted_bend(&self.instruments, slot, 0.0);
             if !internal || self.slot_bends.lane[slot].take().is_none() {
                 continue;
             }
