@@ -434,3 +434,31 @@ pub(crate) fn the_louder_of_two_hits_on_one_tick_wins() {
         vec![(0, 60, 100, Some(150))]
     );
 }
+
+/// Two pads in one grid row play one Link note, but each its own drum note.
+#[test]
+fn two_pads_of_one_grid_row_both_sound_at_once() {
+    use crate::native_runner::modulation::tile_routing::routed_tile_events;
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.instruments[0].kind = InstrumentType::MidiDrum;
+    runner.instruments[0].midi_drum.settings.enabled = true;
+    for (x, note) in [(1, 36), (4, 42)] {
+        runner.instruments[0].midi_drum.settings.pad_note = note;
+        runner.handle_midi_drum_assignment_grid_press(0, x, 2);
+    }
+    let note = MusicalEvent::NoteOn {
+        channel: 0,
+        note: 60,
+        velocity: 96,
+        duration_ms: None,
+    };
+    let intents = [1, 4].map(|x| crate::native_runner::tests::drum_routing::intent(x, 2));
+    let events = vec![note.clone(), note];
+    let mut routed = routed_tile_events(events, &intents, &runner.instruments, None, 0);
+    runner.play_landed_keys(&mut routed);
+    let sent = routed.midi.iter().filter_map(|event| match event {
+        MusicalEvent::NoteOn { note, .. } => Some(*note),
+        _ => None,
+    });
+    assert_eq!(sent.collect::<Vec<_>>(), [36, 42]);
+}
