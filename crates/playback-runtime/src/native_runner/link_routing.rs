@@ -172,10 +172,7 @@ impl NativeRunner {
         let mut event_index = 0;
         while event_index < events.len() {
             let Some(Some(intent)) = event_intents.get(event_index) else {
-                let event = &events[event_index..=event_index];
-                out.extend(self.route_group(context, event, &[], 0));
-                event_index += 1;
-                continue;
+                return Err("a Link event names no tile".into());
             };
             let mapping_context = event_channel(&events[event_index]);
             let stamp = stamp_of(event_index);
@@ -204,7 +201,7 @@ impl NativeRunner {
     }
 
     /// Routes one group of a step's events: one kind on one instrument from tiles of one Delay
-    /// Stamp, or one event that carries no tile.
+    /// Stamp.
     fn route_group(
         &mut self,
         context: &GroupRouting<'_>,
@@ -215,9 +212,6 @@ impl NativeRunner {
         let mut routed =
             route_tile_events(events, intents, context.sense, context.transpose_offset);
         tag_layer(&mut routed, context.layer_index);
-        if intents.is_empty() {
-            return routed;
-        }
         self.apply_link_timing_with_sense(context, stamp, routed)
     }
 }

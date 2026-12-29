@@ -282,7 +282,7 @@ impl Run {
                 .flat_map(|pool| &pool.keys)
                 .filter(|key| key.press.key.player.layer() == Some(2))
                 .filter_map(|key| {
-                    let origin = usize::from(key.press.origin?);
+                    let origin = key.press.tile()?;
                     tiles
                         .contains(&origin)
                         .then_some((origin, key.press.key.note))

@@ -2,7 +2,7 @@ use super::super::algorithm::LinkRoutingInput;
 use super::super::modulation::tile_routing::routed_tile_events;
 use super::*;
 
-fn intent(x: usize, y: usize) -> platform_core::TileTriggerIntent {
+pub(super) fn intent(x: usize, y: usize) -> platform_core::TileTriggerIntent {
     platform_core::TileTriggerIntent {
         x,
         y,
@@ -35,7 +35,7 @@ fn drum_runner() -> NativeRunner {
 }
 
 #[test]
-fn paired_intents_select_world_tiles_not_melodic_notes_and_unpaired_notes_are_silent() {
+fn a_drum_note_plays_its_tiles_pad_not_its_note() {
     let runner = drum_runner();
     let instruments = &runner.instruments;
     let routed = routed_tile_events(
@@ -82,21 +82,6 @@ fn paired_intents_select_world_tiles_not_melodic_notes_and_unpaired_notes_are_si
                 .unwrap(),
         9
     );
-    let unpaired = routed_tile_events(
-        vec![
-            note(),
-            MusicalEvent::NoteOff {
-                channel: 0,
-                note: 60,
-            },
-        ],
-        &[],
-        instruments,
-        None,
-        0,
-    )
-    .sounded(instruments);
-    assert!(unpaired.is_empty());
 }
 
 #[test]

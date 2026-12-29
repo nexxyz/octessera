@@ -26,9 +26,7 @@ pub(super) enum LandingLimit {
 /// The tile, or scan lane, and the instrument slot of the Off `event` is.
 fn released_tile(event: &LinkEvent) -> Option<(usize, usize)> {
     match event {
-        LinkEvent::Release(release) => {
-            in_tables(usize::from(release.tile?), usize::from(release.key.slot))
-        }
+        LinkEvent::Release(release) => in_tables(release.tile()?, usize::from(release.key.slot)),
         _ => None,
     }
 }
@@ -36,7 +34,7 @@ fn released_tile(event: &LinkEvent) -> Option<(usize, usize)> {
 /// The tile and the instrument slot of the press of a tile `event` is.
 fn pressed_tile(event: &LinkEvent) -> Option<(usize, usize)> {
     let press = event.press()?;
-    in_tables(usize::from(press.origin?), usize::from(press.key.slot))
+    in_tables(press.tile()?, usize::from(press.key.slot))
 }
 
 fn in_tables(tile: usize, slot: usize) -> Option<(usize, usize)> {
@@ -161,8 +159,9 @@ impl NativeRunner {
         if self.delayed_link_events[index].len() > queued {
             self.test_queued_releases
                 .extend(events.iter().filter_map(|event| match event {
-                    LinkEvent::Release(LinkRelease { key, tile, .. }) => {
-                        Some((index, key.slot, key.note, *tile))
+                    LinkEvent::Release(release) => {
+                        let tile = release.tile().map(|tile| tile as u8);
+                        Some((index, release.key.slot, release.key.note, tile))
                     }
                     _ => None,
                 }));

@@ -3,7 +3,7 @@
 
 use super::{HeldKey, HeldKeys, KeyPress, Sound};
 
-/// The layer whose Link routed a key's On, and its tile or, on a scan, its lane.
+/// The layer whose Link routed a key's On, and its tile.
 pub(in crate::native_runner) type KeyOrigin = (Option<usize>, Option<u8>);
 
 /// A press as its key, (slot, pitch, pad voice), and what it sounds.
@@ -31,8 +31,10 @@ impl HeldKeys {
     pub(super) fn trace_strike(&mut self, press: &KeyPress, sound: &Sound) -> KeyTrace {
         let key = (press.slot, press.note, sound.pad_voice());
         self.trace.struck.push((key, sound.clone()));
+        let pad = press.pad.filter(|_| !press.keyboard);
+        let tile = pad.map(|pad| pad.index() as u8);
         KeyTrace {
-            origin: (press.player.layer(), press.player.tile),
+            origin: (press.player.layer(), tile),
             live: press.player.is_live(),
         }
     }

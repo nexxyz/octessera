@@ -27,29 +27,6 @@ pub(super) fn tile_press(
     LinkPress {
         key: tile_key(intent, (slot, note, velocity), transpose, sense),
         source: PressSource::Tile(intent.clone()),
-        origin: None,
-        finger: None,
-        arp_gap: None,
-    }
-}
-
-/// The press of `slot`'s key `note` from an event that names no tile, and so no pad.
-pub(super) fn untiled_press(slot: u8, note: u8, velocity: u8) -> LinkPress {
-    LinkPress {
-        key: KeyPress {
-            slot,
-            note,
-            pad: None,
-            velocity,
-            transpose: 0,
-            shift: 0,
-            length_ms: None,
-            holds: false,
-            keyboard: false,
-            player: Player::default(),
-        },
-        source: PressSource::Event,
-        origin: None,
         finger: None,
         arp_gap: None,
     }
@@ -96,7 +73,7 @@ pub(in crate::native_runner) fn controls_at(
 }
 
 /// `press` struck again from its tile now, as `sense` plays the tile under `transpose`: its
-/// intensity and X/Y Velocity as they are now. A press from no tile comes back as it landed.
+/// intensity and X/Y Velocity as they are now.
 pub(in crate::native_runner) fn press_at_lanes(
     press: &LinkPress,
     sense: &NativeLinkLayer,
@@ -113,21 +90,17 @@ pub(in crate::native_runner) fn press_at_lanes(
 }
 
 /// What `press`'s tile moves on its slot at `sense`'s X/Y and Intensity lanes now, a Notes In key at
-/// the Intensity lanes alone; nothing for a press from no tile or key.
+/// the Intensity lanes alone.
 pub(in crate::native_runner) fn lane_controls<'a>(
     press: &LinkPress,
     sense: &'a NativeLinkLayer,
 ) -> impl Iterator<Item = LinkEvent> + 'a {
     let input = match &press.source {
-        PressSource::Tile(intent) => Some(LaneInput::of_intent(intent)),
-        PressSource::Keyboard(velocity) => Some(LaneInput {
+        PressSource::Tile(intent) => LaneInput::of_intent(intent),
+        PressSource::Keyboard(velocity) => LaneInput {
             tile: None,
             level: sense.intensity.level(*velocity).max(1),
-        }),
-        PressSource::Event => None,
+        },
     };
-    let slot = press.key.slot;
-    input
-        .into_iter()
-        .flat_map(move |input| controls_at(input, slot, sense))
+    controls_at(input, press.key.slot, sense)
 }

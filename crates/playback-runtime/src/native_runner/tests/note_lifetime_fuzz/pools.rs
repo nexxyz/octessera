@@ -44,7 +44,10 @@ impl Run {
             if live
                 || self.backs(
                     (slot, note, voice),
-                    (press.key.player.layer(), press.origin),
+                    (
+                        press.key.player.layer(),
+                        press.tile().map(|tile| tile as u8),
+                    ),
                     press.key.player.is_live(),
                     shown,
                     keyboard,
@@ -66,7 +69,10 @@ impl Run {
                  down behind it for {} pulses, more than its grace of {grace}",
                 slot,
                 note,
-                (press.key.player.layer(), press.origin),
+                (
+                    press.key.player.layer(),
+                    press.tile().map(|tile| tile as u8)
+                ),
                 self.pulses - since,
             );
         }

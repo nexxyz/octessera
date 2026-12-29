@@ -163,7 +163,6 @@ impl NativeRunner {
                 note: note.note,
                 pad: pad.flatten(),
             },
-            tile: None,
             finger: Some(finger),
         };
         self.keyboard_notes.push(HeldKeyboardNote {
@@ -196,7 +195,6 @@ impl NativeRunner {
                 player: Player::keyboard(),
             },
             source: PressSource::Keyboard(note.velocity),
-            origin: None,
             finger: Some(finger),
             arp_gap: None,
         };

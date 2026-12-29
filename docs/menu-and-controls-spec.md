@@ -2349,7 +2349,7 @@ Keys (instruments in either Note Mode):
   keys play and how (Mode, Speed, Timing, Octaves, Gate).
 - Every event a tile plays (On, Hold, Off) takes the Delay and Retrig of the Delay Stamp on its
   tile (on a scan, the tile under the line, so an Off follows the dark tile); a tile with no
-  stamp, or an event from no tile, plays at once. Delay and Retrig stay inside the layer's step
+  stamp plays at once. Delay and Retrig stay inside the layer's step
   (the scan step on a scanning layer). `Delay` is a
   fraction of the swung step: `0`, `1/8`, `1/6`, `1/4`, `1/3`, `3/8`, `1/2`, `5/8`, `2/3`, `3/4`,
   `5/6` or `7/8`. `Retrig` N (0..8, `Off` at 0) splits the rest of the step after the Delay into

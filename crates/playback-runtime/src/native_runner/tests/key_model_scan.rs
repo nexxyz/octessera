@@ -404,3 +404,39 @@ fn a_preview_pressed_as_its_layer_drains_ends_on_its_finger_up() {
     }
     assert_eq!(runner.held_keys.held(0), Vec::<u8>::new());
 }
+
+/// The note-ons still to come of tile (1, 2)'s three Retrig hits on a scan in `lanes`, after a tap
+/// at intensity 0 on column `tap` of its lane.
+fn hits_left_after_a_silent_tap(lanes: ScanLanes, tap: Option<usize>) -> usize {
+    let mut runner = scan_runner("hold", &[0, 1]);
+    set_actions(&mut runner, 0, ON_HOLD_OFF);
+    let link = &mut runner.layers[0].link;
+    link.scan_lanes = lanes;
+    link.note_preview = true;
+    link.x.pitch_steps = 0;
+    link.set_stamp(1, "0", 3);
+    link.paint_tile(1, 2, 1);
+    runner.refresh_all_layer_links();
+    step(&mut runner);
+    step(&mut runner);
+    if let Some(x) = tap {
+        runner.layers[0].link.intensity.offset = -127;
+        runner.refresh_all_layer_links();
+        grid_tap(&mut runner, x, 2);
+    }
+    let later = internal_pulses(&mut runner, 5);
+    let later = routed_events(&later, false).into_iter();
+    later
+        .filter(|event| matches!(event, MusicalEvent::NoteOn { .. }))
+        .count()
+}
+
+/// A tap at intensity 0 plays its own tile's note-off, so it drops that tile's Retrig hits and
+/// leaves those of another tile in its lane.
+#[test]
+fn a_silent_tap_drops_only_its_own_tiles_retrig_hits() {
+    for lanes in [ScanLanes::Poly, ScanLanes::Mono] {
+        let left = [None, Some(1), Some(0)].map(|tap| hits_left_after_a_silent_tap(lanes, tap));
+        assert_eq!(left, [3, 0, 3], "{lanes:?}");
+    }
+}

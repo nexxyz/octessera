@@ -219,25 +219,17 @@ impl Run {
                 && (heard == Some(pitch)
                     || heard.is_none() && self.pitch_table(layer, false)[origin] == Some(pitch));
         }
-        if shown
-            .line
-            .get(origin)
-            .is_some_and(|tile| shown.tiles[*tile])
-        {
+        // Its Off may come from any tile of its lane.
+        let lane_of = |tile: usize| {
+            let (x, y) = (tile % GRID_WIDTH, tile / GRID_WIDTH);
+            platform_core::scan_line_position(GRID_WIDTH, GRID_HEIGHT, x, y, &shown.strategy)
+        };
+        let lane = lane_of(origin);
+        if shown.line.get(lane).is_some_and(|tile| shown.tiles[*tile]) {
             return true;
         }
         (shown.keys || shown.poly)
-            && (0..TILES).any(|tile| {
-                let (x, y) = (tile % GRID_WIDTH, tile / GRID_WIDTH);
-                shown.tiles[tile]
-                    && platform_core::scan_line_position(
-                        GRID_WIDTH,
-                        GRID_HEIGHT,
-                        x,
-                        y,
-                        &shown.strategy,
-                    ) == origin
-            })
+            && (0..TILES).any(|tile| shown.tiles[tile] && lane_of(tile) == lane)
     }
 
     /// How long a held key may go unbacked: until the next step of its own layer, at its Step

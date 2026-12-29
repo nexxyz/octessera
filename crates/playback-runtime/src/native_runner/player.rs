@@ -8,9 +8,6 @@ pub(super) struct Player {
     layer: Option<u8>,
     /// The smallest drain setting that leaves it down on any layer; None for a step's key.
     spared_from: Option<Spares>,
-    /// The tile or scan lane its On came from.
-    #[cfg(test)]
-    pub(super) tile: Option<u8>,
 }
 
 /// The keys a drain leaves down.

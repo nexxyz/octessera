@@ -58,8 +58,8 @@ fn an_instrument_type_change_mid_run_restrikes_the_run_and_drops_queued_presses(
         &mut runner,
         0,
         vec![LinkEvent::Press(LinkPress {
-            origin: Some(2),
-            ..super::arp_fixtures::arp_key(0, 70)
+            source: tile_source(2, 0),
+            ..arp_key(0, 70)
         })],
     );
     runner.rebuild_menu();

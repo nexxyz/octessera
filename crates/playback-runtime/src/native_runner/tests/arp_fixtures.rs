@@ -35,11 +35,15 @@ pub(crate) fn arp_key(slot: u8, note: u8) -> crate::native_runner::link_events::
     let (key, _) = synth_key(slot, note);
     crate::native_runner::link_events::LinkPress {
         key,
-        source: crate::native_runner::link_events::PressSource::Event,
-        origin: None,
+        source: crate::native_runner::link_events::PressSource::Keyboard(100),
         finger: None,
         arp_gap: None,
     }
+}
+
+/// Where a press of the tile at `x`, `y` comes from.
+pub(crate) fn tile_source(x: usize, y: usize) -> crate::native_runner::link_events::PressSource {
+    crate::native_runner::link_events::PressSource::Tile(super::drum_routing::intent(x, y))
 }
 
 /// Puts Synth `slot`'s key `pitch` down in `layer`'s Arp pool, as a press of that layer does.

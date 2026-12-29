@@ -1,10 +1,9 @@
-use super::super::scan_lanes::scan_lane;
 use super::super::NativeLinkLayer;
 use crate::native_runner::held_keys::KeyRelease;
 use crate::native_runner::link_events::{LinkEvent, LinkRelease};
 use crate::native_runner::pad::Pad;
-use crate::native_runner::{ArpMode, ScanMode};
-use platform_core::{grid_index, MusicalEvent, TileTriggerIntent};
+use crate::native_runner::ArpMode;
+use platform_core::{MusicalEvent, TileTriggerIntent};
 
 mod intent_values;
 mod lane_press;
@@ -15,7 +14,7 @@ pub(in crate::native_runner) use intent_values::bend_lane_position;
 #[cfg(test)]
 pub(in crate::native_runner) use intent_values::value_from_lane;
 pub(in crate::native_runner) use intent_values::{lane_values, velocity_from_intent, LaneInput};
-use lane_press::{controls_at, tile_press, untiled_press};
+use lane_press::{controls_at, tile_press};
 pub(in crate::native_runner) use lane_press::{lane_controls, press_at_lanes};
 pub(in crate::native_runner) use routed_events::RoutedMusicalEvents;
 
@@ -49,9 +48,9 @@ pub(in crate::native_runner) fn sounded_tile_events(
     routed.audio.into_iter().chain(routed.midi).collect()
 }
 
-/// Routes a step's events: each note-on becomes a press of the key the event names and its tile's
-/// pad, each note-off a release of that key, whatever its instrument makes of them as they land. An
-/// event past the last of `intents` names no tile and presses its key untransposed.
+/// Routes a step's events, each from its tile in `intents`: each note-on becomes a press of the key
+/// the event names and its tile's pad, each note-off a release of that key, whatever its instrument
+/// makes of them as they land.
 pub(in crate::native_runner) fn route_tile_events(
     events: &[MusicalEvent],
     intents: &[TileTriggerIntent],
@@ -59,8 +58,7 @@ pub(in crate::native_runner) fn route_tile_events(
     transpose: i8,
 ) -> Vec<LinkEvent> {
     let mut routed = Vec::with_capacity(events.len());
-    for (index, event) in events.iter().enumerate() {
-        let intent = intents.get(index);
+    for (event, intent) in events.iter().zip(intents) {
         match *event {
             MusicalEvent::NoteOn {
                 channel: slot,
@@ -68,29 +66,22 @@ pub(in crate::native_runner) fn route_tile_events(
                 velocity,
                 ..
             } => {
-                let mut press = match intent {
-                    Some(intent) => tile_press(intent, (slot, note, velocity), transpose, sense),
-                    None => untiled_press(slot, note, velocity),
-                };
-                if let Some(intent) = intent {
-                    press.name_origin(tile_or_lane(sense, intent));
-                    // The lane values ride with the press they come before; the Arp sends them
-                    // with each of its turns instead.
-                    if let Some(sense) = sense.filter(|sense| sense.arp.mode == ArpMode::None) {
-                        let input = LaneInput::of_intent(intent);
-                        routed.extend(controls_at(input, slot, sense));
-                    }
+                // The lane values ride with the press they come before; the Arp sends them
+                // with each of its turns instead.
+                if let Some(sense) = sense.filter(|sense| sense.arp.mode == ArpMode::None) {
+                    let input = LaneInput::of_intent(intent);
+                    routed.extend(controls_at(input, slot, sense));
                 }
+                let press = tile_press(intent, (slot, note, velocity), transpose, sense);
                 routed.push(LinkEvent::Press(press));
             }
             MusicalEvent::NoteOff {
                 channel: slot,
                 note,
             } => {
-                let pad = intent.map(|intent| Pad::of_tile(intent.x, intent.y));
+                let pad = Some(Pad::of_tile(intent.x, intent.y));
                 routed.push(LinkEvent::Release(LinkRelease {
                     key: KeyRelease { slot, note, pad },
-                    tile: intent.map(|intent| tile_or_lane(sense, intent)),
                     finger: None,
                 }));
             }
@@ -106,14 +97,5 @@ pub(in crate::native_runner) fn event_channel(event: &MusicalEvent) -> u8 {
         MusicalEvent::NoteOn { channel, .. }
         | MusicalEvent::NoteOff { channel, .. }
         | MusicalEvent::Cc { channel, .. } => *channel,
-    }
-}
-
-/// Where a press or release came from, so a tile's Off can drop that tile's presses still waiting:
-/// its tile, or on a scan its lane, since a scan's Off comes from the lane's next tile.
-fn tile_or_lane(sense: Option<&NativeLinkLayer>, intent: &TileTriggerIntent) -> u8 {
-    match sense {
-        Some(sense) if sense.scan_mode == ScanMode::Scanning => scan_lane(sense, intent) as u8,
-        _ => grid_index(intent.x, intent.y) as u8,
     }
 }

@@ -238,7 +238,7 @@ pub(crate) fn a_release_ends_every_voice_its_key_still_sounds_on_a_one_shot_inst
 }
 
 #[test]
-pub(crate) fn sampler_hold_release_uses_the_final_routed_note_without_intent() {
+pub(crate) fn a_hold_samplers_release_ends_its_pads_sample() {
     let intent = TileTriggerIntent {
         x: 2,
         y: 3,
@@ -288,7 +288,7 @@ pub(crate) fn sampler_hold_release_uses_the_final_routed_note_without_intent() {
             channel: 0,
             note: 60,
         }],
-        &[],
+        &[intent],
         &instruments,
         None,
         0,

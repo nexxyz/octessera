@@ -4,8 +4,9 @@
 use super::held_keys::{KeyEvent, KeyPress, KeyRelease};
 use super::link_arp_pool::ArpGap;
 use super::live_keys::LiveFinger;
+use super::pad::Pad;
 use super::slot_control::SlotControl;
-use platform_core::TileTriggerIntent;
+use platform_core::{grid_index, TileTriggerIntent};
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum LinkEvent {
@@ -19,9 +20,6 @@ pub(super) enum LinkEvent {
 pub(super) struct LinkPress {
     pub(super) key: KeyPress,
     pub(super) source: PressSource,
-    /// The tile its On came from, or on a scan the lane, whose Off drops it while it waits for
-    /// its Delay or Retrig; None for Notes In and events with no tile.
-    pub(super) origin: Option<u8>,
     /// The finger or Notes In key that holds it down; None for a step's press.
     pub(super) finger: Option<LiveFinger>,
     /// While its layer's Arp is on, its place among its event's Retrig hits: each earlier hit
@@ -36,26 +34,33 @@ pub(super) enum PressSource {
     Tile(TileTriggerIntent),
     /// A Notes In key, at this velocity.
     Keyboard(u8),
-    /// An event that names no tile, which comes back as it landed.
-    Event,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct LinkRelease {
     pub(super) key: KeyRelease,
-    /// The tile its Off came from, or on a scan the lane, as a press's origin.
-    pub(super) tile: Option<u8>,
     /// The finger or Notes In key that let go, for an Arp pool to let only its key go; None for
     /// a step's Off.
     pub(super) finger: Option<LiveFinger>,
 }
 
 impl LinkPress {
-    pub(super) fn name_origin(&mut self, origin: u8) {
-        self.origin = Some(origin);
-        #[cfg(test)]
-        {
-            self.key.player.tile = self.origin;
+    /// The tile its On came from, whose Off drops it while it waits for its Delay or Retrig; None
+    /// for Notes In.
+    pub(super) fn tile(&self) -> Option<usize> {
+        match &self.source {
+            PressSource::Tile(intent) => Some(grid_index(intent.x, intent.y)),
+            PressSource::Keyboard(_) => None,
+        }
+    }
+}
+
+impl LinkRelease {
+    /// The tile its Off came from; None for Notes In.
+    pub(super) fn tile(&self) -> Option<usize> {
+        match self.finger {
+            Some(LiveFinger::Note(_)) => None,
+            _ => self.key.pad.map(Pad::index),
         }
     }
 }

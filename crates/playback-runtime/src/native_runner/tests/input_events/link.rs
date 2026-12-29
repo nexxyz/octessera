@@ -232,38 +232,6 @@ pub(crate) fn note_off_and_note_on_use_the_stamps_of_their_own_tiles() {
 }
 
 #[test]
-pub(crate) fn events_without_mapped_intents_bypass_link_timing() {
-    let mut runner = NativeRunner::new(NativeRunnerConfig {
-        behavior_id: "keys".into(),
-        ..NativeRunnerConfig::default()
-    })
-    .unwrap();
-    runner.transport.transport = RuntimeTransportState::Playing;
-    runner.wait_a_step_before_the_first();
-    runner.layers[0].link.stamp_every_tile("1/2", 0);
-
-    let immediate = runner
-        .routed_outside_step_messages(
-            0,
-            vec![platform_core::MusicalEvent::NoteOn {
-                channel: 0,
-                note: 60,
-                velocity: 96,
-                duration_ms: Some(150),
-            }],
-            &[None],
-        )
-        .unwrap();
-
-    assert_eq!(musical_note_ons(&immediate), vec![(0, 60)]);
-
-    let pulses = runner.layer_step_rate_pulses(runner.active_layer_index);
-    let delayed = internal_pulses(&mut runner, pulses);
-
-    assert!(musical_note_ons(&delayed).is_empty());
-}
-
-#[test]
 pub(crate) fn link_routing_rejects_event_intent_length_mismatch() {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "keys".into(),

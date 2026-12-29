@@ -135,7 +135,6 @@ fn a_drain_a_step_left_lands_at_the_time_of_the_hit_it_lands_with() {
             note: 64,
             pad: None,
         },
-        tile: None,
         finger: None,
     })];
     runner.queue_link_events(0, std::iter::once(place), &released, None);

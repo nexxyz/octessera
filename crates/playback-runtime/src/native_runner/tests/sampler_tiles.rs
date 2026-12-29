@@ -118,7 +118,8 @@ fn a_second_tile_on_a_held_pitch_strikes_the_key_again_with_its_own_sample() {
         &[Some(intent(1, TileTriggerKind::Deactivate))],
     );
     assert_eq!(tiles(&released), [(2, false)]);
-    assert!(route(&mut runner, vec![off()], &[None]).is_empty());
+    let later = [Some(intent(2, TileTriggerKind::Deactivate))];
+    assert!(route(&mut runner, vec![off()], &later).is_empty());
 }
 
 /// A Retrig repeats a held press like any other, each repeat striking its key again.

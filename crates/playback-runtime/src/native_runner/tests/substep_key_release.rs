@@ -103,14 +103,13 @@ fn a_later_off_on_another_instrument_keeps_a_press_routed_after_its_own_off() {
             key: KeyRelease {
                 slot,
                 note: 60,
-                pad: None,
+                pad: Some(crate::native_runner::pad::Pad::of_tile(2, 3)),
             },
-            tile: Some(26),
             finger: None,
         })
     };
     let press = LinkEvent::Press(LinkPress {
-        origin: Some(26),
+        source: super::arp_fixtures::tile_source(2, 3),
         ..super::arp_fixtures::arp_key(0, 60)
     });
     for (routing, event) in [(1, off(0)), (2, press), (3, off(1))] {
