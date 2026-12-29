@@ -43,7 +43,7 @@ pub(in crate::native_runner) fn sounded_tile_events(
 
 /// Routes a step's events: each note-on becomes a press of the key the event names, sounding as
 /// its instrument plays it now (Play Transpose, MIDI channel, Drum or Sampler pad); each note-off
-/// a release of that key. A press takes its Note Mode and Gate when it lands.
+/// a release of that key. A press takes its Note Mode, Gate and Note Off when it lands.
 pub(in crate::native_runner) fn route_tile_events(
     events: Vec<MusicalEvent>,
     intents: &[TileTriggerIntent],
@@ -174,7 +174,6 @@ fn press_on_pad(
         sound,
         length_ms,
         holds: false,
-        cuts: note_off_cuts(instrument),
         lane_source: None,
         origin: None,
         keyboard: None,

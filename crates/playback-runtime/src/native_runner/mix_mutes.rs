@@ -138,7 +138,7 @@ impl NativeRunner {
 
     /// Drops the MIDI presses of muted slots with their tiles' lane values, leaving a slot that
     /// shares their channel playing.
-    pub(super) fn drop_muted_midi_note_ons(&self, events: &mut RoutedMusicalEvents) {
+    pub(super) fn drop_muted_midi_presses(&self, keys: &mut Vec<KeyEvent>) {
         let muted = (0..INSTRUMENT_COUNT)
             .filter(|index| self.instrument_muted(*index))
             .fold(0_u16, |mask, index| mask | 1 << index);
@@ -146,7 +146,7 @@ impl NativeRunner {
             return;
         }
         drop_presses(
-            &mut events.keys,
+            keys,
             |event| matches!(event, KeyEvent::Press(KeyPress { slot, sound: Sound::Midi { .. }, .. }) if muted >> slot & 1 == 1),
         );
     }

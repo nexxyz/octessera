@@ -21,11 +21,12 @@ pub(super) const ALL_NOTES_OFF: u8 = 123;
 
 impl NativeRunner {
     /// Plays `events` through the held keys into their output lanes, every release of a key
-    /// before its presses, after merging the tick's duplicates.
+    /// before its presses, after dropping what a mute silences and merging the tick's duplicates.
     pub(super) fn sound_keys(&mut self, events: &mut RoutedMusicalEvents) {
+        self.drop_muted_midi_presses(&mut events.keys);
         releases_before_presses(&mut events.keys);
         dedupe_note_ons(events, &self.instruments);
-        super::note_gate::land_presses(&mut events.keys, &self.instruments, self.clock_bpm());
+        let bpm = self.clock_bpm();
         let mut keys = std::mem::take(&mut events.keys).into_iter().peekable();
         while keys.peek().is_some() {
             let run = std::iter::from_fn(|| {
@@ -35,7 +36,9 @@ impl NativeRunner {
             let held_live = |slot, pitch, pad_voice| {
                 held_without_arp(live_keys, layers, slot, pitch, pad_voice)
             };
-            self.held_keys.play(run, held_live, events);
+            let instruments = &self.instruments;
+            let land = |press: &_| super::note_gate::land_press(press, instruments, bpm);
+            self.held_keys.play(run, land, held_live, events);
             if let Some(KeyEvent::LaneBend { slot, share }) = keys.next() {
                 self.play_lane_bend(usize::from(slot), share, events);
             }

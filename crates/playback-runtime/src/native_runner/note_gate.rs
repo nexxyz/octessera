@@ -2,7 +2,7 @@
 //! before it releases, as if its key were held that long; a note-off ends it sooner when the
 //! instrument's Note Off cuts. Off gives the note no release of its own.
 
-use super::held_keys::KeyEvent;
+use super::held_keys::{KeyPress, Landed};
 use super::modulation::tile_routing::{holds_keys, note_off_cuts};
 use super::{InstrumentType, NativeInstrumentSlot, NativeRunner};
 use crate::delay_timing::clamp_visible_bpm;
@@ -79,29 +79,35 @@ impl NativeInstrumentSlot {
     }
 }
 
-/// Plays each press as its slot is when the press lands, however the slot was when the press was
-/// routed: held down on a Hold slot, ended by an Off as the slot's Note Off says, and held for the
-/// slot's Gate at `bpm` unless it is held down anyway or has a length of its own, an Arp turn's;
-/// a MIDI Drum hit that is not held plays the slot's MIDI Drum Gate at `bpm`.
-pub(super) fn land_presses(keys: &mut [KeyEvent], instruments: &[NativeInstrumentSlot], bpm: f64) {
-    for event in keys {
-        let KeyEvent::Press(press) = event else {
-            continue;
+/// How `press` plays on its slot as the slot is when the press lands, however the slot was when the
+/// press was routed: held down on a Hold slot, ended by an Off as the slot's Note Off says, and held
+/// for the slot's Gate at `bpm` unless it is held down anyway or has a length of its own, an Arp
+/// turn's; a MIDI Drum hit that is not held plays the slot's MIDI Drum Gate at `bpm`.
+pub(super) fn land_press(
+    press: &KeyPress,
+    instruments: &[NativeInstrumentSlot],
+    bpm: f64,
+) -> Landed {
+    let Some(instrument) = instruments.get(usize::from(press.slot)) else {
+        return Landed {
+            length_ms: press.length_ms,
+            holds: press.holds,
+            cuts: true,
         };
-        let Some(instrument) = instruments.get(usize::from(press.slot)) else {
-            continue;
-        };
-        press.holds |= holds_keys(instrument);
-        press.cuts = note_off_cuts(instrument);
-        if instrument.kind == InstrumentType::MidiDrum && !press.holds {
-            press.length_ms = instrument
-                .midi_drum
-                .settings
-                .gate
-                .length_ms(bpm, instrument.kind);
-        } else if press.length_ms.is_none() && !press.holds {
-            press.length_ms = instrument.gate_length_ms(bpm);
-        }
+    };
+    let holds = press.holds || holds_keys(instrument);
+    let length_ms = if holds {
+        press.length_ms
+    } else if instrument.kind == InstrumentType::MidiDrum {
+        let gate = &instrument.midi_drum.settings.gate;
+        gate.length_ms(bpm, instrument.kind)
+    } else {
+        press.length_ms.or_else(|| instrument.gate_length_ms(bpm))
+    };
+    Landed {
+        length_ms,
+        holds,
+        cuts: note_off_cuts(instrument),
     }
 }
 

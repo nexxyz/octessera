@@ -45,7 +45,7 @@ impl RoutedMusicalEvents {
     pub(in crate::native_runner) fn pressed_sounds(&self) -> Self {
         let mut sounds = Self::default();
         for press in self.presses() {
-            press.sound_into(&mut sounds);
+            press.sound.start_into(press.length_ms, &mut sounds);
         }
         sounds
     }
@@ -74,11 +74,13 @@ impl RoutedMusicalEvents {
         held: &mut crate::native_runner::held_keys::HeldKeys,
         instruments: &[crate::native_runner::NativeInstrumentSlot],
     ) -> Self {
-        crate::native_runner::note_gate::land_presses(&mut self.keys, instruments, 120.0);
+        let land = |press: &crate::native_runner::held_keys::KeyPress| {
+            crate::native_runner::note_gate::land_press(press, instruments, 120.0)
+        };
         let keys = std::mem::take(&mut self.keys)
             .into_iter()
             .filter(|key| !matches!(key, KeyEvent::LaneBend { .. }));
-        held.play(keys, |_, _, _| false, &mut self);
+        held.play(keys, land, |_, _, _| false, &mut self);
         self
     }
 }

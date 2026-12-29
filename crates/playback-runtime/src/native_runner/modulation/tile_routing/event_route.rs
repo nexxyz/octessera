@@ -1,7 +1,7 @@
 //! Where an event goes: an internal slot's to the engine, a MIDI Inst.'s to its MIDI channel, an
 //! Off MIDI Inst.'s nowhere; and how an event that names no tile becomes a key or a control.
 
-use super::{note_off_cuts, RoutedMusicalEvents};
+use super::RoutedMusicalEvents;
 use crate::native_runner::held_keys::{KeyEvent, KeyPress, Sound};
 use crate::native_runner::pad_hits::velocity_against_base;
 use crate::native_runner::NativeInstrumentSlot;
@@ -71,7 +71,6 @@ pub(in crate::native_runner::modulation) fn route_event_without_intent(
                 sound,
                 length_ms: None,
                 holds: false,
-                cuts: instrument.is_none_or(note_off_cuts),
                 lane_source: None,
                 origin: None,
                 keyboard: None,

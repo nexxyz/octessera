@@ -14,7 +14,6 @@ fn press(pitch: u8, note: u8, length_ms: Option<u32>) -> KeyEvent {
         },
         length_ms,
         holds: length_ms.is_none(),
-        cuts: true,
         lane_source: None,
         origin: None,
         keyboard: None,
@@ -28,9 +27,34 @@ fn release(pitch: u8) -> KeyEvent {
     KeyEvent::release(SYNTH, pitch, None)
 }
 
+/// Lands a press as it is, its note ended by its release.
+fn as_pressed(press: &KeyPress) -> Landed {
+    Landed {
+        length_ms: press.length_ms,
+        holds: press.holds,
+        cuts: true,
+    }
+}
+
+/// Lands a press as it is, on an instrument that ignores the release of a key not held down.
+fn ignoring_releases(press: &KeyPress) -> Landed {
+    Landed {
+        cuts: press.holds,
+        ..as_pressed(press)
+    }
+}
+
 fn play(keys: &mut HeldKeys, events: Vec<KeyEvent>) -> Vec<String> {
+    play_landed(keys, events, as_pressed)
+}
+
+fn play_landed(
+    keys: &mut HeldKeys,
+    events: Vec<KeyEvent>,
+    land: impl Fn(&KeyPress) -> Landed,
+) -> Vec<String> {
     let mut out = RoutedMusicalEvents::default();
-    keys.play(events, |_, _, _| false, &mut out);
+    keys.play(events, land, |_, _, _| false, &mut out);
     out.audio
         .iter()
         .map(|event| match event {
@@ -167,7 +191,6 @@ fn a_drain_of_a_remembered_key_leaves_a_shared_voice_held_by_another_slot() {
             },
             length_ms: (!holds).then_some(150),
             holds,
-            cuts: holds,
             lane_source: None,
             origin: None,
             keyboard: None,
@@ -180,6 +203,7 @@ fn a_drain_of_a_remembered_key_leaves_a_shared_voice_held_by_another_slot() {
     let mut out = RoutedMusicalEvents::default();
     keys.play(
         vec![midi_key(0, false), midi_key(1, true)],
+        ignoring_releases,
         |_, _, _| false,
         &mut out,
     );
@@ -191,6 +215,7 @@ fn a_drain_of_a_remembered_key_leaves_a_shared_voice_held_by_another_slot() {
             layer: 0,
             spares: Spares::Nothing,
         }],
+        ignoring_releases,
         |_, _, _| false,
         &mut drained,
     );
@@ -203,6 +228,7 @@ fn a_drain_of_a_remembered_key_leaves_a_shared_voice_held_by_another_slot() {
             layer: 0,
             spares: Spares::Nothing,
         }],
+        ignoring_releases,
         |_, _, _| false,
         &mut drained,
     );
@@ -223,8 +249,12 @@ fn an_ignored_release_keeps_the_one_shot_sound_for_a_drain() {
     let KeyEvent::Press(mut ignoring) = press(60, 60, None) else {
         unreachable!()
     };
-    (ignoring.holds, ignoring.cuts) = (false, false);
-    play(&mut keys, vec![KeyEvent::Press(ignoring)]);
+    ignoring.holds = false;
+    play_landed(
+        &mut keys,
+        vec![KeyEvent::Press(ignoring)],
+        ignoring_releases,
+    );
     assert!(play(&mut keys, vec![release(60)]).is_empty());
     assert_eq!(
         play(
@@ -266,7 +296,6 @@ fn a_drain_keeping_a_one_shot_live_key_ends_a_held_key_on_its_voice() {
             },
             length_ms: (!holds).then_some(150),
             holds,
-            cuts: holds,
             lane_source: None,
             origin: None,
             keyboard: None,
@@ -279,6 +308,7 @@ fn a_drain_keeping_a_one_shot_live_key_ends_a_held_key_on_its_voice() {
     let mut out = RoutedMusicalEvents::default();
     keys.play(
         vec![midi_key(1, false), midi_key(0, true)],
+        ignoring_releases,
         |_, _, _| false,
         &mut out,
     );

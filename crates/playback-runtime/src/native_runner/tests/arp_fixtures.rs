@@ -14,7 +14,6 @@ pub(crate) fn arp_key(slot: u8, pitch: u8) -> crate::native_runner::held_keys::K
         },
         length_ms: None,
         holds: true,
-        cuts: true,
         lane_source: None,
         origin: None,
         keyboard: None,

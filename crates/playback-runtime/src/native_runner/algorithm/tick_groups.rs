@@ -147,7 +147,6 @@ mod tests {
             },
             length_ms: None,
             holds: true,
-            cuts: true,
             lane_source: None,
             origin: None,
             keyboard: None,

@@ -187,7 +187,6 @@ impl NativeRunner {
         if arp.mode != ArpMode::None {
             landed.keys = self.arpeggiate(layer_index, landed.keys, &arp, self.arp_time(now));
         }
-        self.drop_muted_midi_note_ons(&mut landed);
         crate::pulse_stage_profile::lap(crate::pulse_stage_profile::PulseStage::Arp);
         landed
     }

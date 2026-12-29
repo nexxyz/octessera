@@ -9,7 +9,9 @@ use super::modulation::RoutedMusicalEvents;
 use platform_core::INSTRUMENT_COUNT;
 
 mod key_events;
-pub(in crate::native_runner) use key_events::{tag_layer, KeyEvent, KeyPress, Sound, Spares};
+pub(in crate::native_runner) use key_events::{
+    tag_layer, KeyEvent, KeyPress, Landed, Sound, Spares,
+};
 use key_events::{KeySource, Voice};
 
 const KEYS_PER_INSTRUMENT: usize = 64;
@@ -50,12 +52,13 @@ impl Default for HeldKeys {
 }
 
 impl HeldKeys {
-    /// Plays `events` into `out` in order, under each instrument's Note Mode. Lane bends go
+    /// Plays `events` into `out` in order, each press as `land` has it land. Lane bends go
     /// through the runner's slot bends (`sound_keys`), never here. `held_live` names by slot, pitch
     /// and pad voice the keys a live key holds down, which only a drain that spares nothing ends.
     pub(in crate::native_runner) fn play(
         &mut self,
         events: impl IntoIterator<Item = KeyEvent>,
+        land: impl Fn(&KeyPress) -> Landed,
         held_live: impl Fn(u8, u8, Option<u8>) -> bool,
         out: &mut RoutedMusicalEvents,
     ) {
@@ -65,7 +68,10 @@ impl HeldKeys {
                 "a lane bend reached the held keys"
             );
             match event {
-                KeyEvent::Press(press) => self.press(press, out),
+                KeyEvent::Press(press) => {
+                    let landed = land(&press);
+                    self.press(press, landed, out);
+                }
                 KeyEvent::Release {
                     slot,
                     pitch,
@@ -104,11 +110,11 @@ impl HeldKeys {
     /// instrument ends what the key sounded first, with every key sharing that sound; a One-Shot
     /// one sounds once more and keeps the key's other voices ringing. Keys that held the new sound
     /// share it.
-    fn press(&mut self, press: KeyPress, out: &mut RoutedMusicalEvents) {
-        let hold = press.holds;
+    fn press(&mut self, press: KeyPress, landed: Landed, out: &mut RoutedMusicalEvents) {
+        let hold = landed.holds;
         let slot = usize::from(press.slot);
         if slot >= self.keys.len() {
-            press.sound_into(out);
+            press.sound.start_into(landed.length_ms, out);
             return;
         }
         let voice = press.sound.voice();
@@ -165,14 +171,14 @@ impl HeldKeys {
         self.presses = self.presses.wrapping_add(1);
         #[cfg(test)]
         let trace = self.trace_strike(&press);
-        press.sound_into(out);
+        press.sound.start_into(landed.length_ms, out);
         // A key held down always ends at its release.
-        let holds = hold && press.length_ms.is_none();
+        let holds = hold && landed.length_ms.is_none();
         let source = press.source();
         let key = HeldKey {
             pitch: press.pitch,
             sound: press.sound,
-            cuts: press.cuts || holds,
+            cuts: landed.cuts || holds,
             holds,
             pressed: self.presses,
             source,

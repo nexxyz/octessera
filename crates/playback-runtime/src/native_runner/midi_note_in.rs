@@ -8,7 +8,7 @@
 use super::held_keys::{KeyEvent, KeyPress};
 use super::live_keys::LiveFinger;
 use super::midi_note_sound::keyboard_sound;
-use super::modulation::tile_routing::{holds_keys, lane_controls, note_off_cuts};
+use super::modulation::tile_routing::lane_controls;
 use super::modulation::RoutedMusicalEvents;
 use super::pad::Pad;
 use super::LAYER_COUNT;
@@ -150,13 +150,10 @@ impl NativeRunner {
                 self.midi.notes_thru,
                 link,
             )?;
-            // A MIDI Drum forwards the key as played; every other slot plays it as a Link note.
-            let holds = instrument.kind == InstrumentType::MidiDrum || holds_keys(instrument);
-            let cuts = holds || note_off_cuts(instrument);
-            Some((slot as u8, instrument.kind, sound, pad, cuts))
+            Some((slot as u8, instrument.kind, sound, pad))
         });
         // A key its layer plays nothing for is not recorded either.
-        let Some((slot, kind, sound, pad, cuts)) = sounding else {
+        let Some((slot, kind, sound, pad)) = sounding else {
             return Ok(None);
         };
         // A drain waiting for the layer's step lands first, as at a grid press, so it ends the keys
@@ -185,8 +182,8 @@ impl NativeRunner {
             pitch: note.note,
             sound,
             length_ms: None,
+            // A MIDI Drum forwards the key as played; every other slot plays it as a Link note.
             holds: kind == InstrumentType::MidiDrum,
-            cuts,
             lane_source: None,
             origin: None,
             keyboard: Some(note.velocity),

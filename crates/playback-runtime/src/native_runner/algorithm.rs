@@ -61,6 +61,10 @@ impl NativeRunner {
         let advanced = self.advance_layers(&mut layer_ticks);
         self.transport.advancing_layers = false;
         advanced?;
+        // Before the ticks group, so one that plays only muted slots takes no place in time.
+        for tick in layer_ticks.iter_mut().flatten() {
+            self.drop_muted_midi_presses(&mut tick.events.keys);
+        }
         let mut events = RoutedMusicalEvents::default();
         tick_groups::group_layer_ticks(
             &mut layer_ticks,

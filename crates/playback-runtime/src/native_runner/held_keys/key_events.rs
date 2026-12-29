@@ -70,6 +70,33 @@ impl Sound {
         self.voice() == other.voice()
     }
 
+    /// Starts the sound, ending by itself after `length_ms`, if any.
+    pub(in crate::native_runner) fn start_into(
+        &self,
+        length_ms: Option<u32>,
+        out: &mut RoutedMusicalEvents,
+    ) {
+        let note_on = |channel: u8, note: u8, velocity: u8| MusicalEvent::NoteOn {
+            channel,
+            note,
+            velocity,
+            duration_ms: length_ms,
+        };
+        match self {
+            Self::Audio {
+                channel,
+                note,
+                velocity,
+            } => out.audio.push(note_on(*channel, *note, *velocity)),
+            Self::Midi {
+                channel,
+                note,
+                velocity,
+            } => out.midi.push(note_on(*channel, *note, *velocity)),
+            Self::Drum(hit) | Self::Sample(hit) => out.pads.push(PadEvent::Hit(hit.clone())),
+        }
+    }
+
     pub(super) fn end_into(&self, out: &mut RoutedMusicalEvents) {
         match self {
             Self::Audio { channel, note, .. } => out.audio.push(MusicalEvent::NoteOff {
@@ -95,15 +122,10 @@ pub(in crate::native_runner) struct KeyPress {
     pub(in crate::native_runner) slot: u8,
     pub(in crate::native_runner) pitch: u8,
     pub(in crate::native_runner) sound: Sound,
-    /// How long the note sounds on its own: a One-Shot instrument's Gate, an Arp turn's Gate or
-    /// a MIDI Drum's Duration; None while it sounds until a release or plays its sample out.
+    /// An Arp turn's Gate; None for a press as long as its slot plays it.
     pub(in crate::native_runner) length_ms: Option<u32>,
-    /// Down until a release: as its slot holds keys when the press lands, or always for a Notes
-    /// In key on a MIDI Drum, held until its key-up.
+    /// Down until a release whatever its slot's Note Mode, as a Notes In key on a MIDI Drum.
     pub(in crate::native_runner) holds: bool,
-    /// False for a One-Shot instrument set to ignore note-offs: its release ends the key but
-    /// leaves the sound to play out.
-    pub(in crate::native_runner) cuts: bool,
     /// The tile it was pressed from, for each Arp turn to play it at the X/Y lanes as they are
     /// then; None for a key from no tile.
     pub(in crate::native_runner) lane_source:
@@ -123,6 +145,19 @@ pub(in crate::native_runner) struct KeyPress {
     /// Whether it was pressed live, by a finger or a step's live tile, so its layer pausing leaves
     /// it down.
     pub(in crate::native_runner) live: bool,
+}
+
+/// How a press plays on its slot as it lands.
+#[derive(Clone, Copy, Debug)]
+pub(in crate::native_runner) struct Landed {
+    /// How long the note sounds on its own: a One-Shot instrument's Gate, an Arp turn's Gate or
+    /// a MIDI Drum's Duration; None while it sounds until a release or plays its sample out.
+    pub(in crate::native_runner) length_ms: Option<u32>,
+    /// Down until a release.
+    pub(in crate::native_runner) holds: bool,
+    /// False for a One-Shot instrument set to ignore note-offs: its release ends the key but
+    /// leaves the sound to play out.
+    pub(in crate::native_runner) cuts: bool,
 }
 
 /// Who pressed a key, which says what drains leave it down.
@@ -172,31 +207,6 @@ impl KeyPress {
             (Some(_), _) => Some(LiveFinger::Note(self.pitch)),
             (None, Some(source)) => source.finger,
             (None, None) => None,
-        }
-    }
-
-    pub(in crate::native_runner) fn sound_into(&self, out: &mut RoutedMusicalEvents) {
-        match &self.sound {
-            Sound::Audio {
-                channel,
-                note,
-                velocity,
-            } => out.audio.push(self.note_on(*channel, *note, *velocity)),
-            Sound::Midi {
-                channel,
-                note,
-                velocity,
-            } => out.midi.push(self.note_on(*channel, *note, *velocity)),
-            Sound::Drum(hit) | Sound::Sample(hit) => out.pads.push(PadEvent::Hit(hit.clone())),
-        }
-    }
-
-    fn note_on(&self, channel: u8, note: u8, velocity: u8) -> MusicalEvent {
-        MusicalEvent::NoteOn {
-            channel,
-            note,
-            velocity,
-            duration_ms: self.length_ms,
         }
     }
 }
