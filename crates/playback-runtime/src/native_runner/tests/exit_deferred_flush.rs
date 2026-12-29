@@ -29,6 +29,36 @@ fn an_fx_type_edit_followed_at_once_by_exit_still_writes_the_default_save() {
 }
 
 #[test]
+fn a_factory_load_followed_at_once_by_exit_is_built_and_saved() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.auto_save_default = true;
+    assert!(runner.menu.focus_item_key("factory.load"));
+    device_input(
+        &mut runner,
+        json!({ "type": "encoder_press", "id": "main" }),
+    );
+    confirm_current_dialog(&mut runner);
+    assert!(runner.pending.factory_load_due_at.is_some());
+    assert_ne!(runner.layers[1].behavior_id, "sequencer");
+
+    let messages = runner.flush_pending_deferred_work_now().unwrap();
+
+    assert!(!runner.deferred_work_pending());
+    assert_eq!(runner.layers[1].behavior_id, "sequencer");
+    let saved = messages.iter().rev().find_map(|message| match message {
+        RunnerMessage::PlatformEffects { effects } => {
+            effects.iter().find_map(|effect| match effect {
+                RuntimePlatformEffect::StoreSaveDefault { payload, .. } => Some(payload),
+                _ => None,
+            })
+        }
+        _ => None,
+    });
+    assert_eq!(saved, Some(&runner.patch_payload().unwrap()));
+    assert_eq!(save_default_effects(&messages), 1);
+}
+
+#[test]
 fn a_preset_load_cancels_a_pending_factory_load() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.begin_factory_load();

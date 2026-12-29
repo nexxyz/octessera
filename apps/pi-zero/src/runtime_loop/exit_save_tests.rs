@@ -6,6 +6,7 @@ use serde_json::{json, Value};
 use std::sync::Arc;
 
 mod deferred_menu_edits;
+mod factory_loads;
 mod power_requests;
 mod system_saves;
 mod tile_presses;
