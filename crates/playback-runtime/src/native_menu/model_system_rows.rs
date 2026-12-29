@@ -26,6 +26,7 @@ impl NativeMenuModel {
         midi_outputs: &[(String, String, bool)],
         midi_inputs: &[(String, String, bool)],
     ) {
+        let open_path = self.open_path_rows();
         if let Some(audio) = self.system_group_containing("audioOutputs.hdmi") {
             audio
                 .children
@@ -64,7 +65,7 @@ impl NativeMenuModel {
                 sd.children.insert(0, sd_transfer_start_item());
             }
         }
-        self.clamp_cursor_to_siblings();
+        self.keep_open_path(&open_path);
     }
 
     /// MIDI Gear sits right after the Orange's MIDI To while that is `MIDI Gear`.
@@ -129,18 +130,20 @@ impl NativeMenuModel {
     }
 
     pub fn show_hdmi_cycle_row(&mut self, cycle_measures: Option<u8>) {
+        let open_path = self.open_path_rows();
         if let Some(hdmi) = self.system_group_containing("hdmi.mode") {
             hdmi.children
                 .retain(|item| !has_key(item, "hdmi.cycleMeasures"));
             if let Some(measures) = cycle_measures {
                 hdmi.children.insert(1, hdmi_cycle_measures_item(measures));
             }
-            self.clamp_cursor_to_siblings();
+            self.keep_open_path(&open_path);
         }
     }
 
     /// Aux Priority sits right after Auto Map while Auto Map is on.
     pub fn show_aux_priority_row(&mut self, priority: Option<crate::native_runner::AuxPriority>) {
+        let open_path = self.open_path_rows();
         if let Some(controls) = self.system_group_containing("auxAutoMapEnabled") {
             controls
                 .children
@@ -153,7 +156,7 @@ impl NativeMenuModel {
                     .map_or(0, |index| index + 1);
                 controls.children.insert(index, aux_priority_item(priority));
             }
-            self.clamp_cursor_to_siblings();
+            self.keep_open_path(&open_path);
         }
     }
 

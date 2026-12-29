@@ -299,3 +299,33 @@ fn a_reset_from_an_aux_click_inside_the_instrument_lands_on_its_type() {
 
     assert_eq!(runner.menu.current_key(), Some("instruments.0.type"));
 }
+
+#[test]
+fn system_rows_that_come_and_go_leave_the_cursor_and_the_edit_on_their_row() {
+    type Show = fn(&mut crate::native_menu::NativeMenuModel, bool);
+    let rows: [(&str, Show); 4] = [
+        ("audioOutputs.hdmi", |menu, shown| {
+            menu.show_usb_to_rows(!shown, false, false, &[], &[]);
+        }),
+        ("usb.sdTransferStop", |menu, shown| {
+            menu.show_usb_to_rows(!shown, false, false, &[], &[]);
+        }),
+        ("hdmi.showGridlines", |menu, shown| {
+            menu.show_hdmi_cycle_row(shown.then_some(4));
+        }),
+        ("auxAutoHints", |menu, shown| {
+            menu.show_aux_priority_row(shown.then_some(AuxPriority::Auto));
+        }),
+    ];
+    for (key, show) in rows {
+        let mut runner = super::device_config_apply::board_runner(true);
+        show(&mut runner.menu, true);
+        assert!(runner.menu.focus_item_key(key), "{key}");
+        runner.menu.state.editing = true;
+        for shown in [false, true, false] {
+            show(&mut runner.menu, shown);
+            assert_eq!(runner.menu.current_key(), Some(key));
+            assert!(runner.menu.state.editing, "{key}");
+        }
+    }
+}
