@@ -11,8 +11,15 @@ fn click_aux(runner: &mut NativeRunner) {
     device_input(runner, json!({ "type": "encoder_press", "id": "aux1" }));
 }
 
-/// An instrument of `kind` on I1, and Aux 1 bound to the action row `key` by Fn and its click.
-fn runner_with_aux_action(kind: &str, key: &str) -> NativeRunner {
+fn turn_aux(runner: &mut NativeRunner, delta: i32) {
+    device_input(
+        runner,
+        json!({ "type": "encoder_turn", "id": "aux1", "delta": delta }),
+    );
+}
+
+/// An instrument of `kind` on I1, and Aux 1 bound to the row `key` by Fn and its click.
+fn runner_with_aux_on(kind: &str, key: &str) -> NativeRunner {
     let mut runner = runner_with_instrument(kind);
     assert!(runner.menu.focus_item_key(key), "{key}");
     device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
@@ -90,7 +97,7 @@ fn a_reset_from_an_aux_click_ends_the_edit_of_a_row_it_takes_away() {
         keys.retain(|key| key.starts_with("instruments.0."));
         let mut ended = 0;
         for key in keys {
-            let mut runner = runner_with_aux_action(kind, "instruments.0.reset");
+            let mut runner = runner_with_aux_on(kind, "instruments.0.reset");
             enter_edit(&mut runner, &key);
             assert!(runner.menu.state.editing, "{key}");
             let edited = runner.menu.current_key().unwrap().to_owned();
@@ -113,7 +120,7 @@ fn a_reset_from_an_aux_click_ends_the_edit_of_a_row_it_takes_away() {
 
 #[test]
 fn a_clone_from_an_aux_click_leaves_the_edit_on_its_row() {
-    let mut runner = runner_with_aux_action("synth", "instruments.0.clone");
+    let mut runner = runner_with_aux_on("synth", "instruments.0.clone");
     runner.instruments[5].kind = InstrumentType::None;
     runner.rebuild_menu();
     enter_edit(&mut runner, "instruments.5.name");
@@ -239,5 +246,29 @@ fn a_loaded_system_leaves_every_open_name_as_typed() {
         assert!(!runner.aux_auto_map_enabled);
         assert_eq!(runner.menu.current_key(), Some(key));
         assert_eq!(open_text(&runner), typed, "{key}");
+    }
+}
+
+#[test]
+fn an_aux_turn_of_an_auto_label_leaves_the_open_edit_alone() {
+    type AutoLabel = fn(&NativeRunner) -> bool;
+    let labels: [(&str, AutoLabel); 2] = [
+        ("layers.0.autoName", |runner| runner.layers[0].auto_name),
+        ("mixer.buses.0.autoName", |runner| {
+            runner.fx_buses[0].auto_name
+        }),
+    ];
+    for (key, auto_label) in labels {
+        let mut runner = runner_with_aux_on("synth", key);
+        for edited in ["mixer.buses.0.pan", "instruments.0.synth.osc1.levelPct"] {
+            enter_edit(&mut runner, edited);
+            for (delta, on) in [(-1, false), (1, true)] {
+                turn_aux(&mut runner, delta);
+                assert_eq!(auto_label(&runner), on, "{key}");
+                assert_eq!(runner.menu.current_key(), Some(edited), "{key}");
+                assert!(runner.menu.state.editing, "{key}");
+            }
+            back(&mut runner);
+        }
     }
 }

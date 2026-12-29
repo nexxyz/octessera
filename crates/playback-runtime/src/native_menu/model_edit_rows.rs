@@ -301,14 +301,4 @@ impl NativeMenuModel {
         }
         self.keep_open_path(&open_path);
     }
-
-    pub fn keep_focus_on_key(&mut self, key: &str) {
-        if self.current_key() == Some(key) {
-            return;
-        }
-        let editing = self.state.editing;
-        if self.focus_item_key(key) {
-            self.state.editing = editing;
-        }
-    }
 }

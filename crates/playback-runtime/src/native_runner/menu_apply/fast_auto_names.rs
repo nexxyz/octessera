@@ -32,7 +32,6 @@ impl NativeRunner {
             self.show_fx_bus_name(index);
             self.menu.show_shape_group_bindings(FX_BUSES_LABEL);
         }
-        self.menu.keep_focus_on_key(key);
         self.mark_fast_autosave_dirty();
         Some(true)
     }
