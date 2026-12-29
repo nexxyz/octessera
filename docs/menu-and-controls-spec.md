@@ -430,9 +430,10 @@ Aux mappings modal:
   the cursor or takes edit mode, also when it adds or removes menu rows, such as an instrument Type
   change: the cursor stays on its own menu row and page. When its menu row is removed (not only hidden,
   as above), the cursor stays at its place, on the neighboring menu row, and leaves edit mode; when an open group goes away, such as a
-  voice group the new type lacks, the group closes onto its place on the page above. One exception:
+  voice group the new type lacks, the group closes onto its place on the page above. Two exceptions:
   a Sample Slot change moves a cursor on the old slot's `Edit` menu rows to the same menu row of the new
-  slot. MIDI CC In and modulation (LFO, XY, layer slot) that change an instrument's Type, Note
+  slot, and a Reset or Clone that closes a group inside the open instrument moves the cursor to that
+  instrument's `Type`. MIDI CC In and modulation (LFO, XY, layer slot) that change an instrument's Type, Note
   Mode, Route, Sample Slot or Vel Levels, the Play FX Type, a bus or Global FX slot Type, or a
   layer's Scan Mode, Arp Mode, X or Y Steps or an X, Y or Intensity lane's `Enabled`, show the menu rows
   of the new value with the next frame or input, and a MIDI channel change shows in the
