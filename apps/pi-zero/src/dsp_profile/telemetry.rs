@@ -218,8 +218,16 @@ pub(crate) fn apply_events(
                 pad,
                 pitch_cents,
                 velocity,
+                duration_ms,
                 ..
-            } => engine.pad_hit(*instrument_slot, *voice, *pad, *pitch_cents, *velocity),
+            } => engine.pad_hit(
+                *instrument_slot,
+                *voice,
+                *pad,
+                *pitch_cents,
+                *velocity,
+                *duration_ms,
+            ),
             EngineEvent::PadRelease {
                 instrument_slot,
                 voice,

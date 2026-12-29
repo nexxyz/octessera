@@ -197,7 +197,7 @@ fn sampler_tiles_let_go_leave_nothing_ringing() {
                 events
                     .iter()
                     .map(|event| match event {
-                        PadEvent::Hit(hit) if hit.pad == tile => 1,
+                        PadEvent::Hit(hit) if hit.pad == tile => i32::from(hit.length_ms.is_none()),
                         PadEvent::Release { pad: ended, .. } if *ended == tile => -1,
                         _ => 0,
                     })

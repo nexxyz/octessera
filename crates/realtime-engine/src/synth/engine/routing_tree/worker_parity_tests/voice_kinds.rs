@@ -20,13 +20,13 @@ fn start_voices(engine: &mut SynthEngine, kind: &str) {
     match kind {
         "drum" => {
             for voice in [0, 3, 6] {
-                engine.pad_hit(0, voice, voice, 0, 110);
+                engine.pad_hit(0, voice, voice, 0, 110, None);
             }
         }
         "sampler" => {
             drop(engine.set_sample_banks(one_shot_banks()));
             for (pad, pitch_cents) in [(0, 0), (1, 700), (2, 1_200)] {
-                engine.pad_hit(0, 0, pad, pitch_cents, 110);
+                engine.pad_hit(0, 0, pad, pitch_cents, 110, None);
             }
         }
         _ => {
@@ -66,7 +66,7 @@ fn a_slot_sounding_synth_and_sample_voices_renders_the_same_on_the_routing_tree_
                 // Sample voices join the synth's in one slot, as a type-change tail would.
                 engine.slot_kind[0] = InstrumentKind::Sample;
                 for (pad, pitch_cents) in [(0, 0), (1, 700)] {
-                    engine.pad_hit(0, 0, pad, pitch_cents, 110);
+                    engine.pad_hit(0, 0, pad, pitch_cents, 110, None);
                 }
                 engine.slot_kind[0] = InstrumentKind::Synth;
                 for (note, velocity) in [(60, 100), (67, 90), (72, 80)] {
@@ -193,8 +193,9 @@ fn glides_and_unison_copies_render_the_same_on_the_routing_tree_workers() {
             engine.set_glide_unison_param(0, GlideUnisonParamId::UnisonDetuneCents, 20.0);
             if kind == "sampler" {
                 drop(engine.set_sample_banks(one_shot_banks()));
-                engine.pad_hit(0, 0, 0, 0, 110);
-                engine.with_event_frame_offset(32, |engine| engine.pad_hit(0, 0, 1, 700, 110));
+                engine.pad_hit(0, 0, 0, 0, 110, None);
+                engine
+                    .with_event_frame_offset(32, |engine| engine.pad_hit(0, 0, 1, 700, 110, None));
             } else {
                 engine.note_on(0, 60, 100, 300);
                 engine.with_event_frame_offset(32, |engine| {

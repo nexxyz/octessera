@@ -17,6 +17,8 @@ pub struct PadHit {
     pub pad: u8,
     pub pitch_cents: i16,
     pub velocity: u8,
+    /// When a Sampler lets the pad go by itself; None until its release or the sample's end.
+    pub length_ms: Option<u32>,
     /// The General MIDI note System > MIDI > Send MIDI: all inst. copies this hit to.
     pub midi_note: u8,
 }

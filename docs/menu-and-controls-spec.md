@@ -2251,8 +2251,8 @@ Keys (instruments in either Note Mode):
   for a Delay play what the pad has when they land, nothing on an empty one.
 - Each instrument keeps one table of its held keys with what each sounds as (internal voice, MIDI
   channel and note, or Sampler and Drum tile). A key on a `oneshot` instrument, a pitched Arp
-  turn, which plays its Gate of the Arp Speed, and a Link MIDI Drum hit are never held down; a
-  Drum or Sampler turn is a fresh strike that a `hold` slot holds until the tile's release, and a
+  turn or one of a `hold` Sampler's pad, which play their Gate of the Arp Speed, and a Link MIDI Drum
+  hit are never held down; a
   release that lands takes its own tile's key out of that layer's Arp pool, or with none there, as a
   scan's Off from the lane's next tile, the keys the layer's events hold on that note; a finger or a
   Notes In key keeps its own. For keys never held down the table only
@@ -2391,7 +2391,7 @@ Keys (instruments in either Note Mode):
   from any source ends its note early: `cut` ends it (the sample stops, the Drum hit fades through
   the kit's 30 ms release, a pitched note ends), `ignore` lets it play out. A Drum tile's
   release ends only its own pad's hit. A Send MIDI copy of a hit keeps its fixed 100 ms note and
-  note-off either way. An Arp passes a Drum or Sampler tile's release on, so it still ends.
+  note-off either way. An Arp passes a Drum's or `oneshot` Sampler's tile release on, so it still ends.
 - A One-Shot Drum or Sampler plays its sample in full. A One-Shot Synth, FM, Plucked or MIDI Inst.
   holds each note for its `Gate`, as if its key were held that long: the amp envelope runs attack,
   decay and sustain, then its release at the end of the Gate (MIDI out sends the note-off then).
@@ -2404,7 +2404,7 @@ Keys (instruments in either Note Mode):
   only where notes end on their own: on Synth, FM and Plucked, whose voice fades or is stolen, and
   on the MIDI Drum, whose hit is the drum box's own. A MIDI Inst. Gate starts at 10 ms, since its
   note would hang until Panic, and a saved `Off` there (a slot switched from Synth, say) plays
-  10 ms. A pitched Arp turn plays its Gate of the Arp Speed. A Notes In key plays a One-Shot slot the same way, its key-up a note-off that ends
+  10 ms. A pitched Arp turn, or one of a `hold` Sampler's pad, plays its Gate of the Arp Speed. A Notes In key plays a One-Shot slot the same way, its key-up a note-off that ends
   the note early only with `Note Off` at `cut`.
 - `Glide` (Synth, FM, Plucked, Sampler; `instruments.N.glide`, Time 0..2000 ms, default 0 = off,
   Mode `always` | `legato`, default `always`) slides each new note's pitch in from the slot's

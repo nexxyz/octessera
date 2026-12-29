@@ -6,7 +6,8 @@ use super::*;
 
 impl SynthEngine {
     pub(super) fn sample_note_on(&mut self, slot: usize, midi_note: u8, velocity: u8) {
-        self.sample_voice_on(slot, sample_slot_for_note(midi_note), None, 0, velocity);
+        let sample = (sample_slot_for_note(midi_note), None);
+        self.sample_voice_on(slot, sample, 0, velocity, None);
     }
 
     pub(super) fn release_sample_voices(
@@ -45,13 +46,14 @@ impl SynthEngine {
             > 0;
     }
 
+    /// Plays sample slot `sample.0` for pad `sample.1`, let go after `duration_ms`, if any.
     pub(super) fn sample_voice_on(
         &mut self,
         slot: usize,
-        sample_slot: usize,
-        pad: Option<u8>,
+        (sample_slot, pad): (usize, Option<u8>),
         pitch_cents: i16,
         velocity: u8,
+        duration_ms: Option<u32>,
     ) {
         let sample_slot = sample_slot.min(SAMPLE_SLOTS_PER_INSTRUMENT - 1);
         if !self.sample_voice_pool.has_home() {
@@ -152,6 +154,12 @@ impl SynthEngine {
             start_delay: (started_sample - self.event_block_sample_clock()) as u32,
             started_sample,
         };
+        if let Some(duration_ms) = duration_ms {
+            let frames = ms_to_samples(duration_ms as f32, self.sample_rate).max(1);
+            voice.released_sample = started_sample + u64::from(frames);
+            let from_block = voice.start_delay + frames;
+            (voice.shape).release_after(&shape, from_block, self.sample_rate);
+        }
         voice.shape.follow_bend(self.mods[slot].bend_st);
         if !self.sample_voice_pool.replace_lane_for_admission(
             lane,

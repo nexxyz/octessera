@@ -144,7 +144,7 @@ impl Sinks {
                             PadEvent::Hit(hit) => {
                                 let slot = hit.instrument_slot;
                                 let voice = format!("t{slot}.{}.{}", hit.voice, hit.pad);
-                                let holds = holds_keys_on(runner, slot);
+                                let holds = hit.length_ms.is_none() && holds_keys_on(runner, slot);
                                 born.start(&voice, holds);
                                 self.start(&voice, holds, kind_of(runner, slot));
                                 words.push(format!("{voice}.{}", hit.velocity));

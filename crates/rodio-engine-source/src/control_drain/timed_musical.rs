@@ -93,7 +93,17 @@ fn apply_musical(
             pad,
             pitch_cents,
             velocity,
-        } if allow_note_on => engine.pad_hit(instrument_slot, voice, pad, pitch_cents, velocity),
+            duration_ms,
+        } if allow_note_on => {
+            engine.pad_hit(
+                instrument_slot,
+                voice,
+                pad,
+                pitch_cents,
+                velocity,
+                duration_ms,
+            );
+        }
         MusicalEvent::PadHit { .. } => {}
         MusicalEvent::PadRelease {
             instrument_slot,

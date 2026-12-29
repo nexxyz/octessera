@@ -621,11 +621,11 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   so the copies are more turns of the same sound. Copies that come out as one sound at one time,
   as in `direct`, `chord strike` and `strum`, are heard once.
 - Every turn is pressed for `gatePct` percent of one Speed at the tempo, as swing stretches or
-  squeezes that turn, never shorter than 10 ms. A pitched instrument plays that length: a turn of a
-  key whose last turn still sounds strikes it again over that one, so a pitched key's Off goes no
-  further than the pool. A Drum or Sampler plays its sound out, however short the turn, and a MIDI Drum
-  plays its own Gate; there the key's release goes on and ends what its pad still sounds, whatever
-  sample the pad has by then.
+  squeezes that turn, never shorter than 10 ms. A pitched instrument and a pad of a Sampler in Note
+  Mode `hold` play that length: a turn of a key whose last turn still sounds strikes it again over
+  that one, so the key's Off goes no further than the pool. A Drum or a `oneshot` Sampler plays its
+  sound out, however short the turn, and a MIDI Drum plays its own Gate; there the key's release goes on
+  and, with Note Off at `cut`, ends what its pad still sounds, whatever sample the pad has by then.
 - With the Arp on a Retrig strikes nothing of its own: each of an event's hits but the last, the
   event and its copies by its tile's Delay Stamp, puts its key in the pool for `gatePct` percent of the time from that hit
   to the next, a rhythmic gate on the pool inside the span the hits cover that matters at Speeds

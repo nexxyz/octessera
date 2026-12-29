@@ -56,6 +56,7 @@ fn a_drum_note_plays_its_tiles_pad_not_its_note() {
                 pad: 2,
                 pitch_cents: -700,
                 velocity: 70,
+                length_ms: None,
                 midi_note: 42,
             },
             crate::protocol::PadHit {
@@ -64,6 +65,7 @@ fn a_drum_note_plays_its_tiles_pad_not_its_note() {
                 pad: 3,
                 pitch_cents: 400,
                 velocity: 70,
+                length_ms: None,
                 midi_note: 42,
             },
         ]
@@ -161,6 +163,7 @@ fn kit_plus_twelve_and_tile_plus_twenty_four_emit_valid_local_hit_from_device_in
             pad: 1,
             pitch_cents: 2400,
             velocity: 72,
+            length_ms: None,
             midi_note: 42,
         }]
     );

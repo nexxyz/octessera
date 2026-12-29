@@ -51,6 +51,7 @@ pub(crate) enum MusicalEvent {
         pad: u8,
         pitch_cents: i16,
         velocity: u8,
+        duration_ms: Option<u32>,
     },
     PadRelease {
         instrument_slot: u8,
@@ -93,6 +94,7 @@ impl MusicalEvent {
                 pad,
                 pitch_cents,
                 velocity,
+                duration_ms,
                 at,
             } => (
                 Self::PadHit {
@@ -101,6 +103,7 @@ impl MusicalEvent {
                     pad,
                     pitch_cents,
                     velocity,
+                    duration_ms,
                 },
                 at,
             ),

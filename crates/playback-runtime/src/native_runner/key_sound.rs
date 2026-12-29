@@ -3,6 +3,7 @@
 
 use super::held_keys::{KeyEvent, KeyPress, KeyRelease, Sound};
 use super::midi_note_sound::{drum_voice_for_note, keyboard_sound};
+use super::note_gate::gates_turns;
 use super::pad_hits::{drum_pad_hit, pad_assignment, sampler_pad_hit, velocity_against_base};
 use super::tick_keys::drop_presses;
 use super::{InstrumentType, NativeInstrumentSlot, NativeRunner};
@@ -21,8 +22,8 @@ impl NativeRunner {
 
 /// Works out what each press of `keys` sounds as and which voice each release lets go of. A press
 /// that sounds nothing, as on an empty pad or a MIDI slot in the bit mask `muted`, goes with its
-/// tile's lane values, and so do the release of an empty pad and that of an Arp's turns on a slot
-/// that plays no pads.
+/// tile's lane values, and so do the release of an empty pad and that of an Arp's turns that end by
+/// their Gate.
 pub(super) fn land_keys_on(
     instruments: &[NativeInstrumentSlot],
     muted: u16,
@@ -46,7 +47,7 @@ pub(super) fn land_keys_on(
                 Some(on) => *voice = on,
                 None => silent = true,
             },
-            KeyEvent::ReleaseTurns(release) => silent |= !plays_pads(instruments, release.slot),
+            KeyEvent::ReleaseTurns(release) => silent |= !ends_turns(instruments, release),
             _ => {}
         }
     }
@@ -54,7 +55,7 @@ pub(super) fn land_keys_on(
         drop_presses(keys, KeyEvent::is_control, |event| match event {
             KeyEvent::Press(_, sound) => sound.is_none(),
             KeyEvent::Release(release, _) => released_voice(instruments, release).is_none(),
-            KeyEvent::ReleaseTurns(release) => !plays_pads(instruments, release.slot),
+            KeyEvent::ReleaseTurns(release) => !ends_turns(instruments, release),
             _ => false,
         });
     }
@@ -148,6 +149,12 @@ fn played_key(instruments: &[NativeInstrumentSlot], press: &KeyPress) -> u8 {
     } else {
         shifted(press.note, press.shift)
     }
+}
+
+/// Whether `release`, of a key an Arp struck turns of, ends the turn still sounding.
+fn ends_turns(instruments: &[NativeInstrumentSlot], release: &KeyRelease) -> bool {
+    (instruments.get(usize::from(release.slot)))
+        .is_some_and(|instrument| !gates_turns(instrument, release.pad))
 }
 
 pub(super) fn plays_pads(instruments: &[NativeInstrumentSlot], slot: u8) -> bool {

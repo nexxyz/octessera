@@ -359,9 +359,10 @@ Set `Link > Lx > Arp > Mode`:
 - **Speed** is the time from note to note, `1/64` to `1/1`.
 - **Timing** `synced` keeps to the beat. `free` starts with your first key,
   which feels nice when you play by hand.
-- **Gate** is how long each note sounds, as a share of the Speed. Drum and
-  Sampler pads always play out, so nobody chops the tail off your crash. A
-  MIDI Drum keeps its own Gate.
+- **Gate** is how long each note sounds, as a share of the Speed. Drums and
+  `oneshot` samples always play out, so nobody chops the tail off your crash.
+  Set a Sampler to `hold` and Gate chops it into little slices. A MIDI Drum
+  keeps its own Gate.
 - **Octaves** adds copies one to three octaves up. Pads get them too: switch on
   **Follow Pitch** and a pad climbs with them, leave it off and it simply comes
   around more often.
@@ -370,7 +371,7 @@ Every lit tile gets its own turn, even when several tiles play the same note.
 Out of the box all tiles in a grid row do just that, so the more of them you
 light, the more often you hear that note: three tiles on C and one on E play
 C C C E. A handy way to lean on a note. If you'd rather have a melody, turn up
-**X Steps**, and the tiles of a row spread over different notes.
+**X Steps**, and the tiles of a grid row spread over different notes.
 
 On a Drum or Sampler every pad is a turn, and a pad with nothing on it is a
 little silence. Leave one empty on purpose and you have a rhythm.

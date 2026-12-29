@@ -3,6 +3,7 @@
 //! instrument's Note Off cuts. Off gives the note no release of its own.
 
 use super::held_keys::{KeyPress, Landed};
+use super::pad::Pad;
 use super::{InstrumentType, NativeInstrumentSlot, NativeRunner};
 use crate::delay_timing::clamp_visible_bpm;
 use crate::native_menu::{NativeMenuNoteGate, NOTE_GATE_MS};
@@ -81,8 +82,8 @@ impl NativeInstrumentSlot {
 /// How `press` plays on its slot as the slot is when the press lands, however the slot was when the
 /// press was routed: held down on a Hold slot, ended by an Off as the slot's Note Off says, and held
 /// for the slot's Gate at `bpm` unless it is held down anyway or has a length of its own, an Arp
-/// turn's. A Drum or Sampler plays its sound out whatever length it is given, and a MIDI Drum hit
-/// that is not held plays the slot's MIDI Drum Gate at `bpm`.
+/// turn's. A pad plays its sound out whatever length it is given, but on a Hold Sampler, and a MIDI
+/// Drum hit that is not held plays the slot's MIDI Drum Gate at `bpm`.
 pub(super) fn land_press(
     press: &KeyPress,
     instruments: &[NativeInstrumentSlot],
@@ -97,7 +98,9 @@ pub(super) fn land_press(
     };
     let holds = press.holds || holds_keys(instrument);
     let length_ms = match instrument.kind {
-        InstrumentType::Drum | InstrumentType::Sampler => None,
+        InstrumentType::Drum | InstrumentType::Sampler => press
+            .length_ms
+            .filter(|_| gates_turns(instrument, press.pad)),
         InstrumentType::MidiDrum if !holds => {
             let gate = &instrument.midi_drum.settings.gate;
             gate.length_ms(bpm, instrument.kind)
@@ -109,6 +112,15 @@ pub(super) fn land_press(
         length_ms,
         holds,
         cuts: note_off_cuts(instrument),
+    }
+}
+
+/// Whether an Arp turn of a key on `pad` ends by the turn's Gate on `instrument`, not by its key's
+/// release: a pitched note, or a pad of a Hold Sampler.
+pub(super) fn gates_turns(instrument: &NativeInstrumentSlot, pad: Option<Pad>) -> bool {
+    match instrument.kind {
+        InstrumentType::Sampler => holds_keys(instrument) && pad.is_some(),
+        kind => !kind.plays_pads(),
     }
 }
 

@@ -108,25 +108,29 @@ fn an_empty_pads_turn_is_silent() {
 }
 
 /// A pad that gets another sample while its tile is down plays it from its next turn on, and the
-/// key's release ends the sample that rings then.
+/// key's release ends the sample that rings then, or on a Hold Sampler leaves it to its Gate.
 #[test]
 fn a_reassigned_pad_plays_its_new_sample_from_the_next_turn() {
-    let mut runner = pad_keys(InstrumentType::Sampler, &[(2, 1)], ArpMode::Up);
-    runner.instruments[0].note_behavior = NoteBehavior::Hold;
-    press(&mut runner, 2);
-    assert_eq!(voices(&hits(&mut runner, 14)), [1]);
-    let (x, y) = TILES[1];
-    runner.handle_sample_assignment_grid_press(0, 5, x, y);
-    let cut = runner.messages_without_snapshot().unwrap();
-    assert_eq!(pad_releases(&cut), [(1, PADS[1])]);
-    assert_eq!(voices(&hits(&mut runner, 12)), [5, 5]);
-    device_input(
-        &mut runner,
-        json!({ "type": "grid_release", "x": x, "y": y }),
-    );
-    let ended = pulse_by_pulse(&mut runner, 12);
-    assert_eq!(pad_releases(&ended).last(), Some(&(5, PADS[1])));
-    assert_eq!(runner.held_keys.held_count(), 0);
+    for note_behavior in [NoteBehavior::Hold, NoteBehavior::Oneshot] {
+        let mut runner = pad_keys(InstrumentType::Sampler, &[(2, 1)], ArpMode::Up);
+        runner.instruments[0].note_behavior = note_behavior;
+        runner.instruments[0].note_off_cuts = true;
+        press(&mut runner, 2);
+        assert_eq!(voices(&hits(&mut runner, 14)), [1]);
+        let (x, y) = TILES[1];
+        runner.handle_sample_assignment_grid_press(0, 5, x, y);
+        let cut = runner.messages_without_snapshot().unwrap();
+        assert_eq!(pad_releases(&cut), [(1, PADS[1])]);
+        assert_eq!(voices(&hits(&mut runner, 12)), [5, 5]);
+        device_input(
+            &mut runner,
+            json!({ "type": "grid_release", "x": x, "y": y }),
+        );
+        let ended = pulse_by_pulse(&mut runner, 12);
+        let cut = (note_behavior == NoteBehavior::Oneshot).then_some((5, PADS[1]));
+        assert_eq!(pad_releases(&ended).last().copied(), cut);
+        assert_eq!(runner.held_keys.held_count(), 0);
+    }
 }
 
 fn follow_pitch(runner: &mut NativeRunner, on: bool) {
@@ -251,7 +255,49 @@ fn the_arp_gate_never_cuts_a_one_shot_pad() {
         runner.layers[0].link.arp.gate_pct = 10;
         press(&mut runner, 1);
         let played = pulse_by_pulse(&mut runner, 30);
-        assert_eq!(pad_hits(&played).len(), 4, "{kind:?}");
+        let lengths = pad_hits(&played)
+            .iter()
+            .map(|hit| hit.length_ms)
+            .collect::<Vec<_>>();
+        assert_eq!(lengths, [None; 4], "{kind:?}");
         assert!(pad_releases(&played).is_empty(), "{kind:?}");
     }
+}
+
+/// A Hold Sampler lets each turn go after the Arp's Gate, the length a synth's turn has, and the
+/// last one plays its Gate out as its key goes up.
+#[test]
+fn a_hold_sampler_plays_the_arp_gate() {
+    let turns = |kind| {
+        let mut runner = pad_keys(kind, &[(1, 3)], ArpMode::Up);
+        runner.instruments[0].note_behavior = NoteBehavior::Hold;
+        runner.layers[0].link.arp.gate_pct = 40;
+        press(&mut runner, 1);
+        let mut played = pulse_by_pulse(&mut runner, 30);
+        let (x, y) = TILES[0];
+        let up = json!({ "type": "grid_release", "x": x, "y": y });
+        played.extend(device_input(&mut runner, up));
+        assert!(pad_releases(&played).is_empty(), "{kind:?}");
+        played
+    };
+    let sampler = pad_hits(&turns(InstrumentType::Sampler))
+        .iter()
+        .map(|hit| hit.length_ms)
+        .collect::<Vec<_>>();
+    let synth = turns(InstrumentType::Synth)
+        .iter()
+        .flat_map(|message| match message {
+            RunnerMessage::MusicalEvents { events } => events.clone(),
+            _ => vec![],
+        })
+        .filter_map(|event| match event {
+            MusicalEvent::NoteOn { duration_ms, .. } => Some(duration_ms),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    assert!(
+        sampler.len() >= 2 && sampler.iter().all(Option::is_some),
+        "{sampler:?}"
+    );
+    assert_eq!(sampler, synth);
 }

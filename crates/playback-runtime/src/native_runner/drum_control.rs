@@ -51,6 +51,7 @@ impl NativeRunner {
             pad: 0,
             pitch_cents: 0,
             velocity: self.instruments[slot].velocity_shape.apply(100),
+            length_ms: None,
             midi_note: super::drum_config::drum_voice_midi_note(
                 &self.instruments[slot].drum_config,
                 voice as u8,

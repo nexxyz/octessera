@@ -76,6 +76,7 @@ impl PadEvent {
                 pad,
                 pitch_cents,
                 velocity,
+                length_ms,
                 midi_note: _,
             }) => (
                 EngineEvent::PadHit {
@@ -84,6 +85,8 @@ impl PadEvent {
                     pad,
                     pitch_cents,
                     velocity,
+                    duration_ms: length_ms
+                        .map(|ms| ms.clamp(MIN_NOTE_DURATION_MS, MAX_NOTE_DURATION_MS)),
                     at,
                 },
                 is_pad(instrument_slot, voice)

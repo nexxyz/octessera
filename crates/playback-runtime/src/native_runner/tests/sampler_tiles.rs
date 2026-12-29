@@ -124,7 +124,7 @@ fn a_second_tile_on_a_held_pitch_strikes_the_key_again_with_its_own_sample() {
 
 /// A Retrig repeats a held press like any other, each repeat striking its key again.
 #[test]
-fn held_tiles_retrigger_and_an_arp_passes_tile_releases_on() {
+fn held_tiles_retrigger() {
     let mut runner = sampler_runner("hold");
     runner.layers[0].link.stamp_every_tile("0", 2);
     route(
@@ -138,18 +138,6 @@ fn held_tiles_retrigger_and_an_arp_passes_tile_releases_on() {
         assert_eq!(landed.presses().count(), 1);
     }
     assert!(land_waiting(&mut runner, 0).is_empty());
-
-    runner.layers[0].link.arp.mode = ArpMode::Up;
-    let released = route(
-        &mut runner,
-        vec![off()],
-        &[Some(intent(1, TileTriggerKind::Deactivate))],
-    );
-    assert_eq!(
-        tiles(&released),
-        [(1, false)],
-        "the looping sample ends with its tile"
-    );
 }
 
 #[test]

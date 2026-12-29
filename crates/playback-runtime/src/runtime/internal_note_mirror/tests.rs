@@ -12,6 +12,7 @@ const HIT: PadEvent = PadEvent::Hit(PadHit {
     pad: 5,
     pitch_cents: 0,
     velocity: 100,
+    length_ms: None,
     midi_note: 38,
 });
 

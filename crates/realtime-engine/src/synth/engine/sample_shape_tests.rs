@@ -67,7 +67,7 @@ fn neutral_shape_plays_a_sample_at_full_level_until_note_off() {
 #[test]
 fn a_note_off_releases_only_the_sample_voices_a_note_started() {
     let mut engine = sampler_engine(SampleShapeConfig::default(), vec![0.5; RATE as usize]);
-    engine.pad_hit(0, 0, 5, 0, 127);
+    engine.pad_hit(0, 0, 5, 0, 127, None);
     engine.note_on(0, 36, 127, 50_000);
     render(&mut engine, ms(20.0));
     assert_eq!(engine.profile_snapshot().active_sample_voices, 2);

@@ -98,6 +98,7 @@ fn play_factory(audible: &[usize], bus: usize, bars: u32) -> (Vec<f32>, Vec<f32>
                                 hit.pad,
                                 hit.pitch_cents,
                                 hit.velocity,
+                                None,
                             );
                         }
                     }

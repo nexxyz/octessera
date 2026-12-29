@@ -142,6 +142,7 @@ impl SynthEngine {
         pad: u8,
         pitch_cents: i16,
         velocity: u8,
+        duration_ms: Option<u32>,
     ) {
         let slot = usize::from(instrument_slot);
         if slot >= INSTRUMENT_SLOT_COUNT
@@ -174,7 +175,8 @@ impl SynthEngine {
                 if !self.voice_pools_home() {
                     return;
                 }
-                self.sample_voice_on(slot, usize::from(voice), Some(pad), pitch_cents, velocity);
+                let sample = (usize::from(voice), Some(pad));
+                self.sample_voice_on(slot, sample, pitch_cents, velocity, duration_ms);
             }
             InstrumentKind::Synth
             | InstrumentKind::Fm

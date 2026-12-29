@@ -124,10 +124,10 @@ fn a_tap_while_paused_plays_its_real_length_and_nothing_waits_for_continue() {
     }
 }
 
-/// A Hold Sampler tile tapped through an Up Arp: its key's turn strikes at once and the tile's
-/// release ends it.
+/// A Hold Sampler tile tapped through an Up Arp: its key's turn strikes at once and plays its Gate
+/// out, however short the tap.
 #[test]
-fn a_short_arp_tile_tap_plays_its_real_length_at_once() {
+fn a_short_arp_tile_tap_plays_one_gated_turn_at_once() {
     for delay in DELAYS {
         let mut runner = super::sampler_tiles::sampler_runner("hold");
         runner.layers[0].link.arp.mode = ArpMode::Up;
@@ -138,11 +138,11 @@ fn a_short_arp_tile_tap_plays_its_real_length_at_once() {
             .map(|messages| {
                 pad_events(messages)
                     .iter()
-                    .map(|event| event.hit().is_some())
+                    .map(|event| event.hit().is_some_and(|hit| hit.length_ms.is_some()))
                     .collect::<Vec<_>>()
             })
             .collect::<Vec<_>>();
-        assert_eq!(hits, [vec![true], vec![false], vec![]], "delay {delay}");
+        assert_eq!(hits, [vec![true], vec![], vec![]], "delay {delay}");
         assert_eq!(runner.held_keys.held_count(), 0, "delay {delay}");
     }
 }

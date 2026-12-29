@@ -179,7 +179,7 @@ fn a_source_change_while_playing_keeps_the_state_of_every_fx_that_listens() {
         let mut engine = duck_test_engine(false);
         slot(&mut engine, "I1");
         let fresh = format!("{:?}", engine.bus_mix.chains[0].slot_state[0]);
-        engine.pad_hit(0, 0, 0, 0, 127);
+        engine.pad_hit(0, 0, 0, 0, 127, None);
         let (mut left, mut right, mut out) = (Vec::new(), Vec::new(), Vec::new());
         for _ in 0..20 {
             engine.render_interleaved_block(128, &mut left, &mut right, &mut out);

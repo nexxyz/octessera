@@ -147,7 +147,7 @@ fn finger(runner: &mut NativeRunner, kind: &str, x: usize) -> Vec<RunnerMessage>
 }
 
 /// Two fingers in one grid row play one pitch on two pads with one sample: each pad has its turn,
-/// and each finger lets go of its own, ending what that pad still sounds, whichever goes first.
+/// and each finger lets go of its own, whichever goes first.
 #[test]
 fn two_fingers_on_one_pitch_each_let_go_of_their_own_turn() {
     for (first, last) in [(2, 3), (3, 2)] {
@@ -171,22 +171,12 @@ fn two_fingers_on_one_pitch_each_let_go_of_their_own_turn() {
             .collect::<Vec<_>>();
         assert!(pads.contains(&18) && pads.contains(&19), "{pads:?}");
         assert_eq!(arp_pool_keys(&runner, 0).len(), 2);
-        // A Hold Sampler's next hit of one sample ends the one before, so the last pad rings.
-        let ringing = *pads.last().unwrap();
+        // Each turn ends by the Arp's Gate, so a finger's release only takes its pad out.
         let up = finger(&mut runner, "grid_release", first);
-        let ended = pad_releases(&up)
-            .iter()
-            .map(|(_, pad)| *pad)
-            .collect::<Vec<_>>();
-        let own = Pad::of_tile(first, TILE.1).index() as u8;
-        assert_eq!(
-            ended,
-            if own == ringing { vec![own] } else { vec![] },
-            "{first} up"
-        );
+        assert_eq!(pad_releases(&up), [], "{first} up");
         assert_eq!(pooled(&mut runner).len(), 1, "{first} up");
         let up = finger(&mut runner, "grid_release", last);
-        assert_eq!(pad_releases(&up).len(), 1, "both up");
+        assert_eq!(pad_releases(&up), [], "both up");
         assert_eq!(pooled(&mut runner), [0_u8; 0], "both up");
     }
 }

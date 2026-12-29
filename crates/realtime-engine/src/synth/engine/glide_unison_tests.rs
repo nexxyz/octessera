@@ -61,8 +61,8 @@ pub(super) fn render(engine: &mut SynthEngine, blocks: usize) -> Vec<f32> {
 fn play_chord(engine: &mut SynthEngine, kind: &str) {
     for (pad, cents) in [(0, 0), (1, 400), (2, 700)] {
         match kind {
-            "drum" => engine.pad_hit(0, 4, pad, cents, 110),
-            "sampler" => engine.pad_hit(0, 0, pad, cents, 110),
+            "drum" => engine.pad_hit(0, 4, pad, cents, 110, None),
+            "sampler" => engine.pad_hit(0, 0, pad, cents, 110, None),
             _ => engine.note_on(0, 60 + (cents / 100) as u8, 110, 2_000),
         }
     }
@@ -239,9 +239,9 @@ fn stop_forgets_the_previous_chord() {
 fn a_sampler_hit_glides_from_the_previous_hit_pitch() {
     let mut engine = engine_for("sampler");
     set(&mut engine, &[(GlideUnisonParamId::GlideTimeMs, 100.0)]);
-    engine.pad_hit(0, 0, 0, 0, 110);
+    engine.pad_hit(0, 0, 0, 0, 110, None);
     render(&mut engine, 75);
-    engine.pad_hit(0, 0, 1, 700, 110);
+    engine.pad_hit(0, 0, 1, 700, 110, None);
     render(&mut engine, 1);
     let lanes = engine.sample_voice_pool.slot_lanes(0).unwrap().to_vec();
     let ratio = lanes
@@ -258,9 +258,11 @@ fn a_sample_hit_inside_a_block_glides_over_its_audible_frames_only() {
     const OFFSET: usize = 100;
     let mut engine = engine_for("sampler");
     set(&mut engine, &[(GlideUnisonParamId::GlideTimeMs, 100.0)]);
-    engine.pad_hit(0, 0, 0, 0, 110);
+    engine.pad_hit(0, 0, 0, 0, 110, None);
     render(&mut engine, 75);
-    engine.with_event_frame_offset(OFFSET as u32, |engine| engine.pad_hit(0, 0, 1, 700, 110));
+    engine.with_event_frame_offset(OFFSET as u32, |engine| {
+        engine.pad_hit(0, 0, 1, 700, 110, None)
+    });
     let mut bends = Vec::new();
     for _ in 0..2 {
         render(&mut engine, 1);
@@ -328,7 +330,7 @@ fn a_type_change_forgets_the_chord_so_the_new_type_starts_on_its_own_pitch() {
     engine.note_on(0, 60, 110, 100);
     render(&mut engine, 20);
     engine.apply_prepared_instrument_owner(0, gliding_slot("sampler"), None);
-    engine.pad_hit(0, 0, 0, 0, 110);
+    engine.pad_hit(0, 0, 0, 0, 110, None);
     render(&mut engine, 1);
     assert_eq!(first_sample_bend(&engine), 0.0, "synth to sampler");
 
@@ -381,10 +383,10 @@ fn legato_sample_offset(release_frame: u32) -> f32 {
             (GlideUnisonParamId::GlideLegato, 1.0),
         ],
     );
-    engine.pad_hit(0, 0, 0, 0, 110);
+    engine.pad_hit(0, 0, 0, 0, 110, None);
     render(&mut engine, 4);
     engine.with_event_frame_offset(release_frame, |engine| engine.pad_release(0, 0, 0));
-    engine.with_event_frame_offset(64, |engine| engine.pad_hit(0, 0, 1, 700, 110));
+    engine.with_event_frame_offset(64, |engine| engine.pad_hit(0, 0, 1, 700, 110, None));
     render(&mut engine, 1);
     let lanes = engine.sample_voice_pool.slot_lanes(0).unwrap().to_vec();
     lanes

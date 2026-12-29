@@ -40,7 +40,7 @@ fn drum_defaults_and_all_sounds_are_bounded_across_sample_rates_and_tunes() {
         for voice in 0..8 {
             for tune in [-2400_i16, 0, 2400] {
                 let mut engine = drum_engine(cfg.clone(), rate);
-                engine.pad_hit(0, voice, 0, tune, 120);
+                engine.pad_hit(0, voice, 0, tune, 120, None);
                 let hit = engine.synth_voice_pool.lane(0).unwrap();
                 assert!(hit.active && hit.drum_voice);
                 assert!(hit.drum.inc1.is_finite() && hit.drum.inc1 > 0.0 && hit.drum.inc1 <= 0.45);
@@ -64,11 +64,11 @@ fn drum_defaults_and_all_sounds_are_bounded_across_sample_rates_and_tunes() {
 #[test]
 fn drum_hits_coexist_note_off_does_not_choke_and_source_resets_on_steal() {
     let mut engine = drum_engine(DrumConfig::default(), 44_100);
-    engine.pad_hit(0, 0, 0, 0, 120);
+    engine.pad_hit(0, 0, 0, 0, 120, None);
     for _ in 0..32 {
         engine.next_sample();
     }
-    engine.pad_hit(0, 1, 0, 0, 120);
+    engine.pad_hit(0, 1, 0, 0, 120, None);
     assert_eq!(engine.active_voice_count_for_slot(0), 2);
     engine.note_off(0, 36);
     assert_eq!(engine.active_voice_count_for_slot(0), 2);
@@ -79,13 +79,13 @@ fn drum_hits_coexist_note_off_does_not_choke_and_source_resets_on_steal() {
     assert_eq!(engine.active_voice_count_for_slot(0), 0);
     engine.set_voice_stealing_mode(VoiceStealingMode::Fixed64);
     for _ in 0..SLOT_MAX_VOICES_DEFAULT {
-        engine.pad_hit(0, 3, 0, 0, 120);
+        engine.pad_hit(0, 3, 0, 0, 120, None);
     }
     for _ in 0..64 {
         engine.next_sample();
     }
     let before = engine.profile_snapshot().cumulative_voice_steals;
-    engine.pad_hit(0, 7, 0, 0, 120);
+    engine.pad_hit(0, 7, 0, 0, 120, None);
     assert_eq!(
         engine.profile_snapshot().cumulative_voice_steals,
         before + 1
@@ -108,7 +108,7 @@ fn drum_hits_coexist_note_off_does_not_choke_and_source_resets_on_steal() {
 #[test]
 fn drum_next_hit_scalars_preserve_active_hit_and_other_kit_voices() {
     let mut engine = drum_engine(DrumConfig::default(), 44_100);
-    engine.pad_hit(0, 2, 0, 0, 120);
+    engine.pad_hit(0, 2, 0, 0, 120, None);
     for _ in 0..128 {
         engine.next_sample();
     }
@@ -139,7 +139,7 @@ fn drum_next_hit_scalars_preserve_active_hit_and_other_kit_voices() {
     assert_eq!(engine.drum_voices[0][3].decay_ms, other.decay_ms);
     assert_eq!(engine.drum_voices[0][3].level_pct, other.level_pct);
     assert_eq!(engine.synth_render_revisions[0], revision);
-    engine.pad_hit(0, 2, 0, 0, 120);
+    engine.pad_hit(0, 2, 0, 0, 120, None);
     let new_hit = engine.synth_voice_pool.lane(1).unwrap();
     assert_eq!(new_hit.drum.attack_frames, 882);
     assert!(new_hit.drum.decay_step > old.drum.decay_step);
@@ -201,8 +201,8 @@ fn drum_sweep_zero_time_has_no_excursion_and_voice_controls_change_new_hit_timbr
     neutral.voices[0].sweep_semis = 0;
     neutral.voices[0].sweep_ms = 0.0;
     let mut baseline = drum_engine(neutral, 44_100);
-    no_sweep.pad_hit(0, 0, 0, 0, 120);
-    baseline.pad_hit(0, 0, 0, 0, 120);
+    no_sweep.pad_hit(0, 0, 0, 0, 120, None);
+    baseline.pad_hit(0, 0, 0, 0, 120, None);
     let hit = no_sweep.synth_voice_pool.lane(0).unwrap();
     assert_eq!(hit.drum.sweep_remaining, 0);
     assert_eq!(
@@ -227,7 +227,7 @@ fn drum_sweep_zero_time_has_no_excursion_and_voice_controls_change_new_hit_timbr
     let mut noise = drum_engine(high_noise, 44_100);
     let mut attenuated = drum_engine(quiet, 44_100);
     for engine in [&mut tone, &mut noise, &mut attenuated] {
-        engine.pad_hit(0, 0, 0, 0, 120);
+        engine.pad_hit(0, 0, 0, 0, 120, None);
     }
     let tone_sample = tone.next_sample();
     let noise_sample = noise.next_sample();
@@ -242,7 +242,7 @@ fn drum_prepared_and_scalar_next_hit_controls_match_without_morphing_first_hit()
     let mut prepared = drum_engine(cfg.clone(), 44_100);
     let mut live = drum_engine(cfg.clone(), 44_100);
     for engine in [&mut prepared, &mut live] {
-        engine.pad_hit(0, 2, 0, -1200, 120);
+        engine.pad_hit(0, 2, 0, -1200, 120, None);
         for _ in 0..128 {
             engine.next_sample();
         }
@@ -276,7 +276,7 @@ fn drum_prepared_and_scalar_next_hit_controls_match_without_morphing_first_hit()
         assert_eq!(first.drum.phase1.to_bits(), previous.drum.phase1.to_bits());
     }
     for engine in [&mut prepared, &mut live] {
-        engine.pad_hit(0, 2, 0, 500, 100);
+        engine.pad_hit(0, 2, 0, 500, 100, None);
     }
     assert_eq!(
         prepared
@@ -306,7 +306,7 @@ fn drum_uses_common_filter_and_bus_and_live_slot_gain() {
     let mut low_engine = drum_engine(low.clone(), 44_100);
     let mut high_engine = drum_engine(high, 44_100);
     for engine in [&mut low_engine, &mut high_engine] {
-        engine.pad_hit(0, 1, 0, 0, 120);
+        engine.pad_hit(0, 1, 0, 0, 120, None);
     }
     let difference: f32 = (0..512)
         .map(|_| (low_engine.next_sample() - high_engine.next_sample()).abs())
@@ -337,7 +337,7 @@ fn drum_uses_common_filter_and_bus_and_live_slot_gain() {
             pan_positions: DEFAULT_PAN_POSITIONS,
             master_volume: 100.0,
         });
-        engine.pad_hit(0, 1, 0, 0, 127);
+        engine.pad_hit(0, 1, 0, 0, 127, None);
     }
     let first = direct.next_sample();
     assert!(first.abs() > 1e-9);
@@ -359,7 +359,7 @@ fn a_note_off_cuts_a_drum_hit_of_its_pitch_through_the_release() {
     let mut cut = drum_engine(DrumConfig::default(), 44_100);
     let mut kept = drum_engine(DrumConfig::default(), 44_100);
     for engine in [&mut cut, &mut kept] {
-        engine.pad_hit(0, 0, 0, 0, 120);
+        engine.pad_hit(0, 0, 0, 0, 120, None);
     }
     let note = cut.synth_voice_pool.lane(0).unwrap().midi_note;
     cut.note_off(0, note.wrapping_add(1));
@@ -383,12 +383,12 @@ fn a_note_off_cuts_a_drum_hit_of_its_pitch_through_the_release() {
 #[test]
 fn a_pad_release_ends_only_its_own_hit() {
     let mut engine = drum_engine(DrumConfig::default(), 44_100);
-    engine.pad_hit(0, 0, 0, 0, 120);
+    engine.pad_hit(0, 0, 0, 0, 120, None);
     let note = engine.synth_voice_pool.lane(0).unwrap().midi_note;
-    engine.pad_hit(0, 1, 1, 0, 120);
+    engine.pad_hit(0, 1, 1, 0, 120, None);
     let other = engine.synth_voice_pool.lane(1).unwrap().midi_note;
     let cents = (i16::from(note) - i16::from(other)) * 100;
-    engine.pad_hit(0, 1, 1, cents, 120);
+    engine.pad_hit(0, 1, 1, cents, 120, None);
     let same_note_lane = (0..4)
         .find(|lane| {
             engine.synth_voice_pool.lane(*lane).is_some_and(|voice| {
@@ -409,8 +409,8 @@ fn a_pad_release_ends_only_its_own_hit() {
 #[test]
 fn a_pad_release_ends_its_own_hit_after_a_tune_change() {
     let mut engine = drum_engine(DrumConfig::default(), 44_100);
-    engine.pad_hit(0, 0, 3, 0, 120);
-    engine.pad_hit(0, 0, 4, 0, 120);
+    engine.pad_hit(0, 0, 3, 0, 120, None);
+    engine.pad_hit(0, 0, 4, 0, 120, None);
     engine.drum_voices[0][0].tune_semis += 5;
     engine.pad_release(0, 0, 3);
     let releasing = |engine: &SynthEngine, pad: u8| {
@@ -430,7 +430,7 @@ fn drum_key_tracking_follows_each_sound_from_its_own_note() {
     cfg.voices[2].tune_semis = 12;
     for (pad, cents, expected) in [(0, 0, 1.0), (6, 0, 1.0), (6, -1200, 0.5), (2, 0, 2.0)] {
         let mut engine = drum_engine(cfg.clone(), 48_000);
-        engine.pad_hit(0, pad, 0, cents, 120);
+        engine.pad_hit(0, pad, 0, cents, 120, None);
         let hit = engine.synth_voice_pool.lane(0).unwrap();
         assert!(
             (hit.filter_key_scale - expected).abs() < 1e-4,

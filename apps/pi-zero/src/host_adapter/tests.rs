@@ -26,6 +26,7 @@ fn raspberry_drum_hit_goes_to_audio_fifo_and_rejects_invalid_fields() {
         pad: 0,
         pitch_cents: -2400,
         velocity: 100,
+        length_ms: None,
         midi_note: 36,
     };
     adapter

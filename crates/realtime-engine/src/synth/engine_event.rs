@@ -26,6 +26,8 @@ pub enum EngineEvent {
         pad: u8,
         pitch_cents: i16,
         velocity: u8,
+        /// When a Sampler lets the hit go by itself; None for a release or the sample's end.
+        duration_ms: Option<u32>,
         at: Option<Instant>,
     },
     /// The voices `pad` started on a Sampler, or `voice`'s hits of `pad` on a Drum, let go.

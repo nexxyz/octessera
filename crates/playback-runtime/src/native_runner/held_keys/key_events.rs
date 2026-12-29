@@ -88,7 +88,10 @@ impl Sound {
                 note,
                 velocity,
             } => out.midi.push(note_on(*channel, *note, *velocity)),
-            Self::Drum(hit) | Self::Sample(hit) => out.pads.push(PadEvent::Hit(hit.clone())),
+            Self::Drum(hit) | Self::Sample(hit) => out.pads.push(PadEvent::Hit(PadHit {
+                length_ms,
+                ..hit.clone()
+            })),
         }
     }
 
@@ -169,7 +172,7 @@ pub(in crate::native_runner) enum KeyEvent {
     /// voice of the key.
     Release(KeyRelease, Option<u8>),
     /// A release of the key an Arp struck turns of: it ends what its pad still sounds of them,
-    /// while a pitched turn plays the length it was struck with.
+    /// while a turn with a Gate plays the length it was struck with.
     ReleaseTurns(KeyRelease),
     /// Releases every key the slots in this bit mask hold, but for those `drain` leaves down and,
     /// unless it leaves nothing, those a release in `kept` would let up.

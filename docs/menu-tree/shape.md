@@ -198,7 +198,8 @@ Shape
   or Panic (a Pause leaves it ringing), and a binding moved to its bottom turns the Gate Off. A
   MIDI Inst. note would hang until Panic, so its Gate starts at 10 ms, and a saved `Off` (from a
   slot switched from Synth) plays 10 ms there. A MIDI Drum has its own
-  three Gate menu rows, alike in every way, and a pitched Arp turn its Gate of the Arp Speed.
+  three Gate menu rows, alike in every way, and a pitched Arp turn, or one of a `hold` Sampler's pad, its
+  Gate of the Arp Speed.
 
 ### Loading presets and kits
 

@@ -84,6 +84,7 @@ pub(super) fn keyboard_sound(instrument: &NativeInstrumentSlot, press: &KeyPress
                     pad: 0,
                     pitch_cents: 0,
                     velocity,
+                    length_ms: None,
                     midi_note: note,
                 },
             })

@@ -49,6 +49,7 @@ fn distinct_drum_hits_stay_ordered_in_musical_fifo_and_not_latest_cells() {
                 pad: voice,
                 pitch_cents,
                 velocity: 100,
+                duration_ms: None,
                 at: None,
             })
             .unwrap();
@@ -119,6 +120,7 @@ fn a_musical_queue_full_of_note_ons_still_takes_note_offs_and_pad_releases() {
                 pad: 3,
                 pitch_cents: 0,
                 velocity: 100,
+                duration_ms: None,
                 at: None,
             })
             .unwrap_err(),
@@ -233,6 +235,7 @@ fn only_musical_events_sent_after_the_last_all_notes_off_are_played() {
         pad: 3,
         pitch_cents: 0,
         velocity,
+        duration_ms: None,
         at: None,
     };
     let release = EngineEvent::PadRelease {

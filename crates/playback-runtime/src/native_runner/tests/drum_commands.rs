@@ -262,6 +262,7 @@ fn preview_is_one_transient_hit_without_tile_offset_or_config_command() {
             pad: 0,
             pitch_cents: 0,
             velocity: 100,
+            length_ms: None,
             midi_note: 45,
         }]
     );

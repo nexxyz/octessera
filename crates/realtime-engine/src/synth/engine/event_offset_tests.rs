@@ -121,6 +121,32 @@ fn a_sample_voice_waits_for_its_frame_on_the_block_and_frame_paths() {
     assert_bits_eq(&serial, &expected);
 }
 
+/// A pad hit with a length lets go by itself on the frame a release that much later would.
+#[test]
+fn a_pad_hit_with_a_length_lets_go_by_itself() {
+    let mut reference = sampler_engine();
+    let mut expected = Vec::new();
+    render_serial(&mut reference, OFFSET, &mut expected);
+    reference.pad_hit(0, 0, 9, 0, 127, None);
+    render_serial(&mut reference, 480, &mut expected);
+    reference.pad_release(0, 0, 9);
+    render_serial(&mut reference, 8 * BLOCK - OFFSET - 480, &mut expected);
+
+    for serial in [false, true] {
+        let mut timed = sampler_engine();
+        timed.with_event_frame_offset(OFFSET as u32, |engine| {
+            engine.pad_hit(0, 0, 9, 0, 127, Some(10));
+        });
+        let mut rendered = Vec::new();
+        if serial {
+            render_serial(&mut timed, 8 * BLOCK, &mut rendered);
+        } else {
+            rendered = render_blocks(&mut timed, 8);
+        }
+        assert_bits_eq(&rendered, &expected);
+    }
+}
+
 fn render_sample_release(offset: u32, serial: bool) -> Vec<f32> {
     let mut engine = sampler_engine();
     engine.note_on(0, 36, 127, 60_000);
@@ -157,11 +183,11 @@ fn a_sample_voice_releases_on_its_frame_on_the_block_and_frame_paths() {
 fn offset_zero_matches_an_untimed_event_bit_for_bit() {
     let mut untimed = SynthEngine::new(48_000);
     untimed.note_on(0, 60, 100, 200);
-    untimed.pad_hit(0, 0, 0, 0, 100);
+    untimed.pad_hit(0, 0, 0, 0, 100, None);
     let mut timed = SynthEngine::new(48_000);
     timed.with_event_frame_offset(0, |engine| {
         engine.note_on(0, 60, 100, 200);
-        engine.pad_hit(0, 0, 0, 0, 100);
+        engine.pad_hit(0, 0, 0, 0, 100, None);
     });
     let mut expected = render_blocks(&mut untimed, 2);
     let mut rendered = render_blocks(&mut timed, 2);

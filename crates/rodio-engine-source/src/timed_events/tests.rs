@@ -236,6 +236,7 @@ fn a_pad_hit_waits_only_for_parked_hits_of_its_own_voice() {
         pad: 9,
         pitch_cents: 0,
         velocity: 100,
+        duration_ms: None,
     };
     let release = |voice| MusicalEvent::PadRelease {
         instrument_slot: 0,

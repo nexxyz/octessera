@@ -32,6 +32,7 @@ pub(super) fn drum_pad_hit(
             link_note.filter(|_| pads.follow_pitch),
         ),
         velocity: scale_velocity(pads.pad_velocity(assignment.level.as_deref()), velocity),
+        length_ms: None,
         midi_note: drum_voice_midi_note(&instrument.drum_config, voice),
     })
 }
@@ -59,6 +60,7 @@ pub(super) fn sampler_pad_hit(
             link_note.filter(|_| instrument.sample_follow_pitch),
         ),
         velocity: sampler_pad_velocity(velocity, assignment, instrument),
+        length_ms: None,
         midi_note: SAMPLER_FIRST_NOTE + assignment.voice as u8,
     })
 }

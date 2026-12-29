@@ -11,6 +11,7 @@ fn desktop_pad_hit_is_typed_musical_audio_not_midi_and_rejects_invalid_fields() 
         pad: 9,
         pitch_cents: -2450,
         velocity: 100,
+        length_ms: None,
         midi_note: 36,
     };
     adapter

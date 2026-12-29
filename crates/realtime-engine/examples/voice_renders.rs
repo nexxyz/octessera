@@ -68,7 +68,7 @@ fn set(engine: &mut SynthEngine, params: &[(GlideUnisonParamId, f32)]) {
 fn play(engine: &mut SynthEngine, kind: &str, chord: &[i16], hold_ms: u32) {
     for (pad, semis) in chord.iter().enumerate() {
         match kind {
-            "sampler" => engine.pad_hit(0, 0, pad as u8, semis * 100, 110),
+            "sampler" => engine.pad_hit(0, 0, pad as u8, semis * 100, 110, None),
             _ => engine.note_on(0, (57 + semis) as u8, 110, hold_ms),
         }
     }
@@ -139,8 +139,8 @@ fn vibrato_render(kind: &str, delay_ms: Option<f32>, cents: &[i16]) -> Vec<f32> 
     }
     for (pad, cents) in cents.iter().enumerate() {
         match kind {
-            "drum" => engine.pad_hit(0, 4, pad as u8, *cents, 110),
-            "sampler" => engine.pad_hit(0, 0, pad as u8, *cents, 110),
+            "drum" => engine.pad_hit(0, 4, pad as u8, *cents, 110, None),
+            "sampler" => engine.pad_hit(0, 0, pad as u8, *cents, 110, None),
             _ => engine.note_on(0, 57 + (*cents / 100) as u8, 110, (SECONDS * 1000) as u32),
         }
     }
