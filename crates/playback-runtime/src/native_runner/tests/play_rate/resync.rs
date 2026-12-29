@@ -149,11 +149,20 @@ fn a_sync_jump_ends_the_note_of_a_lane_it_leaves_dark() {
     );
 }
 
-/// A restart that takes a paging Sequencer back to page 1 turns the page as Advance does:
-/// a lane lit on the page it leaves and on page 1's first column strikes again on the bar, as a
-/// downbeat, instead of holding on.
+/// A restart that takes a paging Sequencer back to page 1 turns the page as Advance does. Restart
+/// Behavior leaves the scan line where it is, at column 4, and a run lit on both pages rings on.
+/// Restart Layer starts like Play: the note ends and the first column strikes.
 #[test]
-fn a_restart_back_to_page_one_strikes_its_first_lit_column() {
+fn a_restart_back_to_page_one_strikes_only_where_the_whole_layer_starts_over() {
+    for (action, first_lit, expected) in [
+        (LaunchAction::RestartBehavior, 4, 0),
+        (LaunchAction::RestartLayer, 0, 1),
+    ] {
+        restart_back_to_page_one(action, first_lit, expected);
+    }
+}
+
+fn restart_back_to_page_one(action: LaunchAction, first_lit: usize, expected: usize) {
     let mut runner = rate_runner();
     let lane = |columns: std::ops::Range<usize>| {
         (0..GRID_WIDTH * GRID_HEIGHT)
@@ -168,7 +177,7 @@ fn a_restart_back_to_page_one_strikes_its_first_lit_column() {
         "pageX": 2,
         "advanceSteps": 64,
         "pages": [
-            { "x": 1, "y": 1, "tiles": lane(0..1) },
+            { "x": 1, "y": 1, "tiles": lane(first_lit..first_lit + 1) },
             { "x": 2, "y": 1, "tiles": lane(0..GRID_WIDTH) },
         ],
     });
@@ -191,15 +200,13 @@ fn a_restart_back_to_page_one_strikes_its_first_lit_column() {
         let _ = internal_pulses(&mut runner, 1);
     }
     assert_eq!(runner.held_keys.held(0).len(), 1, "page 2's lane sounds");
-    runner
-        .press_launch(LaunchAction::RestartLayer, 0, false)
-        .unwrap();
+    runner.press_launch(action, 0, false).unwrap();
     let strikes = musical_note_ons(&internal_pulses(&mut runner, 6))
         .into_iter()
         .filter(|(channel, _)| *channel == 0)
         .count();
     assert_eq!(runner.transport.current_ppqn_pulse, 96);
-    assert_eq!(strikes, 1, "page 1's first column is a downbeat");
+    assert_eq!(strikes, expected, "{action:?}");
     assert_eq!(runner.held_keys.held(0).len(), 1);
 }
 

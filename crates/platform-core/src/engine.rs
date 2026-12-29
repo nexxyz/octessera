@@ -111,7 +111,7 @@ impl NativeLayerEngine {
         } else {
             let heard = self.link.take_unplayed();
             self.world
-                .step_events(moved_from.as_ref(), &now.model, heard.as_deref())
+                .step_events(moved_from.as_ref(), &now, heard.as_deref())
         };
         Ok(self.link.play_step(now, events, filter_intent))
     }

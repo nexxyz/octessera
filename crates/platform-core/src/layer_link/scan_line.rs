@@ -77,7 +77,6 @@ impl LayerLink {
         if self.interpretation_profile.scans() {
             self.scan_line = replaced.scan_line;
             self.tile_notes = replaced.tile_notes;
-            self.page_played = replaced.page_played;
         }
     }
 

@@ -202,13 +202,13 @@ fn a_frozen_world_keeps_its_tiles_while_the_line_plays_them() {
     }
 }
 
-/// Two pages turned between two steps, by hand or by Advance, strike the new page's first column
-/// alike, also a tile the old page had lit on the column before; a page turned away and back holds.
+/// Two pages turned between two steps ring a run on that goes over from one to the other; a page
+/// turned away and back plays as if it had stayed.
 #[test]
-fn a_page_turned_between_steps_strikes_its_first_column() {
+fn a_page_turned_between_steps_rings_a_run_on() {
     let page = |lit: usize| (0..64).map(|tile| tile == lit).collect::<Vec<_>>();
     for still in [false, true] {
-        for (turns, struck) in [(vec![2], vec![2]), (vec![2, 1], vec![])] {
+        for (turns, ended) in [(vec![2], vec![]), (vec![2, 1], vec![2])] {
             let (_, scanning) = counting_layers().remove(5);
             let mut engine = NativeLayerEngine::from_serialized_state(
                 NativeLayerEngineConfig {
@@ -236,11 +236,93 @@ fn a_page_turned_between_steps_strikes_its_first_column() {
             } else {
                 engine.tick().unwrap()
             };
-            assert_eq!(
-                played(&step, TileTriggerKind::Activate),
-                struck,
-                "{turns:?}, still {still}"
+            let case = format!("{turns:?}, still {still}");
+            assert!(
+                played(&step, TileTriggerKind::Activate).is_empty(),
+                "{case}"
             );
+            assert_eq!(played(&step, TileTriggerKind::Deactivate), ended, "{case}");
+        }
+    }
+}
+
+/// A scan line reads over a page turn as anywhere else, on both axes, in every direction, on a page
+/// turned by Advance or by hand: a run rings on, or plays as Stays On, a tile only the new page has
+/// lit is struck and one only the old page had lit ends.
+#[test]
+fn a_scan_line_reads_on_over_a_page_turn() {
+    use crate::ScanDirection::{Forward, PingPong, Reverse};
+    for columns in [true, false] {
+        for (direction, pass, last, first) in
+            [(Forward, 8, 7, 0), (Reverse, 8, 0, 7), (PingPong, 16, 0, 0)]
+        {
+            for (by_hand, stays) in [(false, false), (false, true), (true, false), (true, true)] {
+                let tile = |along: usize, line: usize| {
+                    let (x, y) = if columns {
+                        (line, along)
+                    } else {
+                        (along, line)
+                    };
+                    crate::grid_index(x, y)
+                };
+                let page = |lit: [usize; 2]| (0..64).map(|t| lit.contains(&t)).collect::<Vec<_>>();
+                let old = page([tile(0, last), tile(2, last)]);
+                let new = page([tile(0, first), tile(1, first)]);
+                let (sections, repeat_mapping) = (None, false);
+                let tick = if columns {
+                    TickStrategy::ScanColumnActive {
+                        sections,
+                        direction,
+                        repeat_mapping,
+                    }
+                } else {
+                    TickStrategy::ScanRowActive {
+                        sections,
+                        direction,
+                        repeat_mapping,
+                    }
+                };
+                let mut mapping_config = default_mapping_config();
+                mapping_config.deactivate.action = TriggerAction::NoteOff;
+                if stays {
+                    mapping_config.stable.action = TriggerAction::NoteOn;
+                }
+                let mut config = base_config();
+                config.interpretation_profile.state = InterpretationStateProfile {
+                    enabled: true,
+                    tick,
+                };
+                let mut engine = NativeLayerEngine::from_serialized_state(
+                    NativeLayerEngineConfig {
+                        behavior: NativeBehavior::Sequencer,
+                        mapping_config,
+                        ..config
+                    },
+                    serde_json::json!({
+                        "width": 8, "height": 8, "tiles": old, "pagesX": 2,
+                        "advanceSteps": if by_hand { 0 } else { pass },
+                        "pages": [
+                            { "x": 1, "y": 1, "tiles": old },
+                            { "x": 2, "y": 1, "tiles": new },
+                        ],
+                    }),
+                )
+                .unwrap();
+                for _ in 0..pass {
+                    engine.tick().unwrap();
+                }
+                if by_hand {
+                    engine.turn_page((2, 1));
+                }
+                let step = engine.tick().unwrap();
+                let case = format!("columns {columns} {direction:?} by hand {by_hand}");
+                let run = if stays { vec![tile(0, first)] } else { vec![] };
+                assert_eq!(played(&step, TileTriggerKind::Stable), run, "{case}");
+                let struck = played(&step, TileTriggerKind::Activate);
+                assert_eq!(struck, [tile(1, first)], "{case}");
+                let ended = played(&step, TileTriggerKind::Deactivate);
+                assert_eq!(ended, [tile(2, first)], "{case}");
+            }
         }
     }
 }

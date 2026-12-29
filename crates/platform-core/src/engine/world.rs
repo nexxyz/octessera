@@ -4,7 +4,7 @@
 use crate::behavior::{BehaviorContext, BehaviorRenderModel, DeviceInput, StepPhase};
 use crate::behavior_random::{LayerRandom, RandomSeed};
 use crate::behaviors::{step_events, LitTile, NativeBehavior, NativeBehaviorState};
-use crate::layer_tiles::{InputTiles, StandingTiles, TileChange, TileEvent};
+use crate::layer_tiles::{InputTiles, TileChange, TileEvent};
 use crate::step_cycle::same_step;
 use serde_json::Value;
 
@@ -64,15 +64,12 @@ impl LayerWorld {
     }
 
     /// The tiles as they are, which say nothing of their own when the world has not `moved`.
-    pub(super) fn standing_tiles(&self, moved: bool) -> Result<StandingTiles, String> {
+    pub(super) fn standing_tiles(&self, moved: bool) -> Result<BehaviorRenderModel, String> {
         let mut model = self.model()?;
         if !moved {
             model.trigger_types = None;
         }
-        Ok(StandingTiles {
-            model,
-            page: self.state.pages().map(|pages| pages.playing),
-        })
+        Ok(model)
     }
 
     /// What the behavior says of the step that led to the tiles `now`; see `step_events`.

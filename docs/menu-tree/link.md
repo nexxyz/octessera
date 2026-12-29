@@ -201,9 +201,9 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   scan's): dark to lit fires On, lit to lit Hold, lit to dark Off, dark to dark nothing. The
   comparison carries on across the lap wrap. A scan line with sections just walks through every
   section in turn, triggering events as the tile mapping defines them. With only On mapped a run
-  of lit tiles sounds once; mapping Hold to `note on` as well sounds every lit step. On a
-  Sequencer page turn the new page's lit tiles after lit ones fire On instead of Hold, so its
-  first lit column is a downbeat, and the old page's Offs still fire.
+  of lit tiles sounds once; mapping Hold to `note on` as well sounds every lit step. A
+  Sequencer page turn is read the same way: a run lit at the end of one page and the start of the
+  next rings on, as Hold.
 - `Mapping` (`layers.N.link.scanMapping`, saved with the patch, default `continue`, shown while
   scanning with Sections above 1) decides which tile's mapping a tile of a later section plays
   with. `continue`: its own. `repeat`: its matching tile's in the first section, the bottom one for

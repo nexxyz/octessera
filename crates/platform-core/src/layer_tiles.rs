@@ -7,13 +7,6 @@ use crate::TileTriggerKind;
 /// What the behavior says of a tile, by its index: Tile On, Stays On or Tile Off.
 pub(crate) type TileEvent = (usize, TileTriggerKind);
 
-/// The tiles as they stand when the layer plays a step.
-pub(crate) struct StandingTiles {
-    pub model: BehaviorRenderModel,
-    /// The page that plays, of a behavior that has pages.
-    pub page: Option<(usize, usize)>,
-}
-
 /// The tiles before and after something other than a step changed them.
 pub(crate) struct TileChange {
     pub before: BehaviorRenderModel,

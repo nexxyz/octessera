@@ -6,7 +6,7 @@ use crate::behavior::BehaviorRenderModel;
 use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
 use crate::interpretation::{interpret_scan_step, GridSnapshot, TileTriggerIntent};
 use crate::interpretation_scan::compute_degree;
-use crate::layer_tiles::{StandingTiles, TileEvent};
+use crate::layer_tiles::TileEvent;
 use crate::mapping::{map_intents_to_musical_events, TriggerAction};
 use crate::{NativeTickResult, TileTriggerKind};
 
@@ -15,18 +15,14 @@ impl LayerLink {
     /// `NativeLayerEngine::play_step`.
     pub(crate) fn play_step(
         &mut self,
-        now: StandingTiles,
+        now: BehaviorRenderModel,
         events: Vec<TileEvent>,
         mut filter_intent: impl FnMut(&TileTriggerIntent) -> bool,
     ) -> NativeTickResult {
-        let after = now.model;
         let scanning = self.scans();
-        // A new page's first lit column is a downbeat, not a Hold; the old page's Offs still go.
-        let page_turned =
-            now.page != std::mem::replace(&mut self.page_played, now.page) && scanning;
-        let stable = page_turned || self.mapping_config.stable.action != TriggerAction::None;
+        let stable = self.mapping_config.stable.action != TriggerAction::None;
         let intents = if scanning {
-            self.read_scan_line(&after, stable)
+            self.read_scan_line(&now, stable)
         } else {
             self.read_events(events, stable)
         };
@@ -34,21 +30,18 @@ impl LayerLink {
         let intents = intents
             .into_iter()
             .map(|mut intent| {
-                if page_turned && intent.kind == TileTriggerKind::Stable {
-                    intent.kind = TileTriggerKind::Activate;
-                }
-                intent.intensity = after.tile_intensity(intent.x, intent.y);
+                intent.intensity = now.tile_intensity(intent.x, intent.y);
                 self.with_mapping_tile(intent)
             })
             .filter(|intent| filter_intent(intent))
             .collect::<Vec<_>>();
         let mut mapped = map_intents_to_musical_events(&intents, &self.mapping_config);
         if scanning {
-            self.tile_notes.forget_dark(&after.tiles);
+            self.tile_notes.forget_dark(&now.tiles);
             self.tile_notes
                 .note_played(&mut mapped, &self.mapping_config, false);
         } else {
-            self.tile_notes.note_strikes(&intents, &after.tiles);
+            self.tile_notes.note_strikes(&intents, &now.tiles);
             self.tile_notes
                 .note_played(&mut mapped, &self.mapping_config, true);
         }
@@ -59,7 +52,7 @@ impl LayerLink {
             mapped_intents: mapped.intents,
             event_intents: mapped.event_intents.into_iter().map(Some).collect(),
             unstamped_offs: mapped.unstamped_offs,
-            model: after,
+            model: now,
         }
     }
 

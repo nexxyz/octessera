@@ -23,8 +23,6 @@ pub(crate) struct LayerLink {
     /// Whether the scan line turned round and reads the line it played last again at its next step.
     reads_again: bool,
     tile_notes: TileNotes,
-    /// The page the last step played, of a behavior that has pages.
-    page_played: Option<(usize, usize)>,
 }
 
 impl LayerLink {
@@ -40,7 +38,6 @@ impl LayerLink {
             unplayed_before: None,
             reads_again: false,
             tile_notes: TileNotes::new(),
-            page_played: None,
         }
     }
 
