@@ -43,14 +43,24 @@ impl Layer {
         }
     }
 
-    /// The parts `action` acts on: on a layer with only one, both alike. Known: the runner keeps
-    /// them apart, so the one that is not there can stay paused or go on waiting.
+    /// The parts `action` acts on: on a layer with only one, every action is for the whole layer.
     fn parts(&self, action: LaunchAction) -> &'static [usize] {
-        let one_part = self.has(BEHAVIOR) != self.has(LINE);
-        match one_part && !allows_known() {
-            true => &[BEHAVIOR, LINE],
-            false => parts(action),
+        match self.has(BEHAVIOR) && self.has(LINE) {
+            true => parts(action),
+            false => &[BEHAVIOR, LINE],
         }
+    }
+
+    /// Those of them the layer has, which its tile shows. Known: on Keys with a scan the runner lets a
+    /// waiting Step Rate hide the press for the layer beside it from the tiles of the whole layer.
+    fn shown_parts(&self, action: LaunchAction) -> impl Iterator<Item = &'static usize> + '_ {
+        let all = allows_known() || !self.has(BEHAVIOR) && !self.has(LINE);
+        let parts = if allows_known() {
+            parts(action)
+        } else {
+            self.parts(action)
+        };
+        parts.iter().filter(move |part| all || self.has(**part))
     }
 
     fn waits_with(&self, part: usize) -> Option<Does> {
@@ -58,14 +68,12 @@ impl Layer {
     }
 
     fn is_paused(&self, action: LaunchAction) -> bool {
-        self.parts(action)
-            .iter()
+        self.shown_parts(action)
             .all(|part| self.parts[*part].is_paused())
     }
 
     fn will_be_paused(&self, action: LaunchAction) -> bool {
-        self.parts(action)
-            .iter()
+        self.shown_parts(action)
             .all(|part| match self.waits_with(*part) {
                 Some(Does::Pause) => true,
                 Some(Does::GoOn) => false,
@@ -78,8 +86,7 @@ impl Layer {
         match does(action) {
             Does::Pause => self.is_paused(action) != self.will_be_paused(action),
             does => self
-                .parts(action)
-                .iter()
+                .shown_parts(action)
                 .all(|part| self.waits_with(*part) == Some(does)),
         }
     }
@@ -101,6 +108,7 @@ impl Model {
             self.song.next_place,
             self.launch_at,
         );
+        let now = place;
         let layer = &mut self.layers[index];
         let paused = layer.parts[part].is_paused();
         let waiting = &mut layer.waits[part];
@@ -113,13 +121,18 @@ impl Model {
             layer.waits[part] = Some(Press { does, at, place });
         } else {
             *waiting = None;
-            layer.does(part, does, place);
+            // Once Play goes on, what starts over does so on its next step in the song.
+            let on_the_beat = does == Does::Restart && self.song.state == State::Paused;
+            let len = if on_the_beat { layer.len(part) } else { 1 };
+            layer.does(part, does, place.next_multiple_of(len));
         }
+        layer.keep_the_missing_part_along(now);
     }
 
     fn take_back(&mut self, index: usize, part: usize, does: Does) {
         self.layers[index].waits[part]
             .take_if(|press| press.does == does || is_pause(press.does) && is_pause(does));
+        self.layers[index].keep_the_missing_part_along(self.song.next_place);
     }
 
     pub(super) fn press_launch(&mut self, pressed: usize, action: LaunchAction, all: bool) {
@@ -147,6 +160,7 @@ impl Model {
 
     pub(super) fn press_dir(&mut self, pressed: usize, back: bool, all: bool) {
         use ScanDirection::{Forward, PingPong, Reverse};
+        let place = self.song.next_place;
         let first = &self.layers[pressed];
         if !first.has(LINE) {
             return;
@@ -162,12 +176,11 @@ impl Model {
             if !layer.has(LINE) {
                 continue;
             }
-            // Known: the runner turns the other layers to it although the press takes back.
-            let takes_back = to == playing && !allows_known();
-            if layer.scan.dir != to && !takes_back {
+            if to != playing && layer.scan.dir != to {
                 self.press(index, LINE, Does::Turn(to));
             } else if layer.waiting_dir().is_some() {
                 layer.waits[LINE] = None;
+                layer.keep_the_missing_part_along(place);
             }
         }
     }
@@ -182,6 +195,7 @@ impl Model {
         let rate = Does::Rate(length);
         if layer.waits_with(part) == Some(rate) {
             self.layers[index].waits[part] = None;
+            self.layers[index].keep_the_missing_part_along(self.song.next_place);
         } else if layer.len(part) == length {
             let sync = if shift { SyncScan } else { SyncBehavior };
             self.press_launch(index, sync, false);

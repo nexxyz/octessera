@@ -79,15 +79,12 @@ impl Layer {
         self.parts[part].left(self.len(part), place)
     }
 
-    /// The song's next bar or beat, or the next multiple of the part's own step. A part that is
-    /// not there goes with the other one.
+    /// The song's next bar or beat, or the next multiple of the part's own step.
     pub(super) fn moment(&self, part: usize, at: LaunchAt, place: u64) -> u64 {
         let len = match at {
             LaunchAt::Bar => BAR,
             LaunchAt::Beat => BEAT,
-            LaunchAt::Step if allows_known() && self.scan.on => self.len(part),
-            LaunchAt::Step if self.has(part) => self.len(part),
-            LaunchAt::Step => self.len(if self.scan.on { LINE } else { BEHAVIOR }),
+            LaunchAt::Step => self.len(part),
         };
         place.next_multiple_of(len)
     }
@@ -126,7 +123,7 @@ impl Layer {
         edit.put_in(&mut self.scan);
         if self.scan != before {
             self.go_in_time(LINE, place);
-            self.drop_presses_on_nothing();
+            self.drop_presses_on_nothing(place);
         }
     }
 
@@ -150,33 +147,45 @@ impl Layer {
         self.turned = false;
         self.go_in_time(BEHAVIOR, place);
         self.go_in_time(LINE, place);
-        self.drop_presses_on_nothing();
+        self.drop_presses_on_nothing(place);
     }
 
-    /// A press that waits for a part the layer no longer has comes to nothing; one for the whole layer
-    /// stays, unless it is empty.
-    fn drop_presses_on_nothing(&mut self) {
-        // Known: the runner knows the two halves of one press by when they come, so at `step` it drops the
-        // one for the part that is gone.
-        let [one, other] = self.waits.map(|press| {
-            press.map(|press| {
-                let at = match allows_known() {
-                    true => press.place,
-                    false => press.at as u64,
-                };
-                (press.does, at)
-            })
-        });
-        let whole = one == other && !self.is_empty();
-        for part in [BEHAVIOR, LINE] {
-            let has = self.has(part);
-            self.waits[part].take_if(|press| match press.does {
-                // Known: Keys takes a rate from the Rate page, but one that waits goes with the presses.
-                Does::Rate(_) if part == BEHAVIOR && self.behavior != "none" => {
-                    allows_known() && !has && !whole
-                }
-                _ => !has && !whole,
-            });
+    /// The part whose steps play the layer's notes.
+    fn plays(&self) -> usize {
+        if self.scan.on {
+            LINE
+        } else {
+            BEHAVIOR
+        }
+    }
+
+    /// A press that waits for a part the layer no longer has comes to nothing, but one for the whole
+    /// layer, or the Step Rate Keys takes too.
+    fn drop_presses_on_nothing(&mut self, place: u64) {
+        let [behavior, line] = self.waits.map(|press| press.map(|press| press.does));
+        let stays = behavior == line || matches!(behavior, Some(Does::Rate(_)));
+        if self.is_empty() || !self.has(BEHAVIOR) && !self.has(LINE) && !stays {
+            self.waits = [None; 2];
+        }
+        self.keep_the_missing_part_along(place);
+    }
+
+    /// A part the layer does not have pauses and waits as the one that plays; a rate or a Scan Dir is
+    /// for its own part alone.
+    pub(super) fn keep_the_missing_part_along(&mut self, place: u64) {
+        let plays = self.plays();
+        let other = 1 - plays;
+        if self.has(other) {
+            return;
+        }
+        match self.parts[plays].is_paused() {
+            true => self.parts[other].pause(place),
+            false => self.parts[other].go_on(place),
+        }
+        let its_own = |press: &Press| matches!(press.does, Does::Rate(_) | Does::Turn(_));
+        let keeps_its_own = other == BEHAVIOR && self.waits[other].as_ref().is_some_and(its_own);
+        if !keeps_its_own {
+            self.waits[other] = self.waits[plays].filter(|press| !its_own(press));
         }
     }
 
@@ -192,11 +201,7 @@ impl Layer {
             Does::Restart => {
                 own.start_over(place);
                 match part {
-                    BEHAVIOR => {
-                        self.world.start();
-                        // Known: the runner forgets that the line was turned round.
-                        self.turned &= !allows_known();
-                    }
+                    BEHAVIOR => self.world.start(),
                     _ => self.turned = false,
                 }
             }
@@ -249,6 +254,7 @@ impl Layer {
                 self.does(part, press.does, place);
             }
         }
+        self.keep_the_missing_part_along(place);
         if let Some((page, _)) = self.page.filter(|(_, at)| *at == place) {
             self.turn_to(page);
         }
@@ -261,6 +267,7 @@ impl Layer {
                 self.does(part, press.does, place);
             }
         }
+        self.keep_the_missing_part_along(place);
         if let Some((page, _)) = self.page {
             self.turn_to(page);
         }
@@ -295,8 +302,7 @@ impl Layer {
 
     /// Fn + Main: one step of each part that is not paused, unless the one that plays is.
     pub(super) fn step_by_hand(&mut self) {
-        let plays = if self.scan.on { LINE } else { BEHAVIOR };
-        if self.parts[plays].is_paused() {
+        if self.parts[self.plays()].is_paused() {
             return;
         }
         if !self.parts[BEHAVIOR].is_paused() {
@@ -309,12 +315,13 @@ impl Layer {
         }
     }
 
-    /// Whether the part is where it would be had it run as it does now since Play.
+    /// Whether the part takes its next step where and when it would had it run as it does now since
+    /// Play.
     pub(super) fn is_in_time(&self, part: usize, place: u64) -> bool {
         let len = self.len(part);
-        let next = place.next_multiple_of(len);
+        let next = place + self.left(part, place) as u64;
         let step = next / len;
-        self.left(part, place) == (next - place) as i64
+        next.is_multiple_of(len)
             && match part {
                 BEHAVIOR => self.world.stands_at(step),
                 _ => {
