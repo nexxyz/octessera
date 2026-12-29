@@ -1,7 +1,7 @@
 use super::RuntimeWorker;
 
 impl RuntimeWorker {
-    /// Applies deferred menu work, then writes the pending default save, and the newer one it kept
+    /// Builds a waiting Factory load, then writes the pending default save, and the newer one it kept
     /// waiting in the runner, and finishes a recording even when that work failed.
     pub(super) fn prepare_for_exit(&mut self) -> Result<(), String> {
         let deferred_work = self.apply_deferred_work_for_exit();

@@ -245,7 +245,7 @@ impl HeadlessSession {
 
     /// Waits until the audio worker has prepared everything it was handed, the platform service
     /// has answered every job, their answers are delivered, a stopped recording has been written
-    /// and the runner's own short timers (a deferred menu edit) have had 250 ms to fire, so
+    /// and the runner's own short timers (a Factory load, an autosave) have had 250 ms to fire, so
     /// audio and files that depend on them are ready before the clock moves on. Fails when they
     /// are still busy after 20 s.
     pub fn settle(&mut self) -> Result<(), String> {

@@ -2,7 +2,8 @@ use std::time::Instant;
 
 use super::NativeRunner;
 
-pub const EXIT_FLUSH_PASSES: usize = 8;
+/// The first pass builds a waiting Factory load, the second saves what that build changed.
+const EXIT_FLUSH_PASSES: usize = 2;
 
 impl NativeRunner {
     pub fn flush_pending_deferred_work_now(

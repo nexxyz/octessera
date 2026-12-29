@@ -81,7 +81,7 @@ pub(crate) fn save_pending_persistence_for_exit_within(
     }
     read_back_finished_store_jobs(playback, runner, adapter);
     if let Err(error) = settle_deferred_work_for_exit(playback, runner, adapter) {
-        eprintln!("pi exit could not settle deferred menu work: {error}");
+        eprintln!("pi exit could not finish the waiting Factory load and autosave: {error}");
         runner.make_deferred_work_due_now();
     }
     let result = adapter

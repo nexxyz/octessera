@@ -209,8 +209,8 @@ fn every_patch_load_stops_playback_and_ends_every_held_gesture() {
     }
 }
 
-/// A patch load drops what the menu still had going for the old patch: a layer rename not yet
-/// applied, an assign mode and the sample browser, so none of them lands in the loaded patch.
+/// A patch load drops what the menu still had going for the old patch: an open layer
+/// rename, an assign mode and the sample browser, so none of them lands in the loaded patch.
 #[test]
 fn a_patch_load_drops_an_open_edit_the_assign_mode_and_the_sample_browser() {
     let mut device = factory_device();
