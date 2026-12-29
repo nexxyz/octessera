@@ -1,9 +1,10 @@
 use super::super::super::{
-    LaneCurve, NativeLinkIntensity, NativeLinkLayer, NativeValueLane, GRID_HEIGHT, GRID_WIDTH,
+    LaneCurve, NativeLinkAxis, NativeLinkIntensity, NativeLinkLayer, NativeValueLane, GRID_HEIGHT,
+    GRID_WIDTH,
 };
 use crate::native_runner::instrument_runtime::BASE_TRIGGER_VELOCITY;
-use platform_core::{IntensityScale, MusicalEvent, TileTriggerIntent};
-use realtime_engine::synth::{FILTER_CUTOFF_CC, FILTER_RESONANCE_CC};
+use crate::native_runner::slot_control::ControlValue;
+use platform_core::{IntensityScale, TileTriggerIntent};
 
 /// A value lane's input: the tile a press came from, if any, and the intensity it plays at
 /// after Amount and Offset, at least 1.
@@ -61,51 +62,25 @@ fn intensity_lane_value(level: u8, lane: &NativeValueLane) -> u8 {
     value_from_lane(usize::from(level), 128, lane)
 }
 
-pub(in crate::native_runner) fn cc_events_from_intent(
+/// What `sense`'s X/Y and Intensity lanes move for `input`, in the order it is sent: the filter,
+/// then the bend.
+pub(in crate::native_runner) fn lane_values(
     input: LaneInput,
     sense: &NativeLinkLayer,
-    channel: u8,
-) -> Vec<MusicalEvent> {
-    let mut events = Vec::new();
-    let channel = channel.min(15);
-    let lanes = |x: &NativeValueLane, y: &NativeValueLane, intensity: &NativeValueLane| {
-        lane_average(input, x, y, intensity)
+) -> impl Iterator<Item = ControlValue> {
+    let lanes = |lane: fn(&NativeLinkAxis) -> &NativeValueLane, intensity: &NativeValueLane| {
+        lane_average(input, lane(&sense.x), lane(&sense.y), intensity)
     };
-    for (controller, value) in [
-        (
-            FILTER_CUTOFF_CC,
-            lanes(
-                &sense.x.filter_cutoff,
-                &sense.y.filter_cutoff,
-                &sense.intensity.filter_cutoff,
-            ),
-        ),
-        (
-            FILTER_RESONANCE_CC,
-            lanes(
-                &sense.x.filter_resonance,
-                &sense.y.filter_resonance,
-                &sense.intensity.filter_resonance,
-            ),
-        ),
-    ] {
-        if let Some(value) = value {
-            events.push(MusicalEvent::Cc {
-                channel,
-                controller,
-                value,
-            });
-        }
-    }
-    events
-}
-
-/// The bend `sense`'s X/Y and Intensity Bend lanes give `input`, as a 14-bit share of the range.
-pub(in crate::native_runner) fn bend_share_from_intent(
-    input: LaneInput,
-    sense: &NativeLinkLayer,
-) -> Option<u16> {
-    lane_average(input, &sense.x.bend, &sense.y.bend, &sense.intensity.bend).map(bend_lane_position)
+    let intensity = &sense.intensity;
+    [
+        lanes(|axis| &axis.filter_cutoff, &intensity.filter_cutoff).map(ControlValue::Cutoff),
+        lanes(|axis| &axis.filter_resonance, &intensity.filter_resonance)
+            .map(ControlValue::Resonance),
+        lanes(|axis| &axis.bend, &intensity.bend)
+            .map(|value| ControlValue::Bend(bend_lane_position(value))),
+    ]
+    .into_iter()
+    .flatten()
 }
 
 /// The value of the X, Y and Intensity lanes of one kind: the enabled one, or the average of

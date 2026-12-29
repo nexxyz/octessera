@@ -22,7 +22,7 @@ fn set_glide(runner: &mut NativeRunner, ms: i32) {
     runner
         .apply_or_schedule_menu_key("play.transpose.bendGlideMs")
         .unwrap();
-    assert_eq!(runner.slot_bends.glide_ms, ms as u16);
+    assert_eq!(runner.played_bends.glide_ms, ms as u16);
 }
 
 /// The 14-bit pitch bends a MIDI Inst. slot sent.
@@ -101,7 +101,7 @@ fn run_strip<T>(
 #[test]
 fn bend_glide_defaults_to_80_in_and_150_out_and_400_gives_400_in_and_750_out() {
     let mut runner = strip_runner();
-    assert_eq!(runner.slot_bends.glide_ms, 80);
+    assert_eq!(runner.played_bends.glide_ms, 80);
     for (glide, ms_in, ms_out) in [
         (None, 80, 150),
         (Some(400), 400, 750),
@@ -243,7 +243,7 @@ fn bend_glide_is_saved_with_the_patch_loads_at_80_from_an_older_store_and_stays_
     let old = crate::native_runner::added_config_keys::with_added_keys(&payload);
     assert_eq!(old["runtimeConfig"]["bendGlideMs"], 80);
     runner.apply_config_payload(old).unwrap();
-    assert_eq!(runner.slot_bends.glide_ms, 80);
+    assert_eq!(runner.played_bends.glide_ms, 80);
 
     for bad in [json!(1001), json!(-1), json!("80")] {
         let mut payload = runner.config_payload();
@@ -267,7 +267,7 @@ fn the_transpose_row_opens_its_group_and_bend_glide_edits_from_the_device() {
     );
     super::audio_restart_persistence::enter_edit(&mut runner, "play.transpose.bendGlideMs");
     super::audio_restart_persistence::turn(&mut runner, 5);
-    assert_eq!(runner.slot_bends.glide_ms, 125);
+    assert_eq!(runner.played_bends.glide_ms, 125);
     super::audio_restart_persistence::press(&mut runner);
     super::audio_restart_persistence::back(&mut runner);
     assert_eq!(runner.menu.state.stack, vec![3]);

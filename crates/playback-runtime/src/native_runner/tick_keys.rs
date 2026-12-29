@@ -17,7 +17,7 @@ pub(super) fn releases_before_presses(keys: &mut [KeyEvent]) {
                 continue;
             }
             KeyEvent::Release { .. } | KeyEvent::ReleaseAll { .. } => {}
-            KeyEvent::Press(_) | KeyEvent::Control { .. } | KeyEvent::LaneBend { .. } => continue,
+            KeyEvent::Press(_) | KeyEvent::Control(..) => continue,
         }
         let first_press = keys[tick_start..index].iter().position(
             |earlier| matches!(earlier, KeyEvent::Press(press) if releases(&keys[index], press)),
@@ -45,10 +45,7 @@ fn releases(event: &KeyEvent, press: &KeyPress) -> bool {
             slots,
             spares,
         } => slots & (1 << press.slot) != 0 && !spares.leaves(*layer, press.source()),
-        KeyEvent::Press(_)
-        | KeyEvent::Control { .. }
-        | KeyEvent::LaneBend { .. }
-        | KeyEvent::NextTick => false,
+        KeyEvent::Press(_) | KeyEvent::Control(..) | KeyEvent::NextTick => false,
     }
 }
 
@@ -97,17 +94,12 @@ pub(super) fn dedupe_note_ons(
     }
 }
 
-/// Where the lane values a tile sent for the press at `index` start: the CCs and bend of its
-/// X/Y lanes right before it.
+/// Where the lane values a tile sent for the press at `index` start: the controls right
+/// before it.
 fn lane_values_start(keys: &[KeyEvent], index: usize) -> usize {
     keys[..index]
         .iter()
-        .rposition(|event| {
-            !matches!(
-                event,
-                KeyEvent::LaneBend { .. } | KeyEvent::Control { lane: true, .. }
-            )
-        })
+        .rposition(|event| !matches!(event, KeyEvent::Control(..)))
         .map_or(0, |earlier| earlier + 1)
 }
 

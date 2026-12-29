@@ -129,7 +129,7 @@ impl NativeRunner {
                 .collect(),
             xy_release: self.xy.release.clone(),
             xy_smoothing_ms: self.xy.smoothing_ms,
-            bend_glide_ms: self.slot_bends.glide_ms,
+            bend_glide_ms: self.played_bends.glide_ms,
             launch_at: self.launch_at,
             xy_invert_x: self.xy.invert_x,
             xy_invert_y: self.xy.invert_y,

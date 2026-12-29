@@ -4,15 +4,12 @@
 //! Play Transpose and its instrument's Vel Scale and Vel Curve follow live while its key is down.
 
 use super::intent_values::LaneInput;
-use super::{
-    bend_share_from_intent, cc_events_from_intent, instrument_route, midi_event_channel,
-    press_on_pad, push_control, velocity_from_intent, InstrumentRoute, KeyEvent, KeyPress,
-    RoutedMusicalEvents,
-};
+use super::{lane_values, press_on_pad, velocity_from_intent, KeyEvent, KeyPress};
 use crate::native_runner::instrument_runtime::BASE_TRIGGER_VELOCITY;
 use crate::native_runner::live_keys::LiveFinger;
 use crate::native_runner::pad::Pad;
 use crate::native_runner::pad_hits::velocity_against_base;
+use crate::native_runner::slot_control::SlotControl;
 use crate::native_runner::{NativeInstrumentSlot, NativeLinkLayer};
 use platform_core::TileTriggerIntent;
 
@@ -60,31 +57,19 @@ fn laned_velocity(intent: &TileTriggerIntent, velocity: u8, sense: &NativeLinkLa
     )
 }
 
-/// Pushes the filter controls and the bend `sense`'s X/Y and Intensity lanes send for `input`
-/// on `slot`, ahead of the press they ride with. A MIDI Drum, which never bends, an Off slot and
-/// a slot that plays nothing get no bend.
-pub(in crate::native_runner) fn push_lane_controls(
-    out: &mut RoutedMusicalEvents,
-    instruments: &[NativeInstrumentSlot],
+/// What `sense`'s X/Y and Intensity lanes move on `slot` for `input`, ahead of the press they ride
+/// with, but for what the slot has no use for.
+pub(in crate::native_runner) fn controls_at<'a>(
     input: LaneInput,
     slot: u8,
+    instruments: &'a [NativeInstrumentSlot],
     sense: &NativeLinkLayer,
-) {
-    let route = instrument_route(instruments, slot);
-    let channel = midi_event_channel(instruments, slot);
-    for event in cc_events_from_intent(input, sense, channel) {
-        push_control(out, route, event, true);
-    }
-    let bends = !matches!(route, InstrumentRoute::Muted)
-        && instruments
-            .get(usize::from(slot))
-            .is_some_and(|instrument| instrument.kind.can_bend());
-    if let Some(share) = bends
-        .then(|| bend_share_from_intent(input, sense))
-        .flatten()
-    {
-        out.keys.push(KeyEvent::LaneBend { slot, share });
-    }
+) -> impl Iterator<Item = KeyEvent> + 'a {
+    lane_values(input, sense).filter_map(move |value| {
+        let control = SlotControl { slot, value };
+        let place = control.place(instruments)?;
+        Some(KeyEvent::Control(control, place))
+    })
 }
 
 /// `press` struck again from its tile now, as its slot and `sense` play the tile under
@@ -113,22 +98,23 @@ pub(in crate::native_runner) fn press_at_lanes(
     Some(again)
 }
 
-/// The filter controls `press`'s tile sends at `sense`'s X/Y and Intensity lanes now, a Notes In
-/// key's at the Intensity lanes alone; none for a press from no tile or key.
-pub(in crate::native_runner) fn lane_controls(
+/// What `press`'s tile moves on its slot at `sense`'s X/Y and Intensity lanes now, a Notes In key at
+/// the Intensity lanes alone; nothing for a press from no tile or key.
+pub(in crate::native_runner) fn lane_controls<'a>(
     press: &KeyPress,
-    instruments: &[NativeInstrumentSlot],
-    sense: &NativeLinkLayer,
-) -> Vec<KeyEvent> {
-    let mut controls = RoutedMusicalEvents::default();
+    instruments: &'a [NativeInstrumentSlot],
+    sense: &'a NativeLinkLayer,
+) -> impl Iterator<Item = KeyEvent> + 'a {
     let input = match (&press.lane_source, press.keyboard) {
-        (Some(source), _) => LaneInput::of_intent(&source.intent),
-        (None, Some(velocity)) => LaneInput {
+        (Some(source), _) => Some(LaneInput::of_intent(&source.intent)),
+        (None, Some(velocity)) => Some(LaneInput {
             tile: None,
             level: sense.intensity.level(velocity).max(1),
-        },
-        (None, None) => return controls.keys,
+        }),
+        (None, None) => None,
     };
-    push_lane_controls(&mut controls, instruments, input, press.slot, sense);
-    controls.keys
+    let slot = press.slot;
+    input
+        .into_iter()
+        .flat_map(move |input| controls_at(input, slot, instruments, sense))
 }

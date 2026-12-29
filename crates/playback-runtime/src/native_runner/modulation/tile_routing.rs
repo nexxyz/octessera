@@ -14,17 +14,15 @@ mod lane_press;
 mod routed_events;
 
 pub(in crate::native_runner) use event_route::event_channel;
-use event_route::{instrument_route, push_control, route_event_without_intent, set_event_channel};
-pub(super) use event_route::{midi_event_channel, InstrumentRoute};
+use event_route::{
+    instrument_route, midi_event_channel, route_event_without_intent, InstrumentRoute,
+};
 #[cfg(test)]
 pub(in crate::native_runner) use intent_values::bend_lane_position;
 #[cfg(test)]
 pub(in crate::native_runner) use intent_values::value_from_lane;
-pub(in crate::native_runner) use intent_values::{
-    bend_share_from_intent, cc_events_from_intent, velocity_from_intent, LaneInput,
-};
-pub(in crate::native_runner) use lane_press::push_lane_controls;
-use lane_press::tile_press;
+pub(in crate::native_runner) use intent_values::{lane_values, velocity_from_intent, LaneInput};
+use lane_press::{controls_at, tile_press};
 pub(in crate::native_runner) use lane_press::{lane_controls, press_at_lanes, LaneSource};
 pub(in crate::native_runner) use routed_events::RoutedMusicalEvents;
 
@@ -65,7 +63,6 @@ pub(in crate::native_runner) fn route_tile_events(
             continue;
         };
         let channel = event_channel(event);
-        let route = instrument_route(instruments, channel);
         let press = match *event {
             MusicalEvent::NoteOn {
                 channel,
@@ -86,7 +83,9 @@ pub(in crate::native_runner) fn route_tile_events(
         let arp_takes = sense.is_some_and(|sense| sense.arp.mode != ArpMode::None);
         if let Some(sense) = sense.filter(|_| press.is_some() && !arp_takes) {
             let input = LaneInput::of_intent(intent);
-            push_lane_controls(&mut routed, instruments, input, channel, sense);
+            routed
+                .keys
+                .extend(controls_at(input, channel, instruments, sense));
         }
         match *event {
             MusicalEvent::NoteOn { .. } => {
@@ -102,11 +101,7 @@ pub(in crate::native_runner) fn route_tile_events(
                     key_origin::tag_last(&mut routed.keys, sense, intent);
                 }
             }
-            MusicalEvent::Cc { .. } => {
-                let mut event = event.clone();
-                set_event_channel(&mut event, midi_event_channel(instruments, channel));
-                push_control(&mut routed, route, event, false);
-            }
+            MusicalEvent::Cc { .. } => {}
         }
     }
     routed

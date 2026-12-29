@@ -1,5 +1,5 @@
 //! Where an event goes: an internal slot's to the engine, a MIDI Inst.'s to its MIDI channel, an
-//! Off MIDI Inst.'s nowhere; and how an event that names no tile becomes a key or a control.
+//! Off MIDI Inst.'s nowhere; and how an event that names no tile becomes a key.
 
 use super::RoutedMusicalEvents;
 use crate::native_runner::held_keys::{KeyEvent, KeyPress, Sound};
@@ -34,7 +34,7 @@ pub(in crate::native_runner::modulation) fn instrument_route(
 /// Routes an event that names no tile: a note-on sounds untransposed on its slot, on a MIDI Inst.
 /// at its MIDI Velocity, and a Drum or MIDI Drum slot, which plays tiles, takes no such note-on.
 pub(in crate::native_runner::modulation) fn route_event_without_intent(
-    mut event: MusicalEvent,
+    event: MusicalEvent,
     instruments: &[NativeInstrumentSlot],
     out: &mut RoutedMusicalEvents,
 ) {
@@ -43,7 +43,6 @@ pub(in crate::native_runner::modulation) fn route_event_without_intent(
     match event {
         MusicalEvent::NoteOff { channel, note } => {
             out.keys.push(KeyEvent::release(channel, note, None));
-            return;
         }
         MusicalEvent::NoteOn { note, velocity, .. } => {
             if instrument.is_some_and(|instrument| instrument.kind.strikes()) {
@@ -78,30 +77,9 @@ pub(in crate::native_runner::modulation) fn route_event_without_intent(
                 layer: None,
                 live: false,
             }));
-            return;
         }
         MusicalEvent::Cc { .. } => {}
     }
-    let route = instrument_route(instruments, channel);
-    if matches!(route, InstrumentRoute::ExternalMidi) {
-        set_event_channel(&mut event, midi_event_channel(instruments, channel));
-    }
-    push_control(out, route, event, false);
-}
-
-/// Pushes `event` on `route`'s lane; `lane` marks a tile's X/Y lane value.
-pub(in crate::native_runner::modulation) fn push_control(
-    out: &mut RoutedMusicalEvents,
-    route: InstrumentRoute,
-    event: MusicalEvent,
-    lane: bool,
-) {
-    let midi = match route {
-        InstrumentRoute::InternalAudio => false,
-        InstrumentRoute::ExternalMidi => true,
-        InstrumentRoute::Muted => return,
-    };
-    out.keys.push(KeyEvent::Control { midi, lane, event });
 }
 
 pub(in crate::native_runner) fn event_channel(event: &MusicalEvent) -> u8 {
@@ -109,17 +87,6 @@ pub(in crate::native_runner) fn event_channel(event: &MusicalEvent) -> u8 {
         MusicalEvent::NoteOn { channel, .. }
         | MusicalEvent::NoteOff { channel, .. }
         | MusicalEvent::Cc { channel, .. } => *channel,
-    }
-}
-
-pub(in crate::native_runner::modulation) fn set_event_channel(
-    event: &mut MusicalEvent,
-    next_channel: u8,
-) {
-    match event {
-        MusicalEvent::NoteOn { channel, .. }
-        | MusicalEvent::NoteOff { channel, .. }
-        | MusicalEvent::Cc { channel, .. } => *channel = next_channel,
     }
 }
 

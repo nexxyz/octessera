@@ -130,6 +130,11 @@ Each section hands the next one a finished answer and knows nothing further down
   (`pad_assignment.rs`, `drum_pads.rs`, `midi_drum.rs`) and plays them (`pad_hits.rs`) without
   knowing what tile, layer or behavior is behind one. A patch saves a pad by its tile's `x` and `y`,
   and the grid lights it there while you assign.
+- Besides keys, Link tells Shape one more thing: Cutoff, Res or Bend = a value on a slot. Which
+  controller and channel that is, and how a slot gives a value back, is Shape's (`slot_control.rs`).
+- Shape bends a slot by one played bend and the slot's own Bend row (`slot_bend.rs`). Which slots a
+  keyboard's pitch bend or the Transpose page's strip reaches is worked out from the layers in
+  `played_bends.rs`, which hands each slot the sum.
 - Play is a remote control over the other sections: it controls playback, shows their settings, and
   changes them through their own edit path or the modulation path of LFOs, X/Y and CC, so a setting has
   one owner and both places show the same. Only what is live belongs to Play, such as mutes, the

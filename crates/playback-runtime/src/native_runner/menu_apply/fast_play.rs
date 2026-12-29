@@ -1,6 +1,6 @@
 use super::super::launch::LAUNCH_AT_KEY;
 use super::super::play_pages::{ActivePlayMode, PlayMode};
-use super::super::slot_bend::{BEND_GLIDE_KEY, MAX_BEND_GLIDE_MS};
+use super::super::played_bends::{BEND_GLIDE_KEY, MAX_BEND_GLIDE_MS};
 use super::super::{LaunchAt, NativeRunner};
 use super::fast::value_changed;
 
@@ -41,7 +41,7 @@ impl NativeRunner {
             return false;
         };
         let value = value.clamp(0, MAX_BEND_GLIDE_MS) as u16;
-        if value_changed(&mut self.slot_bends.glide_ms, value) {
+        if value_changed(&mut self.played_bends.glide_ms, value) {
             self.rebase_and_recompose_modulation_key(BEND_GLIDE_KEY);
             self.mark_fast_autosave_dirty();
         }

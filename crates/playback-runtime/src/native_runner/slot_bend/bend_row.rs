@@ -1,7 +1,7 @@
 //! A slot's live Bend row: its value with a Link LFO on it, and the short ramp a MIDI Inst. slot
 //! sends it as.
 
-use super::StripGlide;
+use super::BendGlide;
 use crate::native_runner::{InstrumentType, NativeRunner};
 use platform_core::INSTRUMENT_COUNT;
 use std::time::{Duration, Instant};
@@ -30,7 +30,7 @@ impl NativeRunner {
             let shown = self.slot_bends.row_shown[slot];
             let moving = self.slot_bends.row_ramp[slot].is_some_and(|ramp| ramp.target == target);
             if !moving && shown != target {
-                self.slot_bends.row_ramp[slot] = Some(StripGlide {
+                self.slot_bends.row_ramp[slot] = Some(BendGlide {
                     from: shown,
                     target,
                     started_at: now,

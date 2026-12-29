@@ -7,7 +7,7 @@
 
 use super::super::launch::LAUNCH_AT_KEY;
 use super::super::play_pages::faders::FADER_COUNT;
-use super::super::slot_bend::{BEND_GLIDE_KEY, MAX_BEND_GLIDE_MS};
+use super::super::played_bends::{BEND_GLIDE_KEY, MAX_BEND_GLIDE_MS};
 use super::super::{normalize_xy_smoothing_ms, LaunchAt, NativeParamBinding, NativeRunner, Value};
 use super::source::{ModulationAxis, ModulationSourceId};
 use super::target::TargetValueKind;
@@ -166,8 +166,8 @@ impl NativeRunner {
             }),
             Setting::BendGlide => value.as_f64().is_some_and(|ms| {
                 let ms = ms.round().clamp(0.0, f64::from(MAX_BEND_GLIDE_MS)) as u16;
-                let changed = self.slot_bends.glide_ms != ms;
-                self.slot_bends.glide_ms = ms;
+                let changed = self.played_bends.glide_ms != ms;
+                self.played_bends.glide_ms = ms;
                 changed
             }),
             Setting::LaunchAt => {

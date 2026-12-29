@@ -13,6 +13,7 @@
 use super::held_keys::{KeyEvent, Spares};
 use super::live_keys::{held_without_arp, hold_arp_key};
 use super::modulation::RoutedMusicalEvents;
+use super::slot_control::ControlValue;
 use super::tick_keys::{dedupe_note_ons, releases_before_presses};
 use super::{ArpMode, NativeRunner};
 use platform_core::MusicalEvent;
@@ -29,9 +30,7 @@ impl NativeRunner {
         let bpm = self.clock_bpm();
         let mut keys = std::mem::take(&mut events.keys).into_iter().peekable();
         while keys.peek().is_some() {
-            let run = std::iter::from_fn(|| {
-                keys.next_if(|key| !matches!(key, KeyEvent::LaneBend { .. }))
-            });
+            let run = std::iter::from_fn(|| keys.next_if(|key| !key.is_bend()));
             let (live_keys, layers) = (&self.live_keys, &self.layers);
             let held_live = |slot, pitch, pad_voice| {
                 held_without_arp(live_keys, layers, slot, pitch, pad_voice)
@@ -39,8 +38,12 @@ impl NativeRunner {
             let instruments = &self.instruments;
             let land = |press: &_| super::note_gate::land_press(press, instruments, bpm);
             self.held_keys.play(run, land, held_live, events);
-            if let Some(KeyEvent::LaneBend { slot, share }) = keys.next() {
-                self.play_lane_bend(usize::from(slot), share, events);
+            if let Some(KeyEvent::Control(control, _)) = keys.next() {
+                let slot = usize::from(control.slot);
+                self.hand_over_played_bend(slot);
+                if let ControlValue::Bend(share) = control.value {
+                    self.play_lane_bend(slot, share, events);
+                }
             }
         }
         for event in &events.midi {

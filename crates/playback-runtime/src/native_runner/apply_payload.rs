@@ -271,9 +271,10 @@ impl NativeRunner {
         candidate.config_revision = self.config_revision;
         candidate.audio_revisions = self.audio_revisions.clone();
         candidate.commit_configuration_runtime_plan(&plan);
-        let bend_glide_ms = candidate.slot_bends.glide_ms;
+        let bend_glide_ms = candidate.played_bends.glide_ms;
         candidate.slot_bends = self.slot_bends.clone();
-        candidate.slot_bends.glide_ms = bend_glide_ms;
+        candidate.played_bends = self.played_bends.clone();
+        candidate.played_bends.glide_ms = bend_glide_ms;
         *self = candidate;
         self.rest_all_bends();
         self.pending.factory_load_due_at = None;

@@ -1,5 +1,5 @@
-//! Pitch bend per instrument slot. A MIDI keyboard's pitch bend on channel n bends the Live Inst
-//! of layer Ln, as its notes play there. An internal slot bends by its Bend Range (semitones at
+//! Pitch bend per instrument slot: what the player bends it by (`played_bends`), one value however
+//! many layers play the slot, and its own Bend row. An internal slot bends by its Bend Range (semitones at
 //! a full bend) and gets its position as two engine Cc events; a MIDI Inst. slot sends the
 //! keyboard's pitch bend on its own channel as it came, since the instrument on the other end
 //! owns the range. A Link Bend lane's tile bend replaces the slot's own until that moves (or
@@ -10,33 +10,26 @@
 mod bend_row;
 mod bend_wire;
 mod rest;
-mod strip;
 
 use bend_wire::{cc_pair, cc_pair_on, send_bend};
 
 use super::modulation::RoutedMusicalEvents;
-use super::{InstrumentType, NativeRunner, LAYER_COUNT};
-use crate::protocol::RunnerMessage;
-use crate::runtime::MidiControlChange;
+use super::{InstrumentType, NativeRunner};
 use platform_core::{MusicalEvent, INSTRUMENT_COUNT};
 use realtime_engine::synth::{bend_position, MIRROR_BEND_LSB, MIRROR_BEND_MSB};
 use std::time::{Duration, Instant};
 
 pub(crate) const DEFAULT_BEND_RANGE: u8 = 2;
 pub(crate) const MAX_BEND_RANGE: u8 = 24;
-const CENTER: u16 = 8192;
+pub(super) const CENTER: u16 = 8192;
 
-/// The Transpose page's Bend Glide: how long the bend strip takes to reach a held position. The
-/// spring back takes 15/8 of it, so the default 80 ms returns over 150 ms.
-pub(crate) const DEFAULT_BEND_GLIDE_MS: u16 = 80;
-pub(crate) const MAX_BEND_GLIDE_MS: i32 = 1000;
-pub(crate) const BEND_GLIDE_KEY: &str = "play.transpose.bendGlideMs";
+/// A bend moving from one share of the Bend Range to another.
 #[derive(Clone, Copy, Debug)]
-struct StripGlide {
-    from: f32,
-    target: f32,
-    started_at: Instant,
-    duration: Duration,
+pub(super) struct BendGlide {
+    pub(super) from: f32,
+    pub(super) target: f32,
+    pub(super) started_at: Instant,
+    pub(super) duration: Duration,
 }
 
 /// A bend sent to a slot: where (the engine slot, or a MIDI channel) and its 14-bit position, and
@@ -61,38 +54,27 @@ struct LaneBend {
 
 #[derive(Clone, Debug)]
 pub(super) struct SlotBends {
-    /// The pitch bend each keyboard channel last sent, 14 bits.
-    keyboard: [u16; LAYER_COUNT],
+    /// What the player bends each slot by, as a share of its range, as last handed over.
+    played: [f32; INSTRUMENT_COUNT],
     /// The bend last sent to each slot's destination, `None` until one went out or after a reset.
     sent: [Option<SentBend>; INSTRUMENT_COUNT],
     /// A Link LFO on a slot's Bend row: the row's value with the LFO on it, in percent.
     lfo: [Option<f64>; INSTRUMENT_COUNT],
     /// A Link Bend lane's last tile bend on each slot, until the slot's own bend moves.
     lane: [Option<LaneBend>; INSTRUMENT_COUNT],
-    /// The strip's current share of the Bend Range, -1 to +1, and the glide moving it.
-    strip: f32,
-    strip_glide: Option<StripGlide>,
-    /// The strip column held down.
-    strip_held: Option<usize>,
-    /// The Bend Glide row, in ms.
-    pub(super) glide_ms: u16,
     /// What a MIDI Inst. slot has sent of its Bend row so far (a share of the range, -1 to +1) and
     /// the glide still moving it to the row's value.
     row_shown: [f32; INSTRUMENT_COUNT],
-    row_ramp: [Option<StripGlide>; INSTRUMENT_COUNT],
+    row_ramp: [Option<BendGlide>; INSTRUMENT_COUNT],
 }
 
 impl Default for SlotBends {
     fn default() -> Self {
         Self {
-            keyboard: [CENTER; LAYER_COUNT],
+            played: [0.0; INSTRUMENT_COUNT],
             sent: [None; INSTRUMENT_COUNT],
             lfo: [None; INSTRUMENT_COUNT],
             lane: [None; INSTRUMENT_COUNT],
-            strip: 0.0,
-            strip_glide: None,
-            strip_held: None,
-            glide_ms: DEFAULT_BEND_GLIDE_MS,
             row_shown: [0.0; INSTRUMENT_COUNT],
             row_ramp: [None; INSTRUMENT_COUNT],
         }
@@ -104,28 +86,22 @@ pub(super) fn fraction(position: u16) -> f32 {
     (f32::from(position) - f32::from(CENTER)) / f32::from(CENTER)
 }
 
+impl SlotBends {
+    pub(super) fn set_played(&mut self, slot: usize, share: f32) {
+        self.played[slot] = share;
+    }
+}
+
 impl NativeRunner {
-    /// The bend of `slot` as a fraction of its range, -1 to +1: the keyboard's pitch bend on the
-    /// channel of the layer whose Live Inst it is, the slot's Bend row, and the Transpose page's
-    /// strip when a layer it is on plays the slot.
+    /// The bend of `slot` as a fraction of its range, -1 to +1: what the player bends it by and
+    /// the slot's Bend row.
     fn slot_bend_fraction(&self, slot: usize) -> f32 {
-        let hears_keyboard =
-            self.instruments[slot].kind != InstrumentType::Midi || self.midi.notes_thru;
-        let keyboard = (0..LAYER_COUNT)
-            .filter(|&layer| hears_keyboard && self.layers[layer].link.live_target() == Some(slot))
-            .map(|layer| fraction(self.slot_bends.keyboard[layer]))
-            .sum::<f32>();
         let row = if self.instruments[slot].kind == InstrumentType::Midi {
             self.slot_bends.row_shown[slot]
         } else {
             self.bend_row_target(slot)
         };
-        let strip = if self.slot_bends.strip != 0.0 && self.strip_bends_slot(slot) {
-            self.slot_bends.strip
-        } else {
-            0.0
-        };
-        (keyboard + row + strip).clamp(-1.0, 1.0)
+        (self.slot_bends.played[slot] + row).clamp(-1.0, 1.0)
     }
 
     /// When the strip's glide or a MIDI Inst.'s Bend row ramp ends, for the host to tick until.
@@ -158,6 +134,7 @@ impl NativeRunner {
     /// destination changed (its type, its MIDI channel) leaves the old one at center first, and
     /// one that stops copying its bend to MIDI out (MIDI Drum, Off) leaves its copy at center.
     pub(super) fn queue_slot_bends_at(&mut self, now: Instant) {
+        self.hand_over_played_bends();
         self.advance_midi_row_ramps(now);
         let mut audio = std::mem::take(&mut self.pending_note_offs.audio);
         let mut midi = std::mem::take(&mut self.pending_note_offs.midi);
@@ -289,18 +266,5 @@ impl NativeRunner {
             },
             (false, _) => (internal(CENTER, CENTER), false),
         }
-    }
-
-    /// A keyboard's pitch bend on `change.channel` bends the Live Inst of its layer.
-    pub(super) fn send_keyboard_bend(
-        &mut self,
-        change: MidiControlChange,
-    ) -> Result<Vec<RunnerMessage>, String> {
-        let layer = usize::from(change.channel);
-        if self.midi.notes_in && layer < LAYER_COUNT {
-            self.slot_bends.keyboard[layer] = change.bend14();
-            self.queue_slot_bends();
-        }
-        self.messages_without_snapshot()
     }
 }

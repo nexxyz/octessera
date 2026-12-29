@@ -3,6 +3,7 @@
 
 use super::super::live_keys::LiveFinger;
 use super::super::modulation::RoutedMusicalEvents;
+use super::super::slot_control::{ControlPlace, ControlValue, SlotControl};
 use crate::protocol::{PadEvent, PadHit};
 use platform_core::MusicalEvent;
 
@@ -225,6 +226,19 @@ pub(in crate::native_runner) fn tag_layer(
 }
 
 impl KeyEvent {
+    pub(in crate::native_runner) fn is_bend(&self) -> bool {
+        matches!(
+            self,
+            Self::Control(
+                SlotControl {
+                    value: ControlValue::Bend(_),
+                    ..
+                },
+                _
+            )
+        )
+    }
+
     /// The release of `slot`'s key `pitch`, on `pad_voice` or with none on every voice.
     pub(in crate::native_runner) fn release(slot: u8, pitch: u8, pad_voice: Option<u8>) -> Self {
         Self::Release {
@@ -259,19 +273,10 @@ pub(in crate::native_runner) enum KeyEvent {
         slots: u16,
         spares: Spares,
     },
-    /// A CC on the internal (`midi` false) or MIDI lane, in order with the notes around it; a
-    /// `lane` one is a tile's X/Y lane value, which rides with the press right after it.
-    Control {
-        midi: bool,
-        lane: bool,
-        event: MusicalEvent,
-    },
-    /// A Link Bend lane's tile bend for `slot`, a 14-bit share of its range: the runner sends it
-    /// through the slot's bend, in order with the notes around it.
-    LaneBend {
-        slot: u8,
-        share: u16,
-    },
+    /// What a tile's lanes move on its slot, which rides with the press right after it, and where
+    /// it plays. The runner sends a bend through the slot's bend, in order with the notes around
+    /// it.
+    Control(SlotControl, ControlPlace),
     /// Where one tick ends and the next begins at one time, as a round or phase of a pulse step
     /// changes: releases go before presses only within a tick.
     NextTick,

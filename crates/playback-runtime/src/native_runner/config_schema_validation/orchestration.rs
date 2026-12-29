@@ -12,7 +12,7 @@ use super::Value;
 use crate::native_menu::HOME_VISUALS;
 use crate::native_runner::play_fx::config::{play_fx_param_specs, play_fx_targets, play_fx_types};
 use crate::native_runner::play_pages::PlayMode;
-use crate::native_runner::slot_bend::MAX_BEND_GLIDE_MS;
+use crate::native_runner::played_bends::MAX_BEND_GLIDE_MS;
 use crate::native_runner::{AuxPriority, LaunchAt};
 use realtime_engine::synth::DspRuntimeConfig;
 use serde_json::Map;

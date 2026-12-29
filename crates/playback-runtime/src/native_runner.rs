@@ -204,6 +204,7 @@ mod play_control;
 pub(crate) mod play_fx;
 pub(crate) mod play_pages;
 mod play_transpose;
+pub(crate) mod played_bends;
 mod portable_patch_validation;
 mod preset_native_completion;
 mod random_streams;
@@ -219,7 +220,7 @@ mod setup_portal_state;
 mod setup_system_results;
 mod signal_view;
 pub(crate) mod slot_bend;
-mod slot_filter;
+mod slot_control;
 mod snapshot;
 mod state_instrument_types;
 mod state_link;
@@ -407,6 +408,7 @@ pub struct NativeRunner {
     midi_cc_learn: Option<midi_cc_in::MidiCcLearn>,
     keyboard_notes: Vec<midi_note_in::HeldKeyboardNote>,
     slot_bends: slot_bend::SlotBends,
+    played_bends: played_bends::PlayedBends,
     /// Whether the sustain pedal is down on each keyboard channel.
     sustain_down: [bool; LAYER_COUNT],
     /// The mod wheel, sustain pedal and channel pressure Notes Thru last passed on, per MIDI out

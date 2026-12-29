@@ -1,8 +1,7 @@
-//! Bends coming to rest: Panic, a patch load, Reset, Clone, a Bend lane switched off and a
-//! keyboard's Reset All Controllers put a slot's bend back where it starts, Stop takes an internal
-//! slot's lane bend back to its own bend, and Panic sends every bend again for gear that lost it.
+//! Bends coming to rest: Panic, a patch load, Reset, Clone and a Bend lane switched off put a
+//! slot's bend back where it starts, Stop takes an internal slot's lane bend back to its own bend,
+//! and Panic sends every bend again for gear that lost it.
 
-use super::CENTER;
 use crate::native_runner::NativeRunner;
 use platform_core::INSTRUMENT_COUNT;
 
@@ -20,7 +19,7 @@ impl NativeRunner {
     pub(in crate::native_runner) fn rest_internal_lane_bends(&mut self) {
         let mut rested = false;
         for slot in 0..INSTRUMENT_COUNT {
-            let (_, internal) = self.wanted_bend(slot, self.slot_bend_fraction(slot));
+            let (_, internal) = self.wanted_bend(slot, 0.0);
             if !internal || self.slot_bends.lane[slot].take().is_none() {
                 continue;
             }
@@ -75,20 +74,7 @@ impl NativeRunner {
             self.show_value(&key, &0.into());
             self.rebase_and_recompose_modulation_key(&key);
         }
-        self.slot_bends.strip = 0.0;
-        self.slot_bends.strip_glide = None;
-        self.slot_bends.strip_held = None;
+        self.rest_bend_strip();
         self.reset_keyboard_bend(None);
-    }
-
-    /// Back to no keyboard bend: Reset All Controllers on `channel`, Notes In turning off, a
-    /// Panic or a patch load. Every channel when `channel` is `None`.
-    pub(in crate::native_runner) fn reset_keyboard_bend(&mut self, channel: Option<u8>) {
-        for (layer, position) in self.slot_bends.keyboard.iter_mut().enumerate() {
-            if channel.is_none_or(|channel| usize::from(channel) == layer) {
-                *position = CENTER;
-            }
-        }
-        self.queue_slot_bends();
     }
 }

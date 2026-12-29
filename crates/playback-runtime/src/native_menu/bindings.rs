@@ -4,7 +4,7 @@ use super::{
     NativeMenuItem,
 };
 use crate::native_runner::launch::LAUNCH_AT_KEY;
-use crate::native_runner::slot_bend::{BEND_GLIDE_KEY, MAX_BEND_GLIDE_MS};
+use crate::native_runner::played_bends::{BEND_GLIDE_KEY, MAX_BEND_GLIDE_MS};
 use crate::native_runner::LaunchAt;
 
 pub(crate) const XY_GLIDE_MAX_MS: i32 = 5000;

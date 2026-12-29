@@ -291,7 +291,7 @@ impl NativeConfigSnapshot {
             global_fx_memory: runner.global_fx_memory.clone(),
             master_volume: runner.display.ui.master_volume,
             random_seed: runner.random_seed,
-            bend_glide_ms: runner.slot_bends.glide_ms,
+            bend_glide_ms: runner.played_bends.glide_ms,
             launch_at: runner.launch_at,
             voice_stealing_mode: runner.voice_stealing_mode,
             audio_io: runner.audio_io,

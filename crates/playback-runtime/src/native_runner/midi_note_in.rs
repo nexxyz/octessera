@@ -194,7 +194,7 @@ impl NativeRunner {
         let link = &self.layers[layer].link;
         // The lane values ride with the press; the Arp sends them with each of its turns instead.
         let mut keys = match link.arp.mode {
-            ArpMode::None => lane_controls(&press, &self.instruments, link),
+            ArpMode::None => lane_controls(&press, &self.instruments, link).collect(),
             _ => Vec::new(),
         };
         keys.push(KeyEvent::Press(press));

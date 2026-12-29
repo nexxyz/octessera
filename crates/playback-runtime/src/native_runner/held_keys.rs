@@ -63,10 +63,7 @@ impl HeldKeys {
         out: &mut RoutedMusicalEvents,
     ) {
         for event in events {
-            debug_assert!(
-                !matches!(event, KeyEvent::LaneBend { .. }),
-                "a lane bend reached the held keys"
-            );
+            debug_assert!(!event.is_bend(), "a lane bend reached the held keys");
             match event {
                 KeyEvent::Press(press) => {
                     let landed = land(&press);
@@ -95,13 +92,8 @@ impl HeldKeys {
                     };
                     self.release_unless(keeps, spares == Spares::Keyboard, out);
                 }
-                KeyEvent::Control {
-                    midi: true, event, ..
-                } => out.midi.push(event),
-                KeyEvent::Control {
-                    midi: false, event, ..
-                } => out.audio.push(event),
-                KeyEvent::LaneBend { .. } | KeyEvent::NextTick => {}
+                KeyEvent::Control(control, place) => control.send_filter(place, out),
+                KeyEvent::NextTick => {}
             }
         }
     }

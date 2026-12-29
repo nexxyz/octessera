@@ -179,7 +179,7 @@ const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
     AddedKey {
         kinds: PATCH_DOCUMENTS,
         path: &["bendGlideMs"],
-        default: || Value::from(super::slot_bend::DEFAULT_BEND_GLIDE_MS),
+        default: || Value::from(super::played_bends::DEFAULT_BEND_GLIDE_MS),
     },
     AddedKey {
         kinds: PATCH_DOCUMENTS,

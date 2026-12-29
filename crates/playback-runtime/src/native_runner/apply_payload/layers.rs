@@ -41,7 +41,7 @@ impl NativeRunner {
         }
         apply_xy_release_payload(self, runtime);
         if let Some(ms) = runtime.bend_glide_ms {
-            self.slot_bends.glide_ms = ms;
+            self.played_bends.glide_ms = ms;
         }
         if let Some(launch_at) = runtime.launch_at.as_deref() {
             self.launch_at =

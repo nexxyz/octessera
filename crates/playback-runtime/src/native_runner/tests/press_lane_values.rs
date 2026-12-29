@@ -4,6 +4,7 @@
 use super::arp_fixtures::arp_key;
 use super::*;
 use crate::native_runner::held_keys::{KeyEvent, Sound};
+use crate::native_runner::slot_control::{ControlPlace, ControlValue, SlotControl};
 use crate::native_runner::tick_keys::drop_presses;
 use realtime_engine::synth::{bend_position, BEND_MSB};
 
@@ -17,58 +18,44 @@ fn press(pitch: u8, velocity: u8) -> KeyEvent {
     KeyEvent::Press(key)
 }
 
-fn cutoff(value: u8, lane: bool) -> KeyEvent {
-    KeyEvent::Control {
-        midi: false,
-        lane,
-        event: MusicalEvent::Cc {
-            channel: 0,
-            controller: 74,
-            value,
-        },
-    }
+fn lane_value(value: ControlValue, place: ControlPlace) -> KeyEvent {
+    KeyEvent::Control(SlotControl { slot: 0, value }, place)
+}
+
+fn cutoff(value: u8) -> KeyEvent {
+    lane_value(ControlValue::Cutoff(value), ControlPlace::Engine)
 }
 
 fn lane_bend(share: u16) -> KeyEvent {
-    KeyEvent::LaneBend { slot: 0, share }
+    lane_value(ControlValue::Bend(share), ControlPlace::Engine)
 }
 
-/// What each key is, by its note, controller or bend share.
+/// What each key is, by its note, filter value or bend share.
 fn shape(keys: &[KeyEvent]) -> Vec<String> {
     keys.iter()
         .map(|key| match key {
             KeyEvent::Press(press) => format!("on {} v{}", press.pitch, press.sound.velocity()),
-            KeyEvent::Control {
-                lane,
-                event: MusicalEvent::Cc { value, .. },
-                ..
-            } => format!("cc {value}{}", if *lane { " lane" } else { "" }),
-            KeyEvent::LaneBend { share, .. } => format!("bend {share}"),
+            KeyEvent::Control(control, _) => match control.value {
+                ControlValue::Cutoff(value) => format!("cutoff {value}"),
+                ControlValue::Resonance(value) => format!("res {value}"),
+                ControlValue::Bend(share) => format!("bend {share}"),
+            },
             KeyEvent::Release { pitch, .. } => format!("off {pitch}"),
             other => format!("{other:?}"),
         })
         .collect()
 }
 
-/// Dropping a press drops the internal and MIDI lane CCs and the bend right before it; a CC that
-/// is no lane value and a release stay.
+/// Dropping a press drops the internal and MIDI filter values and the bend right before it; another
+/// press's and a release stay.
 #[test]
 fn dropping_a_press_drops_its_tiles_lane_values_and_nothing_else() {
     let mut keys = vec![
-        cutoff(10, false),
-        cutoff(20, true),
+        cutoff(20),
         lane_bend(100),
         press(60, 100),
-        cutoff(30, true),
-        KeyEvent::Control {
-            midi: true,
-            lane: true,
-            event: MusicalEvent::Cc {
-                channel: 2,
-                controller: 71,
-                value: 40,
-            },
-        },
+        cutoff(30),
+        lane_value(ControlValue::Resonance(40), ControlPlace::Midi(2)),
         lane_bend(200),
         press(62, 100),
         KeyEvent::release(0, 60, None),
@@ -79,10 +66,10 @@ fn dropping_a_press_drops_its_tiles_lane_values_and_nothing_else() {
     );
     assert_eq!(
         shape(&keys),
-        ["cc 10", "cc 20 lane", "bend 100", "on 60 v100", "off 60"]
+        ["cutoff 20", "bend 100", "on 60 v100", "off 60"]
     );
     drop_presses(&mut keys, |key| matches!(key, KeyEvent::Press(_)));
-    assert_eq!(shape(&keys), ["cc 10", "off 60"]);
+    assert_eq!(shape(&keys), ["off 60"]);
 }
 
 /// What `sound_keys` plays of two layers' presses of one key of one slot on one tick, at
@@ -94,10 +81,10 @@ fn merged(velocities: (u8, u8)) -> Vec<String> {
     runner.instruments[0].bend_range = 12;
     let mut events = RoutedMusicalEvents {
         keys: vec![
-            cutoff(20, true),
+            cutoff(20),
             lane_bend(4096),
             press(60, velocities.0),
-            cutoff(90, true),
+            cutoff(90),
             lane_bend(12288),
             press(60, velocities.1),
         ],
@@ -150,7 +137,7 @@ fn tile_press_with_cutoff(x: usize, cutoff_value: u8, pitch: u8, velocity: u8) -
         },
         finger: None,
     });
-    vec![cutoff(cutoff_value, true), KeyEvent::Press(key)]
+    vec![cutoff(cutoff_value), KeyEvent::Press(key)]
 }
 
 /// `presses` with a lane bend of `share` ahead of their lane values.
@@ -179,9 +166,9 @@ fn a_merged_octaves_copy_leaves_with_its_own_tiles_lane_values() {
         ]),
         [
             "bend 100",
-            "cc 20 lane",
+            "cutoff 20",
             "on 72 v80",
-            "cc 30 lane",
+            "cutoff 30",
             "on 60 v100"
         ]
     );
@@ -191,7 +178,7 @@ fn a_merged_octaves_copy_leaves_with_its_own_tiles_lane_values() {
             tile_press_with_cutoff(1, 30, 60, 100),
             tile_press_with_cutoff(1, 30, 72, 100),
         ]),
-        ["cc 30 lane", "on 60 v100", "cc 30 lane", "on 72 v100"]
+        ["cutoff 30", "on 60 v100", "cutoff 30", "on 72 v100"]
     );
 }
 
@@ -258,7 +245,7 @@ fn a_restamp_dropped_delay_copy_takes_its_lane_values_along() {
 #[test]
 fn a_release_moves_ahead_of_a_press_and_its_lane_values() {
     let mut keys = vec![
-        cutoff(20, true),
+        cutoff(20),
         lane_bend(100),
         press(60, 100),
         KeyEvent::release(0, 60, None),
@@ -266,7 +253,7 @@ fn a_release_moves_ahead_of_a_press_and_its_lane_values() {
     crate::native_runner::tick_keys::releases_before_presses(&mut keys);
     assert_eq!(
         shape(&keys),
-        ["off 60", "cc 20 lane", "bend 100", "on 60 v100"]
+        ["off 60", "cutoff 20", "bend 100", "on 60 v100"]
     );
 }
 

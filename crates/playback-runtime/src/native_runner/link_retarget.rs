@@ -12,7 +12,6 @@ use super::{
     ScanMode, TriggerAction, TriggerProbabilityMode,
 };
 use platform_core::{NativeBehavior, PlayStyle};
-use realtime_engine::synth::{FILTER_CUTOFF_CC, FILTER_RESONANCE_CC};
 
 /// What of a layer's Link decides where its presses and releases go; cheap to copy before an
 /// edit.
@@ -154,37 +153,11 @@ impl NativeRunner {
         }
     }
 
-    /// A lane switched off, or the `slots` its layer no longer plays, give their latched value
-    /// back, each kind unless a lane of that kind still reaches the slot: Filter Cutoff and Res
-    /// forget their CC on an internal slot, and Bend goes back to the slot's own bend. Gear on a
-    /// MIDI channel gets that CC, 74 or 71, at 64, the middle, once per channel, from a MIDI Inst.
-    /// or MIDI Drum on it or an internal slot Send MIDI copies there, and not while a lane of that
-    /// kind still plays another slot on that channel. An Off slot gets no filter CC.
-    fn neutralize_lanes(&mut self, slots: u16, [cutoff, resonance, bend]: [bool; 3]) {
+    /// A lane switched off, or the `slots` its layer no longer plays, give the values their lanes
+    /// left on them back, each of Filter Cutoff, Filter Res and Bend `lanes_off` names.
+    fn neutralize_lanes(&mut self, slots: u16, lanes_off: [bool; 3]) {
         let reached = [0, 1, 2].map(|kind| self.lane_reached_slots(kind));
-        let copied = self.midi_internal_note_channels();
-        let driven = [0, 1].map(|kind| {
-            (0..super::INSTRUMENT_COUNT)
-                .filter(|slot| reached[kind] >> slot & 1 == 1)
-                .filter_map(|slot| self.filter_destination(slot, copied)?.1)
-                .fold(0u16, |channels, channel| channels | 1 << channel)
-        });
-        let mut reset = [0u16; 2];
-        for slot in (0..super::INSTRUMENT_COUNT).filter(|slot| slots >> slot & 1 == 1) {
-            let free = |kind: usize| reached[kind] >> slot & 1 == 0;
-            for (kind, on, controller) in [
-                (0, cutoff, FILTER_CUTOFF_CC),
-                (1, resonance, FILTER_RESONANCE_CC),
-            ] {
-                if on && free(kind) {
-                    let busy = driven[kind] | reset[kind];
-                    reset[kind] |= self.neutralize_filter_cc(slot, controller, busy, copied);
-                }
-            }
-            if bend && free(2) {
-                self.forget_lane_bend(slot);
-            }
-        }
+        self.give_back_controls(slots, lanes_off, reached);
     }
 
     /// The slots a lane of `kind` (Filter Cutoff, Filter Res, Bend) reaches on any layer.
