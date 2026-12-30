@@ -49,6 +49,12 @@ pub(crate) trait BehaviorWorld: Sized + Serialize + DeserializeOwned {
         None
     }
 
+    /// Whether a layer listens as soon as it picks this behavior; one that can also do without
+    /// starts deaf. Asked only of a behavior that hears.
+    fn listens_from_start() -> bool {
+        false
+    }
+
     /// Whether a drag across the grid paints tiles or plays each as a key held down.
     fn grid_interaction() -> GridInteraction {
         GridInteraction::Paint

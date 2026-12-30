@@ -248,7 +248,8 @@ impl NativeRunner {
         let wants = std::array::from_fn(|index| {
             let layer = self.layers.get(index)?;
             let form = layer.engine.behavior().hears()?;
-            Some((form, layer.listen_to.heard_as(form)))
+            let listen_to = layer.listen_to.heard_as(form);
+            (listen_to != ListenTo::Off).then_some((form, listen_to))
         });
         self.sound_listening.listen(wants);
         for (index, clocks) in self.transport.layer_clocks.iter().enumerate() {
@@ -258,8 +259,8 @@ impl NativeRunner {
         }
     }
 
-    /// Hands layer `index`'s behavior what it hears, for the step it takes now. A song at rest,
-    /// stepped by hand, hears nothing.
+    /// Hands layer `index`'s behavior what it hears, for the step it takes now. A layer
+    /// that listens to nothing, and a song at rest stepped by hand, hear silence.
     pub(super) fn hand_over_what_is_heard(&mut self, index: usize) {
         let Some(form) = self.layers[index].engine.behavior().hears() else {
             return;

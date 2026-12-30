@@ -51,7 +51,7 @@ impl NativeLayer {
             name: super::behavior_menu::behavior_display_label(behavior_id),
             auto_name: true,
             seeded: false,
-            listen_to: Default::default(),
+            listen_to: super::sound_listening::ListenTo::start_of(engine.behavior()),
             behavior_config,
             behavior_memory: Default::default(),
             engine,

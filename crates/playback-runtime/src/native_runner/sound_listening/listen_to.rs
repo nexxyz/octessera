@@ -1,10 +1,12 @@
-use platform_core::{HeardForm, BUS_COUNT, INSTRUMENT_COUNT};
+use platform_core::{HeardForm, NativeBehavior, BUS_COUNT, INSTRUMENT_COUNT};
 use realtime_engine::synth::SignalSource;
 
 /// What a layer whose behavior listens to the sound listens to, its Listen To row.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(in crate::native_runner) enum ListenTo {
+    /// Nothing: the behavior hears silence.
     #[default]
+    Off,
     Master,
     Instrument(usize),
     Bus(usize),
@@ -18,8 +20,9 @@ impl ListenTo {
     /// Every choice, the ones a behavior hearing `form` offers.
     pub(in crate::native_runner) fn choices(form: HeardForm) -> Vec<Self> {
         match form {
-            HeardForm::Volumes => vec![Self::Instruments, Self::Buses],
-            HeardForm::Bands | HeardForm::Wave => std::iter::once(Self::Master)
+            HeardForm::Volumes => vec![Self::Off, Self::Instruments, Self::Buses],
+            HeardForm::Bands | HeardForm::Wave => [Self::Off, Self::Master]
+                .into_iter()
                 .chain((0..INSTRUMENT_COUNT).map(Self::Instrument))
                 .chain((0..BUS_COUNT).map(Self::Bus))
                 .collect(),
@@ -27,19 +30,29 @@ impl ListenTo {
     }
 
     pub(super) fn offered_to(self, form: HeardForm) -> bool {
-        let of_volumes = matches!(self, Self::Instruments | Self::Buses);
-        of_volumes == (form == HeardForm::Volumes)
+        match self {
+            Self::Off => true,
+            Self::Instruments | Self::Buses => form == HeardForm::Volumes,
+            Self::Master | Self::Instrument(_) | Self::Bus(_) => form != HeardForm::Volumes,
+        }
     }
 
-    fn first_for(form: HeardForm) -> Self {
-        match form {
-            HeardForm::Volumes => Self::Instruments,
-            HeardForm::Bands | HeardForm::Wave => Self::Master,
+    /// What a layer listens to when it picks `behavior`.
+    pub(in crate::native_runner) fn start_of(behavior: NativeBehavior) -> Self {
+        Self::start(behavior.hears(), behavior.listens_from_start())
+    }
+
+    pub(super) fn start(form: Option<HeardForm>, listens: bool) -> Self {
+        match form.filter(|_| listens) {
+            None => Self::Off,
+            Some(HeardForm::Volumes) => Self::Instruments,
+            Some(HeardForm::Bands | HeardForm::Wave) => Self::Master,
         }
     }
 
     pub(in crate::native_runner) fn wire_name(self) -> String {
         match self {
+            Self::Off => "off".into(),
             Self::Master => "master".into(),
             Self::Instrument(index) => format!("I{}", index + 1),
             Self::Bus(index) => format!("B{}", index + 1),
@@ -55,22 +68,22 @@ impl ListenTo {
             .find(|choice| choice.wire_name() == name)
     }
 
-    /// This choice as a behavior hearing `form` takes it: one it does not offer reads as its first.
+    /// This choice as a behavior hearing `form` takes it: one it does not offer reads as Off.
     pub(in crate::native_runner) fn heard_as(self, form: HeardForm) -> Self {
         if self.offered_to(form) {
             self
         } else {
-            Self::first_for(form)
+            Self::Off
         }
     }
 
-    /// The one signal it listens to; None for the volumes of several.
+    /// The one signal it listens to; None for the volumes of several and for Off.
     pub(super) fn signal(self) -> Option<SignalSource> {
         match self {
             Self::Master => Some(SignalSource::Master),
             Self::Instrument(index) => Some(SignalSource::Instrument(index)),
             Self::Bus(index) => Some(SignalSource::Bus(index)),
-            Self::Instruments | Self::Buses => None,
+            Self::Off | Self::Instruments | Self::Buses => None,
         }
     }
 

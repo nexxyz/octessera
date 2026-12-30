@@ -222,7 +222,8 @@ the grid, so one layer's music becomes another layer's notes.
 **Listen To** picks whose sound it is. `spectrum` and `waveform` listen to the whole
 mix (`master`), one instrument (`I1` to `I8`) or one FX bus (`B1` to `B4`).
 `volumes` watches all the instruments (`insts`), or all the buses, with the master
-in the sixth column.
+in the sixth column. `off` closes its ears, and these three go dark. Picking a behavior
+puts **Listen To** back where that behavior starts.
 
 Press a tile and that column jumps to your finger. You hear it, and it stays for the
 next step before the sound takes over again. A key on a MIDI keyboard does the same,

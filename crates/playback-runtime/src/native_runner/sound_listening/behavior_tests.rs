@@ -210,8 +210,8 @@ fn listen_to_shows_for_a_behavior_that_listens_with_what_it_can_hear() {
         if listens {
             assert!(!shown("layers.0.build.seeded"), "{behavior}");
             let count = match *behavior {
-                "volumes" => 2,
-                _ => 1 + INSTRUMENT_COUNT + BUS_COUNT,
+                "volumes" => 3,
+                _ => 2 + INSTRUMENT_COUNT + BUS_COUNT,
             };
             let row = runner.menu.item_for_key(LISTEN_TO).unwrap();
             assert!(
@@ -223,25 +223,56 @@ fn listen_to_shows_for_a_behavior_that_listens_with_what_it_can_hear() {
 }
 
 #[test]
-fn listen_to_stays_with_the_layer_through_other_behaviors_and_a_saved_patch() {
+fn a_pick_starts_listen_to_afresh_and_a_saved_patch_keeps_it() {
     let tap = private_tap();
     let mut runner = listening("spectrum", tap);
-    set_menu_enum(&mut runner, LISTEN_TO, "B3");
     let shows = |runner: &NativeRunner| runner.menu.value_for_key(LISTEN_TO);
     for (behavior, shown) in [
         ("volumes", Some("instruments")),
         ("life", None),
-        ("waveform", Some("B3")),
+        ("waveform", Some("master")),
+        ("spectrum", Some("master")),
     ] {
+        runner.layers[0].listen_to = ListenTo::Bus(2);
         runner.select_layer_behavior(0, behavior).unwrap();
-        runner.rebuild_menu();
         assert_eq!(shows(&runner).as_deref(), shown, "{behavior}");
+        if shown.is_none() {
+            assert_eq!(runner.layers[0].listen_to, ListenTo::Off);
+        }
     }
-    let saved = runner.config_payload();
-    let mut loaded = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    loaded.apply_config_payload(saved).unwrap();
-    assert_eq!(shows(&loaded).as_deref(), Some("B3"));
-    assert_eq!(loaded.layers[0].listen_to, ListenTo::Bus(2));
+    for choice in ["B3", "off"] {
+        set_menu_enum(&mut runner, LISTEN_TO, choice);
+        let mut loaded = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        loaded
+            .apply_config_payload(runner.config_payload())
+            .unwrap();
+        assert_eq!(shows(&loaded).as_deref(), Some(choice));
+        assert_eq!(loaded.layers[0].listen_to, runner.layers[0].listen_to);
+    }
+}
+
+#[test]
+fn off_is_dark_and_takes_no_sound() {
+    for behavior in LISTENERS {
+        let tap = private_tap();
+        let mut runner = listening(behavior, tap);
+        press_play_key(&mut runner);
+        let play = |runner: &mut NativeRunner| {
+            for _ in 0..12 {
+                strike(tap, false);
+                let wave = (0..2048).map(|at| (at as f32 * 0.05).sin());
+                tap.publish_mono(SignalSource::Master, wave, DEFAULT_AUDIO_SAMPLE_RATE);
+                internal_pulses(runner, 1);
+            }
+            (
+                heights(runner) != [0; 8],
+                tap.measures_peaks() || !tap.selected().is_empty(),
+            )
+        };
+        assert_eq!(play(&mut runner), (true, true), "{behavior}");
+        set_menu_enum(&mut runner, LISTEN_TO, "off");
+        assert_eq!(play(&mut runner), (false, false), "{behavior}");
+    }
 }
 
 /// I1 at full level, or with `quiet` 27 dB below it, half as high.

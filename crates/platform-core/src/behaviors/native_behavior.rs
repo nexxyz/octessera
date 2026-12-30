@@ -95,6 +95,14 @@ macro_rules! native_behaviors {
                 }
             }
 
+            /// Whether a layer listens as soon as it picks this behavior.
+            pub fn listens_from_start(self) -> bool {
+                match self {
+                    $(Self::$world => <$state>::listens_from_start(),)*
+                    _ => false,
+                }
+            }
+
             pub fn grid_interaction(self) -> GridInteraction {
                 match self {
                     $(Self::$world => <$state>::grid_interaction(),)*

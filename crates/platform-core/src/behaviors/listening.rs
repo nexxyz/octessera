@@ -89,6 +89,10 @@ impl<L: Listener> BehaviorWorld for ListeningState<L> {
         Some(L::FORM)
     }
 
+    fn listens_from_start() -> bool {
+        true
+    }
+
     fn draws_random_numbers() -> bool {
         false
     }

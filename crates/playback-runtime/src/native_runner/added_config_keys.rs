@@ -30,7 +30,7 @@ struct AddedKey {
 /// each instrument's Vel Scale and Vel Curve, at 100 and linear, which leave a velocity alone; and
 /// each layer's Pitch Wheel, bending over the whole Bend Range as a keyboard's did before it, with its
 /// Mod Wheel and Pressure, all lanes off, and their Slots, empty; and
-/// each layer's Listen To, at master, which only a behavior that listens to the sound reads.
+/// each layer's Listen To, off, which only a behavior that listens to the sound reads.
 const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
     AddedKey {
         kinds: PATCH_DOCUMENTS,
@@ -45,7 +45,7 @@ const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
     AddedKey {
         kinds: PATCH_DOCUMENTS,
         path: &["layers", "*", "build", "listenTo"],
-        default: || Value::String("master".into()),
+        default: || Value::String("off".into()),
     },
     AddedKey {
         kinds: PATCH_DOCUMENTS,

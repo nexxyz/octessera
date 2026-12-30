@@ -1,4 +1,4 @@
-use super::NativeRunner;
+use super::{sound_listening::ListenTo, NativeRunner};
 
 impl NativeRunner {
     pub(super) fn apply_layer_behavior_selection(
@@ -30,6 +30,7 @@ impl NativeRunner {
         }
         if let Some(layer) = self.layers.get_mut(layer_index) {
             layer.behavior_id = behavior_id.to_string();
+            layer.listen_to = ListenTo::start_of(behavior);
         }
         self.apply_behavior_link_defaults(layer_index, behavior);
         self.set_layer_behavior_config(layer_index, next_config);

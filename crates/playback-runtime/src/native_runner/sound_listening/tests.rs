@@ -20,23 +20,29 @@ fn sine(hz: f32, amplitude: f32) -> impl Iterator<Item = f32> {
 }
 
 #[test]
-fn every_choice_has_its_own_name_and_a_form_reads_one_it_does_not_offer_as_its_first() {
+fn every_choice_has_its_own_name_and_a_form_reads_one_it_does_not_offer_as_off() {
     let mut names = std::collections::BTreeSet::new();
     for form in [HeardForm::Volumes, HeardForm::Bands] {
         for choice in ListenTo::choices(form) {
-            assert!(names.insert(choice.wire_name()));
+            assert!(names.insert(choice.wire_name()) || choice == ListenTo::Off);
             assert_eq!(ListenTo::from_wire(&choice.wire_name()), Some(choice));
             assert_eq!(choice.heard_as(form), choice);
             assert!(choice.offered_to(form));
         }
     }
-    assert_eq!(names.len(), 2 + 1 + 8 + 4);
+    assert_eq!(names.len(), 1 + 2 + 1 + 8 + 4);
     assert_eq!(ListenTo::from_wire("I9"), None);
-    assert_eq!(
-        ListenTo::Bus(1).heard_as(HeardForm::Volumes),
-        ListenTo::Instruments
-    );
-    assert_eq!(ListenTo::Buses.heard_as(HeardForm::Wave), ListenTo::Master);
+    assert_eq!(ListenTo::Bus(1).heard_as(HeardForm::Volumes), ListenTo::Off);
+    assert_eq!(ListenTo::Buses.heard_as(HeardForm::Wave), ListenTo::Off);
+}
+
+#[test]
+fn a_behavior_that_only_can_listen_starts_at_off() {
+    for form in [HeardForm::Volumes, HeardForm::Bands, HeardForm::Wave] {
+        assert_eq!(ListenTo::start(Some(form), false), ListenTo::Off);
+        assert_ne!(ListenTo::start(Some(form), true), ListenTo::Off);
+    }
+    assert_eq!(ListenTo::start(None, true), ListenTo::Off);
 }
 
 #[test]

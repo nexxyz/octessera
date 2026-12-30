@@ -85,7 +85,7 @@ Build
 │   │       ├── volumes
 │   │       └── waveform
 │   ├── Step Rate: [1/32T | 1/32 | 1/16T | 1/16 | 1/8T | 1/8 | 1/4T | 1/4 | 1/2T | 1/2 | 1/1T | 1/1]  ← how often the behavior steps, scanned or not (Link Scan Unit only moves the line); hidden for none
-│   ├── Listen To: [master | I1 .. I8 | B1 .. B4], for volumes [insts | buses]  ← whose sound the layer hears; only for a listening behavior
+│   ├── Listen To: [off | master | I1 .. I8 | B1 .. B4], for volumes [off | insts | buses]  ← whose sound the layer hears; only for a listening behavior
 │   ├── ... behavior config menu rows from configMenu() ← hidden for none
 │   ├── Seeded: [on | off]                       ← default off; hidden for none, keys, looper, sequencer and the listening behaviors, which draw no random numbers
 │   ├── Auto Label: [on | off]                   ← on: label follows the behavior ID; off: manual text
@@ -111,13 +111,15 @@ Build
   blockout, play directly with Note Preview off; every other behavior plays directly with Note
   Preview on. Build itself knows nothing of Link; the values stay editable, and a patch load keeps
   the saved ones. See [Link > Events and scanning](link.md#events-and-scanning).
-- `Listen To` (`layers.N.build.listenTo`: `master`, `I1`..`I8`, `B1`..`B4`, `instruments`, `buses`;
-  default `master`) belongs to the layer, not to the behavior, and is saved with the patch. `spectrum`
-  and `waveform` take one sound: the master mix as you hear it, or an instrument or FX bus as its
-  Shape `Signal` view shows it, before its volume. `volumes` takes every instrument or every bus, after
-  its volume and mute. A choice the picked behavior does not offer reads as its first one, `insts` or
-  `master`, and is kept for the behavior that has it. It takes effect at once; the layer starts
-  from silence and shows the new sound at its next step.
+- `Listen To` (`layers.N.build.listenTo`: `off`, `master`, `I1`..`I8`, `B1`..`B4`, `instruments`,
+  `buses`) belongs to the layer and is saved with the patch. `spectrum` and `waveform` take one sound:
+  the master mix as you hear it, or an instrument or FX bus as its Shape `Signal` view shows it, before
+  its volume. `volumes` takes every instrument or every bus, after its volume and mute. `off` hears
+  silence, which leaves these three dark, and takes no work. Picking a behavior sets Listen To to that
+  behavior's start, as it sets Link: `master` for `spectrum` and `waveform`, `insts` for `volumes`,
+  `off` for every other. A patch load keeps the saved one; a saved choice the behavior does not offer
+  reads as `off`. A change takes effect at once; the layer starts from silence and shows the new sound
+  at one of its next steps.
 - Each layer remembers the settings of every behavior it played (keys
   `layers.N.build.<behavior>.<setting>`): picking one again brings its settings back, a first pick
   starts from the behavior's defaults, and bindings to the behavior the layer left wait for it
