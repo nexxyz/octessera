@@ -2247,7 +2247,8 @@ Keys (instruments in either Note Mode):
   kit voice its pad has when the note-on sounds). Pads with different sounds are
   different keys and never cut each other; the same sound again strikes its key again. A note-off
   from a tile releases its pitch on what that tile's pad has; an empty pad releases nothing. Assigning a pad
-  another sound, or clearing it, ends the keys held on its old one at once; presses still waiting
+  another sound, or clearing it, ends the keys held on its old one at once, and a finger or Notes In
+  key still down on it has nothing left to let go; presses still waiting
   for a Delay play what the pad has when they land, nothing on an empty one.
 - Each instrument keeps one table of its held keys with what each sounds as (internal voice, MIDI
   channel and note, or Sampler and Drum tile). A key on a `oneshot` instrument, a pitched Arp

@@ -104,6 +104,7 @@ fn a_later_off_on_another_instrument_keeps_a_press_routed_after_its_own_off() {
                 slot,
                 note: 60,
                 pad: Some(crate::native_runner::pad::Pad::of_tile(2, 3)),
+                live: false,
             },
             finger: None,
         })

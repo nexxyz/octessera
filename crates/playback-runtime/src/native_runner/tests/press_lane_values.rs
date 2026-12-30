@@ -22,6 +22,7 @@ fn release(note: u8) -> KeyEvent {
         slot: 0,
         note,
         pad: None,
+        live: false,
     };
     KeyEvent::Release(release, None)
 }

@@ -84,7 +84,8 @@ impl NativeRunner {
 
     /// A pad assigned another voice, or cleared, no longer releases its old voice, and a scan's Off
     /// may come from another pad than the one that struck it, so the keys `slot` holds on that old
-    /// voice end now. What the pad still has to play plays its new voice.
+    /// voice end now, and a finger still on the pad has nothing left to let go. What the pad still
+    /// has to play plays its new voice.
     fn release_restamped_pads(&mut self, slot: usize, before: &[Option<u8>]) {
         let after = self.pad_voices(slot);
         let old_voices = before
@@ -93,9 +94,13 @@ impl NativeRunner {
             .filter(|(before, after)| before.is_some() && before != after)
             .filter_map(|(before, _)| *before)
             .fold(0_u16, |voices, voice| voices | 1 << voice);
+        let reassigned = (before.iter().zip(&after).enumerate())
+            .filter(|(_, (before, after))| before != after)
+            .fold(0_u64, |pads, (pad, _)| pads | 1 << pad);
         let Ok(slot) = u8::try_from(slot) else {
             return;
         };
+        self.held_keys.forget_live_presses(slot, reassigned);
         let mut released = super::modulation::RoutedMusicalEvents::default();
         for voice in (0..8).filter(|voice| old_voices & (1 << voice) != 0) {
             self.held_keys.release_pad_voice(slot, voice, &mut released);

@@ -68,7 +68,6 @@ impl Player {
         self.layer.map(usize::from)
     }
 
-    #[cfg(test)]
     pub(super) fn is_live(self) -> bool {
         self.spared_from == Some(Spares::Live)
     }

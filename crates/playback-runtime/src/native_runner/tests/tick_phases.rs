@@ -134,6 +134,7 @@ fn a_drain_a_step_left_lands_at_the_time_of_the_hit_it_lands_with() {
             slot: 0,
             note: 64,
             pad: None,
+            live: false,
         },
         finger: None,
     })];

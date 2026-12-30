@@ -108,7 +108,7 @@ impl Run {
                 for (pitch, sound, _, origin, _, live) in self.runner.held_keys.keys_of(slot) {
                     let held_live = self.runner.live_keys.iter().any(|key| {
                         self.runner.layers[key.layer].link.arp.mode == ArpMode::None
-                            && key.holds(&self.runner.instruments, (slot, pitch, sound.pad_voice()))
+                            && key.holds(&self.runner, (slot, pitch, sound.pad_voice()))
                     });
                     assert!(
                         line_plays_on || origin.0 != Some(layer) || live || held_live,

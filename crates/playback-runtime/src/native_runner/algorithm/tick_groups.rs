@@ -143,6 +143,7 @@ mod tests {
             slot: 0,
             note: 60,
             pad: None,
+            live: false,
         };
         let release = KeyEvent::Release(release, None);
         let mut layer_ticks = [

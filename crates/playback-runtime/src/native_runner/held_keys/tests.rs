@@ -43,6 +43,7 @@ fn release(note: u8) -> KeyEvent {
         slot: SYNTH,
         note,
         pad: None,
+        live: false,
     };
     KeyEvent::Release(release, None)
 }

@@ -114,9 +114,9 @@ impl Run {
                 *holds
                     && *layer == Some(0)
                     && !tile.is_some_and(|tile| started.contains(&tile))
-                    && !live_keys.iter().any(|key| {
-                        key.holds(&self.runner.instruments, (*slot, *pitch, sound.pad_voice()))
-                    })
+                    && !live_keys
+                        .iter()
+                        .any(|key| key.holds(&self.runner, (*slot, *pitch, sound.pad_voice())))
             })
             .collect::<Vec<_>>();
         assert!(pressed.is_empty(), "{at}: Play sounds {pressed:?}");
@@ -270,7 +270,7 @@ impl Run {
             .into_iter()
             .filter(|(slot, pitch, pad)| {
                 live.iter()
-                    .any(|key| key.holds(&runner.instruments, (*slot, *pitch, *pad)))
+                    .any(|key| key.holds(runner, (*slot, *pitch, *pad)))
             })
             .collect()
     }
@@ -288,11 +288,11 @@ impl Run {
         self.holding_keys()
             .into_iter()
             .filter(|(slot, pitch, pad)| {
-                own.holds(&runner.instruments, (*slot, *pitch, *pad))
+                own.holds(runner, (*slot, *pitch, *pad))
                     && runner
                         .live_keys
                         .iter()
-                        .filter(|key| key.holds(&runner.instruments, (*slot, *pitch, *pad)))
+                        .filter(|key| key.holds(runner, (*slot, *pitch, *pad)))
                         .count()
                         == 1
             })

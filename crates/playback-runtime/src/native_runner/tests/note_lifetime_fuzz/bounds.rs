@@ -171,7 +171,7 @@ impl Run {
         let live = runner
             .live_keys
             .iter()
-            .any(|key| key.holds(&runner.instruments, (slot, pitch, pad_voice)));
+            .any(|key| key.holds(runner, (slot, pitch, pad_voice)));
         // An Off row sent elsewhere leaves a layer's own notes sounding by design, but a key
         // pressed live ends at its finger-up whatever that row plays.
         let off_left = !live

@@ -136,12 +136,22 @@ pub(in crate::native_runner) struct KeyPress {
     pub(in crate::native_runner) player: Player,
 }
 
+impl KeyPress {
+    /// Pressed by a finger or a Notes In key itself, not by an Arp turn of it.
+    pub(in crate::native_runner) fn is_live(&self) -> bool {
+        self.length_ms.is_none() && (self.keyboard || self.player.is_live())
+    }
+}
+
 /// A release of `slot`'s key `note` on `pad`, or with none on every pad.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::native_runner) struct KeyRelease {
     pub(in crate::native_runner) slot: u8,
     pub(in crate::native_runner) note: u8,
     pub(in crate::native_runner) pad: Option<Pad>,
+    /// From a finger or a Notes In key, which pressed the same pad; a step's Off may come from
+    /// another pad than the one that struck.
+    pub(in crate::native_runner) live: bool,
 }
 
 /// How a press plays on its slot as it lands.

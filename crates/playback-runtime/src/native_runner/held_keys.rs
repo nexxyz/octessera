@@ -38,6 +38,9 @@ struct HeldKey {
 pub(in crate::native_runner) struct HeldKeys {
     keys: Vec<[Option<HeldKey>; KEYS_PER_INSTRUMENT]>,
     presses: u64,
+    /// Each slot's pads assigned another sound since a live press last struck them, a bit per pad:
+    /// the live press before that has nothing left to let go.
+    reassigned: [u64; INSTRUMENT_COUNT],
     #[cfg(test)]
     pub(in crate::native_runner) trace: tracing::Trace,
 }
@@ -47,6 +50,7 @@ impl Default for HeldKeys {
         Self {
             keys: vec![std::array::from_fn(|_| None); INSTRUMENT_COUNT],
             presses: 0,
+            reassigned: [0; INSTRUMENT_COUNT],
             #[cfg(test)]
             trace: Default::default(),
         }
@@ -70,6 +74,7 @@ impl HeldKeys {
                     let landed = land(&press);
                     self.press(press, sound, landed, out);
                 }
+                KeyEvent::Release(release, _) if self.has_forgotten(&release) => {}
                 KeyEvent::Release(release, voice) => {
                     let names = |key: &HeldKey| {
                         key.note == release.note
@@ -118,6 +123,9 @@ impl HeldKeys {
         if slot >= self.keys.len() {
             sound.start_into(landed.length_ms, out);
             return;
+        }
+        if let Some(pad) = press.pad.filter(|_| press.is_live()) {
+            self.reassigned[slot] &= !(1 << pad.index());
         }
         let voice = sound.voice();
         let pad_voice = sound.pad_voice();
@@ -323,6 +331,20 @@ impl HeldKeys {
                 }
             }
         }
+    }
+
+    /// Forgets the live presses of `slot`'s `pads`, a bit per pad, as each got another sound.
+    pub(in crate::native_runner) fn forget_live_presses(&mut self, slot: u8, pads: u64) {
+        if let Some(reassigned) = self.reassigned.get_mut(usize::from(slot)) {
+            *reassigned |= pads;
+        }
+    }
+
+    /// Whether the press `release` lets go of was forgotten.
+    pub(in crate::native_runner) fn has_forgotten(&self, release: &KeyRelease) -> bool {
+        let pads = self.reassigned.get(usize::from(release.slot));
+        release.live
+            && (release.pad.zip(pads)).is_some_and(|(pad, pads)| pads >> pad.index() & 1 == 1)
     }
 
     /// Releases the keys `slot` holds on its Sampler sample slot or Drum kit voice `pad_voice`.

@@ -264,3 +264,48 @@ fn a_press_waiting_for_its_delay_plays_the_new_sample_until_its_off() {
         );
     }
 }
+
+/// A pad assigned another sample, or its first one, under a finger: the sample it rang ends at
+/// once, and the finger-up ends nothing of another finger that plays the new sample on the same
+/// note. The pad's next press lets go again.
+#[test]
+fn a_finger_up_from_a_reassigned_pad_ends_no_other_fingers_note() {
+    for (kind, note_behavior) in [
+        (InstrumentType::Sampler, "hold"),
+        (InstrumentType::Sampler, "oneshot"),
+        (InstrumentType::Drum, "oneshot"),
+    ] {
+        for before in [Some(1), None] {
+            let at = format!("{kind:?} {note_behavior} {before:?}");
+            let mut runner = sampler_runner(note_behavior);
+            runner.instruments[0].kind = kind;
+            runner.instruments[0].note_off_cuts = true;
+            runner.instruments[0].sample_assignments.clear();
+            let assign = |runner: &mut NativeRunner, x: usize, voice: u8| {
+                match kind {
+                    InstrumentType::Drum => {
+                        runner.handle_drum_assignment_grid_press(0, voice, x, 0)
+                    }
+                    _ => runner.handle_sample_assignment_grid_press(0, voice.into(), x, 0),
+                }
+                pad_releases(&runner.messages_without_snapshot().unwrap())
+            };
+            if let Some(voice) = before {
+                assign(&mut runner, 1, voice);
+            }
+            assign(&mut runner, 3, 2);
+            let finger = |runner: &mut NativeRunner, kind: &str, x: usize| {
+                let input = json!({ "type": format!("grid_{kind}"), "x": x, "y": 0 });
+                pad_releases(&device_input(runner, input))
+            };
+            finger(&mut runner, "press", 1);
+            finger(&mut runner, "press", 3);
+            let cut = assign(&mut runner, 1, 2);
+            assert_eq!(cut, before.map(|voice| (voice, 1)).as_slice(), "{at}");
+            assert_eq!(finger(&mut runner, "release", 1), [], "{at}");
+            assert_eq!(finger(&mut runner, "release", 3), [(2, 3)], "{at}");
+            finger(&mut runner, "press", 1);
+            assert_eq!(finger(&mut runner, "release", 1), [(2, 1)], "{at}");
+        }
+    }
+}

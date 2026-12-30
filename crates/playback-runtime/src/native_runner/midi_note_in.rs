@@ -162,6 +162,7 @@ impl NativeRunner {
                 slot,
                 note: note.note,
                 pad: pad.flatten(),
+                live: true,
             },
             finger: Some(finger),
         };

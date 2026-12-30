@@ -46,13 +46,11 @@ pub(super) struct LiveKey {
 #[cfg(test)]
 impl LiveKey {
     /// Whether this key holds the key of a slot, note and pad voice, as its release would let it up
-    /// on `instruments` now.
-    pub(super) fn holds(
-        &self,
-        instruments: &[super::NativeInstrumentSlot],
-        held: (u8, u8, Option<u8>),
-    ) -> bool {
-        (self.release).is_some_and(|release| lets_up(instruments, &release.key, held))
+    /// on `runner` now.
+    pub(super) fn holds(&self, runner: &NativeRunner, held: (u8, u8, Option<u8>)) -> bool {
+        (self.release).is_some_and(|LinkRelease { key, .. }| {
+            !runner.held_keys.has_forgotten(&key) && lets_up(&runner.instruments, &key, held)
+        })
     }
 }
 
@@ -232,9 +230,9 @@ impl NativeRunner {
             );
         }
         let release = route(up).0.into_iter().find_map(|event| match event {
-            LinkEvent::Release(release) => Some(LinkRelease {
+            LinkEvent::Release(LinkRelease { key, .. }) => Some(LinkRelease {
+                key: KeyRelease { live: true, ..key },
                 finger: Some(finger),
-                ..release
             }),
             _ => None,
         });
@@ -358,6 +356,7 @@ impl NativeRunner {
             .iter()
             .filter(|key| self.layers[key.layer].link.arp.mode == ArpMode::None)
             .filter_map(|key| Some(key.release?.key))
+            .filter(|release| !self.held_keys.has_forgotten(release))
             .collect()
     }
 

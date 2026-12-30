@@ -81,7 +81,12 @@ pub(in crate::native_runner) fn route_tile_events(
             } => {
                 let pad = Some(Pad::of_tile(intent.x, intent.y));
                 routed.push(LinkEvent::Release(LinkRelease {
-                    key: KeyRelease { slot, note, pad },
+                    key: KeyRelease {
+                        slot,
+                        note,
+                        pad,
+                        live: false,
+                    },
                     finger: None,
                 }));
             }
