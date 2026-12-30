@@ -259,6 +259,12 @@ back to the first page. Turn to another page by hand, and Advance turns on from 
 restart or new speed goes back to the page that's due.
 With Advance `Off`, each page is a pattern of its own, and only you turn it.
 
+Advance doesn't have to match the scan line, and it's more fun when it doesn't. Take
+two pages, a Step Rate of 1/8, and a scan line that also moves in 1/8 steps. Now set
+Advance to 7: the page turns one column earlier in every bar, so the line plays the
+start of one page and the end of the other, in a new mix each time. After 7 bars it
+all comes round again.
+
 A page you pick while the music plays waits for the bar, unless you set Launch At on the
 [Launch page](play.md#launch) to `beat` or `step`. Until it comes in, you can still pick another one, or go back to the
 page that's playing. While you're paused or stopped, a page you pick is there at
