@@ -96,7 +96,12 @@ impl NativeRunner {
         answers_pick: bool,
     ) {
         let label = match port {
-            MidiPortDirection::Out => "MIDI Out",
+            MidiPortDirection::Out => {
+                if connected {
+                    self.queue_slot_bends();
+                }
+                "MIDI Out"
+            }
             MidiPortDirection::In => {
                 self.midi_port_reports.in_down = match (ok, connected) {
                     (false, _) => Some("No clock: MIDI In failed"),

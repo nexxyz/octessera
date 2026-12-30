@@ -624,13 +624,16 @@ change; only the distance per detent does.
   and so does a change of `MIDI To` or `USB To`, by its menu row, Load System or a restore, which moves
   MIDI out between the computer and the MIDI Gear ports; those also let every held Notes In key
   and pedal up, as a MIDI In pick does. A One-Shot note's Gate note-off still waiting goes to the old port
-  too, not later to the new one. A device setting that moves no MIDI port (USB Audio, HDMI audio)
+  too, not later to the new one. Every bend on the old port goes to center, a MIDI Inst.'s and the
+  Send MIDI copies', and a bend still played, such as a wheel held up, goes to the new port once it
+  is connected. A device setting that moves no MIDI port (USB Audio, HDMI audio)
   leaves held and waiting notes alone.
-- Picking another MIDI In (or Disconnect) lets every held Notes In key up at once, as its key-up
-  will never come; an unplugged MIDI In does the same through the host's All Notes Off below.
+- Picking another MIDI In (or Disconnect) lets every held Notes In key up at once and the wheels
+  rest, as its key-up will never come; an unplugged MIDI In does the same through the host's All
+  Notes Off and Reset All Controllers below.
 - Active Sensing (`0xFE`): once MIDI In has sent it, more than 300 ms without it lets every held
-  Notes In key up, as All Notes Off on all 16 channels would (MIDI 1.0's timeout for a lost cable
-  or device). A device that never sends it is never timed out, and picking another MIDI In (or
+  Notes In key up and the wheels rest, as All Notes Off and Reset All Controllers on all 16
+  channels would (MIDI 1.0's timeout for a lost cable or device). A device that never sends it is never timed out, and picking another MIDI In (or
   none) forgets the old one's. That release is Octessera's own, so the echo guard never drops it.
   Octessera sends none.
 - Every note-off Octessera sends is `0x8n` with release velocity 64, MIDI 1.0's value for a sender

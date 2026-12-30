@@ -44,12 +44,16 @@ pub fn midi_panic_status(
     }
 }
 
-/// Sends the runtime All Notes Off (CC 123) and Reset All Controllers (CC 121) on every channel once
-/// a MIDI In connection is closed, so the keys its device held go up and its wheels rest.
+/// All Notes Off and Reset All Controllers: what a keyboard that is gone gets on every channel.
+pub(crate) const KEYBOARD_GONE_CONTROLLERS: [u8; 2] = [123, 121];
+
+/// Sends the runtime `KEYBOARD_GONE_CONTROLLERS` on every channel once a MIDI In connection is
+/// closed, so the keys its device held go up and its wheels rest.
 pub fn release_closed_midi_input_keys(handler: &dyn Fn(Vec<u8>)) {
     for channel in 0..16 {
-        handler(vec![0xB0 | channel, 123, 0]);
-        handler(vec![0xB0 | channel, 121, 0]);
+        for controller in KEYBOARD_GONE_CONTROLLERS {
+            handler(vec![0xB0 | channel, controller, 0]);
+        }
     }
 }
 

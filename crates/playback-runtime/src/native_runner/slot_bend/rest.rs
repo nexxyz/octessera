@@ -2,9 +2,11 @@
 //! slot's bend back where it starts, Stop takes an internal slot's lane bend back to its own bend,
 //! and Panic sends every bend again for gear that lost it.
 
-use super::wanted_bend;
+use super::bend_wire::{cc_pair_on, send_bend};
+use super::{wanted_bend, CENTER};
 use crate::native_runner::NativeRunner;
 use platform_core::INSTRUMENT_COUNT;
+use realtime_engine::synth::{MIRROR_BEND_LSB, MIRROR_BEND_MSB};
 
 impl NativeRunner {
     /// A Bend lane switched off: `slot` goes back to its own bend.
@@ -46,6 +48,25 @@ impl NativeRunner {
             if let Some(sent) = self.slot_bends.sent[slot].as_mut().filter(|_| can_bend) {
                 sent.position = u16::MAX;
                 sent.share = u16::MAX;
+            }
+        }
+    }
+
+    /// MIDI Out moves to another port: every bend on it, a MIDI Inst.'s and Send MIDI's copies, goes
+    /// to center first. The bends themselves stay, so the next queue bends the new gear.
+    pub(in crate::native_runner) fn center_bends_on_old_midi_out(&mut self) {
+        let out = &mut self.pending_note_offs;
+        for sent in self.slot_bends.sent.iter_mut().flatten() {
+            if sent.share == CENTER {
+                continue;
+            }
+            sent.share = CENTER;
+            if sent.external {
+                sent.position = CENTER;
+                send_bend(*sent, false, &mut out.audio, &mut out.midi);
+            } else {
+                let copy = cc_pair_on(sent.channel, CENTER, MIRROR_BEND_MSB, MIRROR_BEND_LSB);
+                out.audio.extend(copy);
             }
         }
     }

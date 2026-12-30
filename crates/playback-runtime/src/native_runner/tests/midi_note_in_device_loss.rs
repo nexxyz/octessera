@@ -40,7 +40,7 @@ fn picking_another_midi_in_lets_the_held_keyboard_keys_up() {
 }
 
 /// Once MIDI In has sent Active Sensing, more than 300 ms without it means the device or cable is
-/// gone, so its held keys go up; a device that never sends it is never timed out.
+/// gone, so its held keys go up and its wheels rest; a device that never sends it is never timed out.
 #[test]
 fn a_device_that_stops_its_active_sensing_lets_its_keys_up() {
     use crate::tests::support::FakeHost;
@@ -75,6 +75,10 @@ fn a_device_that_stops_its_active_sensing_lets_its_keys_up() {
                 &mut host,
             )
             .unwrap();
+        let bend = crate::MidiControlChange::parse(&[0xE0, 127, 127]).unwrap();
+        runtime
+            .dispatch_host_message(bend.into(), &mut runner, &mut host)
+            .unwrap();
         if senses {
             runtime
                 .handle_midi_realtime_bytes_with_output(
@@ -93,6 +97,8 @@ fn a_device_that_stops_its_active_sensing_lets_its_keys_up() {
         );
         let after_silence = at(&mut runtime, &mut runner, &mut host, 301);
         assert_eq!(after_silence.is_empty(), senses, "{senses}");
+        let rests = runner.layers[0].wheels == Default::default();
+        assert_eq!(rests, senses, "{senses}");
     }
 }
 

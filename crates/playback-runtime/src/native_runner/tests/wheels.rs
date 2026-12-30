@@ -9,6 +9,7 @@ use crate::native_runner::modulation::source::ModulationSourceId;
 use crate::MidiControlChange;
 use realtime_engine::synth::{
     bend_position, BEND_LSB, BEND_MSB, FILTER_CUTOFF_CC, FILTER_RESONANCE_CC, FORGET_FILTER_CC,
+    MIRROR_BEND_MSB,
 };
 
 const PITCH_WHEEL: u8 = 0xE0;
@@ -261,4 +262,52 @@ fn a_waiting_retrig_hit_lands_with_the_wheels_new_filter() {
     }
     assert!(waiting > 0, "a hit waits");
     assert_eq!(landed, Some(90));
+}
+
+/// Another MIDI Out, or MIDI To the computer, leaves the old gear unbent; the wheel is still up, so
+/// once the new port is connected its gear bends. The engine's own bend never moves.
+#[test]
+fn moving_midi_out_centers_the_old_gear_and_bends_the_new_one() {
+    let bend = |events: &[RunnerMessage]| on_wire(events, MIDI_OUT_CHANNEL, BEND_MSB);
+    let copied = |messages: &[RunnerMessage]| {
+        let events = messages.iter().filter_map(|message| match message {
+            RunnerMessage::MusicalEvents { events } => Some(events.clone()),
+            _ => None,
+        });
+        last_cc(events.flatten().collect(), 0, MIRROR_BEND_MSB)
+    };
+    let mut runner = wheels_runner();
+    runner.layers[0].link.stable.action = TriggerAction::NoteOn;
+    runner.layers[0].link.stable.slot = MIDI_SLOT;
+    let up = send(&mut runner, &[PITCH_WHEEL, 127, 127]);
+    assert_eq!(bend(&up), Some(127), "{up:?}");
+
+    let pick = crate::native_menu::PlatformAction::MidiOutput(Some("out-2".into()));
+    runner.execute_platform_action(pick).unwrap();
+    let left = runner.messages_without_snapshot().unwrap();
+    assert_eq!(bend(&left), Some(64), "{left:?}");
+    assert_eq!(copied(&left), Some(64), "Send MIDI");
+    assert_eq!(on_slot(&left, 0, BEND_MSB), None);
+    let is_pick =
+        |message: &RunnerMessage| matches!(message, RunnerMessage::PlatformEffects { .. });
+    let is_bend = |message: &RunnerMessage| matches!(message, RunnerMessage::MidiEvents { .. });
+    assert!(left.iter().position(is_bend) < left.iter().position(is_pick));
+
+    let connected = HostMessage::RuntimeResult {
+        result: crate::RuntimeStoreResult::MidiStatus {
+            ok: true,
+            message: None,
+            selected_out_id: Some("out-2".into()),
+            selected_in_id: None,
+            port: Some(crate::protocol::MidiPortDirection::Out),
+            answers_pick: true,
+        },
+    };
+    let arrived = runner.send(connected).unwrap();
+    assert_eq!(bend(&arrived), Some(127), "{arrived:?}");
+    assert_eq!(copied(&arrived), Some(127));
+
+    runner.end_notes_on_moving_midi_ports();
+    let moved = runner.messages_without_snapshot().unwrap();
+    assert_eq!(bend(&moved), Some(64), "MIDI To");
 }

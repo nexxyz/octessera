@@ -27,11 +27,12 @@ impl NativeRunner {
     }
 
     /// The notes held out on the MIDI ports, the keys a keyboard holds there and the Gate
-    /// note-offs still waiting end before MIDI To or USB To moves those ports, as a MIDI Out or
-    /// MIDI In pick ends them.
+    /// note-offs still waiting end, and the bends rest, before MIDI To or USB To moves those ports,
+    /// as a MIDI Out or MIDI In pick does it.
     pub(in crate::native_runner) fn end_notes_on_moving_midi_ports(&mut self) {
         self.release_held_midi_keys();
         self.let_keyboard_go();
+        self.center_bends_on_old_midi_out();
         self.pending.send_waiting_midi_note_offs = true;
     }
 
