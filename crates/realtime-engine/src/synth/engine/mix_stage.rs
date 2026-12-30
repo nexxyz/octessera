@@ -1,6 +1,6 @@
 use super::super::dsp_config::BusIdleThreshold;
 use super::super::fx_params::{FxSource, FxSourceTap};
-use super::super::signal_tap::{SignalSource, SignalTap};
+use super::super::signal_tap::{SignalSet, SignalSource, SignalTap};
 use super::super::tempo_clock::Beat;
 use super::super::types::{MomentaryFxTarget, BUS_COUNT, BUS_SLOTS_PER_BUS, INSTRUMENT_SLOT_COUNT};
 use super::bus_chain_owner::{BusChainBlockScratch, BusChainFrameOutput, BusChainOwner};
@@ -28,7 +28,7 @@ pub(super) struct MixStageContext<'a> {
     pub(super) sample_rate: u32,
     pub(super) bus_idle_threshold: BusIdleThreshold,
     pub(super) fx_activity_hold_frames: u32,
-    pub(super) signal: Option<SignalSource>,
+    pub(super) signals: SignalSet,
     pub(super) signal_tap: &'static SignalTap,
     /// The tempo clock at the block's first frame.
     pub(super) tempo: Beat,
@@ -168,10 +168,15 @@ pub(super) fn stage_mix_block(
             resolve_source_signals(context, frame, &signals, &fx_sources, buses);
         }
     }
-    if let Some(SignalSource::Instrument(slot)) = context.signal {
-        if context.slot_worker[slot] == worker {
-            let block = slot_out[slot][..frames].iter().copied();
-            context.signal_tap.publish_mono(block, context.sample_rate);
+    if !context.signals.is_empty() {
+        for (slot, out) in slot_out.iter().enumerate() {
+            let source = SignalSource::Instrument(slot);
+            if context.slot_worker[slot] == worker && context.signals.contains(source) {
+                let block = out[..frames].iter().copied();
+                context
+                    .signal_tap
+                    .publish_mono(source, block, context.sample_rate);
+            }
         }
     }
     let mut executed_cost = 0_u16;
@@ -217,7 +222,7 @@ fn mix_bus_output(
         context.bus_idle_threshold,
         context.fx_activity_hold_frames,
     )?;
-    if context.signal == Some(SignalSource::Bus(bus)) {
+    if context.signals.contains(SignalSource::Bus(bus)) {
         let processed = if scratch.executed {
             scratch.processed_prefix.min(frames)
         } else {
@@ -227,7 +232,9 @@ fn mix_bus_output(
             .iter()
             .copied()
             .chain(std::iter::repeat_n(0.0, frames - processed));
-        context.signal_tap.publish_mono(block, context.sample_rate);
+        context
+            .signal_tap
+            .publish_mono(SignalSource::Bus(bus), block, context.sample_rate);
     }
     let ramps = context.ramps;
     let ramping = ramps.mix_active();

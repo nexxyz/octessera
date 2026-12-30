@@ -175,7 +175,7 @@ impl SynthEngine {
                     sample_rate: self.sample_rate,
                     bus_idle_threshold: self.dsp_config.bus_idle_threshold,
                     fx_activity_hold_frames: self.fx_activity_hold_frames,
-                    signal: None,
+                    signals: Default::default(),
                     signal_tap: self.signal_tap,
                     tempo,
                 },

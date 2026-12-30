@@ -172,7 +172,7 @@ impl SynthEngine {
             route if route > 0 && route <= bus_count => RenderPlanRoute::Bus(route - 1),
             _ => RenderPlanRoute::Direct,
         });
-        let signal = self.signal_tap.selected();
+        let signals = self.signal_tap.selected();
         let tempo = self.beat();
         let scratch = &mut self.block_slot_scratch;
         for buffer in scratch.bus_input.iter_mut().take(bus_count) {
@@ -213,7 +213,7 @@ impl SynthEngine {
                 sample_rate: self.sample_rate,
                 bus_idle_threshold: self.dsp_config.bus_idle_threshold,
                 fx_activity_hold_frames: self.fx_activity_hold_frames,
-                signal,
+                signals,
                 signal_tap: self.signal_tap,
                 tempo,
             },
@@ -231,10 +231,11 @@ impl SynthEngine {
             },
             &mut buses,
         )?;
-        if let Some(SignalSource::Bus(bus)) = signal {
-            if bus >= bus_count {
+        for source in (bus_count..BUS_COUNT).map(SignalSource::Bus) {
+            if signals.contains(source) {
+                let silence = std::iter::repeat_n(0.0, frames);
                 self.signal_tap
-                    .publish_mono(std::iter::repeat_n(0.0, frames), self.sample_rate);
+                    .publish_mono(source, silence, self.sample_rate);
             }
         }
         if process_buses {

@@ -58,7 +58,7 @@ pub(super) fn stage_components(
             sample_rate: context.sample_rate,
             bus_idle_threshold: context.bus_idle_threshold,
             fx_activity_hold_frames: context.fx_activity_hold_frames,
-            signal: context.signal,
+            signals: context.signals,
             signal_tap: context.signal_tap,
             tempo,
         },

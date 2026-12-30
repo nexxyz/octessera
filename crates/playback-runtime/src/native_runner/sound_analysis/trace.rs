@@ -1,22 +1,24 @@
-use crate::oled_frame::{OledSignalVisual, SIGNAL_WIDTH};
-
-/// Quieter than this reads as silence and draws the flat line.
+/// Quieter than this reads as silence.
 const SILENCE: f32 = 1.0e-3;
 /// Signals below this peak are not scaled up any further.
 const GAIN_FLOOR: f32 = 0.25;
 /// A trigger re-arms once the signal falls below this share of its peak.
 const ARM_SHARE: f32 = 0.3;
 
-/// A band-wide trace of the newest samples, `stride` samples a column. It starts at the latest
-/// rising zero crossing that follows a dip below the arm level, so steady tones stand still;
-/// flat when silent.
-pub(super) fn scope_visual(samples: &[f32], stride: usize) -> OledSignalVisual {
-    let span = SIGNAL_WIDTH * stride;
+/// `points` points of the newest samples, `stride` samples apart, each -127..=127. It starts at the
+/// latest rising zero crossing that follows a dip below the arm level, so steady tones stand still;
+/// None when silent.
+pub(in crate::native_runner) fn trace(
+    samples: &[f32],
+    points: usize,
+    stride: usize,
+) -> Option<Vec<i8>> {
+    let span = points * stride;
     let peak = samples
         .iter()
         .fold(0.0_f32, |peak, sample| peak.max(sample.abs()));
     if peak < SILENCE || samples.len() < span {
-        return OledSignalVisual::Flat;
+        return None;
     }
     let latest = samples.len() - span;
     let start = trigger(&samples[..=latest], -peak * ARM_SHARE).unwrap_or(latest);
@@ -26,7 +28,7 @@ pub(super) fn scope_visual(samples: &[f32], stride: usize) -> OledSignalVisual {
         .step_by(stride)
         .map(|sample| (sample * gain).round().clamp(-127.0, 127.0) as i8)
         .collect();
-    OledSignalVisual::Scope { points }
+    Some(points)
 }
 
 fn trigger(samples: &[f32], arm_below: f32) -> Option<usize> {

@@ -1,4 +1,5 @@
 use super::*;
+use crate::native_runner::sound_analysis::LOW_HZ;
 use crate::oled_frame::SIGNAL_BAND_HEIGHT;
 
 const SIZE: usize = 2048;
@@ -19,51 +20,6 @@ fn loudest(levels: &[u8]) -> usize {
 fn band_of(hz: f32, count: usize) -> usize {
     let span = (RATE as f32 / 2.0 / LOW_HZ).ln();
     ((hz / LOW_HZ).ln() / span * count as f32) as usize
-}
-
-#[test]
-fn the_fft_puts_a_bin_centred_sine_into_its_bin_at_a_quarter_of_the_size() {
-    let mut fft = Fft::new(SIZE);
-    let hz = 64.0 * RATE as f32 / SIZE as f32;
-    let magnitudes: Vec<f32> = fft
-        .powers(&sine(hz, 1.0))
-        .iter()
-        .map(|power| power.sqrt())
-        .collect();
-    assert_eq!(magnitudes.len(), SIZE / 2);
-    assert!((magnitudes[64] - SIZE as f32 / 4.0).abs() < 1.0);
-    assert!(magnitudes[63] > 100.0 && magnitudes[65] > 100.0);
-    assert!(magnitudes
-        .iter()
-        .enumerate()
-        .all(|(bin, magnitude)| (63..=65).contains(&bin) || *magnitude < 0.5));
-}
-
-#[test]
-fn log_bars_light_the_band_of_a_tone_and_sit_near_zero_elsewhere() {
-    let mut history = SpectrumHistory::new(SIZE);
-    let mut levels_of = |samples: &[f32]| {
-        history.band_levels(samples, RATE, SPECTRUM_BARS);
-        history.bins[..SPECTRUM_BARS].to_vec()
-    };
-    for hz in [110.0, 1_000.0, 6_000.0, 18_000.0] {
-        let levels = levels_of(&sine(hz, 1.0));
-        let band = loudest(&levels);
-        assert!(
-            band.abs_diff(band_of(hz, SPECTRUM_BARS)) <= 2,
-            "{hz} Hz in {band}"
-        );
-        assert!(levels[band] > 240, "{hz} Hz at {}", levels[band]);
-        let far = levels
-            .iter()
-            .enumerate()
-            .filter(|(index, _)| hz > 500.0 && index.abs_diff(band) > 12)
-            .all(|(_, level)| *level < 60);
-        assert!(far, "{hz} Hz: {levels:?}");
-    }
-    let quiet = levels_of(&sine(1_000.0, 0.01));
-    let band = loudest(&quiet);
-    assert!((55..=70).contains(&quiet[band]), "{}", quiet[band]);
 }
 
 #[test]

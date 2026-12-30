@@ -4,7 +4,7 @@ use crate::native_runner::signal_view::SignalTapReader;
 use crate::oled_frame::{
     OledPresentationMetrics, OledSignalArea, OledSignalView, OledSignalVisual,
 };
-use realtime_engine::synth::SignalTap;
+use realtime_engine::synth::{SignalSource, SignalTap};
 
 const STEP: Duration = Duration::from_millis(66);
 
@@ -49,7 +49,7 @@ fn the_stopped_home_page_shows_a_flat_band_and_schedules_nothing() {
     );
     assert_eq!(runner.display.signal.next_step_at(), None);
     sound(tap);
-    assert_eq!(tap.written(), 0);
+    assert_eq!(tap.written(SignalSource::Master), 0);
 }
 
 #[test]
@@ -85,9 +85,9 @@ fn a_playing_home_page_steps_its_scope_every_66_ms_until_the_transport_stops() {
     runner.transport.transport = RuntimeTransportState::Stopped;
     assert_eq!(*band(&mut runner).unwrap().visual, OledSignalVisual::Flat);
     assert_eq!(runner.display.signal.next_step_at(), None);
-    let written = tap.written();
+    let written = tap.written(SignalSource::Master);
     sound(tap);
-    assert_eq!(tap.written(), written);
+    assert_eq!(tap.written(SignalSource::Master), written);
 }
 
 #[test]

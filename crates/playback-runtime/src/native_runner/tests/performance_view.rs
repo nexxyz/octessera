@@ -87,7 +87,7 @@ fn back_on_root_opens_the_view_and_back_returns_to_the_row_it_left() {
     let signal = shown.display.signal.unwrap();
     assert_eq!(signal.area, OledSignalArea::Body);
     assert_eq!(*signal.visual, OledSignalVisual::Flat);
-    assert_eq!(tap.selected(), None);
+    assert!(tap.selected().is_empty());
     let decoded = crate::oled_frame::presentation_input_from_snapshot(
         &runner.snapshot().unwrap(),
         OledPresentationMetrics::default(),
@@ -169,7 +169,7 @@ fn a_stopped_view_schedules_no_frames_and_a_playing_one_steps_through_the_scene_
 
     runner.transport.transport = RuntimeTransportState::Playing;
     let _ = presented(&mut runner);
-    assert_eq!(tap.selected(), Some(SignalSource::Master));
+    assert_eq!(tap.selected(), SignalSource::Master.into());
     runner.display.transients.acknowledge_snapshot_pending();
     assert_eq!(
         runner.next_timed_display_snapshot_deadline_after(Some(start)),

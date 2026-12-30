@@ -1,33 +1,29 @@
 use super::menu_apply::fast::value_changed;
 use super::performance_view::ViewVisual;
 use super::snapshot::display::DisplaySnapshot;
+use super::sound_analysis::Analyzer;
 use super::{NativeRunner, RuntimeTransportState};
 use crate::oled_frame::{
     OledSignalArea, OledSignalView, OledSignalVisual, SIGNAL_BAND_HEIGHT, SIGNAL_BODY_HEIGHT,
 };
-use analysis::{AnalysisJob, Analyzer};
-use realtime_engine::synth::{master_signal_tap, SignalSource, SignalTap};
+use analysis::{Analysis, AnalysisJob};
+use realtime_engine::synth::{
+    master_signal_tap, SignalListener, SignalSet, SignalSource, SignalTap,
+};
 use std::cell::RefCell;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 mod analysis;
-mod fft;
 mod full_screen;
-mod scope;
 mod spectrum;
 mod tuning;
 
-pub use analysis::set_signal_analysis_worker_start;
 pub(super) use full_screen::NativeFullScreenSignal;
 pub(super) use tuning::VisualTuning;
 
 /// The most tapped samples a live step reads: half the ring, about 93 ms at 44.1 kHz.
 const READ: usize = 4096;
-/// One FFT block, the newest samples of a read, about 46 ms at 44.1 kHz.
-const WINDOW: usize = 2048;
-/// How far back before its trace a scope looks for a trigger, about 35 ms at 44.1 kHz.
-const TRIGGER_ROOM: usize = 1536;
 /// A live view redraws every second snapshot tick, about 15 times a second; the longer
 /// waterfalls step less often.
 const STEP: Duration = Duration::from_millis(66);
@@ -90,7 +86,7 @@ struct ReaderState {
     /// Counts live runs, so a picture finished after its run ended is never shown.
     run: u64,
     visual: Arc<OledSignalVisual>,
-    analyzer: Analyzer,
+    analyzer: Analyzer<Analysis>,
 }
 
 /// One stretch of captures that showed the same view live.
@@ -98,7 +94,7 @@ struct ReaderState {
 struct LiveRun {
     view: LiveView,
     started: Instant,
-    /// The tap's sample count at the start; older samples are not this run's.
+    /// The source's sample count at the start; older samples are not this run's.
     written: u64,
     /// The step the last capture showed, and the newest step announced as a new picture.
     shown: u64,
@@ -126,7 +122,7 @@ impl SignalTapReader {
         Self::with_analyzer(tap, Analyzer::inline(tap))
     }
 
-    fn with_analyzer(tap: &'static SignalTap, analyzer: Analyzer) -> Self {
+    fn with_analyzer(tap: &'static SignalTap, analyzer: Analyzer<Analysis>) -> Self {
         Self {
             tap,
             state: RefCell::new(ReaderState {
@@ -146,7 +142,8 @@ impl SignalTapReader {
         let state = &mut *state;
         let Some(view) = live else {
             if state.live.take().is_some() {
-                self.tap.select(None);
+                self.tap
+                    .select(SignalListener::Display, SignalSet::default());
                 state.run += 1;
             }
             if *state.visual != OledSignalVisual::Flat {
@@ -156,12 +153,12 @@ impl SignalTapReader {
         };
         let fresh = state.live.is_none_or(|run| run.view != view);
         if fresh {
-            self.tap.select(Some(view.source));
+            self.tap.select(SignalListener::Display, view.source.into());
             state.run += 1;
             state.live = Some(LiveRun {
                 view,
                 started: now,
-                written: self.tap.written(),
+                written: self.tap.written(view.source),
                 shown: 0,
                 announced: 0,
                 analysed: None,
@@ -173,13 +170,12 @@ impl SignalTapReader {
         run.shown = step;
         run.announced = run.announced.max(step);
         let job = AnalysisJob {
-            run: state.run,
             view,
             written: run.written,
             first: run.analysed.is_none(),
             steps: run.analysed.map_or(1, |last| (step - last) as usize),
         };
-        if run.analysed != Some(step) && state.analyzer.try_submit(job) {
+        if run.analysed != Some(step) && state.analyzer.try_submit(state.run, job) {
             run.analysed = Some(step);
         }
         if let Some(visual) = state.analyzer.take(state.run) {

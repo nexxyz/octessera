@@ -110,7 +110,7 @@ fn the_aux_visual_mirrors_the_layer_auto_map_and_schedules_nothing() {
 
     runner.transport.transport = RuntimeTransportState::Playing;
     let _ = presented(&mut runner);
-    assert_eq!(tap.selected(), None);
+    assert!(tap.selected().is_empty());
     runner.display.transients.acknowledge_snapshot_pending();
     assert_eq!(runner.display.signal.next_step_at(), None);
     assert!(runner

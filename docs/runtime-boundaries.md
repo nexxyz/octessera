@@ -89,7 +89,7 @@ Unnamed threads have no `Builder::name`.
 | `octessera-audio-prep` | `host_audio_prep.rs` running `playback_runtime::audio_prep` | `AudioPrepRequest` in, `HostMessage` results out | request channel closes | CPU2/3, normal priority |
 | `octessera-wav-recorder`, `octessera-avi-recorder` | `media-recording` `service.rs` | recording tap chunks, OLED ingress | stop flag on stop or `Drop`; finishes the take | CPU2/3 (`with_worker_start`) |
 | `octessera-avi-repair` | `audio_recording.rs` `spawn_partial_take_repair` | none | after the last partial take | CPU2/3 |
-| `octessera-signal` | `playback-runtime` `native_runner/signal_view/analysis.rs` | mutex slot and condvar | stopped flag in `Drop`, seen within a second | `SCHED_IDLE`, CPU0 |
+| `octessera-signal` | `playback-runtime` `native_runner/sound_analysis/worker.rs`, for the display (`signal_view/analysis.rs`) | mutex slot and condvar | stopped flag in `Drop`, seen within a second | `SCHED_IDLE`, CPU0 |
 | `octessera-midi-out` | `playback-runtime` `timed_midi_sender.rs`, created by `midi_host.rs` | mutex inbox and condvar | `Drop` marks it stopped | `SCHED_FIFO` 50, CPU0 |
 | `octessera-midi-connect` | `midi_host.rs` | connect commands in, connection events out | command channel closes | inherited |
 | midir input (midir) | midir, per connected input | input handler into the runtime | port closed | `SCHED_FIFO` 50, CPU0, on its first message |
@@ -318,7 +318,7 @@ The engine owns live-parameter smoothing: instrument and bus volume and pan ramp
 
 ## Signal Analysis Worker
 
-- The home band and Shape signal views run their tap read, scope trace, FFT, and history on one analysis worker thread owned by `playback-runtime` (`native_runner/signal_view/`), never on the runtime or audio thread.
+- The home band and Shape signal views run their tap read, scope trace, FFT, and history on one analysis worker thread owned by `playback-runtime` (`native_runner/signal_view/`, with the FFT, bands, trace and worker of `native_runner/sound_analysis/`), never on the runtime or audio thread.
 - On the boards the worker runs at `SCHED_IDLE` next to the runtime on CPU 0, so the runtime and the render worker preempt it as soon as they wake (`apps/pi-zero/src/audio_priority/dsp_worker_scheduling.rs`).
 - The 2048-point FFT is a real-input transform: a 1024-point complex FFT over the sample pairs, split into the real bins, with per-stage twiddle tables and powers instead of magnitudes. Band ranges are computed once per rate and band count.
 - User-visible rates and ranges are in [`menu-and-controls-spec.md`](menu-and-controls-spec.md#oled-display).

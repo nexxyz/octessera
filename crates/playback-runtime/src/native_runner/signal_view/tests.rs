@@ -1,5 +1,5 @@
-use super::scope::scope_visual;
 use super::*;
+use crate::native_runner::sound_analysis::{trace, WINDOW};
 use crate::oled_frame::{SIGNAL_BAND_HEIGHT, SIGNAL_WIDTH};
 
 const MASTER_SCOPE: LiveView = LiveView {
@@ -20,35 +20,32 @@ fn tone(phase: usize, amplitude: f32) -> Vec<f32> {
         .collect()
 }
 
-fn points(visual: OledSignalVisual) -> Vec<i8> {
-    match visual {
-        OledSignalVisual::Scope { points } => points,
-        other => panic!("expected a scope, got {other:?}"),
-    }
+fn points(samples: &[f32], stride: usize) -> Vec<i8> {
+    trace(samples, SIGNAL_WIDTH, stride).expect("a sounding scope")
 }
 
 #[test]
-fn silence_draws_the_flat_line() {
-    assert_eq!(scope_visual(&vec![0.0; WINDOW], 4), OledSignalVisual::Flat);
-    assert_eq!(scope_visual(&tone(0, 1.0e-4), 4), OledSignalVisual::Flat);
+fn silence_has_no_trace() {
+    assert_eq!(trace(&[0.0; WINDOW], SIGNAL_WIDTH, 4), None);
+    assert_eq!(trace(&tone(0, 1.0e-4), SIGNAL_WIDTH, 4), None);
 }
 
 #[test]
 fn a_steady_tone_starts_at_a_rising_crossing_whatever_its_phase() {
-    let first = points(scope_visual(&tone(0, 0.8), 4));
+    let first = points(&tone(0, 0.8), 4);
     assert_eq!(first.len(), SIGNAL_WIDTH);
     assert!((1..=10).contains(&first[0]), "{}", first[0]);
     assert!(first[1] > 0 && first[PERIOD / 4 / 4] > 100);
     for phase in [5, 17, 31, 47] {
-        assert_eq!(points(scope_visual(&tone(phase, 0.8), 4)), first);
+        assert_eq!(points(&tone(phase, 0.8), 4), first);
     }
 }
 
 #[test]
 fn loud_signals_fill_the_band_and_quiet_ones_stop_growing_at_the_gain_floor() {
-    let loud = points(scope_visual(&tone(3, 0.9), 4));
+    let loud = points(&tone(3, 0.9), 4);
     assert_eq!(loud.iter().copied().max(), Some(127));
-    let quiet = points(scope_visual(&tone(3, 0.1), 4));
+    let quiet = points(&tone(3, 0.1), 4);
     let top = quiet.iter().copied().max().unwrap();
     assert!((49..=52).contains(&top), "{top}");
 }
@@ -63,7 +60,7 @@ fn the_reader_taps_only_while_live_and_reads_once_per_step() {
     assert_eq!(*reader.visual(None, start), OledSignalVisual::Flat);
     assert_eq!(reader.next_step_at(), None);
     tap.publish_master(&block, block.len() / 2, 48_000);
-    assert_eq!(tap.written(), 0);
+    assert_eq!(tap.written(SignalSource::Master), 0);
 
     assert_eq!(
         *reader.visual(Some(MASTER_SCOPE), start),
@@ -88,9 +85,18 @@ fn the_reader_taps_only_while_live_and_reads_once_per_step() {
     assert_eq!(*reader.visual(None, at(200)), OledSignalVisual::Flat);
     assert_eq!(reader.next_step_at(), None);
     assert!(!reader.take_new_step(at(300)));
-    let written = tap.written();
+    let written = tap.written(SignalSource::Master);
     tap.publish_master(&block, block.len() / 2, 48_000);
-    assert_eq!(tap.written(), written);
+    assert_eq!(tap.written(SignalSource::Master), written);
+}
+
+#[test]
+fn a_worker_that_could_not_start_shows_the_view_as_unavailable() {
+    let tap: &'static SignalTap = Box::leak(Box::new(SignalTap::new()));
+    let reader = SignalTapReader::with_analyzer(tap, Analyzer::unstarted(tap));
+    let shown = reader.visual(Some(MASTER_SCOPE), Instant::now());
+    assert_eq!(*shown, OledSignalVisual::Unavailable);
+    assert_eq!(*reader.visual(None, Instant::now()), OledSignalVisual::Flat);
 }
 
 #[test]
@@ -173,7 +179,7 @@ fn the_longest_scope_window_spans_most_of_the_ring() {
     let samples: Vec<f32> = (0..READ)
         .map(|index| 0.8 * (index as f32 * std::f32::consts::TAU / 3000.0).sin())
         .collect();
-    let wide = points(scope_visual(&samples, 32));
+    let wide = points(&samples, 32);
     assert_eq!(wide.len(), SIGNAL_WIDTH);
     let rising = wide
         .windows(2)
@@ -181,8 +187,8 @@ fn the_longest_scope_window_spans_most_of_the_ring() {
         .count();
     assert_eq!(rising, 1, "{wide:?}");
     assert_eq!(
-        scope_visual(&samples[..SIGNAL_WIDTH * 32 - 1], 32),
-        OledSignalVisual::Flat
+        trace(&samples[..SIGNAL_WIDTH * 32 - 1], SIGNAL_WIDTH, 32),
+        None
     );
 }
 

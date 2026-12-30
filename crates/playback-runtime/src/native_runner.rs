@@ -225,6 +225,7 @@ mod signal_view;
 pub(crate) mod slot_bend;
 mod slot_control;
 mod snapshot;
+mod sound_analysis;
 mod state_instrument_types;
 mod state_link;
 mod state_play_types;
@@ -277,11 +278,11 @@ pub(crate) use note_stamps::NoteMode;
 pub use persistence_intent::NativePersistenceIntent;
 pub(crate) use retired_config_keys::{is_retired_system_setting, without_retired_keys};
 pub use runner_config::NativeRunnerConfig;
-pub use signal_view::set_signal_analysis_worker_start;
 pub use snapshot::scene::{
     NativeControlButtonPresentation, NativeGridPresentation, NativeHardwarePresentation,
     NativeHdmiMode, NativeHdmiPresentation, NativeLedPresentation, PresentationScene,
 };
+pub use sound_analysis::set_signal_analysis_worker_start;
 pub(crate) use state_instrument_types::{NativeInstrumentSlot, NativeSampleBrowser};
 pub(crate) use state_link::{
     LaneCurve, NativeLinkArp, NativeLinkAxis, NativeLinkEvent, NativeLinkIntensity,

@@ -1,14 +1,14 @@
-//! One selected signal, carried from the audio thread to the display through a preallocated
-//! lock-free ring. The audio side writes once per block, and only while a visual reads it.
+//! The signals somebody listens to, carried from the audio thread to their readers through a
+//! preallocated lock-free ring per source. The audio side writes once per block, and only the
+//! sources a listener selected.
 
 use super::types::{BUS_COUNT, INSTRUMENT_SLOT_COUNT};
-use std::sync::atomic::{AtomicU32, AtomicU64, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicU16, AtomicU32, AtomicU64, Ordering};
 
-const SIGNAL_TAP_CAPACITY: usize = 8192;
-const OFF: u8 = 0;
-const MASTER: u8 = 1;
-const FIRST_INSTRUMENT: u8 = 2;
-const FIRST_BUS: u8 = FIRST_INSTRUMENT + INSTRUMENT_SLOT_COUNT as u8;
+const RING_CAPACITY: usize = 8192;
+const FIRST_INSTRUMENT: usize = 1;
+const FIRST_BUS: usize = FIRST_INSTRUMENT + INSTRUMENT_SLOT_COUNT;
+const SOURCE_COUNT: usize = FIRST_BUS + BUS_COUNT;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SignalSource {
@@ -21,39 +21,61 @@ pub enum SignalSource {
 }
 
 impl SignalSource {
-    fn code(self) -> u8 {
+    fn index(self) -> Option<usize> {
         match self {
-            Self::Master => MASTER,
-            Self::Instrument(slot) if slot < INSTRUMENT_SLOT_COUNT => FIRST_INSTRUMENT + slot as u8,
-            Self::Bus(bus) if bus < BUS_COUNT => FIRST_BUS + bus as u8,
-            Self::Instrument(_) | Self::Bus(_) => OFF,
-        }
-    }
-
-    fn from_code(code: u8) -> Option<Self> {
-        match code {
-            MASTER => Some(Self::Master),
-            code if (FIRST_INSTRUMENT..FIRST_BUS).contains(&code) => {
-                Some(Self::Instrument(usize::from(code - FIRST_INSTRUMENT)))
-            }
-            code if (FIRST_BUS..FIRST_BUS + BUS_COUNT as u8).contains(&code) => {
-                Some(Self::Bus(usize::from(code - FIRST_BUS)))
-            }
-            _ => None,
+            Self::Master => Some(0),
+            Self::Instrument(slot) if slot < INSTRUMENT_SLOT_COUNT => Some(FIRST_INSTRUMENT + slot),
+            Self::Bus(bus) if bus < BUS_COUNT => Some(FIRST_BUS + bus),
+            Self::Instrument(_) | Self::Bus(_) => None,
         }
     }
 }
 
-pub struct SignalTap {
-    source: AtomicU8,
-    sample_rate: AtomicU32,
+/// A set of sources; one that does not exist is never in it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SignalSet(u16);
+
+impl SignalSet {
+    pub fn with(self, source: SignalSource) -> Self {
+        Self(self.0 | source.index().map_or(0, |index| 1 << index))
+    }
+
+    pub fn contains(self, source: SignalSource) -> bool {
+        source.index().is_some_and(|index| self.0 & 1 << index != 0)
+    }
+
+    pub fn is_empty(self) -> bool {
+        self.0 == 0
+    }
+}
+
+impl From<SignalSource> for SignalSet {
+    fn from(source: SignalSource) -> Self {
+        Self::default().with(source)
+    }
+}
+
+/// Who listens. Each selects its sources without regard to the other's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SignalListener {
+    Display,
+    Layers,
+}
+
+struct SignalRing {
     written: AtomicU64,
-    samples: [AtomicU32; SIGNAL_TAP_CAPACITY],
+    samples: [AtomicU32; RING_CAPACITY],
+}
+
+pub struct SignalTap {
+    selected: [AtomicU16; 2],
+    sample_rate: AtomicU32,
+    rings: [SignalRing; SOURCE_COUNT],
 }
 
 static MASTER_SIGNAL_TAP: SignalTap = SignalTap::new();
 
-/// The process's tap: every engine source and engine writes the selected signal into it.
+/// The process's tap: every engine source and engine writes the selected signals into it.
 pub fn master_signal_tap() -> &'static SignalTap {
     &MASTER_SIGNAL_TAP
 }
@@ -67,28 +89,32 @@ impl Default for SignalTap {
 impl SignalTap {
     pub const fn new() -> Self {
         Self {
-            source: AtomicU8::new(OFF),
+            selected: [const { AtomicU16::new(0) }; 2],
             sample_rate: AtomicU32::new(0),
-            written: AtomicU64::new(0),
-            samples: [const { AtomicU32::new(0) }; SIGNAL_TAP_CAPACITY],
+            rings: [const {
+                SignalRing {
+                    written: AtomicU64::new(0),
+                    samples: [const { AtomicU32::new(0) }; RING_CAPACITY],
+                }
+            }; SOURCE_COUNT],
         }
     }
 
-    /// Starts tapping `source`, or stops the writes with `None`.
-    pub fn select(&self, source: Option<SignalSource>) {
-        self.source
-            .store(source.map_or(OFF, SignalSource::code), Ordering::Relaxed);
+    /// Taps `sources` for `listener` from now on, in place of those it selected before.
+    pub fn select(&self, listener: SignalListener, sources: SignalSet) {
+        self.selected[listener as usize].store(sources.0, Ordering::Relaxed);
     }
 
-    /// The source the audio side should write.
-    pub fn selected(&self) -> Option<SignalSource> {
-        SignalSource::from_code(self.source.load(Ordering::Relaxed))
+    /// The sources the audio side should write, whoever listens.
+    pub fn selected(&self) -> SignalSet {
+        let [display, layers] = &self.selected;
+        SignalSet(display.load(Ordering::Relaxed) | layers.load(Ordering::Relaxed))
     }
 
     /// Writes one rendered block of the master mix, each frame as its mono average, while the
     /// master is selected.
     pub fn publish_master(&self, interleaved: &[f32], frames: usize, sample_rate: u32) {
-        if self.selected() != Some(SignalSource::Master) {
+        if !self.selected().contains(SignalSource::Master) {
             return;
         }
         let frames = frames.min(interleaved.len() / 2);
@@ -97,29 +123,38 @@ impl SignalTap {
             .0
             .iter()
             .map(|[left, right]| (left + right) * 0.5);
-        self.write(mono, sample_rate);
+        self.publish_mono(SignalSource::Master, mono, sample_rate);
     }
 
-    /// Writes one rendered mono block of the selected instrument or bus.
+    /// Writes one rendered mono block of `source`.
     /// The caller has checked [`Self::selected`] for that block.
-    pub fn publish_mono(&self, block: impl Iterator<Item = f32>, sample_rate: u32) {
-        self.write(block, sample_rate);
-    }
-
-    fn write(&self, samples: impl Iterator<Item = f32>, sample_rate: u32) {
-        let mut position = self.written.load(Ordering::Relaxed);
-        for sample in samples {
-            let slot = position as usize % SIGNAL_TAP_CAPACITY;
-            self.samples[slot].store(sample.to_bits(), Ordering::Relaxed);
+    pub fn publish_mono(
+        &self,
+        source: SignalSource,
+        block: impl Iterator<Item = f32>,
+        sample_rate: u32,
+    ) {
+        let Some(ring) = self.ring(source) else {
+            return;
+        };
+        let mut position = ring.written.load(Ordering::Relaxed);
+        for sample in block {
+            let slot = position as usize % RING_CAPACITY;
+            ring.samples[slot].store(sample.to_bits(), Ordering::Relaxed);
             position += 1;
         }
         self.sample_rate.store(sample_rate, Ordering::Relaxed);
-        self.written.store(position, Ordering::Release);
+        ring.written.store(position, Ordering::Release);
     }
 
-    /// How many samples the tap has taken in total.
-    pub fn written(&self) -> u64 {
-        self.written.load(Ordering::Acquire)
+    fn ring(&self, source: SignalSource) -> Option<&SignalRing> {
+        source.index().map(|index| &self.rings[index])
+    }
+
+    /// How many samples of `source` the tap has taken in total.
+    pub fn written(&self, source: SignalSource) -> u64 {
+        self.ring(source)
+            .map_or(0, |ring| ring.written.load(Ordering::Acquire))
     }
 
     /// The rate of the tapped samples, 0 before the first write.
@@ -127,20 +162,24 @@ impl SignalTap {
         self.sample_rate.load(Ordering::Relaxed)
     }
 
-    /// Fills the end of `out` with the newest samples taken after the `since` count, oldest
-    /// first, and zeroes the rest; returns how many it copied.
-    pub fn read_latest(&self, since: u64, out: &mut [f32]) -> usize {
-        let end = self.written();
+    /// Fills the end of `out` with the newest samples of `source` taken after the `since` count,
+    /// oldest first, and zeroes the rest; returns how many it copied.
+    pub fn read_latest(&self, source: SignalSource, since: u64, out: &mut [f32]) -> usize {
+        let Some(ring) = self.ring(source) else {
+            out.fill(0.0);
+            return 0;
+        };
+        let end = ring.written.load(Ordering::Acquire);
         let count = end
             .saturating_sub(since)
             .min(out.len() as u64)
-            .min(SIGNAL_TAP_CAPACITY as u64) as usize;
+            .min(RING_CAPACITY as u64) as usize;
         let gap = out.len() - count;
         out[..gap].fill(0.0);
         for (index, sample) in out[gap..].iter_mut().enumerate() {
             let position = end - count as u64 + index as u64;
-            let slot = position as usize % SIGNAL_TAP_CAPACITY;
-            *sample = f32::from_bits(self.samples[slot].load(Ordering::Relaxed));
+            let slot = position as usize % RING_CAPACITY;
+            *sample = f32::from_bits(ring.samples[slot].load(Ordering::Relaxed));
         }
         count
     }

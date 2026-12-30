@@ -11,7 +11,7 @@ use super::plan::RoutingTreePlan;
 use super::source_bank::RoutingTreeSourceBank;
 use super::source_renderer::{render_routing_tree_sources, RoutingTreeSourceBlockScratch};
 use crate::synth::dsp_config::BusIdleThreshold;
-use crate::synth::signal_tap::{SignalSource, SignalTap};
+use crate::synth::signal_tap::{SignalSet, SignalTap};
 use crate::synth::types::{
     BUS_COUNT, BUS_SLOTS_PER_BUS, INSTRUMENT_SLOT_COUNT, SAMPLE_VOICE_LANE_CAPACITY,
     SYNTH_VOICE_LANE_CAPACITY,
@@ -157,7 +157,7 @@ pub(in crate::synth::engine) struct RoutingTreeWorkerContext {
     pub(super) synth_context: SynthSourceContext,
     pub(super) bus_idle_threshold: BusIdleThreshold,
     pub(super) fx_activity_hold_frames: u32,
-    pub(super) signal: Option<SignalSource>,
+    pub(super) signals: SignalSet,
     pub(super) signal_tap: &'static SignalTap,
     pub(super) fx_silence_generation: u32,
     pub(super) fx_cut_generation: u32,
@@ -207,7 +207,7 @@ impl RoutingTreeWorkerContext {
             synth_context: engine.synth_source_context(base_sample_clock),
             bus_idle_threshold: engine.dsp_config.bus_idle_threshold,
             fx_activity_hold_frames: engine.fx_activity_hold_frames,
-            signal: engine.signal_tap.selected(),
+            signals: engine.signal_tap.selected(),
             signal_tap: engine.signal_tap,
             fx_silence_generation: engine.fx_silence_generation,
             fx_cut_generation: engine.fx_cut_generation,

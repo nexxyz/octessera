@@ -53,7 +53,7 @@ fn a_stopped_signal_view_fills_the_body_with_a_flat_line_under_its_page() {
     let view = shown.display.signal.unwrap();
     assert_eq!(view.area, OledSignalArea::Body);
     assert_eq!(*view.visual, crate::oled_frame::OledSignalVisual::Flat);
-    assert_eq!(tap.selected(), None);
+    assert!(tap.selected().is_empty());
     assert_eq!(runner.display.signal.next_step_at(), None);
 }
 
@@ -98,9 +98,9 @@ fn a_playing_signal_view_taps_its_own_source() {
     runner.display.transients.set_test_now(start);
     runner.transport.transport = RuntimeTransportState::Playing;
     let _ = presented(&mut runner);
-    assert_eq!(tap.selected(), Some(SignalSource::Instrument(2)));
+    assert_eq!(tap.selected(), SignalSource::Instrument(2).into());
     let block: Vec<f32> = (0..2048).map(|frame| (frame as f32 * 0.05).sin()).collect();
-    tap.publish_mono(block.into_iter(), 48_000);
+    tap.publish_mono(SignalSource::Instrument(2), block.into_iter(), 48_000);
     runner
         .display
         .transients
@@ -113,7 +113,7 @@ fn a_playing_signal_view_taps_its_own_source() {
 
     device_input(&mut runner, json!({ "type": "button_a", "pressed": true }));
     let _ = presented(&mut runner);
-    assert_eq!(tap.selected(), None);
+    assert!(tap.selected().is_empty());
 }
 
 #[test]
@@ -128,7 +128,7 @@ fn a_longer_waterfall_reaches_the_scene_pump_less_often_and_the_band_shares_the_
     assert_eq!(toast(&runner), Some("History: 32 s"));
     (runner.display.toast, runner.display.toast_expires_at) = (None, None);
     let _ = presented(&mut runner);
-    assert_eq!(tap.selected(), Some(SignalSource::Master));
+    assert_eq!(tap.selected(), SignalSource::Master.into());
     runner.display.transients.acknowledge_snapshot_pending();
     let step = Duration::from_millis(66 * 4);
     assert_eq!(
@@ -198,7 +198,7 @@ fn an_aux_type_change_closes_the_signal_view_before_it_shows_a_midi_source() {
     press_main(&mut runner);
     runner.transport.transport = RuntimeTransportState::Playing;
     let _ = presented(&mut runner);
-    assert_eq!(tap.selected(), Some(SignalSource::Instrument(0)));
+    assert_eq!(tap.selected(), SignalSource::Instrument(0).into());
 
     device_input(
         &mut runner,
@@ -206,7 +206,7 @@ fn an_aux_type_change_closes_the_signal_view_before_it_shows_a_midi_source() {
     );
     assert_eq!(runner.instruments[0].kind.wire_name(), "sampler");
     assert!(runner.shown_full_screen_signal().is_some());
-    assert_eq!(tap.selected(), Some(SignalSource::Instrument(0)));
+    assert_eq!(tap.selected(), SignalSource::Instrument(0).into());
     device_input(
         &mut runner,
         json!({ "type": "encoder_turn", "id": "aux1", "delta": 1 }),
@@ -214,7 +214,7 @@ fn an_aux_type_change_closes_the_signal_view_before_it_shows_a_midi_source() {
     assert_eq!(runner.instruments[0].kind.wire_name(), "midi");
     assert!(runner.shown_full_screen_signal().is_none());
     assert!(presented(&mut runner).display.signal.is_none());
-    assert_eq!(tap.selected(), None);
+    assert!(tap.selected().is_empty());
     press_main(&mut runner);
     assert!(runner.display.full_screen_signal.is_none());
 }

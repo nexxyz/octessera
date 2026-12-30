@@ -2,7 +2,7 @@ use super::*;
 use realtime_engine::synth::{
     default_synth_config, prepare_instruments_config, FxBusConfig, FxBusSlotConfig,
     InstrumentMixerConfig, InstrumentSlotConfig, InstrumentsConfig, MixerConfig, MixerRoute,
-    SignalSource, DEFAULT_PAN_POSITIONS,
+    SignalListener, SignalSource, DEFAULT_PAN_POSITIONS,
 };
 
 fn sounding_source(tap: &'static SignalTap) -> EngineSource {
@@ -24,14 +24,14 @@ fn sounding_source(tap: &'static SignalTap) -> EngineSource {
 #[test]
 fn a_selected_tap_receives_the_mono_average_of_each_final_frame() {
     let tap: &'static SignalTap = Box::leak(Box::new(SignalTap::new()));
-    tap.select(Some(SignalSource::Master));
+    tap.select(SignalListener::Display, SignalSource::Master.into());
     let mut source = sounding_source(tap);
 
     let jack: Vec<f32> = (0..128).map(|_| source.next().unwrap()).collect();
-    assert_eq!(tap.written(), 64);
+    assert_eq!(tap.written(SignalSource::Master), 64);
     assert_eq!(tap.sample_rate(), 48_000);
     let mut tapped = [0.0_f32; 64];
-    assert_eq!(tap.read_latest(0, &mut tapped), 64);
+    assert_eq!(tap.read_latest(SignalSource::Master, 0, &mut tapped), 64);
     let expected: Vec<f32> = jack
         .as_chunks::<2>()
         .0
@@ -49,7 +49,7 @@ fn an_unselected_tap_stays_untouched_while_the_source_renders() {
     for _ in 0..128 {
         source.next();
     }
-    assert_eq!(tap.written(), 0);
+    assert_eq!(tap.written(SignalSource::Master), 0);
 }
 
 /// Events that route a sounding synth on slot 0 through a reverb on bus 1.
@@ -100,16 +100,16 @@ fn bus_routed_synth_events() -> (EngineEventSender, EngineEventReceiver) {
 /// The samples `signal` gets while `source` renders eight 128-frame blocks, after two blocks
 /// that let a quantum the workers render ahead with the previous selection land.
 fn tapped(source: &mut EngineSource, tap: &SignalTap, signal: SignalSource) -> Vec<f32> {
-    tap.select(Some(signal));
+    tap.select(SignalListener::Display, signal.into());
     for _ in 0..128 * 2 * 2 {
         source.next();
     }
-    let since = tap.written();
+    let since = tap.written(signal);
     for _ in 0..128 * 2 * 8 {
         source.next();
     }
     let mut samples = vec![0.0_f32; 1024];
-    let count = tap.read_latest(since, &mut samples);
+    let count = tap.read_latest(signal, since, &mut samples);
     samples.split_off(samples.len() - count)
 }
 
