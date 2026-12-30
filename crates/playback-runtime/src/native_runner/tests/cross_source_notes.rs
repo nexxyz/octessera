@@ -22,7 +22,6 @@ fn two_keys_layers() -> NativeRunner {
         .map(|layer| &mut layer.link)
     {
         link.note_preview = true;
-        link.live_slot = 0;
         link.activate.slot = 0;
         link.deactivate.slot = 0;
         link.activate.action = TriggerAction::NoteOn;

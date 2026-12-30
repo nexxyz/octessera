@@ -16,7 +16,7 @@ fn a_muted_midi_slot_leaves_another_slot_on_its_channel_playing() {
     rig.runner.instruments[1].kind = InstrumentType::Midi;
     rig.runner.instruments[1].midi_enabled = true;
     rig.runner.instruments[1].midi_channel = channel;
-    rig.runner.layers[0].link.live_slot = 1;
+    rig.runner.layers[0].link.activate.slot = 1;
     rig.runner.refresh_all_layer_links();
     rig.toggle_mute();
     assert!(rig.runner.instrument_muted(0));

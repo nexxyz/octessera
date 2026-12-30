@@ -9,7 +9,7 @@ use crate::MidiControlChange;
 /// Inst. slot's channel.
 fn forwarding() -> NativeRunner {
     let mut runner = keyboard_runner("keys");
-    runner.layers[2].link.live_slot = MIDI_SLOT;
+    runner.layers[2].link.activate.slot = MIDI_SLOT;
     for (controller, value) in [(1, 77), (64, 127)] {
         let change = MidiControlChange::parse(&[0xB2, controller, value]).unwrap();
         runner.send(change.into()).unwrap();
@@ -40,9 +40,9 @@ fn rested(messages: Vec<RunnerMessage>) -> usize {
 }
 
 #[test]
-fn a_live_inst_channel_midi_or_type_change_puts_the_forwarded_wheel_and_pedal_back_at_0() {
+fn a_tile_on_inst_channel_midi_or_type_change_puts_the_forwarded_wheel_and_pedal_back_at_0() {
     for key in [
-        "layers.2.link.liveInst".to_string(),
+        "layers.2.link.mapping.activate.slot".to_string(),
         format!("instruments.{MIDI_SLOT}.midi.channel"),
         format!("instruments.{MIDI_SLOT}.midi.enabled"),
         format!("instruments.{MIDI_SLOT}.type"),
@@ -50,7 +50,7 @@ fn a_live_inst_channel_midi_or_type_change_puts_the_forwarded_wheel_and_pedal_ba
         let mut runner = forwarding();
         let place = |runner: &NativeRunner| {
             let slot = &runner.instruments[MIDI_SLOT];
-            let live = runner.layers[2].link.live_slot;
+            let live = runner.layers[2].link.activate.slot;
             (live, slot.kind, slot.midi_enabled, slot.midi_channel)
         };
         let before = place(&runner);

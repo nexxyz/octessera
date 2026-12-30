@@ -1,11 +1,11 @@
-//! What the player bends: a MIDI keyboard's pitch bend on channel n, which bends the Live Inst of
-//! layer Ln as its notes play there, and the Transpose page's bend strip, whose held column glides
-//! every slot a Play Transpose layer plays to its share of the Bend Range and springs back to no
-//! bend once let go. Which slots they reach is Link's to say, so each slot is handed one bend,
-//! theirs together, whenever a keyboard, the strip, a layer or an instrument moves one.
+//! What the player bends: a MIDI keyboard's pitch bend on channel n, which bends the Tile On
+//! instrument of layer Ln as its notes play there, and the Transpose page's bend strip, whose held
+//! column glides every slot a Play Transpose layer plays to its share of the Bend Range and springs
+//! back to no bend once let go. Which slots they reach is Link's to say, so each slot is handed one
+//! bend, theirs together, whenever a keyboard, the strip, a layer or an instrument moves one.
 
 use super::slot_bend::{fraction, BendGlide, CENTER};
-use super::{InstrumentType, NativeRunner, TriggerAction, LAYER_COUNT};
+use super::{InstrumentType, NativeRunner, LAYER_COUNT};
 use crate::protocol::RunnerMessage;
 use crate::runtime::MidiControlChange;
 use platform_core::INSTRUMENT_COUNT;
@@ -78,7 +78,7 @@ impl NativeRunner {
     }
 
     /// What the player bends `slot` by, as a share of its range: the keyboard's bend on the channel
-    /// of each layer whose Live Inst it is, and the strip's when a layer Play Transpose is on for
+    /// of each layer whose hands play it, and the strip's when a layer Play Transpose is on for
     /// plays the slot.
     fn played_bend(&self, slot: usize) -> f32 {
         let hears_keyboard =
@@ -94,8 +94,8 @@ impl NativeRunner {
         }
     }
 
-    /// Whether the strip bends `slot`: a layer Play Transpose is on for plays it, as its Live
-    /// Inst or from a note mapping, under the same eligibility as Transpose.
+    /// Whether the strip bends `slot`: a layer Play Transpose is on for plays it, under the same
+    /// eligibility as Transpose.
     fn strip_bends_slot(&self, slot: usize) -> bool {
         (0..LAYER_COUNT).any(|layer| {
             if !self.play_transpose_layer_on(layer) {
@@ -106,7 +106,6 @@ impl NativeRunner {
                 (link.activate.slot, link.activate.action),
                 (link.stable.slot, link.stable.action),
                 (link.deactivate.slot, link.deactivate.action),
-                (link.live_slot, TriggerAction::NoteOn),
             ]
             .into_iter()
             .any(|(played, action)| {
@@ -191,7 +190,7 @@ impl NativeRunner {
         self.played_bends.strip_held = None;
     }
 
-    /// A keyboard's pitch bend on `change.channel` bends the Live Inst of its layer.
+    /// A keyboard's pitch bend on `change.channel` bends the instrument its layer's hands play.
     pub(super) fn send_keyboard_bend(
         &mut self,
         change: MidiControlChange,

@@ -187,13 +187,11 @@ fn the_0815_shipped_defaults_load_as_todays() {
     }
 }
 
-/// A 0.8.15 store keeps the keys 0.8.15 added (Live Inst, Notes In Transpose, a MIDI Drum
-/// Duration of 0 for Off) through the stamp upgrade.
+/// A 0.8.15 store keeps the keys 0.8.15 added (Notes In Transpose, a MIDI Drum Duration
+/// of 0 for Off) through the stamp upgrade.
 #[test]
 fn a_0815_config_keeps_its_own_keys() {
     let mut runner = painted_runner();
-    runner.layers[0].link.live_slot = 3;
-    runner.layers[1].link.live_slot = usize::MAX;
     runner.midi.notes_in_transpose = true;
     runner.instruments[2].kind = InstrumentType::MidiDrum;
     runner.instruments[2].midi_drum.settings.gate.ms = 0;
@@ -203,8 +201,6 @@ fn a_0815_config_keeps_its_own_keys() {
     loaded.apply_config_payload(old).unwrap();
 
     assert_upgraded(&loaded.layers, "0.8.15 keys");
-    assert_eq!(loaded.layers[0].link.live_slot, 3);
-    assert_eq!(loaded.layers[1].link.live_slot, usize::MAX);
     assert!(loaded.midi.notes_in_transpose);
     assert_eq!(loaded.instruments[2].kind, InstrumentType::MidiDrum);
     assert_eq!(loaded.instruments[2].midi_drum.settings.gate.ms, 0);

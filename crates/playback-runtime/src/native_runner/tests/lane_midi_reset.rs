@@ -39,7 +39,6 @@ fn play_on(link: &mut NativeLinkLayer, slot: usize) {
     link.activate.slot = slot;
     link.stable.slot = slot;
     link.deactivate.slot = slot;
-    link.live_slot = slot;
 }
 
 fn set_filter_lane(link: &mut NativeLinkLayer, controller: u8, enabled: bool) {
@@ -101,11 +100,10 @@ fn a_midi_drum_gets_each_filter_cc_at_64_when_its_lane_goes_off_or_leaves() {
                     "layers.0.link.mapping.activate.slot",
                     "layers.0.link.mapping.stable.slot",
                     "layers.0.link.mapping.deactivate.slot",
-                    "layers.0.link.liveInst",
                 ] {
                     runner.edit_menu_key(key, 1).unwrap();
                 }
-                assert_ne!(runner.layers[0].link.live_slot, 0);
+                assert_ne!(runner.layers[0].link.activate.slot, 0);
                 runner.messages_without_snapshot().unwrap()
             } else {
                 switch_off(&mut runner, controller)
@@ -189,12 +187,10 @@ fn a_layer_leaving_one_slot_of_a_channel_it_still_plays_sends_no_filter_64() {
             for key in [
                 "layers.0.link.mapping.activate.slot",
                 "layers.0.link.mapping.stable.slot",
-                "layers.0.link.liveInst",
             ] {
                 runner.edit_menu_key(key, 1).unwrap();
             }
             assert_eq!(runner.layers[0].link.activate.slot, 1);
-            assert_eq!(runner.layers[0].link.live_slot, 1);
             let messages = runner.messages_without_snapshot().unwrap();
             assert_eq!(
                 midi_filter_ccs(&messages),

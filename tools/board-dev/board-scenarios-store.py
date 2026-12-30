@@ -15,8 +15,8 @@ setups:
   keymap          Auto Save on, L1 a sequencer with an empty grid, keyboard capture allowed
   usb_looper      the usb_midi rig with Auto Save, Notes In on and Notes Thru off; L1 an empty 8-step 1/8
                   Looper on a Synth with Hold, tile (x, y) playing note 60 + x + 8y
-  usb_notes_in    the usb_midi rig with Notes In on and Notes Thru off; slot 1 a Synth with Hold and L1's
-                  Live Inst, L1 steps slot 5, a MIDI Inst. on channel 1, on tile (0, 0), which plays note 60
+  usb_notes_in    the usb_midi rig with Notes In on and Notes Thru off; slot 1 a Synth with Hold that L1's
+                  keys play, L2 steps slot 5, a MIDI Inst. on channel 1, on tile (0, 0), which plays note 60
   resets          Auto Save on, View on Back off, keyboard capture allowed, USB and audio outputs at
                   their factory values (so Factory System changes no device setting)
   unknown_key     System with an unknown top-level key
@@ -77,8 +77,6 @@ def sequencer(layer, slot, tiles):
     actions = {"activate": "note_on", "deactivate": "note_off", "stable": "note_on"}
     link["mapping"] = {event: {"action": action, "slot": slot}
                        for event, action in actions.items()}
-    # A keyboard on the layer's channel plays its Live Inst.
-    link["liveInst"] = slot
 
 
 def chromatic(layer):
@@ -201,9 +199,9 @@ def main():
             looper(music["layers"][0], 0, 8)
             music["activeBehavior"] = "looper"
         else:
-            patch_layers(music, {0: (4, {(0, 0)})})
-            # Channel 1 is L1's: its keys play the Synth while L1 steps the MIDI Inst.
-            music["layers"][0]["link"]["liveInst"] = 0
+            # Channel 1 is L1's: its keys play the Synth while L2 steps the MIDI Inst.
+            patch_layers(music, {0: (0, set()), 1: (4, {(0, 0)})})
+            chromatic(music["layers"][1])
             midi_inst(instruments[4])
         chromatic(music["layers"][0])
     elif setup == "usb_hold_trig":

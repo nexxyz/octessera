@@ -339,12 +339,11 @@ impl Run {
             if link.arp.mode == ArpMode::None {
                 continue;
             }
-            for slot in [link.live_slot, link.activate.slot] {
-                lanes.extend([format!("a{slot}."), format!("t{slot}.")]);
-                let instrument = runner.instruments.get(slot);
-                let channel = instrument.and_then(|instrument| instrument.midi_output_channel());
-                lanes.extend(channel.map(|channel| format!("m{channel}.")));
-            }
+            let slot = link.activate.slot;
+            lanes.extend([format!("a{slot}."), format!("t{slot}.")]);
+            let instrument = runner.instruments.get(slot);
+            let channel = instrument.and_then(|instrument| instrument.midi_output_channel());
+            lanes.extend(channel.map(|channel| format!("m{channel}.")));
         }
         lanes
     }

@@ -134,13 +134,7 @@ impl Run {
 
     pub(super) fn plays(&self, layer: usize, slot: usize) -> bool {
         let link = &self.runner.layers[layer].link;
-        [
-            link.activate.slot,
-            link.stable.slot,
-            link.deactivate.slot,
-            link.live_slot,
-        ]
-        .contains(&slot)
+        [link.activate.slot, link.stable.slot, link.deactivate.slot].contains(&slot)
     }
 
     pub(super) fn backs(
@@ -273,7 +267,7 @@ impl Run {
     }
 
     /// Every tile's pitch under `layer`'s Link now, before Play Transpose, whatever its On row
-    /// plays: a live press plays it on Live Inst all the same. `heard`, a tile whose intensity the
+    /// does. `heard`, a tile whose intensity the
     /// layer's Intensity takes to 0 has none; else every tile plays at full Intensity.
     pub(super) fn pitch_table(&self, layer: usize, heard: bool) -> Pitches {
         let profile = self.runner.interpretation_profile_for_layer(layer);

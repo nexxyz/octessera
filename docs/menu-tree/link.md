@@ -19,8 +19,7 @@ Link
 │   │   └── Lanes: [poly | mono]                  default poly
 │   ├── Events (group)
 │   │   ├── Note Preview: [on | off]              default on; a behavior pick sets it from the behavior's play style
-│   │   ├── Live Inst: [none | I1: <name> .. I8: <name>]  default the layer's own slot (L1 I1 .. L8 I8)
-│   │   ├── Tile On Inst / Tile On                ← activate
+│   │   ├── Tile On Inst / Tile On                ← activate; also what presses and MIDI keys play
 │   │   ├── Stays Inst / Stays On                 ← stable
 │   │   └── Tile Off Inst / Tile Off              ← deactivate
 │   │       (Inst: [none | I1: <name> .. I8: <name>]; the other: [none | note on | note off], hidden while its own Inst is none)
@@ -162,23 +161,17 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   through the Tile On, Stays On and Tile Off menu rows above. The live avenue is a press played at once: Keys at
   `immediate` quantize and the Looper play every press live, and with `Note Preview` on so does
   every grid sequencer and generative world (never a game). A live press puts its tile's key
-  down on `Live Inst` and its finger-up lets it up, playing or not, paused or stopped. It keeps
+  down on `Tile On Inst` while Tile On is `note on`, else it plays and modulates nothing, and its finger-up lets it up, playing or not, paused or stopped. It keeps
   the layer's Note Mapping, Play Transpose, velocity and X/Y modulation and a Sampler's or Drum's
   tile pads, and plays the Arp and its tile's Delay Stamp Retrig while the key is down; it skips
-  those three menu rows and their Insts, the stamp's Delay and Trigger Prob, a closed trigger gate included:
-  only `Live Inst` at `none` keeps a press silent. While the transport plays, the press sounds at
+  the Stays On and Tile Off menu rows and their Insts, the stamp's Delay and Trigger Prob, a closed trigger gate included:
+  only a Tile On that plays no note keeps a press silent. While the transport plays, the press sounds at
   once and its Retrig splits the rest of the layer's step from the press into even hits, the
   press and its copies, a copy that falls in the pulse already sent dropped; its key-up drops the
   copies still to come, lets its key go from the Arp pool and plays no Retrig of its own. A layer switch, a Play
   page or a grid assignment taking the grid lets a held tile's key up at once, and its finger-up
   then does nothing. A behavior may also play a
   tile live from its own step, down and up as it says, the same way; no shipped one does.
-- `Live Inst` (`layers.N.link.liveInst`, saved with the patch, default the layer's own slot):
-  the instrument live presses play, shown as `I1: Synth`; `None` keeps them silent and lets them
-  modulate nothing. Changing it lets up the layer's live keys, a finger's or a MIDI keyboard's,
-  on the old instrument at once, takes them out of the Arp pool and cuts their Retrig copies
-  still to come; the On, Hold and Off events and their keys in the pool play on untouched. A layer saved without it takes its
-  On menu row's instrument when its On plays a note on, else `none`.
 - `Note Preview` (`layers.N.link.notePreview`, saved with the patch, default on): on, a press on
   a grid sequencer or a generative world plays its tile live; whatever else the press changes on
   the grid (a Twinkle star it put out, say), and a tile the press darkened, plays at the next
@@ -266,7 +259,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   pitch, which on a row scan with default Y Steps is not the held note's. A menu row of `none` does
   nothing either way. Direct layers are unchanged.
 - A change to where the layer's presses and releases go, from the menu or a CC, Aux or Fader
-  binding alike, drains the instruments the layer's note-on menu rows and Live Inst played before the
+  binding alike, drains the instruments the layer's note-on menu rows played before the
   change: Tile On, Stays On, Tile Off or one of their Insts (menu only; no binding takes them), Scan Mode on or off, Scan Axis, Sections, Mapping (while Sections is above 1), Lanes, the
   Arp turned on or off (Mode leaving or entering `none`) and the trigger gate closing. A drain
   releases every key on those instruments, drops the layer's queued presses (their releases still
@@ -312,7 +305,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
 - Delay Stamps: each layer has four stamps, each a Delay and a Retrig, and every tile carries one of
   them or none. Every event a tile plays (On, Hold and Off alike) takes its tile's stamp; an event
   that comes from no tile plays at once. Live play (Keys at immediate Quantize, the Looper, Note
-  Preview and MIDI Notes In on the layer's Live Inst) never waits for a stamp's Delay: it plays at
+  Preview and MIDI Notes In) never waits for a stamp's Delay: it plays at
   once and ratchets by its tile's stamp Retrig while the key is down, a MIDI key by the stamp on the
   tile the layer's mapping plays the note on (the one its Looper records); a MIDI key off the scale,
   on no tile, plays no copies. On a scan an event takes the stamp of the tile under the line: the
@@ -376,7 +369,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   before clamp/wrap. `wrap` wraps within that concrete note list, so wrapped notes stay in the set.
   Play Transpose applies downstream, to the sound only: the key is the note as mapped.
 - A mapping change that moves the layer's pitches releases the keys held on the instruments its
-  note-on menu rows and Live Inst play, at its next step or event, before the layer steps, so a scan's lit run sounds
+  note-on menu rows play, at its next step or event, before the layer steps, so a scan's lit run sounds
   again at the new pitch on that step; a press or a Notes In key on the layer before that step
   takes the release first, so the step leaves the key down; see
   [Trigger types](../menu-and-controls-spec.md#trigger-types).
@@ -414,7 +407,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   Hold repeat, a scan crossing a tile whose note still rings, a re-tapped tile. A silent tile
   never joins the Arp, and its release goes before the step's presses, so another tile's press of
   the same pitch still plays. A live press at 0 holds no key and, on a scanning layer too, plays
-  its tile's note-off only while that tile has a note sounding on the Live Inst (dropping its
+  its tile's note-off only while that tile has a note sounding on the Tile On Inst (dropping its
   waiting copies and Arp key there), so it never ends another tile's
   note or a finger's key of the same pitch, and no later step plays it; a Notes In key at 0 is
   that key's key-up, so it lets up the key's note if it sounds and plays and records nothing.

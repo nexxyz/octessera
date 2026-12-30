@@ -122,7 +122,6 @@ fn every_menu_row_of_a_link_reaches_its_layers_engine() {
         let expected = [
             "intensity.amountPct",
             "intensity.offset",
-            "liveInst",
             "mapping.activate.action",
             "mapping.activate.slot",
             "mapping.deactivate.action",

@@ -23,9 +23,22 @@ fn finger(runner: &mut NativeRunner, down: bool) -> Vec<RunnerMessage> {
     device_input(runner, json!({ "type": kind, "x": 6, "y": 5 }))
 }
 
-/// L`layer + 1` in view, playing `behavior` or what the band gives it, its live keys on a slot of
-/// its own that holds.
+/// L`layer + 1` in view, playing `behavior` or what the band gives it on a slot of its own that
+/// holds.
 fn in_view(layer: usize, behavior: Option<&str>) -> NativeRunner {
+    played_from_the_start(layer, behavior, TriggerProbabilityMode::Full)
+}
+
+/// As `in_view`, with the layer's gate closed, so only hands sound on its slot.
+fn hands_alone_in_view(layer: usize, behavior: Option<&str>) -> NativeRunner {
+    played_from_the_start(layer, behavior, TriggerProbabilityMode::Zero)
+}
+
+fn played_from_the_start(
+    layer: usize,
+    behavior: Option<&str>,
+    gate: TriggerProbabilityMode,
+) -> NativeRunner {
     let mut runner = band();
     runner.test_set_midi_enabled(true);
     if let Some(behavior) = behavior {
@@ -33,8 +46,11 @@ fn in_view(layer: usize, behavior: Option<&str>) -> NativeRunner {
     }
     runner.select_active_layer(layer).unwrap();
     runner.instruments[EMPTY].note_behavior = NoteBehavior::Hold;
-    runner.layers[layer].link.live_slot = EMPTY;
-    runner.layers[layer].link.note_preview = true;
+    let link = &mut runner.layers[layer].link;
+    link.activate.slot = EMPTY;
+    link.deactivate.slot = EMPTY;
+    link.note_preview = true;
+    link.trigger_probability_mode = gate;
     runner.refresh_all_layer_links();
     runner.rebuild_menu();
     press_play(&mut runner);
@@ -54,7 +70,7 @@ fn a_finger_and_a_notes_in_key_sound_on_until_they_go_up() {
             (WORLD, Some("bounce")),
         ] {
             let case = format!("{how} L{} {behavior:?}", layer + 1);
-            let mut runner = in_view(layer, behavior);
+            let mut runner = hands_alone_in_view(layer, behavior);
             finger(&mut runner, true);
             send_note(&mut runner, [0x90 + layer as u8, 30, 90]);
             let live = held_on(&runner, EMPTY);
@@ -96,10 +112,10 @@ fn the_steps_own_notes_end_and_the_key_down_stays_lit() {
     for how in ["restart", "shift back"] {
         for (layer, stay) in [(SCAN, true), (WORLD, false)] {
             let mut runner = in_view(layer, None);
-            let before = held_on(&runner, layer);
+            let before = held_on(&runner, EMPTY);
             assert!(!before.is_empty());
             restart(&mut runner, how, layer);
-            let after = held_on(&runner, layer);
+            let after = held_on(&runner, EMPTY);
             assert_eq!(after, if stay { before } else { Vec::new() }, "{how}");
         }
     }
@@ -136,9 +152,6 @@ fn a_quantized_press_still_waiting_plays_after_the_restart() {
     for how in RESTARTS {
         let mut runner = in_view(WORLD, Some("keys"));
         set_menu_enum(&mut runner, "layers.1.build.keys.quantize", "step");
-        runner.layers[WORLD].link.activate.slot = EMPTY;
-        runner.layers[WORLD].link.deactivate.slot = EMPTY;
-        runner.refresh_all_layer_links();
         run_to(&mut runner, 49);
         finger(&mut runner, true);
         let mut heard = Vec::new();
@@ -216,7 +229,7 @@ fn a_setting_that_starts_the_world_over_leaves_the_key_down() {
         ("twinkle", "pattern", json!(3)),
         ("keys", "quantize", json!("step")),
     ] {
-        let mut runner = in_view(WORLD, Some(behavior));
+        let mut runner = hands_alone_in_view(WORLD, Some(behavior));
         finger(&mut runner, true);
         let live = held_on(&runner, EMPTY);
         assert_eq!(live.len(), 1, "{behavior}");

@@ -12,7 +12,7 @@ pub(super) fn recording(length: usize) -> NativeRunner {
         .unwrap();
     runner.layers[LOOPER].behavior_config = config;
     runner.select_active_layer(LOOPER).unwrap();
-    runner.layers[LOOPER].link.live_slot = LOOPER;
+    runner.layers[LOOPER].link.activate.slot = LOOPER;
     runner.refresh_all_layer_links();
     press_play(&mut runner);
     runner

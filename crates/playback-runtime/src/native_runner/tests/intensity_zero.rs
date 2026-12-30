@@ -165,7 +165,6 @@ fn a_live_press_at_intensity_0_ends_the_note_its_tile_holds() {
     runner.refresh_all_layer_links();
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.layers[0].link.note_preview = true;
-    runner.layers[0].link.live_slot = 0;
     let step = runner.step_pulses_for_layer(0);
     let played = (0..step)
         .flat_map(|_| note_events(&internal_pulses(&mut runner, 1)))
@@ -232,16 +231,16 @@ fn a_silent_tap_on_a_scan_ends_no_other_tiles_note_of_its_pitch() {
     assert!(runner.held_keys.held(0).contains(&note));
 }
 
-/// A live press plays On and its release Off whatever the layer's event rows do, so a tile tapped
+/// A live press plays On and its release Off whatever Stays On and Tile Off do, so a tile tapped
 /// and let go has no note left: a press of it at intensity 0 leaves another tile's note alone.
 #[test]
-fn a_silent_press_of_a_tile_let_go_ends_no_other_tiles_note_whatever_the_event_rows_do() {
+fn a_silent_press_of_a_tile_let_go_ends_no_other_tiles_note_whatever_the_other_rows_do() {
     let (on, off, none) = (
         TriggerAction::NoteOn,
         TriggerAction::NoteOff,
         TriggerAction::None,
     );
-    for actions in [[on, none, off], [on, none, none], [none, none, none]] {
+    for actions in [[on, none, off], [on, none, none]] {
         let mut runner = keys_layers(true);
         runner.layers[0].link.x.pitch_steps = 0;
         set_actions(&mut runner, 0, actions);
@@ -402,12 +401,11 @@ fn a_scan_crossing_a_drained_tile_at_intensity_0_ends_no_other_tiles_note() {
     assert!(runner.held_keys.held(0).contains(&note));
 }
 
-/// A tap on another Live Inst ends no scan's note, so the bar crossing its tile at intensity 0
-/// later still does.
+/// A tap plays the Tile On instrument, so it ends no note a scan plays on the Stays On
+/// instrument, and the bar crossing its tile at intensity 0 later still does.
 #[test]
-fn a_tap_on_another_live_inst_leaves_the_scans_note_to_the_scan() {
+fn a_tap_leaves_the_note_of_the_stays_on_instrument_to_the_scan() {
     let mut runner = keys_layers(true);
-    runner.layers[0].link.live_slot = 3;
     set_actions(
         &mut runner,
         0,
@@ -418,7 +416,11 @@ fn a_tap_on_another_live_inst_leaves_the_scans_note_to_the_scan() {
         ],
     );
     scan_layer(&mut runner, 0);
+    runner.layers[0].link.activate.slot = 3;
+    runner.refresh_all_layer_links();
     runner.transport.transport = RuntimeTransportState::Playing;
+    // The bar strikes tile 1, and tile 2 stays on after it.
+    finger(&mut runner, 1, true);
     finger(&mut runner, 2, true);
     play_steps(&mut runner, 8);
     assert_eq!(runner.held_keys.held(0).len(), 1);

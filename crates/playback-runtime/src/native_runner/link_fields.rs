@@ -84,7 +84,6 @@ const LAYER_FIELDS: &[LinkField<NativeLinkLayer>] = &[
     bindable("notePreview", Switch, |l, v| {
         apply_bool_value(&mut l.note_preview, v)
     }),
-    saved_only("liveInst", Slot, |l, v| set_slot(&mut l.live_slot, v)),
     bindable("triggerProbabilityMode", Choice, |l, v| {
         set_wire(
             &mut l.trigger_probability_mode,

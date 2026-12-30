@@ -79,7 +79,6 @@ fn link_menu_group(field: &str) -> Option<&'static str> {
             | "scanMapping"
             | "scanLanes"
             | "notePreview"
-            | "liveInst"
     ) || field.starts_with("mapping.")
     {
         Some("scan")

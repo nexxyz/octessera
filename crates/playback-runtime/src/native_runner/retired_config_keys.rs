@@ -56,6 +56,12 @@ const LINK_CHANGE_AT: RetiredKey = (
     &["layers", "*", "link", "changeAt"],
     |_| true,
 );
+/// Live Inst went when hands took over the Tile On instrument.
+const LINK_LIVE_INST: RetiredKey = (
+    PATCH_DOCUMENTS,
+    &["layers", "*", "link", "liveInst"],
+    |_| true,
+);
 
 #[cfg(not(test))]
 const RETIRED_RUNTIME_KEYS: &[RetiredKey] = &[
@@ -68,6 +74,7 @@ const RETIRED_RUNTIME_KEYS: &[RetiredKey] = &[
     NOTE_STAMP_LEVELS,
     LINK_PROB_NOTE_OFF,
     LINK_CHANGE_AT,
+    LINK_LIVE_INST,
 ];
 /// Unit tests run every retired-key path on one synthetic System setting.
 #[cfg(test)]
@@ -81,6 +88,7 @@ const RETIRED_RUNTIME_KEYS: &[RetiredKey] = &[
     NOTE_STAMP_LEVELS,
     LINK_PROB_NOTE_OFF,
     LINK_CHANGE_AT,
+    LINK_LIVE_INST,
     (SYSTEM_DOCUMENTS, &[tests::RETIRED_TEST_SETTING], |_| true),
 ];
 

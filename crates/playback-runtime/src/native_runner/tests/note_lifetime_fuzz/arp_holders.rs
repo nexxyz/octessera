@@ -70,7 +70,7 @@ impl Run {
         let at = "arp pad";
         menu_pick_value(&mut self.runner, "instruments.2.type", "sampler");
         menu_pick_value(&mut self.runner, "instruments.2.noteBehavior", "hold");
-        self.runner.layers[2].link.live_slot = 2;
+        self.runner.layers[2].link.activate.slot = 2;
         self.runner.refresh_all_layer_links();
         for (channel, note) in self.keyboard.clone() {
             self.notes_in(at, channel, note, 0);

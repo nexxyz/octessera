@@ -1,5 +1,5 @@
-//! Notes Thru for the keyboard's controls: what a MIDI Inst. slot's Live Inst layer hears of the
-//! mod wheel, pedal and pressures is passed on to the slot's channel.
+//! Notes Thru for the keyboard's controls: what the layer whose hands play a MIDI Inst. slot hears
+//! of the mod wheel, pedal and pressures is passed on to the slot's channel.
 
 use super::{InstrumentType, NativeRunner, LAYER_COUNT};
 use crate::runtime::{MidiControlChange, CHANNEL_PRESSURE, POLY_PRESSURE};
@@ -12,7 +12,7 @@ pub(super) struct ThruControls([u8; 3]);
 
 impl NativeRunner {
     /// Notes Thru passes the keyboard's mod wheel (CC 1), sustain pedal (CC 64), channel pressure
-    /// and poly pressure on to the MIDI Inst. slot its layer's Live Inst is, on that slot's
+    /// and poly pressure on to the MIDI Inst. slot its layer's hands play, on that slot's
     /// channel; a poly pressure's key moves with In Transp. like the key's note.
     pub(super) fn forward_keyboard_control(&mut self, change: &MidiControlChange) {
         let layer = usize::from(change.channel);
@@ -51,7 +51,7 @@ impl NativeRunner {
         self.pending_note_offs.midi.extend(events);
     }
 
-    /// The channel layer `layer`'s controls pass on to: its Live Inst's, a MIDI Inst. slot's.
+    /// The channel layer `layer`'s controls pass on to: a MIDI Inst. slot's its hands play.
     fn thru_channel(&self, layer: usize) -> Option<u8> {
         self.layers
             .get(layer)?
@@ -68,7 +68,7 @@ impl NativeRunner {
         self.release_thru_controls_except(0);
     }
 
-    /// A Live Inst, type or channel change: a channel no layer's controls pass on to any more
+    /// A Tile On, type or channel change: a channel no layer's controls pass on to any more
     /// gets its forwarded controls back at 0, as its keys are let up.
     pub(super) fn release_left_thru_controls(&mut self) {
         let kept = (0..LAYER_COUNT)

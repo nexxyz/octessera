@@ -38,7 +38,6 @@ fn share_instrument(runner: &mut NativeRunner, layer: usize, slot: usize) {
     link.activate.slot = slot;
     link.deactivate.slot = slot;
     link.stable.slot = slot;
-    link.live_slot = slot;
     runner.refresh_all_layer_links();
 }
 
@@ -109,7 +108,7 @@ fn a_gate_closing_between_two_retrig_hits_keeps_a_notes_in_key_in_the_arp() {
     runner.select_layer_behavior(LOOPER, "keys").unwrap();
     runner.select_active_layer(LOOPER).unwrap();
     let link = &mut runner.layers[LOOPER].link;
-    link.live_slot = LOOPER;
+    link.activate.slot = LOOPER;
     link.set_stamp(1, "0", 3);
     link.delay_stamp_tiles = [1; 64];
     link.arp.mode = ArpMode::Up;
@@ -150,7 +149,7 @@ fn a_gate_closing_between_two_retrig_hits_keeps_a_notes_in_key_in_the_arp() {
 fn loop_with_live_keys() -> (NativeRunner, u8) {
     let mut runner = band();
     runner.test_set_midi_enabled(true);
-    runner.layers[LOOPER].link.live_slot = LOOPER;
+    runner.layers[LOOPER].link.activate.slot = LOOPER;
     runner.refresh_all_layer_links();
     let engine = &runner.layers[LOOPER].engine;
     let pitch = (0..127).find(|note| engine.tile_for_note(*note) == Some(0));

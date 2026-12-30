@@ -66,7 +66,6 @@ pub(crate) fn link_layer() -> NativeLinkLayer {
         scan_mapping: ScanMapping::Continue,
         scan_lanes: ScanLanes::Poly,
         note_preview: true,
-        live_slot: 0,
         activate: NativeLinkEvent {
             slot: 0,
             action: TriggerAction::NoteOn,

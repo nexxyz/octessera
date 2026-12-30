@@ -1,7 +1,7 @@
 //! A keyboard key held down on an overdubbing Looper keeps its tile lit and its note sounding
 //! until its key-up, as a held pad does, through Clear Loop and a Length shrink; Stop ends it.
 
-use super::super::midi_note_in::{audio, playing_looper, send_note, tile_notes, MIDI_SLOT};
+use super::super::midi_note_in::{audio, playing_looper, send_note, tile_notes};
 use super::*;
 
 fn menu_action(runner: &mut NativeRunner, label: &str) -> Vec<RunnerMessage> {
@@ -137,12 +137,10 @@ fn punching_out_keeps_a_held_keyboard_key_lit_and_sounding_until_its_key_up() {
     );
 }
 
-/// A Looper with Live Inst on `live_slot`, its tile 0 lit by the replay, then stamped with a
+/// A Looper with its tile 0 lit by the replay, then stamped with a
 /// half-step Delay and cleared by Clear Loop in the same step.
-fn looper_cleared_on_a_replayed_tile(live_slot: usize) -> NativeRunner {
+fn looper_cleared_on_a_replayed_tile() -> NativeRunner {
     let mut runner = playing_looper();
-    runner.layers[0].link.live_slot = live_slot;
-    runner.refresh_all_layer_links();
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     internal_pulses(&mut runner, 12);
     device_input(
@@ -156,41 +154,12 @@ fn looper_cleared_on_a_replayed_tile(live_slot: usize) -> NativeRunner {
     runner
 }
 
-/// Presses (`down`) or lets up tile 0 with a pad or with its keyboard key.
-fn press_tile_zero(runner: &mut NativeRunner, pad: bool, down: bool) -> Vec<RunnerMessage> {
-    let note = tile_notes()[0];
-    let kind = if down { "grid_press" } else { "grid_release" };
-    match pad {
-        true => device_input(runner, json!({ "type": kind, "x": 0, "y": 0 })),
-        false => send_note(runner, [if down { 0x90 } else { 0x80 }, note, 100]),
-    }
-}
-
-/// With Live Inst on another instrument than the Link, a pad or keyboard key pressed on the tile
-/// ends the replayed Link note at once, despite its tile's Delay Stamp, and sounds once on Live Inst
-/// until its release, instead of leaving the Link note held.
-#[test]
-fn a_key_on_a_tile_clear_loop_darkened_ends_its_replayed_link_note() {
-    let note = tile_notes()[0];
-    for pad in [false, true] {
-        let mut runner = looper_cleared_on_a_replayed_tile(MIDI_SLOT);
-        let down = press_tile_zero(&mut runner, pad, true);
-        assert_eq!(words(&down, false), [format!("-{note}")], "pad {pad}");
-        assert_eq!(words(&down, true), [format!("+{note}")], "pad {pad}");
-        let step = internal_pulses(&mut runner, 12);
-        assert!(words(&step, false).is_empty() && words(&step, true).is_empty());
-        let up = press_tile_zero(&mut runner, pad, false);
-        assert!(words(&up, false).is_empty(), "pad {pad}");
-        assert_eq!(words(&up, true), [format!("-{note}")], "pad {pad}");
-    }
-}
-
-/// With Live Inst on the Link's instrument, the key's own strike takes over the replayed note:
+/// The key's own strike takes over the replayed note:
 /// no Off, delayed or not, cuts the key before its key-up.
 #[test]
-fn a_key_on_its_link_instrument_after_clear_loop_sounds_until_its_key_up() {
+fn a_key_after_clear_loop_sounds_until_its_key_up() {
     let note = tile_notes()[0];
-    let mut runner = looper_cleared_on_a_replayed_tile(0);
+    let mut runner = looper_cleared_on_a_replayed_tile();
     let down = words(&send_note(&mut runner, [0x90, note, 100]), false);
     assert_eq!(down.last(), Some(&format!("+{note}")), "{down:?}");
     let step = words(&internal_pulses(&mut runner, 12), false);
@@ -199,8 +168,8 @@ fn a_key_on_its_link_instrument_after_clear_loop_sounds_until_its_key_up() {
     assert_eq!(up, [format!("-{note}")]);
 }
 
-/// With the Arp on over two octaves and Live Inst on the Link's instrument, the key on the
-/// cleared tile leaves nothing sounding once it is let up.
+/// With the Arp on over two octaves, the key on the cleared tile leaves nothing sounding once it is
+/// let up.
 #[test]
 fn an_arpeggiated_key_after_clear_loop_leaves_nothing_held() {
     let note = tile_notes()[0];
@@ -225,7 +194,7 @@ fn an_arpeggiated_key_after_clear_loop_leaves_nothing_held() {
     assert!(pool.is_empty(), "{pool:?} {played:?}");
 }
 
-/// With Live Inst on the Link's Hold Sampler, the keyboard key for a replayed pad that Clear
+/// On a Hold Sampler, the keyboard key for a replayed pad that Clear
 /// Loop darkened ends the pad's sample at once and strikes the pad itself until its key-up,
 /// instead of leaving the pad's sample sounding until Stop.
 #[test]
@@ -240,7 +209,6 @@ fn a_sampler_key_after_clear_loop_ends_the_replayed_pad() {
         tune_semis: 0,
         tune_cents: 0,
     }];
-    runner.layers[0].link.live_slot = 0;
     runner.refresh_all_layer_links();
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     internal_pulses(&mut runner, 12);

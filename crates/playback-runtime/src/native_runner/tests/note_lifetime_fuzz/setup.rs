@@ -310,8 +310,6 @@ pub(super) fn fuzz_runner(seed: u64) -> (NativeRunner, Vec<RunnerMessage>) {
         link.scan_sections = 1;
         link.x.pitch_steps = 0;
     }
-    // The Looper's presses and channel 5's keys play the Drum live, away from its rows.
-    runner.layers[LOOPER].link.live_slot = 3;
     if stamps_notes(seed) {
         stamp_notes(&mut runner, seed);
     }
@@ -338,7 +336,6 @@ fn new_behavior(runner: &mut NativeRunner, layer: usize, behavior: NativeBehavio
 }
 
 fn set_rows(link: &mut NativeLinkLayer, slot: usize, on: TriggerAction) {
-    link.live_slot = slot;
     link.activate.slot = slot;
     link.stable.slot = slot;
     link.deactivate.slot = slot;

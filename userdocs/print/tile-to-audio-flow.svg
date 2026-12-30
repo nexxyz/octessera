@@ -58,9 +58,9 @@
     <rect class="box" x="620" y="455" width="200" height="56"/>
     <text class="txt title" x="720" y="489" text-anchor="middle">Arp, Delay Stamps</text>
     <rect class="box" x="300" y="355" width="200" height="76"/>
-    <text class="txt title" x="400" y="381" text-anchor="middle">Live Inst</text>
-    <text class="txt small" x="400" y="401" text-anchor="middle">skips Tile On/Off, Delay</text>
-    <text class="txt small" x="400" y="419" text-anchor="middle">and Trigger Prob.</text>
+    <text class="txt title" x="400" y="381" text-anchor="middle">Tile On Inst</text>
+    <text class="txt small" x="400" y="401" text-anchor="middle">presses skip Stays On,</text>
+    <text class="txt small" x="400" y="419" text-anchor="middle">Delay and Trigger Prob.</text>
 
     <rect class="box" x="1105" y="280" width="250" height="52"/>
     <text class="txt title" x="1230" y="312" text-anchor="middle">Trigger Gate Page</text>

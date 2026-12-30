@@ -1,4 +1,4 @@
-//! Clear Loop on an overdubbing Looper whose On row and Live Inst are one Hold Sampler, with a
+//! Clear Loop on an overdubbing Looper whose rows play one Hold Sampler, with a
 //! keyboard key for the replayed pad going down before the step that ends its sample.
 
 use super::super::*;
@@ -50,7 +50,7 @@ fn looper_key(row: &str) -> String {
 /// The Looper's slots, Link rows, Step Rate, X bindings and mode, as a phase that changes them
 /// found them.
 pub(super) struct LooperSetup {
-    slots: [(&'static str, usize); 4],
+    slots: [(&'static str, usize); 3],
     rows: [Option<String>; LOOPER_ROWS.len()],
     rate: Option<String>,
     bindings: Vec<Option<NativeParamBinding>>,
@@ -155,7 +155,7 @@ impl Run {
         self.hear(at, &messages);
     }
 
-    /// The Looper's rows and Live Inst on the Hold Sampler of slot 3, each press on at once and
+    /// The Looper's rows on the Hold Sampler of slot 3, each press on at once and
     /// its release a plain Off, mapped by scale, with nothing that moves, drops or delays them,
     /// and its Step Rate 1/8. Returns what `loop_back_home` puts back.
     pub(super) fn loop_on_the_sampler(&mut self, at: &str) -> LooperSetup {
@@ -166,7 +166,6 @@ impl Run {
                 ("mapping.activate.slot", link.activate.slot),
                 ("mapping.stable.slot", link.stable.slot),
                 ("mapping.deactivate.slot", link.deactivate.slot),
-                ("liveInst", link.live_slot),
             ],
             rows: LOOPER_ROWS.map(|row| menu_shown(&mut self.runner, &looper_key(row))),
             rate: menu_shown(&mut self.runner, &rate_key),

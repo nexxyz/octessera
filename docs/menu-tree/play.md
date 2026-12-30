@@ -502,8 +502,8 @@ which [Step Rate](link.md#events-and-scanning) moves, and while the layer scans 
 - Columns 1..7 form a three-octave piano: white keys on grid rows 1/3/5, black keys on grid rows 2/4/6, octaves
   -1/0/+1. Center C at `x=1, y=3` is no transpose. A press sets the offset for every eligible layer
   that is on and toasts `Transpose <±n>`, the one already set too; with no layer on it does nothing.
-- A layer is eligible when its `Live Inst`, or any of its Link mappings that sends `note_on` or
-  `note_off`, is a Synth, FM, or Plucked slot, an enabled MIDI slot, or a Sampler or Drum slot with
+- A layer is eligible when any of its Link mappings that sends `note_on` or
+  `note_off` plays a Synth, FM, or Plucked slot, an enabled MIDI slot, or a Sampler or Drum slot with
   `Follow Transp.` on. Offsets
   apply after mapping and before routing. Sampler and Drum tiles shift only when their
   `Follow Transp.` is on.
@@ -515,7 +515,7 @@ which [Step Rate](link.md#events-and-scanning) moves, and while the layer scans 
   saved with the patch) and toasts `Bend <±n%>` (`Bend +0%` in the middle); release springs back over 15/8 of it (150 ms at
   the default). At `Off` both are instant. A menu row edit, an Aux, CC In, fader or XY mapping applies
   from the next press or release. It
-  bends the slots the layers that are on play (their `Live Inst` and Link note mappings, under the
+  bends the slots the layers that are on play (their Link note mappings, under the
   same eligibility as Transpose), sounding notes included, and adds to the keyboard's pitch bend
   and the slot's `Bend` menu row. A MIDI Inst. slot sends it as a pitch bend on its channel, scaled to
   the full bend, and Send MIDI `All` mirrors an internal slot's bend, both along the same glide. LEDs: the strip dim blue, `x=4` white, the held column green. The strip's position is not saved.

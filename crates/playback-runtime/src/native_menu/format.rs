@@ -172,11 +172,9 @@ pub(super) fn is_link_instrument_target(item: &NativeMenuItem) -> bool {
     item.key.as_deref().is_some_and(is_link_instrument_key)
 }
 
-/// A layer's Live Inst or an event's Inst row: it offers the instrument slots by name.
+/// An event's Inst row: it offers the instrument slots by name.
 pub(crate) fn is_link_instrument_key(key: &str) -> bool {
-    key.starts_with("layers.")
-        && (key.contains(".link.mapping.") && key.ends_with(".slot")
-            || key.ends_with(".link.liveInst"))
+    key.starts_with("layers.") && key.contains(".link.mapping.") && key.ends_with(".slot")
 }
 
 pub(super) fn format_item_full_selected_line(item: &NativeMenuItem) -> Option<String> {

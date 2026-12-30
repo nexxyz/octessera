@@ -122,11 +122,10 @@ fn moving_a_lane_layer_to_another_instrument_gives_the_old_one_its_filter_back()
         "layers.0.link.mapping.activate.slot",
         "layers.0.link.mapping.stable.slot",
         "layers.0.link.mapping.deactivate.slot",
-        "layers.0.link.liveInst",
     ] {
         runner.edit_menu_key(key, 1).unwrap();
     }
-    assert!(runner.layers[0].link.live_slot != 0);
+    assert!(runner.layers[0].link.activate.slot != 0);
     let messages = runner.messages_without_snapshot().unwrap();
     assert_eq!(controllers(&messages, &[135]), vec![(135, 74), (135, 71)]);
     let centre = bend_position(0.0);
@@ -148,7 +147,6 @@ fn a_filter_lane_switched_off_keeps_the_filter_another_layers_lane_plays() {
     other.activate.slot = 0;
     other.stable.slot = 0;
     other.deactivate.slot = 0;
-    other.live_slot = 0;
     other.x.filter_cutoff.enabled = true;
     device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     let key = "layers.0.link.x.filterCutoff.enabled";
@@ -169,7 +167,6 @@ fn a_res_lane_switched_off_keeps_the_cutoff_another_layers_lane_plays() {
     other.activate.slot = 0;
     other.stable.slot = 0;
     other.deactivate.slot = 0;
-    other.live_slot = 0;
     other.x.filter_cutoff.enabled = true;
     runner.rebuild_menu();
     device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
@@ -193,7 +190,6 @@ fn a_res_lane_switched_off_sends_a_midi_inst_cc71_at_64() {
     other.activate.slot = 0;
     other.stable.slot = 0;
     other.deactivate.slot = 0;
-    other.live_slot = 0;
     other.x.filter_cutoff.enabled = true;
     runner.rebuild_menu();
     device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
@@ -232,7 +228,6 @@ fn a_bend_lane_leaving_a_slot_keeps_the_bend_another_layers_lane_plays() {
         other.activate.slot = 0;
         other.stable.slot = 0;
         other.deactivate.slot = 0;
-        other.live_slot = 0;
         other.y.bend.enabled = true;
         runner.rebuild_menu();
         device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 7 }));
@@ -246,7 +241,6 @@ fn a_bend_lane_leaving_a_slot_keeps_the_bend_another_layers_lane_plays() {
                 "layers.0.link.mapping.activate.slot",
                 "layers.0.link.mapping.stable.slot",
                 "layers.0.link.mapping.deactivate.slot",
-                "layers.0.link.liveInst",
             ] {
                 runner.edit_menu_key(key, 1).unwrap();
             }

@@ -179,7 +179,6 @@ fn an_intensity_slot_follows_a_live_press_after_amount_and_offset() {
         })
         .unwrap();
         runner.layers[0].link.note_preview = true;
-        runner.layers[0].link.live_slot = 0;
         runner.layers[0].link.intensity.amount_pct = 50;
         runner.layers[0].link.intensity.offset = 20;
         runner.layers[0].param_mods.intensity[0] = Some(volume_binding());

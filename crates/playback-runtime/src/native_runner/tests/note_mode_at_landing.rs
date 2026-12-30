@@ -20,7 +20,6 @@ fn keys_runner() -> NativeRunner {
 /// and the keys the slot holds down after.
 fn press_on(runner: &mut NativeRunner, slot: usize) -> (Option<Option<u32>>, Vec<u8>) {
     let link = &mut runner.layers[0].link;
-    link.live_slot = slot;
     link.activate.slot = slot;
     link.stable.slot = slot;
     link.deactivate.slot = slot;

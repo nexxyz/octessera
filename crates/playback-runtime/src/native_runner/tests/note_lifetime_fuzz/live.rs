@@ -92,7 +92,7 @@ impl Run {
             instrument.kind == InstrumentType::Synth
                 && instrument.note_behavior == NoteBehavior::Hold
         };
-        // A channel is its layer: one but the plain layer whose Live Inst is a Hold Synth, with no
+        // A channel is its layer: one but the plain layer whose hands play a Hold Synth, with no
         // Arp and an Intensity that plays a key at 100.
         let Some((channel, slot)) = CHANGED.into_iter().find_map(|layer| {
             let link = &self.runner.layers[layer].link;
@@ -149,7 +149,7 @@ impl Run {
             let first = layers[self.rng.below(layers.len() as u64) as usize];
             let second = layers[self.rng.below(layers.len() as u64) as usize];
             let links = &mut patch["runtimeConfig"]["layers"];
-            for key in ["mapping", "liveInst", "delayStamps", "delayStampTiles"] {
+            for key in ["mapping", "delayStamps", "delayStampTiles"] {
                 let rows = links[first]["link"][key].take();
                 links[first]["link"][key] = links[second]["link"][key].take();
                 links[second]["link"][key] = rows;

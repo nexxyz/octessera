@@ -142,34 +142,33 @@ pub(crate) fn a_live_press_skips_trigger_probability() {
     assert_ne!(runner.instruments[0].volume, 10);
 }
 
-/// With Live Inst at none a press plays nothing and modulates nothing.
+/// While Tile On plays no note, with no instrument or another action, a press plays nothing and
+/// modulates nothing.
 #[test]
-pub(crate) fn a_press_with_live_inst_none_is_silent_and_modulates_nothing() {
-    let mut runner = NativeRunner::new(NativeRunnerConfig {
-        behavior_id: "keys".into(),
-        ..NativeRunnerConfig::default()
-    })
-    .unwrap();
-    bind_x_to_instrument_volume(&mut runner);
-    runner.instruments[0].volume = 10;
-    runner.rebuild_menu();
-    runner
-        .menu
-        .set_enum_value_for_key("layers.0.link.liveInst", "none");
-    runner
-        .apply_or_schedule_menu_key("layers.0.link.liveInst")
+pub(crate) fn a_press_is_silent_and_modulates_nothing_while_tile_on_plays_no_note() {
+    for (row, value) in [("slot", "none"), ("action", "none"), ("action", "note_off")] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig {
+            behavior_id: "keys".into(),
+            ..NativeRunnerConfig::default()
+        })
         .unwrap();
-    assert_eq!(runner.layers[0].link.live_slot, usize::MAX);
+        bind_x_to_instrument_volume(&mut runner);
+        runner.instruments[0].volume = 10;
+        runner.rebuild_menu();
+        let key = format!("layers.0.link.mapping.activate.{row}");
+        assert!(runner.menu.set_enum_value_for_key(&key, value));
+        runner.apply_or_schedule_menu_key(&key).unwrap();
 
-    let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 3 }));
-    let release = device_input(
-        &mut runner,
-        json!({ "type": "grid_release", "x": 7, "y": 3 }),
-    );
+        let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 3 }));
+        let release = device_input(
+            &mut runner,
+            json!({ "type": "grid_release", "x": 7, "y": 3 }),
+        );
 
-    assert!(musical_note_ons(&press).is_empty());
-    assert!(words(&release, false).is_empty());
-    assert_eq!(runner.instruments[0].volume, 10);
+        assert!(musical_note_ons(&press).is_empty(), "{row} {value}");
+        assert!(words(&release, false).is_empty(), "{row} {value}");
+        assert_eq!(runner.instruments[0].volume, 10, "{row} {value}");
+    }
 }
 
 #[test]

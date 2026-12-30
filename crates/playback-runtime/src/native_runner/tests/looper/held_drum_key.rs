@@ -140,11 +140,11 @@ fn a_drum_key_let_up_under_the_pedal_records_its_key_up() {
     assert_eq!(recorded(&runner), ["1:press", "3:release"]);
 }
 
-/// Another layer selected leaves the key down until its key-up; another Live Inst or a type
-/// change lets it up at the change. Each way its press gets one release.
+/// Another layer selected leaves the key down until its key-up; another Tile On instrument or
+/// a type change lets it up at the change. Each way its press gets one release.
 #[test]
 fn a_drum_key_released_after_a_change_records_one_release() {
-    for change in ["layer", "live inst", "type"] {
+    for change in ["layer", "tile on inst", "type"] {
         let mut runner = drum_looper(false);
         internal_pulses(&mut runner, 12);
         let note = key(&runner);
@@ -152,7 +152,9 @@ fn a_drum_key_released_after_a_change_records_one_release() {
         internal_pulses(&mut runner, 24);
         match change {
             "layer" => runner.select_active_layer(1).unwrap(),
-            "live inst" => runner.edit_menu_key("layers.0.link.liveInst", 1).unwrap(),
+            "tile on inst" => runner
+                .edit_menu_key("layers.0.link.mapping.activate.slot", 1)
+                .unwrap(),
             _ => runner.edit_menu_key("instruments.0.type", 1).unwrap(),
         };
         assert_eq!(recorded(&runner).len(), 1 + usize::from(change != "layer"));

@@ -160,9 +160,10 @@ impl Run {
 
     /// Taps along the wanderer's top row, played on the MIDI Inst., unmuted meanwhile, until the
     /// wanderer's Y Bend lane bends it off the bend its Bend row left on its MIDI channel. Note
-    /// Preview plays each tap at once on the Live Inst.; a game leaves a press to the behavior,
-    /// whose next step plays it on the On row, so that row goes there instead, its Off row staying
-    /// on its own slot, which leaves those notes sounding by design until Stop.
+    /// Preview plays each tap at once; a game leaves a press to the behavior, whose next step plays
+    /// it. Only the On row goes there: the Off row stays on its own slot, which leaves the notes
+    /// of a step sounding by design until Stop, and the Hold row plays there meanwhile, so the
+    /// layer's Bend lane keeps its bend on that slot too.
     /// `point_the_wanderer` takes the row home after Stop. True when the lane moved the MIDI
     /// channel's bend.
     pub(super) fn bend_the_midi_lane(&mut self, at: &str, step: usize) -> bool {
@@ -214,16 +215,20 @@ impl Run {
         behavior.play_style() == platform_core::PlayStyle::Game
     }
 
-    /// The wanderer's row that plays a tap, its Live Inst. or a game's On row, on `slot`, as the
-    /// menu points it.
+    /// The wanderer's On row, which plays a tap, on `slot`, as the menu points it.
     pub(super) fn point_the_wanderer(&mut self, at: &str, slot: usize) {
-        let row = if self.wanderer_plays_a_game() {
-            "mapping.activate.slot"
-        } else {
-            "liveInst"
+        let row = format!("layers.{WANDERER}.link.mapping");
+        let hold = |runner: &mut NativeRunner, action| {
+            menu_pick_value(runner, &format!("{row}.stable.action"), action);
         };
-        let key = format!("layers.{WANDERER}.link.{row}");
+        if slot != WANDERER_SLOT {
+            hold(&mut self.runner, "note_on");
+        }
+        let key = format!("{row}.activate.slot");
         menu_pick(&mut self.runner, &key, slot as u64 + 1);
+        if slot == WANDERER_SLOT {
+            hold(&mut self.runner, "none");
+        }
         let messages = self.runner.messages_without_snapshot().unwrap();
         self.hear(at, &messages);
     }

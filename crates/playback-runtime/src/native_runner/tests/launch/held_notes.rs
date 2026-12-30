@@ -8,7 +8,7 @@ fn looper_in_view() -> NativeRunner {
     let mut runner = band();
     runner.test_set_midi_enabled(true);
     runner.select_active_layer(LOOPER).unwrap();
-    runner.layers[LOOPER].link.live_slot = LOOPER;
+    runner.layers[LOOPER].link.activate.slot = LOOPER;
     runner.refresh_all_layer_links();
     runner
 }

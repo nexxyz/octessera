@@ -37,7 +37,6 @@ pub(crate) fn link_spec_rows_include_probability_mapping_and_axis_controls() {
         labels,
         [
             "Note Preview",
-            "Live Inst",
             "Tile On Inst",
             "Tile On",
             "Stays Inst",
@@ -334,7 +333,7 @@ pub(crate) fn event_section_rows_fit_one_page() {
     let mut menu = NativeMenuModel::new(config());
     assert!(menu.focus_item_key("layers.0.link.notePreview"));
     let events = menu.snapshot();
-    assert_eq!(events.lines.len(), 8);
+    assert_eq!(events.lines.len(), 7);
     assert!(events
         .scroll
         .is_none_or(|scroll| scroll.total_rows <= scroll.visible_rows));
@@ -342,7 +341,7 @@ pub(crate) fn event_section_rows_fit_one_page() {
     assert!(menu.focus_item_key("layers.0.link.mapping.deactivate.slot"));
     let selected = menu.snapshot();
     let row = selected.selected_row.expect("selected row");
-    assert_eq!(row, 6);
+    assert_eq!(row, 5);
     assert_eq!(
         selected.full_lines[row].as_deref(),
         Some("  Tile Off Inst I1: Synth")

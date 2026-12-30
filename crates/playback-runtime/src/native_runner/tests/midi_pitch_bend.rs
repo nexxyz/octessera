@@ -43,7 +43,7 @@ fn pair(channel: u8, position: u16) -> Vec<MusicalEvent> {
 }
 
 #[test]
-fn keyboard_pitch_bend_bends_the_layers_live_inst_by_its_bend_range() {
+fn keyboard_pitch_bend_bends_the_layers_tile_on_inst_by_its_bend_range() {
     let mut runner = keyboard_runner("keys");
     assert_eq!(runner.instruments[0].bend_range, 2);
 
@@ -79,7 +79,7 @@ fn keyboard_pitch_bend_bends_the_layers_live_inst_by_its_bend_range() {
 #[test]
 fn keyboard_pitch_bend_reaches_a_midi_instrument_slot_bit_exact_and_resets_on_cc_121() {
     let mut runner = keyboard_runner("keys");
-    runner.layers[2].link.live_slot = MIDI_SLOT;
+    runner.layers[2].link.activate.slot = MIDI_SLOT;
 
     let messages = send_bend(&mut runner, 2, 0x35, 0x2A);
     assert_eq!(midi_cc(&messages), pair(MIDI_OUT_CHANNEL, 0x2A << 7 | 0x35));
@@ -92,7 +92,7 @@ fn keyboard_pitch_bend_reaches_a_midi_instrument_slot_bit_exact_and_resets_on_cc
 #[test]
 fn keyboard_pitch_bend_reaches_a_midi_instrument_slot_only_with_notes_thru_on() {
     let mut runner = keyboard_runner("keys");
-    runner.layers[2].link.live_slot = MIDI_SLOT;
+    runner.layers[2].link.activate.slot = MIDI_SLOT;
     let thru = |runner: &mut NativeRunner, on: bool| {
         runner.menu.set_bool_value_for_key("midi.notesThru", on);
         runner.apply_or_schedule_menu_key("midi.notesThru").unwrap();
@@ -141,7 +141,7 @@ fn pressure_and_poly_pressure_are_ignored_until_something_listens() {
 #[test]
 fn notes_thru_forwards_mod_wheel_sustain_and_pressure_to_the_layers_midi_inst_channel() {
     let mut runner = keyboard_runner("keys");
-    runner.layers[2].link.live_slot = MIDI_SLOT;
+    runner.layers[2].link.activate.slot = MIDI_SLOT;
     let out = |controller, value| MusicalEvent::Cc {
         channel: MIDI_OUT_CHANNEL,
         controller,
@@ -174,7 +174,7 @@ fn notes_thru_forwards_mod_wheel_sustain_and_pressure_to_the_layers_midi_inst_ch
 #[test]
 fn notes_thru_turning_off_puts_the_forwarded_controls_not_at_rest_back_to_0() {
     let mut runner = keyboard_runner("keys");
-    runner.layers[2].link.live_slot = MIDI_SLOT;
+    runner.layers[2].link.activate.slot = MIDI_SLOT;
     let out = |controller, value| MusicalEvent::Cc {
         channel: MIDI_OUT_CHANNEL,
         controller,
@@ -224,7 +224,7 @@ fn notes_thru_turning_off_puts_the_forwarded_controls_not_at_rest_back_to_0() {
 #[test]
 fn notes_in_turning_off_puts_a_forwarded_held_pedal_back_to_0() {
     let mut runner = keyboard_runner("keys");
-    runner.layers[2].link.live_slot = MIDI_SLOT;
+    runner.layers[2].link.activate.slot = MIDI_SLOT;
     send_cc(&mut runner, 0xB2, 64, 127);
 
     runner.menu.set_bool_value_for_key("midi.notesIn", false);
@@ -277,7 +277,7 @@ fn the_bend_belongs_to_the_slot_so_every_note_path_sounds_bent_without_resending
 #[test]
 fn a_midi_slots_bend_row_ramps_as_pitch_bend_over_the_slot_glide_one_value_per_tick() {
     let mut runner = keyboard_runner("keys");
-    runner.layers[2].link.live_slot = MIDI_SLOT;
+    runner.layers[2].link.activate.slot = MIDI_SLOT;
     let start = std::time::Instant::now();
     runner.instruments[MIDI_SLOT].bend_pct = 100;
     runner.queue_slot_bends();
@@ -414,14 +414,14 @@ fn a_slot_leaving_its_destination_puts_the_bend_back_to_center_there_and_arrives
 }
 
 #[test]
-fn a_live_inst_change_moves_the_keyboards_bend_to_the_new_slot_and_back() {
+fn a_tile_on_inst_change_moves_the_keyboards_bend_to_the_new_slot_and_back() {
     let mut runner = keyboard_runner("keys");
     runner.instruments[0].bend_range = 2;
     runner.instruments[1].kind = InstrumentType::Synth;
     runner.instruments[1].bend_range = 2;
     send_bend(&mut runner, 0, 0x7F, 0x7F);
     let before_change = super::link_retarget::LinkRouting::of(&runner.layers[0].link);
-    runner.layers[0].link.live_slot = 1;
+    runner.layers[0].link.activate.slot = 1;
     runner.apply_link_change(0, before_change);
     let messages = audio(&runner.messages_without_snapshot().unwrap());
     assert!(messages.iter().any(|event| matches!(
@@ -434,7 +434,7 @@ fn a_live_inst_change_moves_the_keyboards_bend_to_the_new_slot_and_back() {
     )));
     assert!(
         messages.contains(&pair(0, 8192)[0]),
-        "the old Live Inst is put back: {messages:?}"
+        "the old instrument is put back: {messages:?}"
     );
 }
 

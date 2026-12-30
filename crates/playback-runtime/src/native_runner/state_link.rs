@@ -15,7 +15,6 @@ impl Default for NativeLinkLayer {
             scan_mapping: ScanMapping::Continue,
             scan_lanes: ScanLanes::Poly,
             note_preview: true,
-            live_slot: 0,
             activate: NativeLinkEvent::new(TriggerAction::NoteOn),
             stable: NativeLinkEvent::new(TriggerAction::None),
             deactivate: NativeLinkEvent::new(TriggerAction::NoteOff),
@@ -51,8 +50,6 @@ pub(crate) struct NativeLinkLayer {
     pub(crate) scan_mapping: ScanMapping,
     pub(crate) scan_lanes: ScanLanes,
     pub(crate) note_preview: bool,
-    /// The instrument the layer's live presses play, `usize::MAX` for none.
-    pub(crate) live_slot: usize,
     pub(crate) activate: NativeLinkEvent,
     pub(crate) stable: NativeLinkEvent,
     pub(crate) deactivate: NativeLinkEvent,

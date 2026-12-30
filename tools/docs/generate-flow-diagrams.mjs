@@ -26,7 +26,7 @@ const boxes = [
   { area: "build", x: 310, y: 50, w: 200, h: 52, lines: ["Behaviors"] },
   { area: "build", x: 650, y: 50, w: 200, h: 52, lines: ["Grid Tile State"] },
   { area: null, x: 20, y: 175, w: 140, h: 60, lines: ["MIDI Keys"], small: "(Notes In)" },
-  { area: "link", x: 270, y: 175, w: 220, h: 60, lines: ["Live Inst"], small: "presses, Looper, MIDI keys" },
+  { area: "link", x: 270, y: 175, w: 220, h: 60, lines: ["Tile On Inst"], small: "presses, Looper, MIDI keys" },
   { area: "link", x: 630, y: 175, w: 220, h: 60, lines: ["Note Mapping"], small: "pitch, Arp, Delay Stamps" },
   { area: "shape", x: 270, y: 325, w: 220, h: 60, lines: ["MIDI Output"], small: "external gear, computer" },
   { area: "shape", x: 630, y: 325, w: 220, h: 60, lines: ["Instrument"], small: "a sound or a MIDI slot" },

@@ -11,8 +11,8 @@ fn gate_key() -> String {
     format!("instruments.{MIDI_SLOT}.midiDrum.gateMs")
 }
 
-/// Layer 1 plays a MIDI Drum on channel 10, its tile 2, 3 stamped with a snare, on its events and
-/// its Live Inst.
+/// Layer 1 plays a MIDI Drum on channel 10, its tile 2, 3 stamped with a snare, on its Tile On
+/// and Tile Off.
 fn midi_drum_runner() -> NativeRunner {
     let mut runner = keyboard_runner("keys");
     runner.transport.transport = RuntimeTransportState::Playing;
@@ -29,7 +29,6 @@ fn midi_drum_runner() -> NativeRunner {
     let link = &mut runner.layers[0].link;
     link.activate.slot = MIDI_SLOT;
     link.deactivate.slot = MIDI_SLOT;
-    link.live_slot = MIDI_SLOT;
     runner.rebuild_menu();
     runner.refresh_all_layer_links();
     runner

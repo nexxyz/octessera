@@ -293,8 +293,8 @@ impl Run {
         }
     }
 
-    /// A keyboard key on its layer's Live Inst, which releases its pitch on that slot for every
-    /// source.
+    /// A keyboard key on the instrument its layer's hands play, which releases its pitch on that
+    /// slot for every source.
     fn notes_in(&mut self, at: &str, channel: u8, note: u8, velocity: u8) {
         let slot = self
             .runner
@@ -388,16 +388,9 @@ impl Run {
         }
     }
 
-    /// The slot a Keys layer's tiles sound on: its Live Inst when it plays its presses live, at
-    /// immediate quantize, else its On row's.
+    /// The slot a Keys layer's tiles sound on.
     pub(super) fn keys_slot(&self, layer: usize) -> usize {
-        let link = &self.runner.layers[layer].link;
-        let step = self.runner.layer_behavior_config(layer)["quantize"] == "step";
-        if self.runner.layers[layer].engine.behavior() == NativeBehavior::Keys && !step {
-            link.live_slot
-        } else {
-            link.activate.slot
-        }
+        self.runner.layers[layer].link.activate.slot
     }
 
     /// Moves each Keys layer's held tiles to a new frame now and then, fully dark a third of

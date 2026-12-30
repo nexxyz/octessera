@@ -20,7 +20,6 @@ impl NativeRunner {
         mapping.activate = trigger_target(sense.activate.slot, sense.activate.action);
         mapping.stable = trigger_target(sense.stable.slot, sense.stable.action);
         mapping.deactivate = trigger_target(sense.deactivate.slot, sense.deactivate.action);
-        mapping.live_channel = sense.live_target().map(|slot| slot as u8);
         let engine_stamps = layer.engine.mapping_config().note_stamps.as_ref();
         mapping.note_stamps = sense.note_stamps.stamped_notes(engine_stamps);
         mapping

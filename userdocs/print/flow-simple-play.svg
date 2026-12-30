@@ -28,7 +28,7 @@
   <text class="title" x="90" y="201" text-anchor="middle" fill="#000">MIDI Keys</text>
   <text class="small" x="90" y="220" text-anchor="middle" fill="#000">(Notes In)</text>
   <rect x="270" y="175" width="220" height="60" rx="4" fill="#FFFFFF" stroke="#9a9a9a" stroke-width="2"/>
-  <text class="title" x="380" y="201" text-anchor="middle" fill="#5a5a5a">Live Inst</text>
+  <text class="title" x="380" y="201" text-anchor="middle" fill="#5a5a5a">Tile On Inst</text>
   <text class="small" x="380" y="220" text-anchor="middle" fill="#5a5a5a">presses, Looper, MIDI keys</text>
   <rect x="630" y="175" width="220" height="60" rx="4" fill="#FFFFFF" stroke="#9a9a9a" stroke-width="2"/>
   <text class="title" x="740" y="201" text-anchor="middle" fill="#5a5a5a">Note Mapping</text>

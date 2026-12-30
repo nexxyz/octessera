@@ -337,8 +337,8 @@ Live Show Mode > End, MIDI port and Bluetooth menu rows run without confirmation
   instrument muted in Play Mix sends no copies, and muting it ends its held copies the same way. It
   is a System setting, not saved with patches.
 - `Notes In` (saved as `runtimeConfig.midi.notesIn`, default on) lets a keyboard on the MIDI input
-  play the layers live: channel 1..8 plays layer L1..L8 on its `Live Inst`, channels 9..16 are
-  ignored, and Live Inst `none` keeps a channel silent. A key goes through the same live keys as a
+  play the layers live: channel 1..8 plays layer L1..L8 on its `Tile On Inst`, channels 9..16 are
+  ignored, and a Tile On that plays no note keeps a channel silent. A key goes through the same live keys as a
   finger on the grid: it sounds at once with its own note and velocity, not quantized to a step and
   with no Delay, and is in its layer's Arp pool and plays the Retrig of the Delay Stamp on the tile
   the layer's mapping plays the note on (the one its Looper records; none for a note off the scale,
@@ -372,7 +372,7 @@ Live Show Mode > End, MIDI port and Bluetooth menu rows run without confirmation
   release then, and a key still sounding in the layer's Arp stays in its pool. All Sound Off,
   All Notes Off, channel mode changes, Reset All Controllers (CC 121), Stop, Panic, a patch load
   and Notes In off release the sustained keys and clear the pedal. A CC In slot listening to CC 64
-  still hears it. A keyboard's pitch bend on channel n bends the Live Inst of layer Ln (see
+  still hears it. A keyboard's pitch bend on channel n bends the instrument layer Ln's keys play (see
   [Bend Range](shape.md)); Reset All Controllers, Notes In off and MIDI Active off put it back to center, and Panic and a patch load
   put every bend at rest (live Bend menu rows, strip and Link Bend lanes too); Stop leaves it, except that an internal slot drops its Link Bend lane's tile bend, back to its own bend on the engine and its Send MIDI copy; a MIDI Inst. keeps its lane bend (unless a Send MIDI copy shares its channel). When the MIDI In port goes away or is
   replaced (its keyboard unplugged, another port picked, or `MIDI To` switched between the

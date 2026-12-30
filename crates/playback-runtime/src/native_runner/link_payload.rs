@@ -13,7 +13,6 @@ pub(super) fn link_layer_payload(
         "scanMapping": layer.scan_mapping,
         "scanLanes": layer.scan_lanes,
         "notePreview": layer.note_preview,
-        "liveInst": slot_payload(layer.live_slot),
         "triggerProbabilityMode": layer.trigger_probability_mode,
         "triggerProbabilityLowPct": layer.trigger_probability_low_pct,
         "triggerProbabilityHighPct": layer.trigger_probability_high_pct,

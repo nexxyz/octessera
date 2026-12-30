@@ -180,15 +180,10 @@ impl Run {
     pub(super) fn take_drains(&mut self) {
         let rows = |run: &Run, layer: usize| {
             let link = &run.runner.layers[layer].link;
-            [
-                link.activate.slot,
-                link.stable.slot,
-                link.deactivate.slot,
-                link.live_slot,
-            ]
-            .into_iter()
-            .filter(|slot| *slot < INSTRUMENT_COUNT)
-            .fold(0_u16, |slots, slot| slots | 1 << slot)
+            [link.activate.slot, link.stable.slot, link.deactivate.slot]
+                .into_iter()
+                .filter(|slot| *slot < INSTRUMENT_COUNT)
+                .fold(0_u16, |slots, slot| slots | 1 << slot)
         };
         for (layer, slots) in std::mem::take(&mut self.runner.test_layer_drains) {
             let expected = self.rows[layer] | rows(self, layer);
@@ -304,12 +299,7 @@ impl Run {
         let instrument = runner.instruments.get(slot)?;
         let mods = &runner.layers[layer].param_mods;
         let plain = runner.layers[layer].engine.behavior() == NativeBehavior::Keys
-            && [
-                link.activate.slot,
-                link.stable.slot,
-                link.deactivate.slot,
-                link.live_slot,
-            ] == [slot; 4]
+            && [link.activate.slot, link.stable.slot, link.deactivate.slot] == [slot; 3]
             && (
                 link.activate.action,
                 link.stable.action,

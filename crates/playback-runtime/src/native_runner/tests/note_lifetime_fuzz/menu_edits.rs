@@ -17,8 +17,7 @@ pub(super) fn pick_if_shown(runner: &mut NativeRunner, key: &str, choice: u64) {
     menu_choose(runner, key, |options| choice as usize % options.len());
 }
 
-/// Points `layer`'s On, Hold and Off rows and its Live Inst at option `choice` of the Inst rows,
-/// so the layer plays one slot on both avenues.
+/// Points `layer`'s On, Hold and Off rows at option `choice` of the Inst rows.
 pub(super) fn place_layer(runner: &mut NativeRunner, layer: usize, choice: u64) {
     for row in ["activate", "stable", "deactivate"] {
         menu_pick(
@@ -27,7 +26,6 @@ pub(super) fn place_layer(runner: &mut NativeRunner, layer: usize, choice: u64) 
             choice,
         );
     }
-    menu_pick(runner, &format!("layers.{layer}.link.liveInst"), choice);
 }
 
 /// Picks the option `value` of the menu row `key`, which a fixed setup's row must offer.

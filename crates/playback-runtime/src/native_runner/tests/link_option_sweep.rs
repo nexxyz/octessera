@@ -277,12 +277,8 @@ fn dead_rows(context: Context) -> Vec<String> {
     let mut dead = Vec::new();
     for row in rows {
         let key = row.key.clone().unwrap();
-        // Note Preview and Live Inst act on live presses only, and the tile sequence is pressed
-        // before it plays.
-        if context_for(&key) != context
-            || key == format!("{PREFIX}notePreview")
-            || key == format!("{PREFIX}liveInst")
-        {
+        // Note Preview acts on live presses only, and the tile sequence is pressed before it plays.
+        if context_for(&key) != context || key == format!("{PREFIX}notePreview") {
             continue;
         }
         let Some((values, start)) = sweep_values(&row) else {

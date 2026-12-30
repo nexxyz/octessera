@@ -103,11 +103,11 @@ impl BehaviorContext {
     }
 
     /// The live avenue, any behavior's way to play a tile at once from an input:
-    /// with `down` the tile's key goes down on its layer's Live Inst now, with the layer's pitch
-    /// mapping, velocity and modulation, and its Arp and its Delay Stamp's Retrig play while it is
-    /// down; with `down` false it goes up again, as a finger letting go of the tile also lets it.
-    /// It skips the On, Hold and Off events (their targets and Trigger Prob) and the stamp's
-    /// Delay, and the runner needs nothing else from the behavior.
+    /// with `down` the tile's key goes down on its layer's Tile On instrument now, if Tile On plays
+    /// a note, with the layer's pitch mapping, velocity and modulation, and its Arp and its Delay
+    /// Stamp's Retrig play while it is down; with `down` false it goes up again, as a finger
+    /// letting go of the tile also lets it. It skips Trigger Prob and the stamp's Delay, and the
+    /// runner needs nothing else from the behavior.
     pub fn play_tile(&mut self, x: usize, y: usize, down: bool) {
         self.live_tiles.push((x, y, down));
     }

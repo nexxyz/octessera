@@ -60,9 +60,13 @@ pub struct MappingConfig {
     /// events carry on.
     #[serde(skip)]
     pub intensity: IntensityScale,
-    /// The channel live presses play, None for none.
-    #[serde(skip)]
-    pub live_channel: Option<u8>,
+}
+
+impl MappingConfig {
+    /// The channel live presses play: Tile On's while it plays a note, None for none.
+    pub(crate) fn live_channel(&self) -> Option<u8> {
+        (self.activate.action == TriggerAction::NoteOn).then_some(self.activate.channel)
+    }
 }
 
 /// A layer's Intensity Amount, in percent, and Offset.
@@ -125,7 +129,6 @@ pub fn default_mapping_config() -> MappingConfig {
         },
         note_stamps: None,
         intensity: IntensityScale::default(),
-        live_channel: Some(0),
     }
 }
 
@@ -274,7 +277,6 @@ fn validate_config(config: &MappingConfig) -> MappingConfig {
         stable: sanitize_target(&config.stable),
         note_stamps: None,
         intensity: config.intensity,
-        live_channel: config.live_channel,
     }
 }
 

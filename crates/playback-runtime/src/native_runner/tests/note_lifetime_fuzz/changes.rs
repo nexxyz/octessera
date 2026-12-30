@@ -152,9 +152,6 @@ impl Run {
                 for event in ["activate", "stable", "deactivate"] {
                     pick_if_shown(runner, &format!("{prefix}.mapping.{event}.slot"), slot + 1);
                 }
-                // Live Inst follows the rows half the time, and goes its own way otherwise.
-                let live = if rng.chance(50) { slot } else { rng.below(6) };
-                pick_if_shown(runner, &format!("{prefix}.liveInst"), live + 1);
                 if row != "deactivate" {
                     let key = format!("{prefix}.mapping.{row}.action");
                     pick_if_shown(runner, &key, rng.below(3));

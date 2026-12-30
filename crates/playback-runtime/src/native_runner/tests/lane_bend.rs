@@ -39,13 +39,16 @@ fn a_load_moving_a_lane_bent_midi_inst_slot_centers_its_old_channel() {
     }
 }
 
-/// Panic rests a lane's bend on a slot its layer no longer plays.
+/// Panic rests a lane's bend on a slot Tile On left and only Stays On still plays.
 #[test]
-fn panic_centers_a_lane_bend_on_a_slot_the_layer_left() {
+fn panic_centers_a_lane_bend_on_a_slot_tile_on_left() {
     let mut runner = lane_bent();
-    runner.edit_menu_key("layers.0.link.liveInst", 1).unwrap();
+    runner.layers[0].link.stable.action = TriggerAction::NoteOn;
+    runner
+        .edit_menu_key("layers.0.link.mapping.activate.slot", 1)
+        .unwrap();
     runner.messages_without_snapshot().unwrap();
-    assert_ne!(runner.layers[0].link.live_slot, 0);
+    assert_ne!(runner.layers[0].link.activate.slot, 0);
     runner
         .execute_platform_action(crate::native_menu::PlatformAction::MidiPanic)
         .unwrap();

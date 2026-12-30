@@ -91,7 +91,7 @@ fn a_finger_up_after_a_switch_to_a_looper_records_nothing() {
     runner
         .replace_layer_engine_with_config(1, NativeBehavior::Keys, Value::Null, None)
         .unwrap();
-    runner.layers[1].link.live_slot = 0;
+    runner.layers[1].link.activate.slot = 0;
     runner.refresh_all_layer_links();
     fn_grid_tap(&mut runner, 0, display_layer_index_from_y(1));
     let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
@@ -123,14 +123,14 @@ fn snapshots(messages: &[RunnerMessage]) -> usize {
 }
 
 /// A switch lets up a Looper pad that took the press even when no live key was kept for it:
-/// with Live Inst none, or after a Root turn's drain let the key go mid-hold.
+/// with Tile On on no instrument, or after a Root turn's drain let the key go mid-hold.
 #[test]
 fn a_switch_lets_the_looper_pad_up_without_a_live_key() {
     let tile = platform_core::grid_index(2, 3);
     for drained in [false, true] {
         let mut runner = hold_looper(4);
         if !drained {
-            runner.layers[0].link.live_slot = INSTRUMENT_COUNT;
+            runner.layers[0].link.activate.slot = INSTRUMENT_COUNT;
             runner.refresh_all_layer_links();
         }
         device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
@@ -151,9 +151,8 @@ fn a_switch_lets_the_looper_pad_up_without_a_live_key() {
     }
 }
 
-/// A pad held on a replayed tile whose Live Inst is another instrument, let go after the loop's
-/// release of that tile passed: the tile goes dark and its loop note on the rows' instrument ends
-/// at the next step.
+/// A finger held on a replayed tile, let go after the loop's release of that tile passed: the tile
+/// goes dark and its loop note ends by the next step.
 #[test]
 fn a_pad_let_go_after_the_loops_release_ends_the_loop_note() {
     let mut runner = hold_looper(4);
@@ -166,9 +165,6 @@ fn a_pad_let_go_after_the_loops_release_ends_the_loop_note() {
     runner
         .trigger_layer_behavior_action_result(0, "setMode:play".into())
         .unwrap();
-    runner.instruments[1].note_behavior = NoteBehavior::Hold;
-    runner.layers[0].link.live_slot = 1;
-    runner.refresh_all_layer_links();
     internal_pulses(&mut runner, 12 * 2);
     assert!(runner.held_keys.held(0).is_empty());
 

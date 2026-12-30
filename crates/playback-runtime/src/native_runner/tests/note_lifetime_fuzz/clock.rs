@@ -50,7 +50,7 @@ impl Run {
     /// Before a stall, while playing: a swing of its own, the MIDI Inst. One-Shot with layer 2
     /// on it, striking on note-on at once, and a tile of layer 2 pressed, which strikes at its
     /// next step of 1/16, inside the long read, so Gates meet the read on the wire, and a keyboard key
-    /// down on a layer's Live Inst. that stays down through it.
+    /// down on a layer's instrument that stays down through it.
     pub(super) fn before_stall(&mut self, step: usize) {
         let at = format!("{step}*");
         self.check_keys(&at, true);

@@ -133,19 +133,11 @@ pub(super) fn events_group(
     sense: &NativeLinkLayer,
     instrument_options: &[String],
 ) -> NativeMenuItem {
-    let mut children = vec![
-        bool_item(
-            "Note Preview",
-            format!("{prefix}.notePreview"),
-            sense.note_preview,
-        ),
-        enum_item_from_strings(
-            "Live Inst",
-            format!("{prefix}.liveInst"),
-            instrument_options.to_vec(),
-            slot_option_selected(sense.live_slot, instrument_options.len()),
-        ),
-    ];
+    let mut children = vec![bool_item(
+        "Note Preview",
+        format!("{prefix}.notePreview"),
+        sense.note_preview,
+    )];
     for (inst_label, label, key, event, slot) in [
         (
             "Tile On Inst",

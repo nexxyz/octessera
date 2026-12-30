@@ -201,7 +201,6 @@ fn a_held_notes_in_key_outlasts_a_closing_gate_until_its_key_up() {
 fn a_finger_key_still_ends_when_the_gate_closes() {
     let mut runner = keyboard_runner("keys");
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.layers[0].link.live_slot = 0;
     send_note(&mut runner, [0x90, 60, 100]);
     let down = device_input(&mut runner, json!({ "type": "grid_press", "x": 3, "y": 3 }));
     let finger = note_ons(&down);
@@ -216,7 +215,6 @@ fn a_finger_key_still_ends_when_the_gate_closes() {
 fn a_keyboard_keys_note_a_finger_struck_again_outlasts_a_closing_gate() {
     let mut runner = keyboard_runner("keys");
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.layers[0].link.live_slot = 0;
     let tile = json!({ "type": "grid_press", "x": 3, "y": 3 });
     let [pitch] = note_ons(&device_input(&mut runner, tile.clone()))[..] else {
         panic!("the tile plays one note");

@@ -98,9 +98,9 @@ pub(crate) fn a_live_press_on_a_stamped_tile_plays_at_once_and_retriggers_its_st
     assert!(musical_note_ons(&internal_pulses(&mut runner, pulses)).is_empty());
 }
 
-/// A Note Preview press on a generative world and a Looper press play live on Live Inst (I2 here,
-/// so the layer's own events stay apart) and ratchet by their tile's stamp Retrig through the rest
-/// of the step; a press on an unpainted tile plays no copies.
+/// A Note Preview press on a generative world and a Looper press play live on the Tile On
+/// instrument and ratchet by their tile's stamp Retrig through the rest of the step; a press on an
+/// unpainted tile plays no copies.
 #[test]
 pub(crate) fn note_preview_and_looper_presses_ratchet_by_their_tiles_stamp() {
     for behavior in ["life", "looper"] {
@@ -114,7 +114,7 @@ pub(crate) fn note_preview_and_looper_presses_ratchet_by_their_tiles_stamp() {
             runner.wait_a_step_before_the_first();
             let link = &mut runner.layers[0].link;
             link.note_preview = true;
-            link.live_slot = 1;
+            link.activate.slot = 1;
             link.set_stamp(1, "1/2", 2);
             link.paint_tile(2, 3, 1);
             runner.refresh_all_layer_links();

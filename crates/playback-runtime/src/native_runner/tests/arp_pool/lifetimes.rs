@@ -1,6 +1,6 @@
 //! Every path that ends a layer's keys empties its Arp pools once, and nothing of them plays
 //! after: Stop, Pause, Panic, a drain, an instrument's type (mapped or by a factory preset of
-//! another type) or a row's instrument changing, the Arp turned off and a patch load; Live Inst changing lets the live keys go.
+//! another type) or a row's instrument changing, the Arp turned off and a patch load.
 
 use super::super::midi_note_in::send_note;
 use super::*;
@@ -151,10 +151,10 @@ fn custom_turns_end_by_themselves_when_the_mode_leaves_custom() {
     );
 }
 
-/// A Live Inst change lets the layer's live keys go from its pool, Notes In keys included, and
-/// their later key-ups end nothing.
+/// Another Tile On instrument lets the Notes In keys go from the pool, and their later key-ups end
+/// nothing.
 #[test]
-fn a_live_inst_change_lets_the_live_keys_go_from_the_pool() {
+fn a_tile_on_inst_change_lets_the_notes_in_keys_go_from_the_pool() {
     let mut runner = super::super::midi_note_in::keyboard_runner("keys");
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.layers[0].link.arp.mode = ArpMode::Up;
@@ -162,7 +162,9 @@ fn a_live_inst_change_lets_the_live_keys_go_from_the_pool() {
     send_note(&mut runner, [0x90, 60, 90]);
     send_note(&mut runner, [0x90, 64, 90]);
     assert_eq!(arp_pool_keys(&runner, 0).len(), 2);
-    runner.edit_menu_key("layers.0.link.liveInst", 1).unwrap();
+    runner
+        .edit_menu_key("layers.0.link.mapping.activate.slot", 1)
+        .unwrap();
     assert!(arp_pool_keys(&runner, 0).is_empty());
     assert!(turns(&mut runner, 24).is_empty());
     assert!(musical_note_ons(&send_note(&mut runner, [0x80, 60, 0])).is_empty());

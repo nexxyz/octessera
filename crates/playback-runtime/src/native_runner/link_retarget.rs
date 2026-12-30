@@ -1,8 +1,8 @@
 //! A change to a layer's Link, from the menu or a binding, lands here with the Link's routing as
 //! it was before the edit. A change to where the layer's presses and releases go (a row's
 //! instrument or action, Scan Mode, Axis, Sections, Mapping or Lanes, the Arp turned on or off, the
-//! gate closing) drains the instruments the old note-on rows and Live Inst played; a Live Inst
-//! change lets up only the layer's live keys; a scan edit puts the scan line in time.
+//! gate closing) drains the instruments the old note-on rows played; a scan edit puts the scan
+//! line in time.
 //! Other Arp edits leave its pools going: each turn plays the Arp as it is then; a Mode or Octaves
 //! change only forgets where the note played last sorts, as the new order ranks notes another way.
 
@@ -18,7 +18,6 @@ use platform_core::{NativeBehavior, PlayStyle};
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct LinkRouting {
     rows: [(usize, TriggerAction); 3],
-    live_slot: usize,
     note_preview: bool,
     scan_mode: ScanMode,
     scan_axis: ScanAxis,
@@ -40,7 +39,6 @@ impl LinkRouting {
                 (link.stable.slot, link.stable.action),
                 (link.deactivate.slot, link.deactivate.action),
             ],
-            live_slot: link.live_slot,
             note_preview: link.note_preview,
             scan_mode: link.scan_mode,
             scan_axis: link.scan_axis,
@@ -93,13 +91,12 @@ impl LinkRouting {
         self.gate != TriggerProbabilityMode::Zero && after.gate == TriggerProbabilityMode::Zero
     }
 
-    /// The instrument slots the On, Hold and Off rows and Live Inst play notes on, as a bit mask.
+    /// The instrument slots the On, Hold and Off rows play notes on, as a bit mask.
     fn target_slots(&self) -> u16 {
         self.rows
             .iter()
             .filter(|(_, action)| *action == TriggerAction::NoteOn)
             .map(|(slot, _)| *slot)
-            .chain([self.live_slot])
             .fold(0, |slots, slot| {
                 slots
                     | u32::try_from(slot)
@@ -128,12 +125,9 @@ impl NativeRunner {
                 pool.turned = false;
             }
         }
-        if before.live_slot != after.live_slot {
-            self.let_up_layer_live_keys(index);
-            self.queue_slot_bends();
-        }
         if before.retargets(&after) {
             self.drain_layer_notes(index, before.target_slots());
+            self.release_left_thru_controls();
         } else if before.closes_gate(&after) {
             self.drain_layer_for_closed_gate(index, before.target_slots());
         }
@@ -201,8 +195,7 @@ impl NativeRunner {
     }
 }
 
-/// The instrument slots `link`'s On, Hold and Off rows and Live Inst play notes on, as a bit
-/// mask.
+/// The instrument slots `link`'s On, Hold and Off rows play notes on, as a bit mask.
 pub(super) fn target_slots(link: &NativeLinkLayer) -> u16 {
     LinkRouting::of(link).target_slots()
 }

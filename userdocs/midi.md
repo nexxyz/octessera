@@ -36,8 +36,8 @@ comes back.
 ## Play a keyboard
 
 Your keyboard's MIDI channel decides which layer you play: channel 1 plays L1,
-channel 2 plays L2, up to channel 8. You hear the layer's **Live Inst**, the
-instrument it uses for [playing by hand](link.md#playing-by-hand). Channels 9 to
+channel 2 plays L2, up to channel 8. You hear the layer's **Tile On Inst**,
+the instrument it uses for [playing by hand](link.md#playing-by-hand). Channels 9 to
 16 do nothing.
 
 The key you press is the note you hear; the layer's scale doesn't change it. How
@@ -55,7 +55,7 @@ Some instruments treat keys differently:
 If you've stamped a tile with that drum or sample, the key uses the tile's
 tuning and level.
 
-**Pitch wheel and pedal.** The wheel bends the layer's Live Inst by its **Bend
+**Pitch wheel and pedal.** The wheel bends that instrument by its **Bend
 Range**, 2 semitones to start (`Shape > I<n> > Bend Range`). The sustain pedal
 holds notes, except on drums.
 

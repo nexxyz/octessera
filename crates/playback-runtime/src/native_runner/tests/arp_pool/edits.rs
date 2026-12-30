@@ -233,12 +233,7 @@ fn a_drain_at_a_shared_step_takes_the_turn_struck_there() {
         .unwrap();
     runner.set_layer_step_rate_pulses(1, 12);
     let link = &mut runner.layers[1].link;
-    (
-        link.activate.slot,
-        link.stable.slot,
-        link.deactivate.slot,
-        link.live_slot,
-    ) = (0, 0, 0, 0);
+    (link.activate.slot, link.stable.slot, link.deactivate.slot) = (0, 0, 0);
     runner.refresh_all_layer_links();
     pulse_by_pulse(&mut runner, 24);
     device_input(&mut runner, json!({ "type": "grid_press", "x": 1, "y": 0 }));

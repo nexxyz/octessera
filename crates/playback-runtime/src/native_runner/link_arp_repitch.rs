@@ -9,7 +9,6 @@
 //! whose later hits go stays until its Off, or comes back if its window closed already.
 
 use super::held_keys::KeyEvent;
-use super::instrument_runtime::trigger_target;
 use super::link_arp_order::{rank, NoteId};
 use super::link_arp_pool::{KeyId, PassNotes};
 use super::link_events::PressSource;
@@ -17,7 +16,7 @@ use super::modulation::RoutedMusicalEvents;
 use super::player::{Drain, Spares};
 use super::{ArpMode, NativeRunner, GRID_HEIGHT, GRID_WIDTH};
 use platform_core::{
-    compute_degree, map_intents_to_musical_events, MappingConfig, MusicalEvent, TileTriggerIntent,
+    compute_degree, map_intents_to_musical_events, MusicalEvent, TileTriggerIntent,
     TileTriggerKind, TriggerAction,
 };
 
@@ -83,25 +82,16 @@ impl NativeRunner {
         let arp = layer.link.arp;
         let profile = layer.engine.interpretation_profile();
         let mapping = layer.engine.mapping_config();
-        // Every row that plays a note maps a tile to the same pitch; with none, only the Live Inst
-        // plays the layer's tiles, as a press does.
-        let row = [
+        // Every row that plays a note maps a tile to the same pitch; with none, no tile has a key.
+        let kind = [
             (TileTriggerKind::Activate, &mapping.activate),
             (TileTriggerKind::Stable, &mapping.stable),
             (TileTriggerKind::Deactivate, &mapping.deactivate),
         ]
         .into_iter()
         .find_map(|(kind, target)| (target.action != TriggerAction::None).then_some(kind));
-        let live_only;
-        let (kind, mapping) = match row {
-            Some(kind) => (kind, mapping),
-            None => {
-                live_only = MappingConfig {
-                    activate: trigger_target(0, TriggerAction::NoteOn),
-                    ..mapping.clone()
-                };
-                (TileTriggerKind::Activate, &live_only)
-            }
+        let Some(kind) = kind else {
+            return Vec::new();
         };
         let pools = &mut self.link_arp.pools[layer_index];
         let intents = pools

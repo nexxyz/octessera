@@ -145,7 +145,6 @@ impl Rig {
             for row in [&mut link.activate, &mut link.stable, &mut link.deactivate] {
                 row.slot = index;
             }
-            link.live_slot = index;
             link.scale = "chromatic".into();
             (link.lowest_note, link.highest_note, link.starting_note) = (0, 127, 36);
             (link.x.pitch_steps, link.y.pitch_steps) = (1, 8);

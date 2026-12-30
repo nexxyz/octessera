@@ -118,16 +118,18 @@ fn a_drum_slot_records_its_lowest_tile_stamped_with_the_voice() {
     );
 }
 
-/// A key down while its layer's Live Inst changes lets up at the change, where the Looper records
-/// its release; the key-up after records nothing more.
+/// A key down while its layer's Tile On instrument changes lets up at the change, where the Looper
+/// records its release; the key-up after records nothing more.
 #[test]
-fn a_key_held_across_a_live_inst_change_records_its_release_once() {
+fn a_key_held_across_a_tile_on_inst_change_records_its_release_once() {
     let note = tile_notes()[0];
     let mut runner = playing_looper();
 
     send_note(&mut runner, [0x90, note, 100]);
-    runner.edit_menu_key("layers.0.link.liveInst", 1).unwrap();
-    assert_eq!(runner.layers[0].link.live_slot, 1);
+    runner
+        .edit_menu_key("layers.0.link.mapping.activate.slot", 1)
+        .unwrap();
+    assert_eq!(runner.layers[0].link.activate.slot, 1);
     send_note(&mut runner, [0x80, note, 0]);
 
     let kinds = recorded_events(&runner, 0)

@@ -70,7 +70,7 @@ fn scanned_run(kind: InstrumentType, speed: &str, long: bool) -> NativeRunner {
     runner
 }
 
-/// A Notes In key's or a finger's turns every 1/16 on Live Inst I1, a One-Shot Sampler with one
+/// A Notes In key's or a finger's turns every 1/16 on I1, a One-Shot Sampler with one
 /// sample on pad 19.
 fn live_sampler() -> NativeRunner {
     let mut runner = keyboard_runner("keys");
@@ -78,7 +78,6 @@ fn live_sampler() -> NativeRunner {
     runner.wait_a_step_before_the_first();
     one_sound_on(&mut runner, InstrumentType::Sampler, &[19]);
     let link = &mut runner.layers[0].link;
-    link.live_slot = 0;
     link.arp.mode = ArpMode::Up;
     runner.refresh_all_layer_links();
     runner

@@ -1,6 +1,6 @@
 //! What releases keys besides their sources' own note-offs: a pitch-mapping change of a layer
-//! and the drains, each for every key on the instruments the layer's note-on rows and Live Inst
-//! play, whoever pressed it.
+//! and the drains, each for every key on the instruments the layer's note-on rows play,
+//! whoever pressed it.
 
 use super::key_model::{keys_layers, tile};
 use super::tempo_modulation::{map_cc, send_cc};
@@ -35,7 +35,6 @@ fn a_root_change_releases_another_layers_note_on_the_layers_instrument_at_its_ne
 fn a_root_change_on_a_layer_playing_other_instruments_releases_nothing() {
     let (mut runner, _) = held_by_layer_one();
     runner.layers[0].link.activate.slot = 1;
-    runner.layers[0].link.live_slot = 1;
     runner.refresh_all_layer_links();
     runner.edit_menu_key("layers.0.link.pitch.root", 2).unwrap();
     let pressed = tile(&mut runner, 0, "grid_press", 0, 4);
@@ -116,7 +115,6 @@ fn every_drain_releases_the_notes_on_the_layers_instruments_whoever_pressed_them
 fn a_gate_drain_leaves_the_notes_of_instruments_the_layer_does_not_play() {
     let (mut runner, _) = held_by_layer_one();
     runner.layers[0].link.activate.slot = 1;
-    runner.layers[0].link.live_slot = 1;
     runner.refresh_all_layer_links();
     runner.toggle_layer_trigger_gate(0);
     let drained = runner.messages_without_snapshot().unwrap();
@@ -124,64 +122,28 @@ fn a_gate_drain_leaves_the_notes_of_instruments_the_layer_does_not_play() {
     assert_eq!(runner.held_keys.held(0).len(), 1);
 }
 
-/// A finger holds a note on Live Inst I1 while the layer's rows play I3; moving Live Inst to I2,
-/// then a drain and the finger-up leave nothing held on I1.
+/// A finger holds a note on Tile On's I1 while the Off row plays I3; moving Tile On to I2, then a
+/// drain and the finger-up leave nothing held on I1.
 #[test]
-fn a_live_inst_change_under_a_held_finger_leaves_no_note_hanging() {
+fn a_tile_on_inst_change_under_a_held_finger_leaves_no_note_hanging() {
     let mut runner = keys_layers(true);
     for slot in [1, 2] {
         runner.instruments[slot].kind = InstrumentType::Synth;
         runner.instruments[slot].note_behavior = NoteBehavior::Hold;
     }
-    runner.layers[0].link.activate.slot = 2;
     runner.layers[0].link.deactivate.slot = 2;
     runner.refresh_all_layer_links();
     runner.rebuild_menu();
     let on = tile(&mut runner, 0, "grid_press", 0, 2);
     let [on] = &on[..] else { panic!("{on:?}") };
-    runner.edit_menu_key("layers.0.link.liveInst", 1).unwrap();
-    assert_eq!(runner.layers[0].link.live_slot, 1);
+    runner
+        .edit_menu_key("layers.0.link.mapping.activate.slot", 1)
+        .unwrap();
+    assert_eq!(runner.layers[0].link.activate.slot, 1);
     let mut played = words(&runner.messages_without_snapshot().unwrap(), false);
     runner.toggle_layer_trigger_gate(0);
     played.extend(words(&runner.messages_without_snapshot().unwrap(), false));
     played.extend(tile(&mut runner, 0, "grid_release", 0, 2));
     assert_eq!(played, [on.replace('+', "-")]);
     assert_eq!(runner.held_keys.held_count(), 0);
-}
-
-/// A Live Inst change leaves the event avenue alone: a Hold note the layer's On struck and its
-/// key in the layer's Arp pool keep going.
-#[test]
-fn a_live_inst_change_leaves_the_layers_event_notes_and_arp_pool_playing() {
-    let mut runner = keys_layers(true);
-    runner.instruments[1].kind = InstrumentType::Synth;
-    runner.rebuild_menu();
-    let struck = words(
-        &layer_event(
-            &mut runner,
-            0,
-            (0, 2),
-            platform_core::TileTriggerKind::Activate,
-        ),
-        false,
-    );
-    assert_eq!(struck.len(), 1, "{struck:?}");
-    runner.edit_menu_key("layers.0.link.liveInst", 1).unwrap();
-    assert_eq!(runner.layers[0].link.live_slot, 1);
-    assert!(words(&runner.messages_without_snapshot().unwrap(), false).is_empty());
-    assert_eq!(runner.held_keys.held(0).len(), 1);
-
-    runner.layers[0].link.arp.mode = ArpMode::Up;
-    runner.rebuild_menu();
-    layer_event(
-        &mut runner,
-        0,
-        (0, 4),
-        platform_core::TileTriggerKind::Activate,
-    );
-    assert!(!arp_pool_keys(&runner, 0).is_empty());
-    runner.edit_menu_key("layers.0.link.liveInst", -1).unwrap();
-    assert_eq!(runner.layers[0].link.live_slot, 0);
-    assert!(!arp_pool_keys(&runner, 0).is_empty());
-    assert_eq!(runner.held_keys.held(0).len(), 1);
 }

@@ -65,12 +65,12 @@ impl TileNotes {
         }
     }
 
-    /// Notes what `live_tiles` play, a press On and a release Off whatever `mapping`'s own targets
-    /// do, and keeps only the tiles the runtime has to play: a press at intensity 0 ends the tile's
-    /// notes on the live channel, a finger's and a step's, and has none to end where none sounds
-    /// there. On a layer that `scans` a press shares its key with the scan's note on that channel,
-    /// so its release ends both. A step's note sounds on the tile whose mapping it played with, a
-    /// press on its own tile.
+    /// Notes what `live_tiles` play, a press On and a release Off whatever `mapping` plays for a
+    /// step's Off, and keeps only the tiles the runtime has to play: a press at intensity 0 ends
+    /// the tile's notes on the live channel, a finger's and a step's, and has none to end where
+    /// none sounds there. On a layer that `scans` a press shares its key with the scan's note on
+    /// that channel, so its release ends both. A step's note sounds on the tile whose mapping it
+    /// played with, a press on its own tile.
     pub(super) fn note_live(
         &mut self,
         live_tiles: &mut Vec<TileTriggerIntent>,
@@ -84,7 +84,7 @@ impl TileNotes {
             let mapped = y * GRID_WIDTH + x;
             let stamps = mapping.note_stamps.as_ref();
             let shared =
-                self.sounding[mapped].is_some() && self.sounding[mapped] == mapping.live_channel;
+                self.sounding[mapped].is_some() && self.sounding[mapped] == mapping.live_channel();
             if tile.kind != TileTriggerKind::Activate {
                 // The release of a tile unstamped while it was down still ended its note.
                 if std::mem::take(&mut self.pressed[index]) && scans && shared {

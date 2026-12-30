@@ -31,7 +31,7 @@ fn tap(runner: &mut NativeRunner) -> Vec<u8> {
 /// Layer 1 plays the MIDI slot live, its Velocity 100.
 fn midi_inst_runner() -> NativeRunner {
     let mut runner = keyboard_runner("keys");
-    runner.layers[0].link.live_slot = MIDI_SLOT;
+    runner.layers[0].link.activate.slot = MIDI_SLOT;
     runner.refresh_all_layer_links();
     runner.rebuild_menu();
     runner
@@ -81,7 +81,7 @@ fn a_midi_drum_sends_its_tile_velocity_moved_by_intensity_and_vel_scale() {
 fn a_notes_in_key_plays_its_own_velocity_under_vel_scale_on_every_slot() {
     for (slot, midi_out) in [(0, false), (MIDI_SLOT, true)] {
         let mut runner = keyboard_runner("keys");
-        runner.layers[0].link.live_slot = slot;
+        runner.layers[0].link.activate.slot = slot;
         runner.refresh_all_layer_links();
         runner.rebuild_menu();
         let played = |messages: &[RunnerMessage]| -> Vec<u8> {

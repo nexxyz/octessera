@@ -2197,7 +2197,6 @@
             "speed": "1/16",
             "timing": "synced"
           },
-          "liveInst": 0,
           "mapping": {
             "activate": {
               "action": "note_on",
@@ -2814,7 +2813,6 @@
             "speed": "1/16",
             "timing": "synced"
           },
-          "liveInst": 1,
           "mapping": {
             "activate": {
               "action": "note_on",
@@ -3345,7 +3343,6 @@
             "speed": "1/16",
             "timing": "synced"
           },
-          "liveInst": 2,
           "mapping": {
             "activate": {
               "action": "note_on",
@@ -3831,7 +3828,6 @@
             "speed": "1/16",
             "timing": "synced"
           },
-          "liveInst": 3,
           "mapping": {
             "activate": {
               "action": "note_on",
@@ -4388,7 +4384,6 @@
             "speed": "1/16",
             "timing": "synced"
           },
-          "liveInst": 4,
           "mapping": {
             "activate": {
               "action": "note_on",
@@ -4943,7 +4938,6 @@
             "speed": "1/16",
             "timing": "synced"
           },
-          "liveInst": 5,
           "mapping": {
             "activate": {
               "action": "note_on",
@@ -5357,7 +5351,6 @@
             "speed": "1/16",
             "timing": "synced"
           },
-          "liveInst": 6,
           "mapping": {
             "activate": {
               "action": "note_on",
@@ -5771,7 +5764,6 @@
             "speed": "1/16",
             "timing": "synced"
           },
-          "liveInst": 7,
           "mapping": {
             "activate": {
               "action": "note_on",

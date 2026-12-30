@@ -1,9 +1,9 @@
 //! Notes from a MIDI keyboard on channel n (1-8) play layer Ln live, through the same live keys a
-//! finger presses: on its Live Inst, with its Arp and the Retrig of the Delay Stamp on the tile the
-//! layer's mapping plays the note on (the one its Looper records) while the key is down, at the
-//! key's own note, with its velocity as the intensity the layer's Intensity Amount, Offset and
-//! lanes play, and through the layer's Play Transpose only with Notes In Transpose on. The layer's Looper, while overdubbing, records them as tile presses. Channels 9-16 play
-//! nothing.
+//! finger presses: on its Tile On instrument, with its Arp and the Retrig of the Delay Stamp on the
+//! tile the layer's mapping plays the note on (the one its Looper records) while the key is down,
+//! at the key's own note, with its velocity as the intensity the layer's Intensity Amount, Offset
+//! and lanes play, and through the layer's Play Transpose only with Notes In Transpose on. The
+//! layer's Looper, while overdubbing, records them as tile presses. Channels 9-16 play nothing.
 
 use super::held_keys::{KeyPress, KeyRelease};
 use super::link_events::{LinkEvent, LinkPress, LinkRelease, PressSource};
@@ -126,9 +126,9 @@ impl NativeRunner {
         Ok(messages)
     }
 
-    /// Puts the key down on its layer's Live Inst: held until its key-up on a Hold slot or a
-    /// MIDI Drum, otherwise played like a One-Shot Link note (its Gate, or the whole sample).
-    /// None when its layer plays nothing for the key.
+    /// Puts the key down on the instrument its layer's hands play: held until its key-up on a Hold
+    /// slot or a MIDI Drum, otherwise played like a One-Shot Link note (its Gate, or the whole
+    /// sample). None when its layer plays nothing for the key.
     fn play_keyboard_note(
         &mut self,
         note: MidiNote,

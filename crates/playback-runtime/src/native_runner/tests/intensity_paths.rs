@@ -55,7 +55,6 @@ fn sequencer(intensity: u8) -> NativeRunner {
     let link = &mut runner.layers[0].link;
     link.scan_mode = ScanMode::None;
     link.note_preview = false;
-    link.live_slot = 0;
     link.activate.slot = 0;
     link.stable.slot = 0;
     link.deactivate.slot = 0;

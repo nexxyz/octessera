@@ -275,7 +275,6 @@ fn a_filter_lane_switched_off_sends_no_midi_copy_middle_while_another_layer_play
     other.activate.slot = 0;
     other.stable.slot = 0;
     other.deactivate.slot = 0;
-    other.live_slot = 0;
     other.x.filter_cutoff.enabled = true;
     rig.runner.rebuild_menu();
     rig.turn_send_to_midi(1);

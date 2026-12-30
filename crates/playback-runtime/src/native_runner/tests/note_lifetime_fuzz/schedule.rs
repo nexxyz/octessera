@@ -78,11 +78,7 @@ impl Run {
                 self.restore_offs(&at);
                 // A channel is its layer; the plain layer's stays its own. The Looper's plays the
                 // Drum, a kick among its keys.
-                menu_pick(
-                    &mut self.runner,
-                    &format!("layers.{LOOPER}.link.liveInst"),
-                    4,
-                );
+                place_layer(&mut self.runner, LOOPER, 4);
                 for channel in CHANGED.map(|layer| layer as u8) {
                     self.notes_in(&at, channel, 36 + channel, 100);
                 }
@@ -122,15 +118,11 @@ impl Run {
             }
             18 => self.restore_offs(&at),
             // Another patch, then the Drum turned MIDI Drum until the slots go back home, with the
-            // Looper's Live Inst back on it, so its live presses there send MIDI notes.
+            // Looper back on it, so its presses there send MIDI notes.
             23 => {
                 self.load_other_patch(&at);
                 menu_pick_value(&mut self.runner, "instruments.3.type", "midi_drum");
-                menu_pick(
-                    &mut self.runner,
-                    &format!("layers.{LOOPER}.link.liveInst"),
-                    4,
-                );
+                place_layer(&mut self.runner, LOOPER, 4);
             }
             15 => {
                 let retrig = 4 + self.rng.below(5) as i32;

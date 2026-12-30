@@ -363,8 +363,8 @@ fn assert_loads_without_levels(key: &str) {
 }
 
 /// The patch of the previous release, 0.10.0, loads with every value it saved but the ones renamed
-/// since: a behavior's own clear click is Clear Grid, a layer's Reset click is Restart Layer, and
-/// the section restarts are Mapping.
+/// since: a behavior's own clear click is Clear Grid, a layer's Reset click is Restart Layer, the
+/// section restarts are Mapping, and Live Inst went.
 #[test]
 fn the_previous_releases_patch_keeps_its_saved_values() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/saved_stores/v0.10.0");
@@ -397,6 +397,7 @@ fn the_previous_releases_patch_keeps_its_saved_values() {
         changed,
         [
             "/faders/tiles/*/shiftAction/actionType",
+            "/layers/*/link/liveInst gone",
             "/layers/*/link/pitch/xRestartEachSection gone",
             "/layers/*/link/pitch/yRestartEachSection gone",
             "/shiftAuxBindings/aux2/pressAction/kind",

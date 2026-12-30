@@ -1,13 +1,13 @@
 //! The live avenue: a tile a behavior plays at once, or a key on a MIDI keyboard, puts a key down
-//! on its layer's Live Inst, and the tile played up, the finger let go or the keyboard's key-up
-//! lets it up. A live key plays the layer's Arp, and the Retrig of the Delay Stamp on its tile, as
-//! key expression while it is down; it skips the events' targets, Trigger Prob and the stamp's
-//! Delay, a closed trigger gate included, so it never waits. Its Retrig splits the rest of the
-//! layer's step after the press into even hits, while the transport plays; with the Arp on each
-//! hit keeps the key in its pool for the Arp Gate of the time to the next one. Its key-up drops
-//! the copies still to come and lets the key go from its Arp pool. A key on no tile plays no
-//! copies. A tile also keeps the layer's pitch mapping, Play Transpose, velocity and modulation;
-//! a keyboard key plays its own note and velocity.
+//! on its layer's Tile On instrument while Tile On plays a note, and the tile played up, the finger
+//! let go or the keyboard's key-up lets it up. A live key plays the layer's Arp, and the Retrig of
+//! the Delay Stamp on its tile, as key expression while it is down; it skips Trigger Prob and the
+//! stamp's Delay, a closed trigger gate included, so it never waits. Its Retrig splits the rest of
+//! the layer's step after the press into even hits, while the transport plays; with the Arp on each
+//! hit keeps the key in its pool for the Arp Gate of the time to the next one. Its key-up drops the
+//! copies still to come and lets the key go from its Arp pool. A key on no tile plays no copies. A
+//! tile also keeps the layer's pitch mapping, Play Transpose, velocity and modulation; a keyboard
+//! key plays its own note and velocity.
 
 use super::held_keys::KeyRelease;
 use super::instrument_runtime::trigger_target;
@@ -19,7 +19,9 @@ use super::modulation::{route_tile_events, RoutedMusicalEvents};
 #[cfg(test)]
 use super::pad::Pad;
 use super::player::Spares;
-use super::{ArpMode, NativeLinkLayer, NativeRunner, GRID_WIDTH, INSTRUMENT_COUNT};
+use super::{
+    ArpMode, NativeLinkEvent, NativeLinkLayer, NativeRunner, GRID_WIDTH, INSTRUMENT_COUNT,
+};
 use crate::timing_units::LinkDelay;
 use platform_core::{
     map_intents_to_musical_events, TileTriggerIntent, TileTriggerKind, TriggerAction,
@@ -61,9 +63,10 @@ pub(super) fn hold_arp_key(live_keys: &[LiveKey], layer: usize, press: &LinkPres
 }
 
 impl NativeLinkLayer {
-    /// The instrument the layer's live presses play: its Live Inst, unless that is none.
+    /// The instrument the layer's hands play: Tile On's, while Tile On plays a note.
     pub(super) fn live_target(&self) -> Option<usize> {
-        (self.live_slot < INSTRUMENT_COUNT).then_some(self.live_slot)
+        let NativeLinkEvent { slot, action } = self.activate;
+        (action == TriggerAction::NoteOn && slot < INSTRUMENT_COUNT).then_some(slot)
     }
 }
 
@@ -103,26 +106,6 @@ impl NativeRunner {
         }
         self.sound_keys(&mut released);
         self.pending_note_offs.extend(released);
-    }
-
-    /// Lets up every live key of `layer_index`, a finger's or a keyboard's, as its Live Inst
-    /// changing does: their releases go out with the next messages, and a later finger-up or
-    /// key-up ends nothing.
-    pub(super) fn let_up_layer_live_keys(&mut self, layer_index: usize) {
-        let fingers = self
-            .live_keys
-            .iter()
-            .filter(|key| key.layer == layer_index)
-            .map(|key| key.finger)
-            .collect::<Vec<_>>();
-        let mut released = RoutedMusicalEvents::default();
-        for finger in fingers {
-            released.extend(self.let_up_live_key(layer_index, finger));
-        }
-        self.forget_keyboard_notes(Some(layer_index), 0);
-        self.sound_keys(&mut released);
-        self.pending_note_offs.extend(released);
-        self.release_left_thru_controls();
     }
 
     /// Forgets `layer_index`'s live keys and every other layer's on a slot in the `slots` bit
@@ -197,7 +180,6 @@ impl NativeRunner {
             ..intent.clone()
         };
         let mut mapping = self.layers[layer_index].engine.mapping_config().clone();
-        mapping.activate = trigger_target(slot, TriggerAction::NoteOn);
         mapping.deactivate = trigger_target(slot, TriggerAction::NoteOff);
         let transpose_offset = self.play_transpose_offset_for_layer(layer_index);
         let route = |intent: TileTriggerIntent| {

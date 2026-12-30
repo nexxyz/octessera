@@ -285,13 +285,12 @@ fn a_live_press_plays_through_a_closed_trigger_gate() {
     assert_eq!(release, [press[0].replace('+', "-")]);
 }
 
-/// Live Inst plays a press on its own instrument, whatever the On row's Inst says.
+/// A press plays the Tile On instrument, whatever the other rows play.
 #[test]
-fn a_press_plays_its_live_inst() {
+fn a_press_plays_the_tile_on_inst() {
     let mut runner = keys_runner("keys", "0");
     runner.instruments[1].kind = InstrumentType::Synth;
-    runner.layers[0].link.activate.slot = 2;
-    runner.layers[0].link.live_slot = 1;
+    runner.layers[0].link.activate.slot = 1;
     runner.refresh_all_layer_links();
     let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     let channels = routed_events(&press, false)
