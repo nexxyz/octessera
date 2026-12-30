@@ -9,8 +9,8 @@
 use super::algorithm::LayerClock;
 use super::lane_sources::LaneKind;
 use super::{
-    ArpMode, NativeLinkLayer, NativeRunner, ScanAxis, ScanDirection, ScanLanes, ScanMapping,
-    ScanMode, TriggerAction, TriggerProbabilityMode,
+    ArpMode, NativeLayer, NativeLinkLayer, NativeRunner, ScanAxis, ScanDirection, ScanLanes,
+    ScanMapping, ScanMode, TriggerAction, TriggerProbabilityMode,
 };
 use platform_core::{NativeBehavior, PlayStyle};
 
@@ -28,18 +28,16 @@ pub(super) struct LinkRouting {
     arp_mode: ArpMode,
     arp_octaves: u8,
     gate: TriggerProbabilityMode,
-    /// Whether a lane that averages is on: Filter Cutoff, Filter Res and Bend.
+    /// Whether a lane that averages moves them: Filter Cutoff, Filter Res and Bend. A wheel's lane
+    /// does from the wheel's first move.
     lanes_on: [bool; 3],
 }
 
 impl LinkRouting {
-    pub(super) fn of(link: &NativeLinkLayer) -> Self {
+    pub(super) fn of(layer: &NativeLayer) -> Self {
+        let link = &layer.link;
         Self {
-            rows: [
-                (link.activate.slot, link.activate.action),
-                (link.stable.slot, link.stable.action),
-                (link.deactivate.slot, link.deactivate.action),
-            ],
+            rows: event_rows(link),
             note_preview: link.note_preview,
             scan_mode: link.scan_mode,
             scan_axis: link.scan_axis,
@@ -54,7 +52,11 @@ impl LinkRouting {
                 LaneKind::FilterResonance,
                 LaneKind::Bend,
             ]
-            .map(|kind| link.averaged_lanes_on(kind).next().is_some()),
+            .map(|kind| {
+                link.averaged_lanes_on(kind).any(|(source, _)| {
+                    source.wheel().is_none() || layer.wheels.position(source).is_some()
+                })
+            }),
         }
     }
 
@@ -86,17 +88,7 @@ impl LinkRouting {
 
     /// The instrument slots the On, Hold and Off rows play notes on, as a bit mask.
     fn target_slots(&self) -> u16 {
-        self.rows
-            .iter()
-            .filter(|(_, action)| *action == TriggerAction::NoteOn)
-            .map(|(slot, _)| *slot)
-            .fold(0, |slots, slot| {
-                slots
-                    | u32::try_from(slot)
-                        .ok()
-                        .and_then(|slot| 1_u16.checked_shl(slot))
-                        .unwrap_or(0)
-            })
+        noted_slots(&self.rows)
     }
 }
 
@@ -106,7 +98,7 @@ impl NativeRunner {
         let Some(layer) = self.layers.get_mut(index) else {
             return;
         };
-        let after = LinkRouting::of(&layer.link);
+        let after = LinkRouting::of(layer);
         if before.closes_gate(&after) {
             layer.trigger_gate_restore_mode = Some(before.gate);
         } else if after.gate != TriggerProbabilityMode::Zero {
@@ -128,6 +120,12 @@ impl NativeRunner {
         }
         self.drop_presses_without_a_part(index);
         self.queue_slot_bends();
+        self.give_back_left_lanes(&before, &after);
+    }
+
+    /// Lanes that moved a filter or bend before and not after, and the slots their layer no longer
+    /// plays, give those back.
+    pub(super) fn give_back_left_lanes(&mut self, before: &LinkRouting, after: &LinkRouting) {
         let off = |kind: usize| before.lanes_on[kind] && !after.lanes_on[kind];
         if off(0) || off(1) || off(2) {
             self.neutralize_lanes(before.target_slots(), [off(0), off(1), off(2)]);
@@ -150,7 +148,7 @@ impl NativeRunner {
     fn lane_reached_slots(&self, kind: usize) -> u16 {
         self.layers
             .iter()
-            .map(|layer| LinkRouting::of(&layer.link))
+            .map(LinkRouting::of)
             .filter(|routing| routing.lanes_on[kind])
             .fold(0u16, |mask, routing| mask | routing.target_slots())
     }
@@ -164,7 +162,7 @@ impl NativeRunner {
         let Some(layer) = self.layers.get_mut(index) else {
             return;
         };
-        let before = LinkRouting::of(&layer.link);
+        let before = LinkRouting::of(layer);
         layer.waiting_page = None;
         let link = &mut layer.link;
         let style = behavior.play_style();
@@ -189,5 +187,22 @@ impl NativeRunner {
 
 /// The instrument slots `link`'s On, Hold and Off rows play notes on, as a bit mask.
 pub(super) fn target_slots(link: &NativeLinkLayer) -> u16 {
-    LinkRouting::of(link).target_slots()
+    noted_slots(&event_rows(link))
+}
+
+/// The instrument and action of `link`'s On, Hold and Off rows.
+fn event_rows(link: &NativeLinkLayer) -> [(usize, TriggerAction); 3] {
+    [link.activate, link.stable, link.deactivate].map(|event| (event.slot, event.action))
+}
+
+fn noted_slots(rows: &[(usize, TriggerAction); 3]) -> u16 {
+    rows.iter()
+        .filter(|(_, action)| *action == TriggerAction::NoteOn)
+        .fold(0, |slots, (slot, _)| {
+            slots
+                | u32::try_from(*slot)
+                    .ok()
+                    .and_then(|slot| 1_u16.checked_shl(slot))
+                    .unwrap_or(0)
+        })
 }

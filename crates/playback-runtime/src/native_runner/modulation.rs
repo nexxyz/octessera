@@ -7,15 +7,17 @@ use self::keys::{
     parse_instrument_binding_key, parse_link_binding_key,
 };
 use self::mapping_settings::mapping_setting_kind;
-use self::source::{ModulationAxis, ModulationSourceId};
+use self::source::{ModulationAxis, ModulationSourceId, AXIS_SLOT_COUNT};
+use self::tile_routing::INTENSITY_LEVELS;
 pub(super) use self::tile_routing::{route_tile_events, RoutedMusicalEvents};
 use self::value::axis_norm;
 use super::fx_param_specs::fx_field_param;
 use super::link_fields::apply_link_binding_value;
 use super::menu_catch_up::StaleRows;
+use super::midi_cc_in::option_hysteresis;
 use super::timing_rows::{timing_group, TimingSection};
 use super::{NativeParamBinding, NativeRunner, Value};
-use platform_core::TileTriggerIntent;
+use platform_core::{TileTriggerIntent, GRID_HEIGHT, GRID_WIDTH};
 
 use super::note_unit_to_pulses;
 use std::collections::BTreeMap;
@@ -42,24 +44,33 @@ impl NativeRunner {
         let intent = struck.or_else(|| intents.last());
         let loudest = loudest.or_else(|| intent.map(|intent| intent.intensity));
         let mut moved = false;
-        for (axis, coordinate) in [
-            (ModulationAxis::X, intent.map(|intent| intent.x)),
-            (ModulationAxis::Y, intent.map(|intent| intent.y)),
-            (ModulationAxis::Intensity, loudest.map(usize::from)),
+        for (axis, coordinate, size) in [
+            (ModulationAxis::X, intent.map(|intent| intent.x), GRID_WIDTH),
+            (
+                ModulationAxis::Y,
+                intent.map(|intent| intent.y),
+                GRID_HEIGHT,
+            ),
+            (
+                ModulationAxis::Intensity,
+                loudest.map(usize::from),
+                INTENSITY_LEVELS,
+            ),
         ] {
-            moved |= self.move_layer_slots(layer_index, axis, coordinate);
+            let position = coordinate.map(|coordinate| axis_norm(coordinate, size, false));
+            moved |= self.move_layer_slots(layer_index, axis, position);
         }
         if moved {
             self.apply_moved_sources();
         }
     }
 
-    /// Moves the layer's two slots of `axis` to `coordinate`; whether a source changed.
-    fn move_layer_slots(
+    /// Moves the layer's two slots of `axis` to `position`, 0 to 1; whether a source changed.
+    pub(super) fn move_layer_slots(
         &mut self,
         layer_index: usize,
         axis: ModulationAxis,
-        coordinate: Option<usize>,
+        position: Option<f32>,
     ) -> bool {
         let Some(layer) = self.layers.get(layer_index) else {
             return false;
@@ -73,11 +84,22 @@ impl NativeRunner {
                 moved |= self.clear_runtime_source_input(source);
                 continue;
             };
-            let Some(coordinate) = coordinate else {
+            let Some(position) = position else {
                 continue;
             };
-            let normalized = f64::from(axis_norm(coordinate, axis.size(), binding.invert));
-            // A manual edit keeps the key until the axis moves to another coordinate.
+            let normalized = f64::from(if binding.invert {
+                1.0 - position
+            } else {
+                position
+            });
+            // A wheel can rest between two options, a tile's place cannot.
+            let normalized = if axis.wheel().is_some() {
+                let held = self.modulation_process.held_normalized(source);
+                option_hysteresis(&binding, held, normalized)
+            } else {
+                normalized
+            };
+            // A manual edit keeps the key until the axis moves to another position.
             if self
                 .modulation_process
                 .yielded_at(source, &binding.key, normalized)
@@ -89,7 +111,18 @@ impl NativeRunner {
         moved
     }
 
-    fn apply_moved_sources(&mut self) {
+    /// Lets go of what the layer's two slots of `axis` hold; whether a source changed.
+    pub(super) fn clear_layer_slots(&mut self, layer_index: usize, axis: ModulationAxis) -> bool {
+        let mut moved = false;
+        for slot in 0..AXIS_SLOT_COUNT {
+            if let Ok(source) = ModulationSourceId::layer_axis(layer_index, axis, slot) {
+                moved |= self.clear_runtime_source_input(source);
+            }
+        }
+        moved
+    }
+
+    pub(super) fn apply_moved_sources(&mut self) {
         if let Err(error) = self.process_dirty_modulation_step(true) {
             self.show_modulation_unavailable(&error);
         }
@@ -238,7 +271,7 @@ impl NativeRunner {
         let Some(layer) = self.layers.get_mut(index) else {
             return false;
         };
-        let before = super::link_retarget::LinkRouting::of(&layer.link);
+        let before = super::link_retarget::LinkRouting::of(layer);
         let link = &mut layer.link;
         let changed = apply_link_binding_value(link, field, value);
         let scanning = link.scan_mode == super::ScanMode::Scanning;

@@ -208,6 +208,7 @@ pub struct AuxBindingDto {
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ParamModsDto {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) x: Option<Vec<Option<ParamBindingDto>>>,
@@ -215,6 +216,12 @@ pub struct ParamModsDto {
     pub(in crate::native_runner) y: Option<Vec<Option<ParamBindingDto>>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) intensity: Option<Vec<Option<ParamBindingDto>>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) pitch_wheel: Option<Vec<Option<ParamBindingDto>>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) mod_wheel: Option<Vec<Option<ParamBindingDto>>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) pressure: Option<Vec<Option<ParamBindingDto>>>,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]

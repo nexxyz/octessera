@@ -3,7 +3,7 @@
 
 use super::fx_timing_params::audio_params_for_fx;
 use super::play_fx::config::PlayFxConfig;
-use super::{fx_default_params, InstrumentType, NativeRunner, Value};
+use super::{fx_default_params, InstrumentType, ModulationAxis, NativeRunner, Value};
 use crate::native_menu::format_values::{format_display_value, fx_type_label, title_case};
 use crate::native_menu::{NativeMenuAction, TypedSlot};
 use crate::protocol::RuntimeAudioCommand;
@@ -20,14 +20,16 @@ fn play_fx_label(fx_type: &str) -> Option<String> {
 
 impl NativeRunner {
     /// Every saved binding whose key sits under `prefix`: Aux and Shift-Aux turns, CC In, Link
-    /// LFOs, Play XY, layer X/Y and Intensity slots, Faders sliders and Faders tiles.
+    /// LFOs, Play XY, the layers' mapping slots, Faders sliders and Faders tiles.
     pub(super) fn bindings_under(&self, prefix: &str) -> usize {
         let param_keys = self
             .layers
             .iter()
             .flat_map(|layer| {
                 let mods = &layer.param_mods;
-                mods.x.iter().chain(&mods.y).chain(&mods.intensity)
+                ModulationAxis::ALL
+                    .into_iter()
+                    .flat_map(|source| mods.slots(source))
             })
             .chain([&self.xy.x_binding, &self.xy.y_binding])
             .chain(self.midi_cc_mappings.iter().map(|mapping| &mapping.target))

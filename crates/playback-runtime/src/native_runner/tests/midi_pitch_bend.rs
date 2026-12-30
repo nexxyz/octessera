@@ -294,7 +294,7 @@ fn a_tile_on_inst_change_moves_the_keyboards_bend_to_the_new_slot_and_back() {
     runner.instruments[1].kind = InstrumentType::Synth;
     runner.instruments[1].bend_range = 2;
     send_bend(&mut runner, 0, 0x7F, 0x7F);
-    let before_change = super::link_retarget::LinkRouting::of(&runner.layers[0].link);
+    let before_change = super::link_retarget::LinkRouting::of(&runner.layers[0]);
     runner.layers[0].link.activate.slot = 1;
     runner.apply_link_change(0, before_change);
     let messages = audio(&runner.messages_without_snapshot().unwrap());

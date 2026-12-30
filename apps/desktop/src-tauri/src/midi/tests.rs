@@ -25,9 +25,9 @@ fn a_missing_or_list_position_id_finds_no_port() {
     assert_eq!(port_position("0", &ports), None);
 }
 
-fn all_notes_off() -> Vec<Vec<u8>> {
+fn input_let_go() -> Vec<Vec<u8>> {
     (0..16)
-        .map(|channel| vec![0xB0 | channel, 123, 0])
+        .flat_map(|channel| [123, 121].map(|controller| vec![0xB0 | channel, controller, 0]))
         .collect()
 }
 
@@ -83,7 +83,7 @@ fn a_replaced_notes_in_port_lets_its_keys_up_and_none_sends_nothing() {
     slot = Some(("name:Keys".to_string(), Some(())));
     close_input(&mut slot, &handler);
     assert!(slot.is_none());
-    assert_eq!(*sent.borrow(), all_notes_off());
+    assert_eq!(*sent.borrow(), input_let_go());
 }
 
 #[test]

@@ -2,6 +2,8 @@
 //! in where siblings share the row's name: `Amp Attack` and `Flt Attack`, `O2 Wave`, `V3 Decay`,
 //! `X Bend From`, `Arp Mode`, `Arp Length`.
 
+use crate::native_runner::ModulationAxis;
+
 /// `label` with what tells it from its siblings, `label` itself for a row without such siblings.
 pub(super) fn qualified_target_label(key: &str, label: &str) -> String {
     match target_qualifier(key, label) {
@@ -46,16 +48,11 @@ fn target_qualifier(key: &str, label: &str) -> Option<String> {
     Some(qualifier.into())
 }
 
-/// A Link X, Y or Intensity row names its group, and its lane unless the label is the lane's own
+/// A row of a Link lane source, such as X or Intensity, names its group, and its lane unless the label is the lane's own
 /// name (the lane's switch): `X Bend`, `Y Vel From`, `Int Amount`.
 fn link_lane_qualifier(parts: &[&str], label: &str) -> Option<String> {
     let at = parts.iter().position(|part| *part == "link")?;
-    let axis = match *parts.get(at + 1)? {
-        "x" => "X",
-        "y" => "Y",
-        "intensity" => "Int",
-        _ => return None,
-    };
+    let axis = ModulationAxis::from_wire_name(parts.get(at + 1)?)?.short_label();
     let (lane, lane_label) = match *parts.get(at + 2)? {
         "bend" => ("Bend", "Bend"),
         "velocity" => ("Vel", "Velocity"),
@@ -97,6 +94,12 @@ fn sibling_rows_name_the_part_they_sit_in() {
             "Int Cutoff To",
         ),
         ("layers.0.link.intensity.amountPct", "Amount", "Int Amount"),
+        ("layers.0.link.modWheel.bend.to", "To", "Mod Bend To"),
+        (
+            "layers.0.link.pressure.velocity.enabled",
+            "Velocity",
+            "Press Velocity",
+        ),
         ("layers.0.link.arp.mode", "Mode", "Arp Mode"),
         ("layers.0.link.arp.length", "Length", "Arp Length"),
         ("instruments.0.synth.filter.cutoffHz", "Cutoff", "Cutoff"),

@@ -42,6 +42,9 @@ pub(super) fn link_layer_payload(
         "x": axis_payload(&layer.x),
         "y": axis_payload(&layer.y),
         "intensity": intensity_payload(&layer.intensity),
+        "pitchWheel": wheel_payload(&layer.pitch_wheel),
+        "modWheel": wheel_payload(&layer.mod_wheel),
+        "pressure": wheel_payload(&layer.pressure),
         "arp": {
             "mode": layer.arp.mode,
             "speed": layer.arp.speed,
@@ -73,21 +76,34 @@ fn axis_payload(axis: &NativeLinkAxis) -> Value {
 }
 
 pub(super) fn intensity_payload(intensity: &NativeLinkIntensity) -> Value {
-    let lane = |lane: &NativeValueLane| {
-        json!({
-            "enabled": lane.enabled,
-            "from": lane.from,
-            "to": lane.to,
-            "curve": lane.curve
-        })
-    };
     json!({
         "amountPct": intensity.amount_pct,
         "offset": intensity.offset,
-        "velocity": lane(&intensity.velocity),
-        "filterCutoff": lane(&intensity.filter_cutoff),
-        "filterResonance": lane(&intensity.filter_resonance),
-        "bend": lane(&intensity.bend)
+        "velocity": unshifted_lane_payload(&intensity.velocity),
+        "filterCutoff": unshifted_lane_payload(&intensity.filter_cutoff),
+        "filterResonance": unshifted_lane_payload(&intensity.filter_resonance),
+        "bend": unshifted_lane_payload(&intensity.bend)
+    })
+}
+
+pub(super) fn wheel_payload(lanes: &NativeWheelLanes) -> Value {
+    let [velocity, filter_cutoff, filter_resonance, bend] =
+        lanes.each_ref().map(unshifted_lane_payload);
+    json!({
+        "velocity": velocity,
+        "filterCutoff": filter_cutoff,
+        "filterResonance": filter_resonance,
+        "bend": bend
+    })
+}
+
+/// A lane that does not shift along the grid.
+fn unshifted_lane_payload(lane: &NativeValueLane) -> Value {
+    json!({
+        "enabled": lane.enabled,
+        "from": lane.from,
+        "to": lane.to,
+        "curve": lane.curve
     })
 }
 

@@ -103,6 +103,12 @@ pub struct LinkDto {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) intensity: Option<IntensityDto>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) pitch_wheel: Option<AxisDto>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) mod_wheel: Option<AxisDto>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) pressure: Option<AxisDto>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) arp: Option<ArpDto>,
 }
 

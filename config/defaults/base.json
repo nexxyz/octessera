@@ -2143,6 +2143,18 @@
             null,
             null
           ],
+          "pitchWheel": [
+            null,
+            null
+          ],
+          "modWheel": [
+            null,
+            null
+          ],
+          "pressure": [
+            null,
+            null
+          ],
           "x": [
             null,
             null
@@ -2539,6 +2551,84 @@
               "curve": "linear",
               "enabled": true,
               "from": 0,
+              "to": 127
+            }
+          },
+          "pitchWheel": {
+            "bend": {
+              "curve": "linear",
+              "enabled": true,
+              "from": 0,
+              "to": 127
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
+          },
+          "modWheel": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
+          },
+          "pressure": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
               "to": 127
             }
           }
@@ -3157,11 +3247,101 @@
               "from": 0,
               "to": 127
             }
+          },
+          "pitchWheel": {
+            "bend": {
+              "curve": "linear",
+              "enabled": true,
+              "from": 0,
+              "to": 127
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
+          },
+          "modWheel": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
+          },
+          "pressure": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
           }
         },
         "name": "sequencer",
         "paramMods": {
           "intensity": [
+            null,
+            null
+          ],
+          "pitchWheel": [
+            null,
+            null
+          ],
+          "modWheel": [
+            null,
+            null
+          ],
+          "pressure": [
             null,
             null
           ],
@@ -3687,11 +3867,101 @@
               "from": 0,
               "to": 127
             }
+          },
+          "pitchWheel": {
+            "bend": {
+              "curve": "linear",
+              "enabled": true,
+              "from": 0,
+              "to": 127
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
+          },
+          "modWheel": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
+          },
+          "pressure": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
           }
         },
         "name": "looper",
         "paramMods": {
           "intensity": [
+            null,
+            null
+          ],
+          "pitchWheel": [
+            null,
+            null
+          ],
+          "modWheel": [
+            null,
+            null
+          ],
+          "pressure": [
             null,
             null
           ],
@@ -4172,11 +4442,101 @@
               "from": 0,
               "to": 127
             }
+          },
+          "pitchWheel": {
+            "bend": {
+              "curve": "linear",
+              "enabled": true,
+              "from": 0,
+              "to": 127
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
+          },
+          "modWheel": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
+          },
+          "pressure": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
           }
         },
         "name": "sequencer",
         "paramMods": {
           "intensity": [
+            null,
+            null
+          ],
+          "pitchWheel": [
+            null,
+            null
+          ],
+          "modWheel": [
+            null,
+            null
+          ],
+          "pressure": [
             null,
             null
           ],
@@ -4728,11 +5088,101 @@
               "from": 0,
               "to": 127
             }
+          },
+          "pitchWheel": {
+            "bend": {
+              "curve": "linear",
+              "enabled": true,
+              "from": 0,
+              "to": 127
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
+          },
+          "modWheel": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
+          },
+          "pressure": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
           }
         },
         "name": "twinkle",
         "paramMods": {
           "intensity": [
+            null,
+            null
+          ],
+          "pitchWheel": [
+            null,
+            null
+          ],
+          "modWheel": [
+            null,
+            null
+          ],
+          "pressure": [
             null,
             null
           ],
@@ -5282,6 +5732,84 @@
               "from": 0,
               "to": 127
             }
+          },
+          "pitchWheel": {
+            "bend": {
+              "curve": "linear",
+              "enabled": true,
+              "from": 0,
+              "to": 127
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
+          },
+          "modWheel": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
+          },
+          "pressure": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
           }
         },
         "name": "raindrops",
@@ -5290,6 +5818,18 @@
             null,
             null
           ],
+          "pitchWheel": [
+            null,
+            null
+          ],
+          "modWheel": [
+            null,
+            null
+          ],
+          "pressure": [
+            null,
+            null
+          ],
           "x": [
             null,
             null
@@ -5695,11 +6235,101 @@
               "from": 0,
               "to": 127
             }
+          },
+          "pitchWheel": {
+            "bend": {
+              "curve": "linear",
+              "enabled": true,
+              "from": 0,
+              "to": 127
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
+          },
+          "modWheel": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
+          },
+          "pressure": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
           }
         },
         "name": "none",
         "paramMods": {
           "intensity": [
+            null,
+            null
+          ],
+          "pitchWheel": [
+            null,
+            null
+          ],
+          "modWheel": [
+            null,
+            null
+          ],
+          "pressure": [
             null,
             null
           ],
@@ -6108,11 +6738,101 @@
               "from": 0,
               "to": 127
             }
+          },
+          "pitchWheel": {
+            "bend": {
+              "curve": "linear",
+              "enabled": true,
+              "from": 0,
+              "to": 127
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
+          },
+          "modWheel": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
+          },
+          "pressure": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
           }
         },
         "name": "none",
         "paramMods": {
           "intensity": [
+            null,
+            null
+          ],
+          "pitchWheel": [
+            null,
+            null
+          ],
+          "modWheel": [
+            null,
+            null
+          ],
+          "pressure": [
             null,
             null
           ],

@@ -516,7 +516,7 @@ which [Step Rate](link.md#events-and-scanning) moves, and while the layer scans 
   the default). At `Off` both are instant. A menu row edit, an Aux, CC In, fader or XY mapping applies
   from the next press or release. It
   bends the slots the layers that are on play (their Link note mappings, under the
-  same eligibility as Transpose), sounding notes included, and adds to the keyboard's pitch bend
+  same eligibility as Transpose), sounding notes included, and adds to the wheels' bend
   and the slot's `Bend` menu row. A MIDI Inst. slot sends it as a pitch bend on its channel, scaled to
   the full bend, and Send MIDI `All` mirrors an internal slot's bend, both along the same glide. LEDs: the strip dim blue, `x=4` white, the held column green. The strip's position is not saved.
 - A transpose shifts only notes pressed after it. Held notes keep sounding as they started, and

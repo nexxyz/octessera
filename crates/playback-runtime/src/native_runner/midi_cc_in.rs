@@ -14,7 +14,7 @@ const OPTION_HYSTERESIS: f64 = 0.25;
 
 /// A CC value as a share of its target's range: 64 is the exact middle, so a bipolar target
 /// reaches 0, and 0 and 127 are its ends. Pitch bend is the same over 14 bits: 8192 is the middle.
-fn cc_normalized(controller: u8, value: u16) -> f64 {
+pub(super) fn cc_normalized(controller: u8, value: u16) -> f64 {
     let (middle, top) = if controller == PITCH_BEND {
         (8192, 16383)
     } else {
@@ -38,7 +38,11 @@ fn cc_label(cc: u8) -> String {
 
 /// On an option or on/off target a CC keeps the option it holds until it moves a quarter option
 /// past the middle to the next one, so a knob resting on a boundary does not flicker.
-fn option_hysteresis(binding: &NativeParamBinding, held: Option<f64>, normalized: f64) -> f64 {
+pub(super) fn option_hysteresis(
+    binding: &NativeParamBinding,
+    held: Option<f64>,
+    normalized: f64,
+) -> f64 {
     let options = match binding.kind.as_str() {
         "enum" => binding.options.len(),
         "bool" => 2,
@@ -152,13 +156,11 @@ impl NativeRunner {
                 return self.messages_with_snapshot();
             }
             self.feed_midi_cc_slots(&change);
-            if change.controller == PITCH_BEND {
-                return self.send_keyboard_bend(change);
-            }
+            self.move_wheel(&change);
             return self.messages_without_snapshot();
         }
         if change.controller == RESET_ALL_CONTROLLERS {
-            self.reset_keyboard_bend(Some(change.channel));
+            self.rest_wheels(Some(change.channel));
             self.lift_sustain_pedal(change.channel)?;
             self.reset_midi_cc_sources(&change);
             return self.messages_without_snapshot();
@@ -174,6 +176,7 @@ impl NativeRunner {
             return self.messages_with_snapshot();
         }
         self.feed_midi_cc_slots(&change);
+        self.move_wheel(&change);
         self.messages_without_snapshot()
     }
 

@@ -46,11 +46,11 @@ pub(super) fn binding_number(value: f64) -> Value {
 }
 
 pub(super) fn param_mods_from_payload(payload: &Value) -> NativeParamMods {
-    NativeParamMods {
-        x: param_axis_bindings_from_payload(payload.get("x")),
-        y: param_axis_bindings_from_payload(payload.get("y")),
-        intensity: param_axis_bindings_from_payload(payload.get("intensity")),
+    let mut mods = NativeParamMods::default();
+    for source in ModulationAxis::ALL {
+        *mods.slots_mut(source) = param_axis_bindings_from_payload(payload.get(source.wire_name()));
     }
+    mods
 }
 
 pub(super) fn param_axis_bindings_from_payload(

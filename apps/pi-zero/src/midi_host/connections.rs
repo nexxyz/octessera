@@ -244,7 +244,8 @@ impl MidiConnections {
     }
 
     /// Connects Notes In to `requested`. A replaced or lost input sends the runtime All Notes Off
-    /// (CC 123) on every channel once its connection is closed, so keys it held go up.
+    /// (CC 123) and Reset All Controllers (CC 121) on every channel once its connection is closed,
+    /// so keys it held go up and its wheels rest.
     pub(super) fn select_input(&mut self, requested: Option<String>) -> Result<(), String> {
         self.midi_in = None;
         if self.midi_input_port.take().is_some() {

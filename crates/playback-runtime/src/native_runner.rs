@@ -246,6 +246,7 @@ mod typed_slot_key_upgrade;
 mod usb_data_role;
 mod user_data;
 pub(crate) mod velocity_shape;
+mod wheels;
 mod xy_smoothing;
 
 use crate::{clean_preset_name, fresh_preset_name};
@@ -271,6 +272,7 @@ pub(crate) use link_scan::{
     scan_line_strategy, ScanAxis, ScanDirection, ScanLanes, ScanMapping, ScanMode,
 };
 pub(crate) use midi_settings::MidiSendInstruments;
+pub(crate) use modulation::source::ModulationAxis;
 pub(crate) use note_stamps::NoteMode;
 pub use persistence_intent::NativePersistenceIntent;
 pub(crate) use retired_config_keys::{is_retired_system_setting, without_retired_keys};
@@ -283,7 +285,7 @@ pub use snapshot::scene::{
 pub(crate) use state_instrument_types::{NativeInstrumentSlot, NativeSampleBrowser};
 pub(crate) use state_link::{
     LaneCurve, NativeLinkArp, NativeLinkAxis, NativeLinkEvent, NativeLinkIntensity,
-    NativeLinkLayer, NativeValueLane, MAX_INTENSITY_AMOUNT_PCT,
+    NativeLinkLayer, NativeValueLane, NativeWheelLanes, MAX_INTENSITY_AMOUNT_PCT,
 };
 pub(crate) use state_types::NativeFxBus;
 pub(crate) use synth_config::cutoff_hz_to_display;

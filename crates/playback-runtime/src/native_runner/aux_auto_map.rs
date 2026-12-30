@@ -167,7 +167,8 @@ impl NativeRunner {
             .key
             .split_once(".paramMods.")
             .and_then(|(_, lane)| lane.split_once('.'))
-            .map(|(axis, _)| axis.to_uppercase());
+            .and_then(|(axis, _)| ModulationAxis::from_wire_name(axis))
+            .map(|axis| axis.short_label().to_owned());
         let sample_slot = turn
             .key
             .split_once(".sample.slots.")

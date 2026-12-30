@@ -360,6 +360,7 @@ mod user_data_transfer;
 mod velocity_shaping;
 mod vibrato;
 mod waiting_presses;
+mod wheels;
 mod wifi_switch;
 mod wire_name_enum_tables;
 mod xy_smoothing;

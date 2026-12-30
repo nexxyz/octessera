@@ -1,8 +1,9 @@
 use super::delay_stamps::DelayStamp;
 use super::link_events::{tag_layer, LinkEvent, LinkRelease};
 use super::link_step_span::StepSpan;
-use super::modulation::tile_routing::event_channel;
+use super::modulation::tile_routing::{event_channel, LayerLanes, TilePlace};
 use super::modulation::{route_tile_events, RoutedMusicalEvents};
+use super::native_layer::NativeLayer;
 use super::{ArpMode, NativeRunner, ScanMode};
 use platform_core::{MusicalEvent, TileTriggerIntent, WaitingOffs};
 
@@ -35,7 +36,7 @@ impl NativeRunner {
     /// Plays a group of one stamp's tile events at once or queues them for its Delay and Retrig
     /// hits in the step; copies are the routed events as they are, so they never roll
     /// probability again.
-    fn apply_link_timing_with_sense(
+    fn apply_link_timing(
         &mut self,
         context: &GroupRouting<'_>,
         stamp: u8,
@@ -44,8 +45,8 @@ impl NativeRunner {
         if routed.is_empty() {
             return routed;
         }
-        let timing = context
-            .sense
+        let link = context.lanes.map(|lanes| lanes.link);
+        let timing = link
             .map(|link| link.stamp_timing(stamp))
             .unwrap_or_default();
         let span = context
@@ -61,7 +62,7 @@ impl NativeRunner {
                 last = Some(due);
             }
             if hits.peek().is_some() {
-                mark_arp_gaps(&mut routed, context.sense, span, timing, last);
+                mark_arp_gaps(&mut routed, link, span, timing, last);
             }
             self.queue_link_events(context.layer_index, hits, &routed, None);
             last.is_some()
@@ -69,7 +70,7 @@ impl NativeRunner {
         if !now {
             return Vec::new();
         }
-        let arp = (context.sense).is_some_and(|link| link.arp.mode != ArpMode::None);
+        let arp = link.is_some_and(|link| link.arp.mode != ArpMode::None);
         self.drop_released_tiles(context.layer_index, &routed, arp);
         routed
     }
@@ -130,6 +131,12 @@ impl NativeRunner {
                 }
             };
         if let Some(layer) = self.layers.get_mut(layer_index) {
+            let played = input.events.iter().zip(input.event_intents).rev();
+            let mut played =
+                played.filter(|(event, _)| matches!(event, MusicalEvent::NoteOn { .. }));
+            if let Some(intent) = played.find_map(|(_, intent)| intent.as_ref()) {
+                layer.played_tile = Some(TilePlace::of_intent(intent));
+            }
             if layer.link.scan_mode == ScanMode::Scanning {
                 let engine = &mut layer.engine;
                 engine.note_scanned_events(&input.events, input.event_intents);
@@ -138,7 +145,7 @@ impl NativeRunner {
         let layers = std::mem::take(&mut self.layers);
         let context = GroupRouting {
             layer_index,
-            sense: layers.get(layer_index).map(|layer| &layer.link),
+            lanes: layers.get(layer_index).map(NativeLayer::lanes),
             transpose_offset: input.transpose_offset,
             span,
             stamps: &stamps,
@@ -209,15 +216,15 @@ impl NativeRunner {
         stamp: u8,
     ) -> Vec<LinkEvent> {
         let mut routed =
-            route_tile_events(events, intents, context.sense, context.transpose_offset);
+            route_tile_events(events, intents, context.lanes, context.transpose_offset);
         tag_layer(&mut routed, context.layer_index);
-        self.apply_link_timing_with_sense(context, stamp, routed)
+        self.apply_link_timing(context, stamp, routed)
     }
 }
 
 struct GroupRouting<'a> {
     layer_index: usize,
-    sense: Option<&'a super::NativeLinkLayer>,
+    lanes: Option<LayerLanes<'a>>,
     transpose_offset: i8,
     span: Option<StepSpan>,
     /// Each event's Delay Stamp.

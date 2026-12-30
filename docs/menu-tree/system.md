@@ -359,16 +359,18 @@ Live Show Mode > End, MIDI port and Bluetooth menu rows run without confirmation
     patch load nothing is held.
   - When the MIDI In port goes away or is replaced (its keyboard unplugged, another port picked, or
     `MIDI To` switched between the computer and MIDI Gear), the host sends All Notes Off on all 16
-    channels, so a key held there is let up; the desktop notices an unplugged keyboard within a
+    channels and Reset All Controllers, so a key held there is let up and the wheels rest (CC In slots let go too, as on any CC 121); the desktop notices an unplugged keyboard within a
     second, and one plugged back in within that second needs its port picked again.
-  - A keyboard's pitch bend on channel n bends the instrument layer Ln's keys play (see [Bend
-    Range](shape.md)), a MIDI Inst. too, which sends the bend on its own channel; Reset All
-    Controllers, Notes In off and MIDI Active off put it back to center, and Panic and a patch load put every bend at rest (live Bend menu rows, strip and Link
+  - A keyboard's pitch wheel, mod wheel and channel pressure on channel n move layer Ln's
+    `Pitch Wheel`, `Mod Wheel` and `Pressure` lanes and Slots (see [Wheels](link.md#wheels)); the pitch
+    wheel bends the layer's instruments by their [Bend Range](shape.md) by default. Reset All
+    Controllers, Notes In off and MIDI Active off let them rest, and Panic and a patch load put every bend at rest (live Bend menu rows, strip and Link
     Bend lanes too); Stop leaves it, except that an internal slot drops its Link Bend lane's tile
-    bend, back to its own bend on the engine and its Send MIDI copy; a MIDI Inst. keeps its lane
+    bend, back to its own bend and the wheels' on the engine and its Send MIDI copy; a MIDI Inst. keeps its lane
     bend (unless a Send MIDI copy shares its channel).
   - A MIDI Inst. gets its notes, pitch bend and Link's Filter Cutoff and Filter Res (CC 74 and 71),
-    nothing else: a keyboard's mod wheel, sustain pedal and pressure are not passed on. Hold the
+    nothing else: a keyboard's wheels and pressure go out only as what their Link lanes send, never
+    as CC 1 or pressure. Hold the
     pedal and the synth hears long notes, not a CC 64.
   - An incoming note-on taken as the device echoing back what Octessera put on MIDI out is dropped
     and presses nothing. The echo guard is armed only while MIDI In and MIDI Out are the same device

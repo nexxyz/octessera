@@ -124,6 +124,9 @@ pub(super) const LABELED_TARGETS: &[&[&str]] = &[
     &["layers", "*", "paramMods", "x", "*"],
     &["layers", "*", "paramMods", "y", "*"],
     &["layers", "*", "paramMods", "intensity", "*"],
+    &["layers", "*", "paramMods", "pitchWheel", "*"],
+    &["layers", "*", "paramMods", "modWheel", "*"],
+    &["layers", "*", "paramMods", "pressure", "*"],
 ];
 
 pub(super) fn upgrade_menu_keys(document: &mut Value) {

@@ -1,7 +1,9 @@
 use super::super::link_fields::{set_link_fields, LinkFieldKind};
 use super::super::modulation::value::{apply_bool_value, apply_string_value, apply_u8_value};
 use super::super::play_fx::config::{play_fx_default_params, play_fx_param_specs, PlayFxConfig};
-use super::super::{parse_named_slot_index, NativeLinkLayer, NativeMenuModel, NativeRunner, Value};
+use super::super::{
+    parse_named_slot_index, ModulationAxis, NativeLinkLayer, NativeMenuModel, NativeRunner, Value,
+};
 impl NativeRunner {
     pub(in crate::native_runner) fn apply_play_fx_menu_state(&mut self) -> bool {
         let before = self.play_fx_selected.clone();
@@ -65,7 +67,7 @@ pub(super) fn apply_link_menu_group(
 }
 
 /// The Link menu's row groups an edit re-reads together: Arp, Scanning with Events,
-/// Probability and Note Mapping, Delay Stamps, X Axis, Y Axis, Intensity.
+/// Probability and Note Mapping, Delay Stamps, and each source of value lanes.
 fn link_menu_group(field: &str) -> Option<&'static str> {
     if field.starts_with("arp.") {
         Some("arp")
@@ -90,14 +92,9 @@ fn link_menu_group(field: &str) -> Option<&'static str> {
         Some("pitch")
     } else if field.starts_with("delayStamps.") {
         Some("delayStamps")
-    } else if field.starts_with("x.") {
-        Some("x")
-    } else if field.starts_with("y.") {
-        Some("y")
-    } else if field.starts_with("intensity.") {
-        Some("intensity")
     } else {
-        None
+        let (source, _) = field.split_once('.')?;
+        ModulationAxis::from_wire_name(source).map(ModulationAxis::wire_name)
     }
 }
 

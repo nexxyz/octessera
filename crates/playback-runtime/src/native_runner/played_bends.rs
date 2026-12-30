@@ -1,13 +1,11 @@
-//! What the player bends: a MIDI keyboard's pitch bend on channel n, which bends the Tile On
-//! instrument of layer Ln as its notes play there, and the Transpose page's bend strip, whose held
-//! column glides every slot a Play Transpose layer plays to its share of the Bend Range and springs
-//! back to no bend once let go. Which slots they reach is Link's to say, so each slot is handed one
-//! bend, theirs together, whenever a keyboard, the strip, a layer or an instrument moves one.
+//! What the player bends: the wheels of the MIDI keyboards, through the Bend lanes of the layers
+//! they steer (`wheels`), and the Transpose page's bend strip, whose held column glides every slot a
+//! Play Transpose layer plays to its share of the Bend Range and springs back to no bend once let
+//! go. Which slots they reach is Link's to say, so each slot is handed what each bends it by whenever
+//! a wheel, the strip, a layer or an instrument moves one.
 
-use super::slot_bend::{fraction, BendGlide, CENTER};
+use super::slot_bend::BendGlide;
 use super::{NativeRunner, LAYER_COUNT};
-use crate::protocol::RunnerMessage;
-use crate::runtime::MidiControlChange;
 use platform_core::INSTRUMENT_COUNT;
 use std::time::{Duration, Instant};
 
@@ -23,8 +21,6 @@ pub(super) const STRIP_PERCENT: [i16; 7] = [-100, -67, -33, 0, 33, 67, 100];
 
 #[derive(Clone, Debug)]
 pub(super) struct PlayedBends {
-    /// The pitch bend each keyboard channel last sent, 14 bits.
-    keyboard: [u16; LAYER_COUNT],
     /// The strip's current share of the Bend Range, -1 to +1, and the glide moving it.
     strip: f32,
     strip_glide: Option<BendGlide>,
@@ -37,7 +33,6 @@ pub(super) struct PlayedBends {
 impl Default for PlayedBends {
     fn default() -> Self {
         Self {
-            keyboard: [CENTER; LAYER_COUNT],
             strip: 0.0,
             strip_glide: None,
             strip_held: None,
@@ -66,29 +61,25 @@ impl NativeRunner {
         self.queue_slot_bends_at(Instant::now());
     }
 
-    /// Hands every slot its played bend, as whatever moves one does, a keyboard, the strip, a
+    /// Hands every slot its played bends, as whatever moves one does, a wheel, the strip, a
     /// layer or an instrument, and queues the bend of every slot that moved.
     pub(super) fn queue_slot_bends_at(&mut self, now: Instant) {
-        for slot in 0..INSTRUMENT_COUNT {
-            let share = self.played_bend(slot);
-            self.slot_bends.set_played(slot, share);
+        let wheels = self.wheel_bends();
+        for (slot, wheels) in wheels.into_iter().enumerate() {
+            let strip = self.strip_bend(slot);
+            self.slot_bends.set_played(slot, strip, wheels);
         }
         let out = &mut self.pending_note_offs;
         self.slot_bends.send_moved(&self.instruments, now, out);
     }
 
-    /// What the player bends `slot` by, as a share of its range: the keyboard's bend on the channel
-    /// of each layer whose hands play it, and the strip's when a layer Play Transpose is on for
-    /// plays the slot.
-    fn played_bend(&self, slot: usize) -> f32 {
-        let keyboard = (0..LAYER_COUNT)
-            .filter(|&layer| self.layers[layer].link.live_target() == Some(slot))
-            .map(|layer| fraction(self.played_bends.keyboard[layer]))
-            .sum::<f32>();
+    /// What the strip bends `slot` by, as a share of its range: something only when a layer Play
+    /// Transpose is on for plays the slot.
+    fn strip_bend(&self, slot: usize) -> f32 {
         if self.played_bends.strip != 0.0 && self.strip_bends_slot(slot) {
-            keyboard + self.played_bends.strip
+            self.played_bends.strip
         } else {
-            keyboard
+            0.0
         }
     }
 
@@ -186,29 +177,5 @@ impl NativeRunner {
         self.played_bends.strip = 0.0;
         self.played_bends.strip_glide = None;
         self.played_bends.strip_held = None;
-    }
-
-    /// A keyboard's pitch bend on `change.channel` bends the instrument its layer's hands play.
-    pub(super) fn send_keyboard_bend(
-        &mut self,
-        change: MidiControlChange,
-    ) -> Result<Vec<RunnerMessage>, String> {
-        let layer = usize::from(change.channel);
-        if self.midi.notes_in && layer < LAYER_COUNT {
-            self.played_bends.keyboard[layer] = change.bend14();
-            self.queue_slot_bends();
-        }
-        self.messages_without_snapshot()
-    }
-
-    /// Back to no keyboard bend: Reset All Controllers on `channel`, Notes In turning off, a
-    /// Panic or a patch load. Every channel when `channel` is `None`.
-    pub(super) fn reset_keyboard_bend(&mut self, channel: Option<u8>) {
-        for (layer, position) in self.played_bends.keyboard.iter_mut().enumerate() {
-            if channel.is_none_or(|channel| usize::from(channel) == layer) {
-                *position = CENTER;
-            }
-        }
-        self.queue_slot_bends();
     }
 }

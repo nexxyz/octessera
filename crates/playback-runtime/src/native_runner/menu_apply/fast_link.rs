@@ -45,7 +45,7 @@ impl NativeRunner {
             return Some(self.fast_param_mod_invert_key(index, lane, key));
         }
         let slot = self.layers.get_mut(index)?;
-        let before = super::super::link_retarget::LinkRouting::of(&slot.link);
+        let before = super::super::link_retarget::LinkRouting::of(slot);
         let layer = &mut slot.link;
         let prefix = format!("layers.{index}.link");
         let changed = super::link_fx::apply_link_menu_group(

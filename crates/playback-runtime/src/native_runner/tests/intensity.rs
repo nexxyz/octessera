@@ -241,7 +241,7 @@ fn an_arp_turn_plays_the_intensity_its_key_went_down_at() {
     let press = runner.link_arp.pools[0][0].keys[0].press.clone();
     let again = crate::native_runner::modulation::tile_routing::press_at_lanes(
         &press,
-        &runner.layers[0].link,
+        runner.layers[0].lanes(),
         0,
     );
     assert_eq!(again.velocity, 40);

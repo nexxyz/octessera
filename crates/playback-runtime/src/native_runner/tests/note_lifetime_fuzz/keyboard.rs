@@ -1,11 +1,11 @@
 //! The fuzz's MIDI keyboards, one a layer: keys on tiles nobody holds and on tiles a finger does,
-//! the pedal, All Notes Off, Reset All Controllers and MIDI In moving to another port.
+//! the wheels, the pedal, All Notes Off, Reset All Controllers and MIDI In moving to another port.
 
 use super::super::*;
 use super::changes::CHANGED;
 use super::setup::{KEYS_LAYERS, LIFE};
 use super::{Run, TILES};
-use crate::runtime::MidiControlChange;
+use crate::runtime::{MidiControlChange, CHANNEL_PRESSURE, PITCH_BEND};
 use std::collections::BTreeSet;
 
 /// The layers a keyboard plays; the plain layer's tiles stay the script's own.
@@ -17,17 +17,26 @@ impl Run {
     pub(super) fn hands_on_keyboard(&mut self, at: &str) {
         self.check_keys(at, true);
         let layer = PLAYED[self.rng.below(PLAYED.len() as u64) as usize];
-        match self.rng.below(16) {
+        match self.rng.below(20) {
             0..=5 => self.notes_in_key(at),
             6..=9 => self.key_on_a_held_tile(at),
             10..=12 => self.pedal(at, layer, !self.pedals[layer]),
             13 => self.all_notes_off(at, layer),
-            14 => self.keyboard_cc(at, layer, 121, 0),
+            14 => {
+                self.keyboard_cc(at, layer, 121, 0);
+                assert_eq!(self.runner.layers[layer].wheels, Default::default(), "{at}");
+            }
+            16.. => {
+                let wheel = [PITCH_BEND, 1, CHANNEL_PRESSURE][self.rng.below(3) as usize];
+                let value = self.rng.below(128) as u8;
+                self.keyboard_cc(at, layer, wheel, value);
+            }
             _ => {
                 self.runner.let_keyboard_go();
                 self.keyboard.clear();
                 self.pedals = [false; LAYER_COUNT];
                 self.hear_let_go(at);
+                assert_eq!(self.runner.wheel_bends(), [0.0; INSTRUMENT_COUNT], "{at}");
             }
         }
         self.check_keyboard_holds(at);
@@ -149,6 +158,17 @@ impl Run {
             self.pedals[layer] = controller == 64 && value >= 64;
         }
         self.unsettle(false);
+    }
+
+    /// The wheels that bend `slot` come back to their middle.
+    pub(super) fn center_wheels_on(&mut self, at: &str, slot: usize) {
+        for layer in PLAYED {
+            if self.runner.wheel_bends()[slot] != 0.0 {
+                self.keyboard_cc(at, layer, PITCH_BEND, 64);
+                self.keyboard_cc(at, layer, 1, 64);
+            }
+        }
+        assert_eq!(self.runner.wheel_bends()[slot], 0.0, "{at}");
     }
 
     fn pedal(&mut self, at: &str, layer: usize, down: bool) {

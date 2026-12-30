@@ -1,4 +1,4 @@
-use super::Value;
+use super::{ModulationAxis, Value};
 
 pub(super) fn validate_patch_fields(payload: &Value, current: &Value) -> Result<(), String> {
     let object = payload
@@ -281,8 +281,9 @@ fn is_param_binding_path(path: &str) -> bool {
         || path.ends_with(".shiftTarget")
         || path.ends_with(".xy.x")
         || path.ends_with(".xy.y")
-        || path.contains(".paramMods.x[")
-        || path.contains(".paramMods.y[")
+        || path.split_once(".paramMods.").is_some_and(|(_, slot)| {
+            ModulationAxis::from_wire_name(slot.split('[').next().unwrap_or_default()).is_some()
+        })
 }
 
 fn is_aux_binding_path(path: &str) -> bool {

@@ -8,11 +8,9 @@ pub(super) fn param_mods_payload(param_mods: &NativeParamMods) -> Value {
             param_binding_payload(slots.get(1).and_then(Option::as_ref))
         ])
     };
-    json!({
-        "x": slots(&param_mods.x),
-        "y": slots(&param_mods.y),
-        "intensity": slots(&param_mods.intensity)
-    })
+    let by_source = ModulationAxis::ALL
+        .map(|source| (source.wire_name().into(), slots(param_mods.slots(source))));
+    Value::Object(by_source.into_iter().collect())
 }
 
 pub(super) fn param_mod_configs(layers: &[NativeLayer]) -> Vec<NativeParamModsConfig> {
@@ -28,11 +26,7 @@ pub(super) fn param_mod_configs(layers: &[NativeLayer]) -> Vec<NativeParamModsCo
                         .map(param_binding_spec_from_native)
                 })
             };
-            NativeParamModsConfig {
-                x: specs(&mods.x),
-                y: specs(&mods.y),
-                intensity: specs(&mods.intensity),
-            }
+            NativeParamModsConfig(ModulationAxis::ALL.map(|source| specs(mods.slots(source))))
         })
         .collect()
 }

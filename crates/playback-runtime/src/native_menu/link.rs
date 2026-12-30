@@ -1,7 +1,7 @@
-use crate::native_runner::{NativeLinkAxis, NativeLinkLayer};
+use crate::native_runner::{ModulationAxis, NativeLinkLayer};
 
 use super::link_arp::arp_group;
-use super::link_axis::{axis_group, intensity_group};
+use super::link_axis::source_group;
 use super::link_delay_stamps::delay_stamps_group;
 use super::link_sections::{
     events_group, global_link_lfos_group, scanning_group, trigger_probability_group,
@@ -23,32 +23,25 @@ pub(super) fn link_layer_group(
 ) -> NativeMenuItem {
     let prefix = format!("layers.{index}.link");
     let instrument_options = link_instrument_options(instrument_options);
-    let children = vec![
+    let mut children = vec![
         scanning_group(&prefix, sense),
         events_group(&prefix, sense, &instrument_options),
         trigger_probability_group(index, &prefix, sense),
         delay_stamps_group(index, &prefix, sense),
         note_mapping_group(index, &prefix, sense),
-        axis_group_with_param_mods(
-            index,
-            &format!("{prefix}.x"),
-            "X Axis",
-            "x",
-            config,
-            &sense.x,
-        ),
-        axis_group_with_param_mods(
-            index,
-            &format!("{prefix}.y"),
-            "Y Axis",
-            "y",
-            config,
-            &sense.y,
-        ),
-        intensity_group_with_param_mods(index, &prefix, config, sense),
-        arp_group(index, &sense.arp, false),
-        bool_item("Seeded", format!("{prefix}.seeded"), sense.seeded),
     ];
+    children.extend(ModulationAxis::ALL.map(|source| {
+        let mut item = source_group(&prefix, source, sense);
+        item.children
+            .extend(mapping_slot_rows(index, source, config));
+        item
+    }));
+    children.push(arp_group(index, &sense.arp, false));
+    children.push(bool_item(
+        "Seeded",
+        format!("{prefix}.seeded"),
+        sense.seeded,
+    ));
     group(label, children)
 }
 
@@ -76,49 +69,20 @@ pub(super) fn link_mappings_mut(link: &mut NativeMenuItem) -> Option<&mut Native
         .find(|item| item.label == MAPPINGS_LABEL)
 }
 
-fn axis_group_with_param_mods(
+/// The two mapping slots that follow `source`, each a target with its Invert.
+fn mapping_slot_rows(
     layer_index: usize,
-    prefix: &str,
-    label: &str,
-    axis: &str,
-    config: &NativeMenuConfig,
-    axis_config: &NativeLinkAxis,
-) -> NativeMenuItem {
-    let mut item = axis_group(prefix, label, axis_config);
-    item.children
-        .extend(param_mod_axis_children(layer_index, axis, config));
-    item
-}
-
-fn intensity_group_with_param_mods(
-    layer_index: usize,
-    prefix: &str,
-    config: &NativeMenuConfig,
-    sense: &NativeLinkLayer,
-) -> NativeMenuItem {
-    let mut item = intensity_group(&format!("{prefix}.intensity"), &sense.intensity);
-    item.children
-        .extend(param_mod_axis_children(layer_index, "intensity", config));
-    item
-}
-
-fn param_mod_axis_children(
-    layer_index: usize,
-    axis: &str,
+    source: ModulationAxis,
     config: &NativeMenuConfig,
 ) -> Vec<NativeMenuItem> {
+    let axis = source.wire_name();
     let prefix = format!("layers.{layer_index}.paramMods.{axis}");
     let bindings = config
         .param_mods
         .get(layer_index)
         .cloned()
         .unwrap_or_default();
-    let slots = match axis {
-        "x" => &bindings.x,
-        "y" => &bindings.y,
-        _ => &bindings.intensity,
-    };
-    let (slot1, slot2) = (slots[0].as_ref(), slots[1].as_ref());
+    let [slot1, slot2] = bindings.slots(source).each_ref().map(Option::as_ref);
     vec![
         parameter_picker_group("Slot 1", format!("param:{layer_index}:{axis}:0"), slot1),
         shown_while(

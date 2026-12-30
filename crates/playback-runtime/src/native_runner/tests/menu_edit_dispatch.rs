@@ -77,13 +77,8 @@ type EditContext = Box<dyn Fn(&mut NativeRunner)>;
 fn bind_every_source(runner: &mut NativeRunner) {
     for layer in &mut runner.layers {
         let mods = &mut layer.param_mods;
-        for slot in mods
-            .x
-            .iter_mut()
-            .chain(&mut mods.y)
-            .chain(&mut mods.intensity)
-        {
-            *slot = Some(volume_binding());
+        for source in ModulationAxis::ALL {
+            mods.slots_mut(source).fill(Some(volume_binding()));
         }
     }
     for mapping in &mut runner.midi_cc_mappings {

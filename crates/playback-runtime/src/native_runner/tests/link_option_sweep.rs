@@ -1,6 +1,7 @@
 use super::*;
 use crate::native_menu::{NativeMenuItem, NativeMenuValue};
 use crate::native_runner::link_arp_pattern::PatternStep;
+use crate::native_runner::ModulationAxis;
 use crate::native_runner::StepVariant::{Flat, FlatOctave, Note, Octave};
 
 const PULSES: u32 = 480;
@@ -80,6 +81,7 @@ fn runner_in(context: Context) -> NativeRunner {
         ..NativeRunnerConfig::default()
     })
     .unwrap();
+    runner.test_set_midi_enabled(true);
     for (x, y) in [
         (1, 2),
         (2, 1),
@@ -143,10 +145,11 @@ fn runner_in(context: Context) -> NativeRunner {
         }
         Context::Lanes => {
             for lane in ["velocity", "filterCutoff", "filterResonance", "bend"] {
-                for axis in ["x", "y", "intensity"] {
+                for source in ModulationAxis::ALL {
+                    let source = source.wire_name();
                     set(
                         &mut runner,
-                        &link(&format!("{axis}.{lane}.enabled")),
+                        &link(&format!("{source}.{lane}.enabled")),
                         &SweepValue::Bool(true),
                     );
                 }
@@ -243,16 +246,28 @@ fn link_rows(item: &NativeMenuItem, out: &mut Vec<NativeMenuItem>) {
     }
 }
 
-/// Every note, tile hit and CC the layer plays over `PULSES` pulses, one line per sounding pulse.
+/// Every note, tile hit and CC the layer plays over `PULSES` pulses, one line per sounding pulse,
+/// with its keyboard's three wheels moved low before the first and high halfway.
 fn played(mut runner: NativeRunner) -> Vec<String> {
+    let mut lines = Vec::new();
     runner.transport.transport = RuntimeTransportState::Playing;
-    (1..=PULSES)
-        .filter_map(|pulse| {
+    for (half, [bend, wheel, pressure]) in
+        [[0x20, 20, 30], [0x70, 100, 110]].into_iter().enumerate()
+    {
+        for bytes in [&[0xE0, 0, bend][..], &[0xB0, 1, wheel], &[0xD0, pressure]] {
+            let change = crate::MidiControlChange::parse(bytes).unwrap();
+            let moved = runner.send(change.into()).unwrap();
+            lines.push(format!("{:?}", routed_events(&moved, false)));
+        }
+        for pulse in 1..=PULSES / 2 {
             let messages = internal_pulses(&mut runner, 1);
             let events = routed_events(&messages, false);
-            (!events.is_empty()).then(|| format!("{pulse} {events:?}"))
-        })
-        .collect()
+            if !events.is_empty() {
+                lines.push(format!("{half} {pulse} {events:?}"));
+            }
+        }
+    }
+    lines
 }
 
 fn note_ons(played: &[String]) -> usize {

@@ -434,7 +434,7 @@ Aux mappings modal:
   slot, and a Reset or Clone that closes a group inside the open instrument moves the cursor to that
   instrument's `Type`. MIDI CC In and modulation (LFO, XY, layer slot) that change an instrument's Type, Note
   Mode, Route, Sample Slot or Vel Levels, the Play FX Type, a bus or Global FX slot Type, or a
-  layer's Scan Mode, Arp Mode, X or Y Steps or an X, Y or Intensity lane's `Enabled`, show the menu rows
+  layer's Scan Mode, Arp Mode, X or Y Steps or a Link lane's `Enabled`, show the menu rows
   of the new value with the next frame or input, and a MIDI channel change shows in the
   instrument's label; a value that stays the same rebuilds nothing. A Bluetooth status
   result or a MIDI port list result that adds or drops devices or ports in an open list keeps the
@@ -722,8 +722,9 @@ change; only the distance per detent does.
   - Off, Notes In ignores incoming notes; CC In and Learn are unaffected either way. Full rules:
     [menu-tree/system.md](menu-tree/system.md#midi).
 - A MIDI Inst. gets its notes, pitch bend and Link's Filter Cutoff and Filter Res (CC 74 and 71),
-  and nothing else a keyboard sends: its mod wheel, sustain pedal and channel pressure are not
-  passed on (a held pedal makes the notes longer, no CC 64 goes out), and poly pressure is ignored.
+  and nothing else: a keyboard's wheels and channel pressure reach it only as what their Link lanes
+  send (see [Wheels](menu-tree/link.md#wheels)), never as CC 1 or pressure, a held pedal makes the
+  notes longer and sends no CC 64, and poly pressure is ignored.
 - The echo guard is armed only while MIDI In and MIDI Out are the same device (same port ID, or the
   same port name without its `#n` repeat suffix, as most USB gear names its In and Out alike) or
   `MIDI To` is `Computer` (`RuntimeConfig.midiEchoGuard`); with In and Out on different devices
@@ -757,16 +758,18 @@ change; only the distance per detent does.
   before its note-on.
 - Keyboard pitch bend and sustain. Pitch bend and channel pressure from MIDI In
   reach the runtime like Control Changes, the latest per channel and controller each tick. A pitch
-  bend on channel n (Notes In on) moves the instrument layer Ln's keys play (its Tile On Inst): an internal slot bends by its
+  bend on channel n (Notes In on) moves layer Ln's `Pitch Wheel` lanes, whose `Bend`, on from 0 to
+  127 by default, bends every instrument the layer's events play a note on. The wheels of several layers and a tile's
+  own bend on one slot add up, up to the full Bend Range. An internal slot bends by its
   `Bend Range` (`instruments.N.bendRange`, 0..24 semitones, default 2) times the bend, per block
   with a 10 ms glide, sounding notes included, its filter Key Tracking following the bent pitch
   (and a slot's Vibrato, `instruments.N.vibrato`, multiplies on top per voice, see
   [menu-tree/shape.md](menu-tree/shape.md); it never reaches MIDI out);
-  a MIDI Inst. slot sends the bend on its own channel unchanged (14 bits). Send MIDI `All` copies
+  a MIDI Inst. slot sends the bend on its own channel, unchanged (14 bits) while the wheel alone bends it over 0..127. Send MIDI `All` copies
   an internal slot's bend to MIDI out as its share of the slot's Bend Range (14 bits, 8192 the center), as a keyboard's bend passes through; the receiving synth's bend range should match the slot's Bend Range; while that Bend Range is 0 the copy stays at center, and a type change to MIDI Drum or Off puts it at center. A MIDI Inst. slot's bend moved while MIDI out is off (MIDI Active off, or no MIDI Out) reaches its channel once MIDI out is on again. A MIDI Inst. slot sends its Bend menu row and strip moves as a pitch bend ramp over the 10 ms slot glide, one bend per tick and none while unchanged. The strip's own glide is `Play > Transpose > Bend Glide` (`bendGlideMs`, 0..1000 ms, default 80, saved with the patch, mappable): the strip reaches a held column over that time and springs back over 15/8 of it (80 ms in, 150 ms out by default; both instant at 0, a single bend each way). The ramp is paced by time, one bend per host tick, so a long glide has as many steps per second as a short one, on a MIDI Inst. slot and in the Send MIDI `All` copy of an internal slot's bend alike. The echo guard drops a
   pitch bend coming back with the value just sent, as it does a CC.
-  Reset All Controllers (CC 121) on a channel, Notes In off and MIDI Active off put the keyboard's bend
-  back to center, and Panic and a patch load put every bend at rest (keyboard, live Bend menu rows, released from whatever holds them (CC In, Aux, fader, XY) so moving that control again takes the menu row back, strip, a Link Bend lane's last tile bend; Panic also sends the bend again on every slot that can bend, so all but Off and MIDI Drum (a MIDI Inst. only while its MIDI Inst. toggle is on), and an Off or MIDI Drum slot gets none; a slot the load moves to another channel or type leaves its old channel and Send MIDI copy at center, as any Type, Channel or MIDI Inst. toggle change, Reset, Clone and a factory preset do for the slot they change; a Link LFO on a Bend menu row keeps swinging around 0; a MIDI Inst. slot's channel and Send MIDI copies get center too); Stop leaves the keyboard, Bend menu rows and strip where they are and only takes an internal slot's Link Bend lane tile bend back to the slot's own bend, on the engine and on its Send MIDI copy (see Link Bend below). The sustain pedal (CC 64) on channel n keeps that
+  Reset All Controllers (CC 121) on a channel, Notes In off, MIDI Active off and another or a lost MIDI
+  In let the wheels rest, and Panic and a patch load put every bend at rest (wheels, live Bend menu rows, released from whatever holds them (CC In, Aux, fader, XY) so moving that control again takes the menu row back, strip, a Link Bend lane's last tile bend; Panic also sends the bend again on every slot that can bend, so all but Off and MIDI Drum (a MIDI Inst. only while its MIDI Inst. toggle is on), and an Off or MIDI Drum slot gets none; a slot the load moves to another channel or type leaves its old channel and Send MIDI copy at center, as any Type, Channel or MIDI Inst. toggle change, Reset, Clone and a factory preset do for the slot they change; a Link LFO on a Bend menu row keeps swinging around 0; a MIDI Inst. slot's channel and Send MIDI copies get center too); Stop leaves the wheels, Bend menu rows and strip where they are and only takes a tile's Link Bend lane bend off an internal slot, on the engine and on its Send MIDI copy (see Link Bend below). The sustain pedal (CC 64) on channel n keeps that
   layer's tiles down (see Notes In above), so their keys stay down and in the Arp pool, and a
   One-Shot with Note Off `cut` is cut when it comes up. All Sound Off, All Notes Off, channel mode
   changes, CC 121, Panic, a patch load and Notes In off bring the pedal up; Stop leaves it down.
@@ -1817,7 +1820,7 @@ is one of the keys under test.
   a short LFO inside the current pulse.
 - Modulation sources, in their stable order: layer X/Y slots (per layer X1, X2, Y1, Y2), Play
   X/Y, the eight Link LFOs, the eight MIDI CC In slots, then the layers' Intensity slots (per
-  layer I1, I2), which came last so no older source moved. A CC slot (a CC number, or pitch bend as `PB` and channel pressure as `AT`) holds its last value (`64`, or `8192` of pitch bend's 14 bits, is the middle of the range) like a held XY position; a
+  layer Int1, Int2), then their Pitch Wheel, Mod Wheel and Pressure slots, which came last so no older source moved. A CC slot (a CC number, or pitch bend as `PB` and channel pressure as `AT`) holds its last value (`64`, or `8192` of pitch bend's 14 bits, is the middle of the range) like a held XY position; a
   loaded patch starts with none, and CC 121 (Reset All Controllers) lets go of the slots on its channel and
   their targets keep the values the slots set ([link.md](menu-tree/link.md#midi-cc-in)). Play Faders are not
   sources: a press sets its target like a menu edit ([play.md](menu-tree/play.md#faders)).
@@ -1834,21 +1837,23 @@ is one of the keys under test.
   - `Velocity` replaces the velocity the tile's intensity gives with the lane value; that
     velocity against the base 96 scales it and the instrument's Vel Curve and Vel Scale shape it last
     (see [Trigger types](#trigger-types)). The layer's Intensity lanes work the same way on the
-    tile's intensity instead of its position ([link.md](menu-tree/link.md#intensity)). `Filter Cutoff` emits CC74 (lowpass cutoff)
-    and `Filter Res` emits CC71 (lowpass resonance), and `Bend` sends its value as a 14-bit pitch bend (64 is no bend, 0 and 127 the ends of the slot's Bend Range, so an internal slot at Bend Range 0 neither bends nor sends a bent copy to MIDI out; a MIDI Inst. slot gets it on its channel as one pitch bend with the note-on, not a ramp; a MIDI Drum or an Off slot gets none) that holds until the slot's own bend (keyboard, Bend menu row, strip) moves, the slot changes type or channel, a factory preset, Reset or Clone replaces it, Panic or a patch load, Stop on an internal slot, or its lane switches off or the layer leaves the slot. Stop ends an internal instrument's held CC74/CC71 values and its lane bend, so the engine slot and its Send MIDI copy go back to its own bend (keyboard, Bend menu row, strip) and the next tile after Play bends them again; besides that copy's bend, external MIDI gets only CC123 on Stop, so gear keeps its filter, and a MIDI Inst. slot keeps its lane bend (unless a Send MIDI copy shares its channel). A tile whose bend the slot already has bends the engine no further, but MIDI out gets it again with every tile, on a MIDI Inst.'s channel or a Send MIDI copy, so gear that lost it catches up; two slots that share a MIDI channel share one bend on the gear. An internal instrument keeps the last CC74/CC71
+    tile's intensity instead of its position ([link.md](menu-tree/link.md#intensity)), and its
+    Pitch Wheel, Mod Wheel and Pressure lanes on where that wheel stands ([link.md](menu-tree/link.md#wheels)). `Filter Cutoff` emits CC74 (lowpass cutoff)
+    and `Filter Res` emits CC71 (lowpass resonance), and `Bend` sends its value as a 14-bit pitch bend (64 is no bend, 0 and 127 the ends of the slot's Bend Range, so an internal slot at Bend Range 0 neither bends nor sends a bent copy to MIDI out; a MIDI Inst. slot gets it on its channel as one pitch bend with the note-on, not a ramp; a MIDI Drum or an Off slot gets none) that holds until the slot's own bend (Bend menu row, strip) moves, with the wheels' bend added on top, the slot changes type or channel, a factory preset, Reset or Clone replaces it, Panic or a patch load, Stop on an internal slot, or its lane switches off or the layer leaves the slot. Stop ends an internal instrument's held CC74/CC71 values and its lane bend, so the engine slot and its Send MIDI copy go back to its own bend (Bend menu row, strip) and the wheels' and the next tile after Play bends them again; besides that copy's bend, external MIDI gets only CC123 on Stop, so gear keeps its filter, and a MIDI Inst. slot keeps its lane bend (unless a Send MIDI copy shares its channel). A tile whose bend the slot already has bends the engine no further, but MIDI out gets it again with every tile, on a MIDI Inst.'s channel or a Send MIDI copy, so gear that lost it catches up; two slots that share a MIDI channel share one bend on the gear. An internal instrument keeps the last CC74/CC71
     value until a patch load, Panic, Stop, a change of its instrument type, or its lane switches
     off or the layer leaves the slot; Pause keeps it. CC74 moves
     the instrument's own cutoff, with its Filter Env and Key Tracking, evenly in pitch: 64 leaves it
     alone, 0 and 127 take it about 3.5 octaves down or up. CC71 replaces the resonance.
   - When both the X and the Y lane of a kind are on (Velocity, Filter Cutoff, Filter Res, Bend), the
     tile sends the average of the two, one value per kind; an Intensity Filter Cutoff, Filter Res
-    or Bend lane that is on joins that average. Filter Cutoff, Filter Res and Bend send
+    or Bend lane that is on joins that average, and so does a wheel's Velocity, Filter Cutoff or
+    Filter Res lane once the wheel has moved. A wheel's Bend adds instead. From tiles, Filter Cutoff, Filter Res and Bend send
     with a note-on only, never with its note-off, so a ringing note keeps its sound when its tile
     goes dark. They ride with that note-on: a tile that strikes nothing sends none; when presses of
     one key merge, the loudest sounds where it is with its own tile's values; and when a Delay drops
     a copy, a muted MIDI slot or a long catch-up skips a strike, the values of the press that does
     not sound go with it. An Arp turn sends each Octaves copy its tile's values, so every copy
-    carries its own. Switching a lane off (every lane of a kind: X, Y and Intensity), or moving the layer's Tile On Inst,
+    carries its own. Switching a lane off (every lane of a kind), or moving the layer's Tile On Inst,
     Stays Inst or Tile Off Inst away from a slot while the lane stays on, forgets its value on the internal slots
     it no longer reaches: Cutoff and Res return to the instrument's own, Bend to the slot's own
     bend; a MIDI Inst. gets CC74 (Cutoff) or CC71 (Res) at 64, the middle, and its own bend, a

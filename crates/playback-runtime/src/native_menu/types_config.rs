@@ -1,6 +1,6 @@
 use crate::native_runner::{
-    AudioOptimization, AudioOutputSet, AuxPriority, MidiSendInstruments, NativeFxBus,
-    NativeInstrumentSlot, NativeLinkLayer, NativeSampleBrowser, UsbDataRole,
+    AudioOptimization, AudioOutputSet, AuxPriority, MidiSendInstruments, ModulationAxis,
+    NativeFxBus, NativeInstrumentSlot, NativeLinkLayer, NativeSampleBrowser, UsbDataRole,
 };
 use crate::protocol::SyncSource;
 use realtime_engine::synth::{DspRuntimeConfig, VoiceStealingMode};
@@ -126,10 +126,14 @@ pub enum NativeSampleAvailability {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
-pub struct NativeParamModsConfig {
-    pub x: [Option<NativeParamBindingSpec>; 2],
-    pub y: [Option<NativeParamBindingSpec>; 2],
-    pub intensity: [Option<NativeParamBindingSpec>; 2],
+pub struct NativeParamModsConfig(
+    pub(crate) [[Option<NativeParamBindingSpec>; 2]; ModulationAxis::ALL.len()],
+);
+
+impl NativeParamModsConfig {
+    pub(crate) fn slots(&self, source: ModulationAxis) -> &[Option<NativeParamBindingSpec>; 2] {
+        &self.0[source as usize]
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Default)]

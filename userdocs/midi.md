@@ -71,8 +71,12 @@ what you pressed.
 until the pedal comes up. It holds tiles under your fingers too, and drums as
 well, which is a fine way to grow a third hand.
 
-**Pitch wheel.** The wheel bends that instrument by its **Bend Range**, 2
-semitones to start (`Shape > I<n> > Bend Range`).
+**Pitch wheel.** The wheel bends everything the layer plays by each instrument's
+**Bend Range**, 2 semitones to start (`Shape > I<n> > Bend Range`).
+
+**Mod wheel and pressure.** You choose what these do, layer by layer: open the
+filter, play harder, or turn any setting you can map. The pitch wheel can do all
+that too. See [Wheels](link.md#wheels-steer-with-your-left-hand).
 
 **Settings for the keyboard**, all under `System > MIDI`:
 
@@ -106,8 +110,8 @@ slots, **CC1** to **CC8**, in `Link > Mappings > MIDI CC In`.
 
 You can also set **CC** and **Channel** by hand. **CC** has two extras at the
 end of the list: **PB** is the pitch wheel and **AT** is key pressure, so those
-can steer a target too. Set Bend Range to 0 if the wheel shouldn't bend notes at
-the same time.
+can steer a target too. Switch off `Link > Lx > Pitch Wheel > Bend` if the wheel
+shouldn't bend notes at the same time.
 
 Knobs and the values they set are saved with the patch. Loading a patch doesn't
 make anything jump: a knob takes over once you touch it.
@@ -168,9 +172,10 @@ keys go in on the layer's channel, press its tiles, and the notes go out on the
 instrument's channel. Switch off the thru on whatever you're playing, or its
 notes can come back around in a loop.
 
-The pitch wheel goes along, so a MIDI Inst. bends your synth as you bend. The
-mod wheel, pedal and key pressure stay here. Hold the pedal and your synth
-simply hears longer notes.
+The pitch wheel goes along, so a MIDI Inst. bends your synth as you bend. The mod
+wheel and key pressure go through Link first: with their **Filter Cutoff** on, your
+synth gets filter moves (CC 74), not the wheel itself. The pedal stays here. Hold
+it and your synth simply hears longer notes.
 
 ## Clock
 

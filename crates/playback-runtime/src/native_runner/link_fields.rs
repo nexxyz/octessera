@@ -237,6 +237,33 @@ const LANE_GROUPS: [(&[LinkField<NativeValueLane>], [&str; LANE_KIND_COUNT]); LA
             "intensity.bend.",
         ],
     ),
+    (
+        UNSHIFTED_LANE_FIELDS,
+        [
+            "pitchWheel.velocity.",
+            "pitchWheel.filterCutoff.",
+            "pitchWheel.filterResonance.",
+            "pitchWheel.bend.",
+        ],
+    ),
+    (
+        UNSHIFTED_LANE_FIELDS,
+        [
+            "modWheel.velocity.",
+            "modWheel.filterCutoff.",
+            "modWheel.filterResonance.",
+            "modWheel.bend.",
+        ],
+    ),
+    (
+        UNSHIFTED_LANE_FIELDS,
+        [
+            "pressure.velocity.",
+            "pressure.filterCutoff.",
+            "pressure.filterResonance.",
+            "pressure.bend.",
+        ],
+    ),
 ];
 
 /// Where a Link field lives under `link`: its group prefix (`""`, `"mapping.stable."`,

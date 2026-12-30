@@ -1,12 +1,12 @@
 use super::binding_tree::{binding_action, binding_group_from_items};
 use super::link::MAPPINGS_LABEL;
 use super::link_arp::arp_group;
-use super::link_axis::{axis_group, intensity_group};
+use super::link_axis::source_group;
 use super::link_delay_stamps::delay_stamps_group;
 use super::link_sections::{events_group, scanning_group, trigger_probability_group};
 use super::note_mapping::note_mapping_binding_rows;
 use super::{bool_item, group, NativeMenuConfig, NativeMenuItem};
-use crate::native_runner::{NativeLinkAxis, NativeLinkLayer, ScanMode};
+use crate::native_runner::{ModulationAxis, NativeLinkLayer, ScanMode};
 use crate::timing_units::LFO_PERIOD_OPTIONS;
 
 /// BPM, Swing and the Mappings' own settings, which follow the layers in the Link menu as in its
@@ -107,31 +107,20 @@ fn switch(label: &str, key: &str, target: &str) -> NativeMenuItem {
     binding_action(label, key, "bool", None, None, None, vec![], target)
 }
 
-/// A layer's X or Y Axis group with its two mapping slots' Invert rows, as the menu shows it.
-fn axis_binding_group(
+/// The group of what follows `source` in a layer's Link with its two mapping slots' Invert rows, as
+/// the menu shows it.
+fn source_binding_group(
     index: usize,
-    axis: &str,
-    label: &str,
-    sense: &NativeLinkAxis,
+    prefix: &str,
+    source: ModulationAxis,
+    sense: &NativeLinkLayer,
 ) -> NativeMenuItem {
-    let mut item = axis_group(&format!("layers.{index}.link.{axis}"), label, sense);
+    let mut item = source_group(prefix, source, sense);
     item.children.extend((0..2).map(|slot| {
+        let axis = source.wire_name();
         bool_item(
-            format!("{} Slot {} Invert", axis.to_uppercase(), slot + 1),
+            format!("{} Slot {} Invert", source.short_label(), slot + 1),
             format!("layers.{index}.paramMods.{axis}.{slot}.invert"),
-            false,
-        )
-    }));
-    item
-}
-
-/// A layer's Intensity group with its two mapping slots' Invert rows, as the menu shows it.
-fn intensity_binding_group(index: usize, prefix: &str, sense: &NativeLinkLayer) -> NativeMenuItem {
-    let mut item = intensity_group(&format!("{prefix}.intensity"), &sense.intensity);
-    item.children.extend((0..2).map(|slot| {
-        bool_item(
-            format!("Int Slot {} Invert", slot + 1),
-            format!("layers.{index}.paramMods.intensity.{slot}.invert"),
             false,
         )
     }));
@@ -152,16 +141,16 @@ pub(super) fn link_binding_group(
         lane.enabled = true;
     }
     let prefix = format!("layers.{index}.link");
-    let items = [
+    let mut items = vec![
         scanning_group(&prefix, &sense),
         events_group(&prefix, &sense, &[]),
         trigger_probability_group(index, &prefix, &sense),
         delay_stamps_group(index, &prefix, &sense),
         note_mapping_binding_rows(index, &prefix, &sense),
-        axis_binding_group(index, "x", "X Axis", &sense.x),
-        axis_binding_group(index, "y", "Y Axis", &sense.y),
-        intensity_binding_group(index, &prefix, &sense),
-        arp_group(index, &sense.arp, true),
     ];
+    items.extend(
+        ModulationAxis::ALL.map(|source| source_binding_group(index, &prefix, source, &sense)),
+    );
+    items.push(arp_group(index, &sense.arp, true));
     binding_group_from_items(label, &items, target)
 }

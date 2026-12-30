@@ -67,14 +67,14 @@ fn every_bend_row_a_picker_offers_can_be_assigned_and_bend_range_is_not_offered(
     );
     let (lanes, refused) = offered_under(&mut runner, "layers.0.link.");
     assert_eq!(refused, Vec::<String>::new());
-    for axis in ["x", "y"] {
-        let lane = format!("layers.0.link.{axis}.bend.");
+    for source in ModulationAxis::ALL {
+        let lane = format!("layers.0.link.{}.bend.", source.wire_name());
         assert!(
             offered
                 .iter()
                 .filter(|binding| binding.key.starts_with(&lane))
                 .count()
-                >= 5,
+                >= 4,
             "{lane} rows are offered"
         );
     }

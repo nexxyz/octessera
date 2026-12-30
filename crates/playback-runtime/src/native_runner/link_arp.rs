@@ -16,7 +16,7 @@ use super::link_arp_pool::{LinkArpState, PassNotes};
 use super::link_events::{LinkEvent, LinkPress, LinkRelease};
 use super::link_step_span::POSITIONS_PER_PULSE;
 use super::live_keys::hold_arp_key;
-use super::modulation::tile_routing::{lane_controls, press_at_lanes};
+use super::modulation::tile_routing::{lane_controls, press_at_lanes, TilePlace};
 use super::modulation::RoutedMusicalEvents;
 use super::player::{ArpTurn, Spares};
 use super::scan_lanes::ScanLine;
@@ -351,7 +351,8 @@ impl NativeRunner {
         let turn = turn_length(arp, due, swing, bpm);
         let length_ms = (turn.as_secs_f64() * 1000.0 * f64::from(arp.gate_pct) / 100.0) as u32;
         let transpose_offset = self.play_transpose_offset_for_layer(layer_index);
-        let sense = &self.layers[layer_index].link;
+        let lanes = self.layers[layer_index].lanes();
+        let mut played_tile = None;
         let keys = &self.link_arp.pools[layer_index][slot].keys;
         let notes = match &played {
             Turn::Pattern(pattern, place) => pattern.turn(*place),
@@ -359,8 +360,9 @@ impl NativeRunner {
         };
         for note in notes {
             let key = &keys[note.key];
-            let mut press = press_at_lanes(&key.press, sense, transpose_offset);
-            let controls = lane_controls(&key.press, sense);
+            let mut press = press_at_lanes(&key.press, lanes, transpose_offset);
+            let controls = lane_controls(&key.press, lanes);
+            played_tile = Some(TilePlace::of_intent(&key.press.intent));
             out.extend(controls.map(KeyEvent::from));
             press.shift = note.shift;
             press.length_ms = Some(length_ms.max(MIN_NOTE_DURATION_MS));
@@ -370,6 +372,9 @@ impl NativeRunner {
                 live_tile: key.press.live_tile,
             });
             out.push(KeyEvent::Press(press, None));
+        }
+        if played_tile.is_some() {
+            self.layers[layer_index].played_tile = played_tile;
         }
         if let Turn::Pattern(pattern, _) = played {
             self.link_arp.pools[layer_index][slot].put_back(pattern);

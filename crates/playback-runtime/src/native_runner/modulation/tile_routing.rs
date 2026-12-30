@@ -1,3 +1,4 @@
+#[cfg(test)]
 use super::super::NativeLinkLayer;
 use crate::native_runner::held_keys::KeyRelease;
 use crate::native_runner::link_events::{LinkEvent, LinkRelease};
@@ -13,7 +14,9 @@ mod routed_events;
 pub(in crate::native_runner) use intent_values::bend_lane_position;
 #[cfg(test)]
 pub(in crate::native_runner) use intent_values::value_from_lane;
-pub(in crate::native_runner) use intent_values::{lane_values, velocity_from_intent, LaneInput};
+pub(in crate::native_runner) use intent_values::{
+    lane_values, velocity_from_intent, wheel_bend, LayerLanes, TilePlace, INTENSITY_LEVELS,
+};
 use lane_press::{controls_at, tile_press};
 pub(in crate::native_runner) use lane_press::{lane_controls, press_at_lanes};
 pub(in crate::native_runner) use routed_events::RoutedMusicalEvents;
@@ -28,7 +31,8 @@ pub(in crate::native_runner) fn routed_tile_events(
     sense: Option<&NativeLinkLayer>,
     transpose: i8,
 ) -> RoutedMusicalEvents {
-    let routed = route_tile_events(&events, intents, sense, transpose);
+    let lanes = sense.map(LayerLanes::at_rest);
+    let routed = route_tile_events(&events, intents, lanes, transpose);
     let mut keys = routed.into_iter().map(Into::into).collect();
     crate::native_runner::key_sound::land_keys_on(instruments, 0, &mut keys);
     RoutedMusicalEvents {
@@ -54,7 +58,7 @@ pub(in crate::native_runner) fn sounded_tile_events(
 pub(in crate::native_runner) fn route_tile_events(
     events: &[MusicalEvent],
     intents: &[TileTriggerIntent],
-    sense: Option<&NativeLinkLayer>,
+    lanes: Option<LayerLanes<'_>>,
     transpose: i8,
 ) -> Vec<LinkEvent> {
     let mut routed = Vec::with_capacity(events.len());
@@ -68,11 +72,11 @@ pub(in crate::native_runner) fn route_tile_events(
             } => {
                 // The lane values ride with the press they come before; the Arp sends them
                 // with each of its turns instead.
-                if let Some(sense) = sense.filter(|sense| sense.arp.mode == ArpMode::None) {
-                    let input = LaneInput::of_intent(intent);
-                    routed.extend(controls_at(input, slot, sense));
+                if let Some(lanes) = lanes.filter(|lanes| lanes.link.arp.mode == ArpMode::None) {
+                    let tile = TilePlace::of_intent(intent);
+                    routed.extend(controls_at(tile, slot, lanes));
                 }
-                let press = tile_press(intent, (slot, note, velocity), transpose, sense);
+                let press = tile_press(intent, (slot, note, velocity), transpose, lanes);
                 routed.push(LinkEvent::Press(press));
             }
             MusicalEvent::NoteOff {

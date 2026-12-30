@@ -17,6 +17,42 @@ pub(crate) const LANE_KIND_COUNT: usize = LaneKind::Bend as usize + 1;
 pub(crate) const LANE_SOURCE_COUNT: usize = ModulationAxis::ALL.len();
 
 impl NativeLinkLayer {
+    /// The lane of `kind` that follows `source`.
+    fn lane(&self, source: ModulationAxis, kind: LaneKind) -> &NativeValueLane {
+        let axis = match source {
+            ModulationAxis::X => &self.x,
+            ModulationAxis::Y => &self.y,
+            ModulationAxis::Intensity => {
+                return match kind {
+                    LaneKind::Velocity => &self.intensity.velocity,
+                    LaneKind::FilterCutoff => &self.intensity.filter_cutoff,
+                    LaneKind::FilterResonance => &self.intensity.filter_resonance,
+                    LaneKind::Bend => &self.intensity.bend,
+                }
+            }
+            ModulationAxis::PitchWheel => return &self.pitch_wheel[kind as usize],
+            ModulationAxis::ModWheel => return &self.mod_wheel[kind as usize],
+            ModulationAxis::Pressure => return &self.pressure[kind as usize],
+        };
+        match kind {
+            LaneKind::Velocity => &axis.velocity,
+            LaneKind::FilterCutoff => &axis.filter_cutoff,
+            LaneKind::FilterResonance => &axis.filter_resonance,
+            LaneKind::Bend => &axis.bend,
+        }
+    }
+
+    /// The lanes that follow `source`, in `LaneKind`'s order.
+    pub(crate) fn lanes(&self, source: ModulationAxis) -> [&NativeValueLane; LANE_KIND_COUNT] {
+        [
+            LaneKind::Velocity,
+            LaneKind::FilterCutoff,
+            LaneKind::FilterResonance,
+            LaneKind::Bend,
+        ]
+        .map(|kind| self.lane(source, kind))
+    }
+
     /// Every value lane, by its source and kind.
     pub(crate) fn lanes_mut(
         &mut self,
@@ -41,31 +77,23 @@ impl NativeLinkLayer {
                 &mut intensity.filter_resonance,
                 &mut intensity.bend,
             ],
+            self.pitch_wheel.each_mut(),
+            self.mod_wheel.each_mut(),
+            self.pressure.each_mut(),
         ]
     }
 
     /// The lane of `kind` that follows `source` and averages with the others of its kind. None for
-    /// Intensity > Velocity, which scales what the others play instead.
+    /// Intensity > Velocity, which scales what the others play instead, and for a wheel's Bend,
+    /// which adds to what they bend.
     pub(crate) fn averaged_lane(
         &self,
         source: ModulationAxis,
         kind: LaneKind,
     ) -> Option<&NativeValueLane> {
-        let (x, y, intensity) = (&self.x, &self.y, &self.intensity);
-        Some(match (source, kind) {
-            (ModulationAxis::X, LaneKind::Velocity) => &x.velocity,
-            (ModulationAxis::X, LaneKind::FilterCutoff) => &x.filter_cutoff,
-            (ModulationAxis::X, LaneKind::FilterResonance) => &x.filter_resonance,
-            (ModulationAxis::X, LaneKind::Bend) => &x.bend,
-            (ModulationAxis::Y, LaneKind::Velocity) => &y.velocity,
-            (ModulationAxis::Y, LaneKind::FilterCutoff) => &y.filter_cutoff,
-            (ModulationAxis::Y, LaneKind::FilterResonance) => &y.filter_resonance,
-            (ModulationAxis::Y, LaneKind::Bend) => &y.bend,
-            (ModulationAxis::Intensity, LaneKind::Velocity) => return None,
-            (ModulationAxis::Intensity, LaneKind::FilterCutoff) => &intensity.filter_cutoff,
-            (ModulationAxis::Intensity, LaneKind::FilterResonance) => &intensity.filter_resonance,
-            (ModulationAxis::Intensity, LaneKind::Bend) => &intensity.bend,
-        })
+        let scales = (source, kind) == (ModulationAxis::Intensity, LaneKind::Velocity);
+        let adds = source.wheel().is_some() && kind == LaneKind::Bend;
+        (!scales && !adds).then(|| self.lane(source, kind))
     }
 
     /// The lanes of `kind` that are on and average, each with its source.
@@ -108,10 +136,16 @@ mod tests {
                     let expected = kinds.map(|(other, _)| listed == index && other == kind);
                     assert_eq!(on, expected, "{key}");
                 }
+                for listed in ModulationAxis::ALL {
+                    let on = link.lanes(listed).map(|lane| lane.enabled);
+                    let expected = kinds.map(|(other, _)| listed == source && other == kind);
+                    assert_eq!(on, expected, "{key}");
+                }
                 for (other, _) in kinds {
                     let on: Vec<_> = link.averaged_lanes_on(other).map(|(on, _)| on).collect();
                     let scales = (source, kind) == (ModulationAxis::Intensity, LaneKind::Velocity);
-                    let averages = other == kind && !scales;
+                    let adds = source.wheel().is_some() && kind == LaneKind::Bend;
+                    let averages = other == kind && !scales && !adds;
                     assert_eq!(on, [source][..usize::from(averages)], "{key}, {other:?}");
                 }
             }

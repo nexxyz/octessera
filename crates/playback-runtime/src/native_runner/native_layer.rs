@@ -1,6 +1,8 @@
 use super::defaults::default_link_layer;
+use super::modulation::tile_routing::{LayerLanes, TilePlace};
 use super::state_link::{NativeLinkLayer, NativeParamMods};
 use super::trigger_probability::{TileProbabilityMap, FULL_PROBABILITY_MAP};
+use super::wheels::WheelPositions;
 use super::TriggerProbabilityMode;
 use platform_core::NativeLayerEngine;
 use serde_json::Value;
@@ -18,6 +20,10 @@ pub(super) struct NativeLayer {
     /// The page the player picked, and the swung pulse it plays from.
     pub(super) waiting_page: Option<((usize, usize), u64)>,
     pub(super) param_mods: NativeParamMods,
+    /// Where the wheels of the keyboard on its channel stand.
+    pub(super) wheels: WheelPositions,
+    /// The tile it last played a note from, whose lanes a wheel moves together with its own.
+    pub(super) played_tile: Option<TilePlace>,
     pub(super) trigger_probability_map: TileProbabilityMap,
     pub(super) trigger_gate_restore_mode: Option<TriggerProbabilityMode>,
     /// The pitch mapping the layer last played with; a change releases its instruments' keys.
@@ -48,12 +54,22 @@ impl NativeLayer {
             link: default_link_layer(index),
             waiting_page: None,
             param_mods: NativeParamMods::default(),
+            wheels: WheelPositions::default(),
+            played_tile: None,
             trigger_probability_map: FULL_PROBABILITY_MAP,
             trigger_gate_restore_mode: None,
             pitch_mapping: None,
             mono_lanes: Default::default(),
             pending_drain: None,
             pending_drain_spares: super::player::Spares::Nothing,
+        }
+    }
+
+    /// Its value lanes as they play now.
+    pub(super) fn lanes(&self) -> LayerLanes<'_> {
+        LayerLanes {
+            link: &self.link,
+            wheels: self.wheels,
         }
     }
 }

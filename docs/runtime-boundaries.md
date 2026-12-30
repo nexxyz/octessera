@@ -24,7 +24,7 @@ a doc breaks one of them, that is a bug.
 5. **A behavior speaks in events:** Tile On, Stays On, Tile Off. It decides when to emit which.
 6. **A layer plays in one of two ways.** Not scanning, the behavior's own events play. Scanning, a scan line reads the tiles as they are at that moment and finds the events itself, by comparing with what it read before.
 7. **Scan Unit alone moves the scan line.** Behavior and scan line never move each other. If both move at the same moment, the behavior goes first.
-8. **Link decides how a layer is heard.** The event chooses the action and the instrument, the tile chooses the note and the pad, and X, Y and intensity can each move parameters; by default, intensity sets the velocity. Link also decides if, when and how often it plays. How it sounds is not its business.
+8. **Link decides how a layer is heard.** The event chooses the action and the instrument, the tile chooses the note and the pad, and X, Y, intensity and the wheels of the layer's MIDI keyboard can each move parameters; by default, intensity sets the velocity. Link also decides if, when and how often it plays. How it sounds is not its business.
 9. **Shape turns notes and pads into sound:** instruments, effects, mix and routing. Synth, FM and Pluck play the note. Sampler and Drum play the pad, with the sample or drum sound Shape put on it. The pads are an 8x8 of their own, not the tiles. No behaviors, no layers.
 10. **Play is the remote control.** It changes the settings of the others just as their menus do, and adds only what exists live.
 
@@ -149,9 +149,13 @@ Each section hands the next one a finished answer and knows nothing further down
   Plucked and MIDI Inst. play the note, Sampler, Drum and MIDI Drum the pad. The Delay queue and the Arp
   pools hold only keys, so an edit reaches everything still to come. How long a press lasts, whether its Off cuts it (`note_gate.rs`) and whether a
   muted MIDI slot plays it at all (`mix_mutes.rs`) is Shape's, decided as it lands.
-- Shape bends a slot by one played bend and the slot's own Bend row (`slot_bend.rs`). Which slots a
-  keyboard's pitch bend or the Transpose page's strip reaches is worked out from the layers in
-  `played_bends.rs`, which hands each slot the sum whenever a keyboard, the strip or a layer changes it.
+- Where a keyboard's wheels stand is kept per layer (`wheels.rs`), and Link's lanes read it as they read
+  a tile's place: one list of sources, `ModulationAxis`, names X, Y, Intensity and the three wheels for
+  the lanes, the mapping slots, the menu, the saved keys and the help.
+- Shape bends a slot by its own bend (the Bend row and the strip) or the tile bend a lane holds, plus
+  the wheels' (`slot_bend.rs`). Which slots a wheel or the Transpose page's strip reaches is worked
+  out from the layers (`wheels.rs`, `played_bends.rs`), and each slot is handed both whenever a wheel,
+  the strip or a layer changes them.
 - Play is a remote control over the other sections: it controls playback, shows their settings, and
   changes them through their own edit path or the modulation path of LFOs, X/Y and CC, so a setting has
   one owner and both places show the same. Only what is live belongs to Play, such as mutes, the

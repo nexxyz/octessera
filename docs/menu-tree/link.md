@@ -74,6 +74,18 @@ Link
 │   │   ├── Slot 1 Invert: [on | off]             ← while Slot 1 has a target
 │   │   ├── Slot 2: <target | (none)> (picker)
 │   │   └── Slot 2 Invert: [on | off]             ← while Slot 2 has a target
+│   ├── Pitch Wheel (group)                       ← the keyboard on this layer's channel; config keys pitchWheel.*
+│   │   ├── Velocity (group)                      ← default From 1, To 127
+│   │   ├── Filter Cutoff (group)                 ← default From 20, To 127
+│   │   ├── Filter Res (group)                    ← default From 10, To 90
+│   │   ├── Bend (group)                          ← default on, From 0, To 127 (64 is no bend)
+│   │   │   (each lane: Enabled [on | off], default off but Bend's; while enabled: From [0..127], To [0..127], Curve [linear | curve])
+│   │   ├── Slot 1: <target | (none)> (picker)    ← picker target param:N:pitchWheel:slot
+│   │   ├── Slot 1 Invert: [on | off]             ← while Slot 1 has a target
+│   │   ├── Slot 2: <target | (none)> (picker)
+│   │   └── Slot 2 Invert: [on | off]             ← while Slot 2 has a target
+│   ├── Mod Wheel (group)                         ← same structure for CC 1; every lane default off, Bend From 32, To 96; config keys modWheel.*
+│   ├── Pressure (group)                          ← same as Mod Wheel for channel pressure; config keys pressure.*
 │   ├── Arp (group)
 │   │   ├── Mode: [none | direct | up | down | bounce | outside in | rotating | random | octave spread | chord strike | strum | custom]  default none; stored with `_`
 │   │   ├── Speed: [1/64 | 1/32T | 1/32 | 1/16T | 1/16 | 1/8T | 1/8 | 1/4T | 1/4 | 1/2T | 1/2 | 1/1T | 1/1]  ← this and the arp menu rows below hide while Mode is none; default 1/16
@@ -423,6 +435,37 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   they move only when a note starts, on a step or a live press. The keys of a chord on
   a MIDI keyboard come one by one, so its last one sets the Slot.
 
+## Wheels
+
+- `Pitch Wheel`, `Mod Wheel` (CC 1) and `Pressure` (channel pressure) of a keyboard on MIDI channel n
+  move layer Ln, with `Notes In` on; poly pressure is ignored. Each has the lanes and Slots an axis
+  has, with no `Grid Offs` and no grid overlay, on the value lanes' one rule: a lane says what a
+  source moves, on every instrument the layer's events play a note on.
+- The middle of a wheel plays the middle of `From` and `To` (rounded up, 64 of 0..127 and of 32..96),
+  the lower half of its way runs from `From` to there and the upper half on to `To`. So 0..127 plays
+  every position as it came, all 14 bits of a pitch bend included, and a pitch wheel let go bends
+  nothing on any range around 64. `curve` squares the position first, so its middle lies lower: a
+  `Bend` lane on `curve` bends while the wheel is at rest.
+- `Bend` acts at once, sounding notes included, and adds: to the bend a tile's X, Y and Intensity
+  lanes hold, or the slot's own (`Bend` menu row, strip), and to other layers' wheels on the same
+  instrument, up to the full Bend Range either way. For example, X bends a tile up by a quarter and
+  the wheel by a half: the note sounds three quarters up. A MIDI Drum or an Off slot gets none.
+- `Filter Cutoff` and `Filter Res` act at once too and join the average of the lanes on, with the X, Y
+  and intensity of the tile the layer played last. Every later note-on, Arp turn and Delay or Retrig copy
+  carries that average with its own tile's place.
+- `Velocity` counts from the next note-on, averages with X's and Y's, and Intensity > Velocity scales
+  it as it does theirs.
+- `Slot 1` and `Slot 2` follow the wheel as a CC In slot follows its CC, the same quarter-option
+  step on an option or on/off target included.
+- A wheel that has not moved yet leaves its lanes out. It rests, as if it had never moved, on Reset
+  All Controllers (CC 121) on its channel, Notes In or MIDI Active off, another or a lost MIDI In,
+  Panic and a patch load: bend and filter go back as when a lane switches off, and a Slot's target
+  keeps the value it has. Stop and Pause leave the wheels where they are. A wheel's position is
+  never saved, and moving one marks no change in the patch unless a Slot moves a setting.
+- MIDI gear hears a wheel only as the pitch bend, CC 74 and CC 71 its lanes send, never as CC 1 or
+  pressure. `Learn` takes a wheel's message first; a CC In slot on `PB`, `AT` or CC 1 hears it
+  beside these lanes.
+
 ## LFOs
 
 - `Link > Mappings > LFOs > LFO1..LFO8` is the global bank stored as `runtimeConfig.linkLfos`, exactly eight slots,
@@ -480,8 +523,8 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   goes a quarter option past the middle to the next, so a knob resting on a boundary does not
   flicker. `CC` 128 (shown `PB`) listens to pitch bend and 129 (`AT`) to channel pressure: pitch
   bend reads its 14 bits with `8192` the exact middle, pressure is 7 bits like a CC, and the mod
-  wheel stays an ordinary CC 1. Learn takes PB and AT too (`CC1: learned PB ch 1`). The pitch
-  bend a keyboard sends on a Notes In channel still bends its layer as well. The value holds until the next CC; changing Range
+  wheel stays an ordinary CC 1. Learn takes PB and AT too (`CC1: learned PB ch 1`). A wheel
+  of a Notes In keyboard still moves its layer's [Wheels](#wheels) lanes as well. The value holds until the next CC; changing Range
   or Invert from the menu reshapes the held value at once, a new Target waits for the next CC. A
   slot's `Invert` is a mapping target for Aux turns, Faders, XY, layer X/Y and the other CC
   slots; mapped, it takes effect at the slot's next CC. Claims are

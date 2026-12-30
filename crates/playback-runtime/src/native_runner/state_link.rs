@@ -1,4 +1,5 @@
 use super::delay_stamps::{DelayStamp, DelayStampTiles, DELAY_STAMP_COUNT, NO_DELAY_STAMP_TILES};
+use super::lane_sources::{LaneKind, LANE_KIND_COUNT};
 use super::link_arp_pattern::ArpPattern;
 use super::modulation::source::ModulationAxis;
 use super::note_stamps::NoteStamps;
@@ -35,6 +36,9 @@ impl Default for NativeLinkLayer {
             x: NativeLinkAxis::with_pitch_steps(0),
             y: NativeLinkAxis::with_pitch_steps(1),
             intensity: NativeLinkIntensity::default(),
+            pitch_wheel: bending_wheel_lanes(),
+            mod_wheel: wheel_lanes(),
+            pressure: wheel_lanes(),
             arp: NativeLinkArp::default(),
         }
     }
@@ -70,6 +74,9 @@ pub(crate) struct NativeLinkLayer {
     pub(crate) x: NativeLinkAxis,
     pub(crate) y: NativeLinkAxis,
     pub(crate) intensity: NativeLinkIntensity,
+    pub(crate) pitch_wheel: NativeWheelLanes,
+    pub(crate) mod_wheel: NativeWheelLanes,
+    pub(crate) pressure: NativeWheelLanes,
     pub(crate) arp: NativeLinkArp,
 }
 
@@ -103,6 +110,31 @@ pub(crate) struct NativeLinkIntensity {
     pub(crate) filter_cutoff: NativeValueLane,
     pub(crate) filter_resonance: NativeValueLane,
     pub(crate) bend: NativeValueLane,
+}
+
+/// What a wheel of the layer's MIDI keyboard moves: a lane of each `LaneKind`, with no Grid Offs.
+pub(crate) type NativeWheelLanes = [NativeValueLane; LANE_KIND_COUNT];
+
+/// The lanes of a wheel nothing follows yet, with the ranges X and Y start from.
+pub(crate) fn wheel_lanes() -> NativeWheelLanes {
+    [
+        NativeValueLane::velocity_default(),
+        NativeValueLane::filter_cutoff_default(),
+        NativeValueLane::filter_resonance_default(),
+        NativeValueLane::bend_default(),
+    ]
+}
+
+/// The lanes of a pitch wheel: it bends over the whole Bend Range.
+pub(crate) fn bending_wheel_lanes() -> NativeWheelLanes {
+    let mut lanes = wheel_lanes();
+    lanes[LaneKind::Bend as usize] = NativeValueLane {
+        enabled: true,
+        from: 0,
+        to: 127,
+        ..NativeValueLane::bend_default()
+    };
+    lanes
 }
 
 pub(super) const GLOBAL_LFO_COUNT: usize = 8;
@@ -174,6 +206,9 @@ pub(super) struct NativeParamMods {
     pub(super) x: Vec<Option<NativeParamBinding>>,
     pub(super) y: Vec<Option<NativeParamBinding>>,
     pub(super) intensity: Vec<Option<NativeParamBinding>>,
+    pub(super) pitch_wheel: Vec<Option<NativeParamBinding>>,
+    pub(super) mod_wheel: Vec<Option<NativeParamBinding>>,
+    pub(super) pressure: Vec<Option<NativeParamBinding>>,
 }
 
 impl NativeParamMods {
@@ -183,6 +218,9 @@ impl NativeParamMods {
             ModulationAxis::X => &self.x,
             ModulationAxis::Y => &self.y,
             ModulationAxis::Intensity => &self.intensity,
+            ModulationAxis::PitchWheel => &self.pitch_wheel,
+            ModulationAxis::ModWheel => &self.mod_wheel,
+            ModulationAxis::Pressure => &self.pressure,
         }
     }
 
@@ -194,6 +232,9 @@ impl NativeParamMods {
             ModulationAxis::X => &mut self.x,
             ModulationAxis::Y => &mut self.y,
             ModulationAxis::Intensity => &mut self.intensity,
+            ModulationAxis::PitchWheel => &mut self.pitch_wheel,
+            ModulationAxis::ModWheel => &mut self.mod_wheel,
+            ModulationAxis::Pressure => &mut self.pressure,
         }
     }
 }
@@ -321,6 +362,9 @@ impl Default for NativeParamMods {
             x: vec![None, None],
             y: vec![None, None],
             intensity: vec![None, None],
+            pitch_wheel: vec![None, None],
+            mod_wheel: vec![None, None],
+            pressure: vec![None, None],
         }
     }
 }

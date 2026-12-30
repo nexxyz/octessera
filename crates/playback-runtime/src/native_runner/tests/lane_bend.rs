@@ -199,7 +199,7 @@ pub(super) fn tap(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
 
 /// The lane's bend holds until the slot's own bend moves: the same tile bends the engine no
 /// further but sends its Send MIDI copy again, the strip takes over and springs back to center,
-/// and a keyboard bend replaces it.
+/// and a pitch wheel's bend adds to it.
 #[test]
 fn a_lane_bend_holds_until_the_slots_own_bend_moves() {
     use super::bend_rest::mirrored_msbs;
@@ -230,12 +230,13 @@ fn a_lane_bend_holds_until_the_slots_own_bend_moves() {
     );
 
     assert_eq!(position(&bend_events_on(&tap(&mut runner), 0)), Some(lane));
-    let change = crate::MidiControlChange::parse(&[0xE0, 0, 0x60]).unwrap();
-    let wheel = runner.send(change.into()).unwrap();
-    assert_eq!(
-        position(&bend_events_on(&wheel, 0)),
-        Some(bend_position(6.0))
-    );
+    let wheel = |msb| crate::MidiControlChange::parse(&[0xE0, 0, msb]).unwrap();
+    let both = runner.send(wheel(0x50).into()).unwrap();
+    let both = position(&bend_events_on(&both, 0)).unwrap();
+    let quarter = bend_position(3.0) - bend_position(0.0);
+    assert_eq!(both - lane, quarter, "a quarter of the range on top");
+    let rests = runner.send(wheel(0x40).into()).unwrap();
+    assert_eq!(position(&bend_events_on(&rests, 0)), Some(lane));
 }
 
 /// A Type change, even to another internal type, and a factory preset of the same type drop the

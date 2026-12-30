@@ -1,7 +1,7 @@
 use super::*;
 use crate::native_runner::link_fields::apply_link_binding_value;
 use crate::native_runner::modulation::tile_routing::{
-    bend_lane_position, lane_values, value_from_lane, velocity_from_intent, LaneInput,
+    bend_lane_position, lane_values, value_from_lane, velocity_from_intent, LayerLanes, TilePlace,
 };
 use crate::native_runner::slot_control::ControlValue;
 
@@ -26,7 +26,11 @@ fn intent(x: usize, y: usize) -> TileTriggerIntent {
 }
 
 fn moved(intent: &TileTriggerIntent, sense: &NativeLinkLayer) -> Vec<ControlValue> {
-    lane_values(LaneInput::of_intent(intent), sense).collect()
+    lane_values(
+        Some(TilePlace::of_intent(intent)),
+        LayerLanes::at_rest(sense),
+    )
+    .collect()
 }
 
 #[test]
@@ -77,7 +81,10 @@ pub(crate) fn curve_applies_to_velocity_cutoff_and_resonance_on_both_axes() {
         }
         let trigger = intent(2, 5);
 
-        assert_eq!(velocity_from_intent(&trigger, &sense), Some(expected));
+        assert_eq!(
+            velocity_from_intent(&trigger, LayerLanes::at_rest(&sense)),
+            Some(expected)
+        );
         assert_eq!(
             moved(&trigger, &sense),
             [
@@ -100,7 +107,10 @@ pub(crate) fn lane_offsets_ranges_and_disabled_lanes_keep_existing_behavior() {
 
     let sense = NativeLinkLayer::default();
     let trigger = intent(3, 3);
-    assert_eq!(velocity_from_intent(&trigger, &sense), None);
+    assert_eq!(
+        velocity_from_intent(&trigger, LayerLanes::at_rest(&sense)),
+        None
+    );
     assert_eq!(moved(&trigger, &sense), []);
 }
 

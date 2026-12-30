@@ -107,6 +107,9 @@ pub(crate) fn link_layer() -> NativeLinkLayer {
             bend: lane(32, 96),
         },
         intensity: NativeLinkIntensity::default(),
+        pitch_wheel: NativeLinkLayer::default().pitch_wheel,
+        mod_wheel: NativeLinkLayer::default().mod_wheel,
+        pressure: NativeLinkLayer::default().pressure,
         arp: NativeLinkArp {
             mode: ArpMode::None,
             speed: ArpSpeed::default(),

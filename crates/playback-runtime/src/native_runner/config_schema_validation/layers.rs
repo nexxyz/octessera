@@ -14,8 +14,8 @@ use crate::native_runner::{
     MAX_INTENSITY_AMOUNT_PCT,
 };
 use crate::native_runner::{
-    ArpMode, ArpSpeed, ArpTiming, LaneCurve, ScanAxis, ScanDirection, ScanLanes, ScanMapping,
-    ScanMode, TriggerProbabilityMode,
+    ArpMode, ArpSpeed, ArpTiming, LaneCurve, ModulationAxis, ScanAxis, ScanDirection, ScanLanes,
+    ScanMapping, ScanMode, TriggerProbabilityMode,
 };
 use crate::timing_units::{LinkDelay, NOTE_UNIT_OPTIONS};
 use platform_core::{note_set_ids, RangeMode, LAYER_COUNT, NOTE_SET_ROOTS};
@@ -139,13 +139,11 @@ fn validate_link(link: &Map<String, Value>, path: &str) -> Result<(), String> {
             signed_field(pitch, key, &format!("{path}.pitch"), -16, 16)?;
         }
     }
-    for axis in ["x", "y"] {
-        if let Some(axis_value) = object_field(link, axis, path)? {
-            validate_axis(axis_value, &format!("{path}.{axis}"))?;
+    for source in ModulationAxis::ALL {
+        let name = source.wire_name();
+        if let Some(lanes) = object_field(link, name, path)? {
+            validate_lane_source(source, lanes, &format!("{path}.{name}"))?;
         }
-    }
-    if let Some(intensity) = object_field(link, "intensity", path)? {
-        validate_intensity(intensity, &format!("{path}.intensity"))?;
     }
     Ok(())
 }
@@ -239,17 +237,20 @@ fn validate_note_stamps(pitch: &Map<String, Value>, path: &str) -> Result<(), St
     Ok(())
 }
 
-fn validate_axis(axis: &Map<String, Value>, path: &str) -> Result<(), String> {
-    validate_lanes(axis, path, |lane, lane_path| {
-        signed_field(lane, "gridOffset", lane_path, -7, 7)
-    })
-}
-
-fn validate_intensity(intensity: &Map<String, Value>, path: &str) -> Result<(), String> {
-    let max_amount = u64::from(MAX_INTENSITY_AMOUNT_PCT);
-    unsigned_field(intensity, "amountPct", path, 0, max_amount)?;
-    signed_field(intensity, "offset", path, -127, 127)?;
-    validate_lanes(intensity, path, |lane, path| {
+fn validate_lane_source(
+    source: ModulationAxis,
+    lanes: &Map<String, Value>,
+    path: &str,
+) -> Result<(), String> {
+    if source == ModulationAxis::Intensity {
+        let max_amount = u64::from(MAX_INTENSITY_AMOUNT_PCT);
+        unsigned_field(lanes, "amountPct", path, 0, max_amount)?;
+        signed_field(lanes, "offset", path, -127, 127)?;
+    }
+    validate_lanes(lanes, path, |lane, path| {
+        if source.is_on_grid() {
+            return signed_field(lane, "gridOffset", path, -7, 7);
+        }
         if lane.contains_key("gridOffset") {
             return Err(format!("{path}.gridOffset is unsupported"));
         }

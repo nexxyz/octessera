@@ -171,6 +171,8 @@ impl Run {
         let held = |run: &Self| {
             channel.and_then(|channel| run.sinks.bends.midi_bends().get(&channel).copied())
         };
+        // A wheel can hold the channel at the end of its bend, where no lane moves it further.
+        self.center_wheels_on(at, MIDI_SLOT);
         let before = held(self);
         if before.is_none() {
             return false;

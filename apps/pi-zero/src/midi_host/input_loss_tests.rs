@@ -40,9 +40,9 @@ fn input_on(port: &str) -> (MidiConnections, Arc<Mutex<Vec<Vec<u8>>>>) {
     (host, received)
 }
 
-fn all_notes_off() -> Vec<Vec<u8>> {
+fn input_let_go() -> Vec<Vec<u8>> {
     (0..16)
-        .map(|channel| vec![0xB0 | channel, 123, 0])
+        .flat_map(|channel| [123, 121].map(|controller| vec![0xB0 | channel, controller, 0]))
         .collect()
 }
 
@@ -59,7 +59,7 @@ fn unplugging_the_notes_in_keyboard_sends_all_notes_off_on_every_channel() {
     devices_changed(&mut host, &[], 0);
 
     assert!(!host.midi_input_connected());
-    assert_eq!(*received.lock().unwrap(), all_notes_off());
+    assert_eq!(*received.lock().unwrap(), input_let_go());
 }
 
 #[test]
@@ -79,7 +79,7 @@ fn a_keyboard_listed_under_a_new_client_number_is_reconnected() {
     devices_changed(&mut host, &["Keyboard:Keyboard MIDI 1 24:0"], 1);
 
     assert!(host.midi_input_connected());
-    assert_eq!(*received.lock().unwrap(), all_notes_off());
+    assert_eq!(*received.lock().unwrap(), input_let_go());
 }
 
 #[test]
@@ -105,7 +105,7 @@ fn unplugging_one_of_two_identical_keyboards_lets_its_keys_up_and_leaves_the_oth
         host.host_midi_input_id.as_deref(),
         Some("name:Keyboard:Keyboard MIDI 1 20:0")
     );
-    assert_eq!(*received.lock().unwrap(), all_notes_off());
+    assert_eq!(*received.lock().unwrap(), input_let_go());
 }
 
 #[test]
@@ -116,7 +116,7 @@ fn selecting_another_input_lets_the_keyboard_keys_up() {
     assert_eq!(host.select_input(Some("name:Pads".into())), Ok(()));
 
     assert!(host.midi_input_connected());
-    assert_eq!(*received.lock().unwrap(), all_notes_off());
+    assert_eq!(*received.lock().unwrap(), input_let_go());
 }
 
 #[test]
@@ -132,7 +132,7 @@ fn switching_midi_to_the_computer_lets_the_keyboard_keys_up() {
     host.set_midi_to_computer(true);
 
     assert!(host.midi_input_connected());
-    assert_eq!(*received.lock().unwrap(), all_notes_off());
+    assert_eq!(*received.lock().unwrap(), input_let_go());
 }
 
 #[test]
@@ -222,7 +222,7 @@ fn the_keyboard_replugged_under_its_node_reconnects_and_lets_its_keys_up() {
     host.reconnect_for(NodeChange::Recreated(vec!["midiC2D0".into()]));
 
     assert!(host.midi_input_connected());
-    assert_eq!(*received.lock().unwrap(), all_notes_off());
+    assert_eq!(*received.lock().unwrap(), input_let_go());
 }
 
 #[test]
@@ -254,7 +254,7 @@ fn a_gadget_input_is_reconnected_only_when_the_gadget_node_was_recreated() {
     host.set_test_backend(gadget_backend(2));
     host.reconnect_for(NodeChange::Recreated(vec!["midiC1D0".into()]));
     assert!(host.midi_output_connected && host.midi_input_connected());
-    assert_eq!(*received.lock().unwrap(), all_notes_off());
+    assert_eq!(*received.lock().unwrap(), input_let_go());
 
     received.lock().unwrap().clear();
     host.set_test_backend(gadget_backend(0));
@@ -271,7 +271,7 @@ fn a_key_struck_right_after_a_port_loss_stays_down() {
     let mut playback = PlaybackRuntime::new(RuntimeConfig::default());
     let mut runner = hold_runner();
     let mut adapter = super::drain_tests::TestHost::default();
-    for bytes in all_notes_off() {
+    for bytes in input_let_go() {
         handler(bytes);
     }
     handler(vec![0x90, 62, 100]);

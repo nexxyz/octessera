@@ -1,80 +1,49 @@
 use super::{bool_item, group, number_item, wire_enum_item, NativeMenuItem};
 use crate::native_runner::{
-    LaneCurve, NativeLinkAxis, NativeLinkIntensity, NativeValueLane, MAX_INTENSITY_AMOUNT_PCT,
+    LaneCurve, ModulationAxis, NativeLinkLayer, NativeValueLane, MAX_INTENSITY_AMOUNT_PCT,
 };
 
 const GRID_OFFSET_LIMIT: i32 = 7;
+/// Each kind of lane's name and its key, as `LaneKind` lists them.
+const LANE_ROWS: [(&str, &str); 4] = [
+    ("Velocity", "velocity"),
+    ("Filter Cutoff", "filterCutoff"),
+    ("Filter Res", "filterResonance"),
+    ("Bend", "bend"),
+];
 
-pub(super) fn axis_group(prefix: &str, label: &str, axis: &NativeLinkAxis) -> NativeMenuItem {
-    group(
-        label,
-        vec![
-            lane_group(
-                "Velocity",
-                &format!("{prefix}.velocity"),
-                &axis.velocity,
-                true,
-            ),
-            lane_group(
-                "Filter Cutoff",
-                &format!("{prefix}.filterCutoff"),
-                &axis.filter_cutoff,
-                true,
-            ),
-            lane_group(
-                "Filter Res",
-                &format!("{prefix}.filterResonance"),
-                &axis.filter_resonance,
-                true,
-            ),
-            lane_group("Bend", &format!("{prefix}.bend"), &axis.bend, true),
-        ],
-    )
-}
-
-/// A layer's Intensity group: Amount and Offset, then the lanes of the X/Y kinds, which have no
-/// Grid Offs.
-pub(super) fn intensity_group(prefix: &str, intensity: &NativeLinkIntensity) -> NativeMenuItem {
-    group(
-        "Intensity",
-        vec![
-            number_item(
-                "Amount",
-                format!("{prefix}.amountPct"),
-                i32::from(intensity.amount_pct),
-                0,
-                i32::from(MAX_INTENSITY_AMOUNT_PCT),
-                1,
-            ),
-            number_item(
-                "Offset",
-                format!("{prefix}.offset"),
-                intensity.offset,
-                -127,
-                127,
-                1,
-            ),
-            lane_group(
-                "Velocity",
-                &format!("{prefix}.velocity"),
-                &intensity.velocity,
-                false,
-            ),
-            lane_group(
-                "Filter Cutoff",
-                &format!("{prefix}.filterCutoff"),
-                &intensity.filter_cutoff,
-                false,
-            ),
-            lane_group(
-                "Filter Res",
-                &format!("{prefix}.filterResonance"),
-                &intensity.filter_resonance,
-                false,
-            ),
-            lane_group("Bend", &format!("{prefix}.bend"), &intensity.bend, false),
-        ],
-    )
+/// The group of what follows `source` in a layer's Link, whose keys start with `prefix`: a lane of
+/// each kind, with Grid Offs only on the grid's axes, after Intensity's own Amount and Offset.
+pub(super) fn source_group(
+    prefix: &str,
+    source: ModulationAxis,
+    sense: &NativeLinkLayer,
+) -> NativeMenuItem {
+    let prefix = format!("{prefix}.{}", source.wire_name());
+    let mut children = Vec::new();
+    if source == ModulationAxis::Intensity {
+        children.push(number_item(
+            "Amount",
+            format!("{prefix}.amountPct"),
+            i32::from(sense.intensity.amount_pct),
+            0,
+            i32::from(MAX_INTENSITY_AMOUNT_PCT),
+            1,
+        ));
+        children.push(number_item(
+            "Offset",
+            format!("{prefix}.offset"),
+            sense.intensity.offset,
+            -127,
+            127,
+            1,
+        ));
+    }
+    let lanes = LANE_ROWS.into_iter().zip(sense.lanes(source));
+    children.extend(lanes.map(|((label, key), lane)| {
+        lane_group(label, &format!("{prefix}.{key}"), lane, source.is_on_grid())
+    }));
+    group(source.label(), children)
 }
 
 fn lane_group(

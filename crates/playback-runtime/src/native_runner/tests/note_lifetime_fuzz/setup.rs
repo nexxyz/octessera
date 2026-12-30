@@ -1,6 +1,7 @@
 //! The fuzz runner's instruments and layers.
 
 use super::super::*;
+use crate::native_runner::lane_sources::LaneKind;
 
 pub(super) const KEYS_LAYERS: usize = 4;
 /// The last Keys layer, which no change reaches: it plays its own Hold Synth with a pitch of its
@@ -246,6 +247,14 @@ pub(super) fn fuzz_runner(seed: u64) -> (NativeRunner, Vec<RunnerMessage>) {
         // Steps or other pads it leaves notes sounding by design; mono lanes always close.
         link.scan_lanes = ScanLanes::Mono;
         link.seeded = true;
+    }
+    // The keyboards' wheels move a lane of each kind, the plain layer's none.
+    for layer in (0..WANDERER).filter(|layer| *layer != PLAIN) {
+        let link = &mut runner.layers[layer].link;
+        link.mod_wheel[LaneKind::FilterCutoff as usize].enabled = true;
+        link.mod_wheel[LaneKind::Bend as usize].enabled = true;
+        link.pressure[LaneKind::Velocity as usize].enabled = true;
+        link.pressure[LaneKind::FilterResonance as usize].enabled = true;
     }
     runner.layers[LIFE].link.note_preview = false;
     let plain = &mut runner.layers[PLAIN].link;

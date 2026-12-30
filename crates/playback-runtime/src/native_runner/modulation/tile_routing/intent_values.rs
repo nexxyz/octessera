@@ -1,30 +1,72 @@
 use super::super::super::{LaneCurve, NativeLinkIntensity, NativeLinkLayer, NativeValueLane};
 use crate::native_runner::instrument_runtime::BASE_TRIGGER_VELOCITY;
-use crate::native_runner::lane_sources::{LaneKind, LANE_SOURCE_COUNT};
+use crate::native_runner::lane_sources::LaneKind;
 use crate::native_runner::modulation::source::ModulationAxis;
+use crate::native_runner::slot_bend::fraction;
 use crate::native_runner::slot_control::ControlValue;
-use platform_core::{IntensityScale, TileTriggerIntent};
+use crate::native_runner::wheels::WheelPositions;
+use platform_core::{IntensityScale, TileTriggerIntent, GRID_HEIGHT, GRID_WIDTH};
 
-/// Where a press stands on what the value lanes follow, by `ModulationAxis`: its tile's column and
-/// row, and the intensity it plays at after Amount and Offset, at least 1. None where it stands
-/// nowhere, which leaves that source's lanes out.
-#[derive(Clone, Copy)]
-pub(in crate::native_runner) struct LaneInput([Option<u8>; LANE_SOURCE_COUNT]);
+/// How many intensities an event can have.
+pub(in crate::native_runner) const INTENSITY_LEVELS: usize = 128;
 
-impl LaneInput {
-    /// The input of `intent`, whose intensity its mapping already put through Amount and Offset.
+/// Where a tile's event stands on what a tile gives the value lanes: its column and row, and the
+/// intensity it plays at after Amount and Offset, at least 1.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::native_runner) struct TilePlace {
+    x: u8,
+    y: u8,
+    intensity: u8,
+}
+
+impl TilePlace {
+    /// The place of `intent`, whose intensity its mapping already put through Amount and Offset.
     pub(in crate::native_runner) fn of_intent(intent: &TileTriggerIntent) -> Self {
-        Self([
-            Some(intent.x as u8),
-            Some(intent.y as u8),
-            Some(intent.intensity.max(1)),
-        ])
+        Self {
+            x: intent.x as u8,
+            y: intent.y as u8,
+            intensity: intent.intensity.max(1),
+        }
     }
+}
 
-    /// `lane`'s value where this stands on its `source`.
-    fn value(&self, source: ModulationAxis, lane: &NativeValueLane) -> Option<u8> {
-        let position = self.0[source as usize]?;
-        Some(value_from_lane(usize::from(position), source.size(), lane))
+/// A layer's value lanes with where its keyboard's wheels stand now.
+#[derive(Clone, Copy)]
+pub(in crate::native_runner) struct LayerLanes<'a> {
+    pub(in crate::native_runner) link: &'a NativeLinkLayer,
+    pub(in crate::native_runner) wheels: WheelPositions,
+}
+
+#[cfg(test)]
+impl<'a> LayerLanes<'a> {
+    /// The lanes of `link` under wheels that never moved.
+    pub(in crate::native_runner) fn at_rest(link: &'a NativeLinkLayer) -> Self {
+        Self {
+            link,
+            wheels: WheelPositions::default(),
+        }
+    }
+}
+
+impl LayerLanes<'_> {
+    /// `lane`'s value where `tile` or a wheel stands on its `source`; none where neither does,
+    /// which leaves the lane out.
+    fn value(
+        &self,
+        tile: Option<TilePlace>,
+        source: ModulationAxis,
+        lane: &NativeValueLane,
+    ) -> Option<u8> {
+        let (index, size) = match source {
+            ModulationAxis::X => (tile?.x, GRID_WIDTH),
+            ModulationAxis::Y => (tile?.y, GRID_HEIGHT),
+            ModulationAxis::Intensity => (tile?.intensity, INTENSITY_LEVELS),
+            ModulationAxis::PitchWheel | ModulationAxis::ModWheel | ModulationAxis::Pressure => {
+                let position = self.wheels.position(source)?;
+                return Some(value_at_wheel(position, lane).round() as u8);
+            }
+        };
+        Some(value_from_lane(usize::from(index), size, lane))
     }
 }
 
@@ -41,36 +83,35 @@ impl NativeLinkIntensity {
     /// velocity with the lane off.
     pub(in crate::native_runner) fn velocity(&self, level: u8) -> u8 {
         if self.velocity.enabled {
-            let size = ModulationAxis::Intensity.size();
-            value_from_lane(usize::from(level), size, &self.velocity).clamp(1, 127)
+            value_from_lane(usize::from(level), INTENSITY_LEVELS, &self.velocity).clamp(1, 127)
         } else {
             BASE_TRIGGER_VELOCITY
         }
     }
 }
 
-/// What `sense`'s lanes move for `input`, in the order it is sent: the filter, then the
-/// bend.
+/// What `lanes` move for `tile`, in the order it is sent: the filter, then the bend.
 pub(in crate::native_runner) fn lane_values(
-    input: LaneInput,
-    sense: &NativeLinkLayer,
+    tile: Option<TilePlace>,
+    lanes: LayerLanes<'_>,
 ) -> impl Iterator<Item = ControlValue> {
-    let lanes = |kind| lane_average(input, sense, kind);
+    let average = |kind| lane_average(tile, lanes, kind);
     [
-        lanes(LaneKind::FilterCutoff).map(ControlValue::Cutoff),
-        lanes(LaneKind::FilterResonance).map(ControlValue::Resonance),
-        lanes(LaneKind::Bend).map(|value| ControlValue::Bend(bend_lane_position(value))),
+        average(LaneKind::FilterCutoff).map(ControlValue::Cutoff),
+        average(LaneKind::FilterResonance).map(ControlValue::Resonance),
+        average(LaneKind::Bend).map(|value| ControlValue::Bend(bend_lane_position(value))),
     ]
     .into_iter()
     .flatten()
 }
 
-/// The value of `sense`'s lanes of `kind` at `input`: the one that is on, or the average of those
-/// that are.
-fn lane_average(input: LaneInput, sense: &NativeLinkLayer, kind: LaneKind) -> Option<u8> {
-    let (sum, count) = sense
+/// The value of `lanes` of `kind` for `tile` and the wheels: the one that is on, or the average of
+/// those that are.
+fn lane_average(tile: Option<TilePlace>, lanes: LayerLanes<'_>, kind: LaneKind) -> Option<u8> {
+    let (sum, count) = lanes
+        .link
         .averaged_lanes_on(kind)
-        .filter_map(|(source, lane)| input.value(source, lane))
+        .filter_map(|(source, lane)| lanes.value(tile, source, lane))
         .fold((0u16, 0u16), |(sum, count), value| {
             (sum + u16::from(value), count + 1)
         });
@@ -86,11 +127,54 @@ pub(in crate::native_runner) fn bend_lane_position(value: u8) -> u16 {
     }
 }
 
+/// The share of an instrument's Bend Range, -1 to 1, the wheels of `lanes` bend it by together.
+pub(in crate::native_runner) fn wheel_bend(lanes: LayerLanes<'_>) -> f32 {
+    ModulationAxis::ALL
+        .into_iter()
+        .filter_map(|source| {
+            let position = lanes.wheels.position(source)?;
+            let lane = lanes.link.lanes(source)[LaneKind::Bend as usize];
+            lane.enabled
+                .then(|| fraction(wheel_bend_position(value_at_wheel(position, lane))))
+        })
+        .sum()
+}
+
+/// `value`, finer than a MIDI value, as a 14-bit pitch bend: 64 is no bend, as on a Bend lane a
+/// tile moves.
+fn wheel_bend_position(value: f64) -> u16 {
+    let position = if value <= 64.0 {
+        value * 128.0
+    } else {
+        8192.0 + (value - 64.0) * 8191.0 / 63.0
+    };
+    position.round() as u16
+}
+
+/// `lane`'s value for a wheel at `position`, finer than a MIDI value. Its middle plays the middle of
+/// From and To, rounded as a tile's is, so From 0 To 127 plays each position as it came and a pitch
+/// wheel let go bends nothing on any range around 64.
+fn value_at_wheel(position: f64, lane: &NativeValueLane) -> f64 {
+    let shaped = if lane.curve == LaneCurve::Curve {
+        position * position
+    } else {
+        position
+    };
+    let (from, to) = (f64::from(lane.from), f64::from(lane.to));
+    let middle = ((from + to) / 2.0).round();
+    if shaped <= 0.5 {
+        from + shaped * 2.0 * (middle - from)
+    } else {
+        middle + (shaped - 0.5) * 2.0 * (to - middle)
+    }
+}
+
 pub(in crate::native_runner) fn velocity_from_intent(
     intent: &TileTriggerIntent,
-    sense: &NativeLinkLayer,
+    lanes: LayerLanes<'_>,
 ) -> Option<u8> {
-    let velocity = lane_average(LaneInput::of_intent(intent), sense, LaneKind::Velocity)?;
+    let tile = Some(TilePlace::of_intent(intent));
+    let velocity = lane_average(tile, lanes, LaneKind::Velocity)?;
     Some(velocity.clamp(1, 127))
 }
 
@@ -113,4 +197,43 @@ pub(in crate::native_runner) fn value_from_lane(
             f32::from(lane.from.min(lane.to)),
             f32::from(lane.from.max(lane.to)),
         ) as u8
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::native_runner::midi_cc_in::cc_normalized;
+    use crate::runtime::{CHANNEL_PRESSURE, PITCH_BEND};
+
+    fn lane(from: u8, to: u8) -> NativeValueLane {
+        NativeValueLane {
+            enabled: true,
+            from,
+            to,
+            ..NativeValueLane::bend_default()
+        }
+    }
+
+    /// From 0 To 127 plays a wheel as it came: all 14 bits of a pitch wheel's bend, and all 7 of
+    /// the other two.
+    #[test]
+    fn a_wheel_over_the_whole_range_plays_as_it_came() {
+        for bend in 0..=16383 {
+            let value = value_at_wheel(cc_normalized(PITCH_BEND, bend), &lane(0, 127));
+            assert_eq!(wheel_bend_position(value), bend);
+        }
+        for pressure in 0..=127 {
+            let value = value_at_wheel(cc_normalized(CHANNEL_PRESSURE, pressure), &lane(0, 127));
+            assert_eq!(value.round() as u16, pressure);
+        }
+    }
+
+    #[test]
+    fn a_pitch_wheel_let_go_bends_nothing_on_a_range_around_64() {
+        let middle = cc_normalized(PITCH_BEND, 8192);
+        for (from, to) in [(0, 127), (127, 0), (32, 96), (96, 32), (63, 65), (1, 127)] {
+            let value = value_at_wheel(middle, &lane(from, to));
+            assert_eq!(wheel_bend_position(value), 8192, "{from} to {to}");
+        }
+    }
 }

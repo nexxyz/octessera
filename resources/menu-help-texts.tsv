@@ -432,13 +432,13 @@ link_y_velocity_group	Menu > Link > L*: * > Y Axis > Velocity		group	Velocity	Le
 link_y_cutoff_group	Menu > Link > L*: * > Y Axis > Filter Cutoff		group	Filter Cutoff	Lets bottom-top position open or close the filter around the instrument's own cutoff.	Sent as MIDI CC74 to external gear too.
 link_y_res_group	Menu > Link > L*: * > Y Axis > Filter Res		group	Filter Res	Lets bottom-top position set the filter resonance.	Sent as MIDI CC71. Go easy, it can squeal.
 axis_pitch_steps_x_part	*	key:layers.*.link.pitch.xSteps	number	X Steps	How many notes of the set each tile to the right moves the pitch.	Negative steps go down; Off (0) leaves left-right position out of the pitch.
-axis_vel_enabled_x_part	*	key:layers.*.link.x.velocity.enabled	bool	Velocity	Lets left-right position set how hard notes play.	Off, the tile's intensity decides, unless Y Axis Velocity is on.
+axis_vel_enabled_x_part	*	key:layers.*.link.x.velocity.enabled	bool	Velocity	Lets left-right position set how hard notes play.	Off, the other Velocity lanes decide.
 axis_cut_enabled_x_part	*	key:layers.*.link.x.filterCutoff.enabled	bool	Filter Cutoff	Lets left-right position move the filter cutoff.	Also sends MIDI CC74.
 axis_res_enabled_x_part	*	key:layers.*.link.x.filterResonance.enabled	bool	Filter Res	Lets left-right position move the filter resonance.	Also sends MIDI CC71.
 link_y_bend_group	Menu > Link > L*: * > Y Axis > Bend		group	Bend	Lets bottom-top position pitch-bend the tile's instrument. 64 is no bend; 0 and 127 bend it all the way down or up.	It holds until the next tile or a bend of your own. Switching the lane off, Panic or loading a patch ends it too; Stop ends it on internal instruments. A MIDI Drum, or a Bend Range of 0, gets none.
 axis_bend_enabled_x_part	*	key:layers.*.link.x.bend.enabled	bool	Bend	Lets left-right position bend the pitch.	Also sends pitch bend.
 axis_pitch_steps_y_part	*	key:layers.*.link.pitch.ySteps	number	Y Steps	How many notes of the set each tile up moves the pitch.	Negative steps go down; Off (0) leaves bottom-top position out of the pitch.
-axis_vel_enabled_y_part	*	key:layers.*.link.y.velocity.enabled	bool	Velocity	Lets bottom-top position set how hard notes play.	Off, the tile's intensity decides, unless X Axis Velocity is on.
+axis_vel_enabled_y_part	*	key:layers.*.link.y.velocity.enabled	bool	Velocity	Lets bottom-top position set how hard notes play.	Off, the other Velocity lanes decide.
 axis_cut_enabled_y_part	*	key:layers.*.link.y.filterCutoff.enabled	bool	Filter Cutoff	Lets bottom-top position move the filter cutoff.	Also sends MIDI CC74.
 axis_res_enabled_y_part	*	key:layers.*.link.y.filterResonance.enabled	bool	Filter Res	Lets bottom-top position move the filter resonance.	Also sends MIDI CC71.
 axis_bend_enabled_y_part	*	key:layers.*.link.y.bend.enabled	bool	Bend	Lets bottom-top position bend the pitch.	Also sends pitch bend.
@@ -446,10 +446,10 @@ link_intensity_group	Menu > Link > L*: * > Intensity		group	Intensity	How hard e
 link_intensity_amount	*	key:layers.*.link.intensity.amountPct	number	Amount	Scales every tile's intensity on this layer, 0 to 200%.	Turn it up for bigger accents, down to flatten them. Map it to an Aux or a fader.
 link_intensity_offset	*	key:layers.*.link.intensity.offset	number	Offset	Adds to every tile's intensity after Amount, -127 to 127.	A tile pushed down to 0 starts no note and ends the one it has sounding.
 link_intensity_velocity_group	Menu > Link > L*: * > Intensity > Velocity		group	Velocity	Lets intensity set how hard notes play.	On from 0 to 127 by default, so the intensity is the velocity.
-link_intensity_cutoff_group	Menu > Link > L*: * > Intensity > Filter Cutoff		group	Filter Cutoff	Lets intensity open or close the filter around the instrument's own cutoff.	Sent as MIDI CC74 too; averages with an X or Y Cutoff lane.
-link_intensity_res_group	Menu > Link > L*: * > Intensity > Filter Res		group	Filter Res	Lets intensity set the filter resonance.	Sent as MIDI CC71 too; averages with an X or Y Res lane.
+link_intensity_cutoff_group	Menu > Link > L*: * > Intensity > Filter Cutoff		group	Filter Cutoff	Lets intensity open or close the filter around the instrument's own cutoff.	Sent as MIDI CC74 too; averages with the other Cutoff lanes.
+link_intensity_res_group	Menu > Link > L*: * > Intensity > Filter Res		group	Filter Res	Lets intensity set the filter resonance.	Sent as MIDI CC71 too; averages with the other Res lanes.
 link_intensity_bend_group	Menu > Link > L*: * > Intensity > Bend		group	Bend	Lets intensity pitch-bend the tile's instrument.	64 is no bend; it averages with an X or Y Bend lane.
-intensity_vel_enabled	*	key:layers.*.link.intensity.velocity.enabled	bool	Velocity	Lets intensity set the velocity.	Off, every note plays at 96 unless X/Y Velocity moves it.
+intensity_vel_enabled	*	key:layers.*.link.intensity.velocity.enabled	bool	Velocity	Lets intensity set the velocity.	Off, every note plays at 96 unless another Velocity lane moves it.
 intensity_cut_enabled	*	key:layers.*.link.intensity.filterCutoff.enabled	bool	Filter Cutoff	Lets intensity move the filter cutoff.	Also sends MIDI CC74.
 intensity_res_enabled	*	key:layers.*.link.intensity.filterResonance.enabled	bool	Filter Res	Lets intensity move the filter resonance.	Also sends MIDI CC71.
 intensity_bend_enabled	*	key:layers.*.link.intensity.bend.enabled	bool	Bend	Lets intensity bend the pitch.	Also sends pitch bend.
@@ -458,6 +458,48 @@ intensity_lane_to	*	key:layers.*.link.intensity.*.to	number	To	The value at inte
 intensity_lane_curve	*	key:layers.*.link.intensity.*.curve	enum	Curve	Linear spreads values evenly; Curve stays low for soft tiles and rises late.	From and To stay the ends either way.
 link_mappings_intensity_invert_1	*	key:layers.*.paramMods.intensity.0.invert	bool	Slot 1 Invert	Flips Slot 1: soft tiles give high values, hard ones low.	
 link_mappings_intensity_invert_2	*	key:layers.*.paramMods.intensity.1.invert	bool	Slot 2 Invert	Flips Slot 2: soft tiles give high values, hard ones low.	
+link_pitch_wheel_group	Menu > Link > L*: * > Pitch Wheel		group	Pitch Wheel	What the pitch wheel of the keyboard on this layer's MIDI channel moves: the bend, and velocity, the filter and two Slots if you like.	Out of the box it bends every instrument the layer plays, by its Bend Range. Needs System > MIDI > Notes In on.
+link_pitch_wheel_velocity_group	Menu > Link > L*: * > Pitch Wheel > Velocity		group	Velocity	Lets the pitch wheel set how hard notes play.	It counts from the next note on, and averages with the other Velocity lanes.
+link_pitch_wheel_cutoff_group	Menu > Link > L*: * > Pitch Wheel > Filter Cutoff		group	Filter Cutoff	Lets the pitch wheel open or close the filter around the instrument's own cutoff, on sounding notes too.	Sent as MIDI CC74 to external gear too; averages with the other Cutoff lanes.
+link_pitch_wheel_res_group	Menu > Link > L*: * > Pitch Wheel > Filter Res		group	Filter Res	Lets the pitch wheel set the filter resonance, on sounding notes too.	Sent as MIDI CC71 too; averages with the other Res lanes.
+link_pitch_wheel_bend_group	Menu > Link > L*: * > Pitch Wheel > Bend		group	Bend	Lets the pitch wheel pitch-bend every instrument this layer plays. 64 is no bend; 0 and 127 bend it all the way down or up.	It adds to the X, Y and Intensity bend, and to other layers' wheels on the same instrument. A MIDI Drum, or a Bend Range of 0, gets none.
+pitch_wheel_vel_enabled	*	key:layers.*.link.pitchWheel.velocity.enabled	bool	Velocity	Lets the pitch wheel set the velocity.	Off, the tile and the other Velocity lanes decide.
+pitch_wheel_cut_enabled	*	key:layers.*.link.pitchWheel.filterCutoff.enabled	bool	Filter Cutoff	Lets the pitch wheel move the filter cutoff.	Also sends MIDI CC74.
+pitch_wheel_res_enabled	*	key:layers.*.link.pitchWheel.filterResonance.enabled	bool	Filter Res	Lets the pitch wheel move the filter resonance.	Also sends MIDI CC71.
+pitch_wheel_bend_enabled	*	key:layers.*.link.pitchWheel.bend.enabled	bool	Bend	Lets the pitch wheel bend the pitch.	Also sends pitch bend.
+pitch_wheel_lane_from	*	key:layers.*.link.pitchWheel.*.from	number	From	The value with the pitch wheel all the way down, 0 to 127.	At rest the wheel plays the middle of From and To; put From above To to flip the lane.
+pitch_wheel_lane_to	*	key:layers.*.link.pitchWheel.*.to	number	To	The value with the pitch wheel all the way up, 0 to 127.	Put To below From to flip the lane.
+pitch_wheel_lane_curve	*	key:layers.*.link.pitchWheel.*.curve	enum	Curve	Linear spreads values evenly; Curve stays low at first and rises late.	From and To stay the ends either way. On a Bend lane keep Linear, or the resting wheel bends the pitch.
+link_mappings_pitch_wheel_invert_1	*	key:layers.*.paramMods.pitchWheel.0.invert	bool	Slot 1 Invert	Flips Slot 1: down gives high values, up low.	
+link_mappings_pitch_wheel_invert_2	*	key:layers.*.paramMods.pitchWheel.1.invert	bool	Slot 2 Invert	Flips Slot 2: down gives high values, up low.	
+link_mod_wheel_group	Menu > Link > L*: * > Mod Wheel		group	Mod Wheel	What the mod wheel (CC 1) of the keyboard on this layer's MIDI channel moves: velocity, the filter, the bend and two Slots.	Try Filter Cutoff first: push the wheel and the layer opens up. Needs System > MIDI > Notes In on.
+link_mod_wheel_velocity_group	Menu > Link > L*: * > Mod Wheel > Velocity		group	Velocity	Lets the mod wheel set how hard notes play.	It counts from the next note on, and averages with the other Velocity lanes.
+link_mod_wheel_cutoff_group	Menu > Link > L*: * > Mod Wheel > Filter Cutoff		group	Filter Cutoff	Lets the mod wheel open or close the filter around the instrument's own cutoff, on sounding notes too.	Sent as MIDI CC74 to external gear too; averages with the other Cutoff lanes.
+link_mod_wheel_res_group	Menu > Link > L*: * > Mod Wheel > Filter Res		group	Filter Res	Lets the mod wheel set the filter resonance, on sounding notes too.	Sent as MIDI CC71 too; averages with the other Res lanes.
+link_mod_wheel_bend_group	Menu > Link > L*: * > Mod Wheel > Bend		group	Bend	Lets the mod wheel pitch-bend every instrument this layer plays. 64 is no bend; 0 and 127 bend it all the way down or up.	It adds to the X, Y and Intensity bend, and to other layers' wheels on the same instrument. A MIDI Drum, or a Bend Range of 0, gets none.
+mod_wheel_vel_enabled	*	key:layers.*.link.modWheel.velocity.enabled	bool	Velocity	Lets the mod wheel set the velocity.	Off, the tile and the other Velocity lanes decide.
+mod_wheel_cut_enabled	*	key:layers.*.link.modWheel.filterCutoff.enabled	bool	Filter Cutoff	Lets the mod wheel move the filter cutoff.	Also sends MIDI CC74.
+mod_wheel_res_enabled	*	key:layers.*.link.modWheel.filterResonance.enabled	bool	Filter Res	Lets the mod wheel move the filter resonance.	Also sends MIDI CC71.
+mod_wheel_bend_enabled	*	key:layers.*.link.modWheel.bend.enabled	bool	Bend	Lets the mod wheel bend the pitch.	Also sends pitch bend.
+mod_wheel_lane_from	*	key:layers.*.link.modWheel.*.from	number	From	The value with the mod wheel at the bottom, 0 to 127.	Halfway plays the middle of From and To; put From above To to flip the lane.
+mod_wheel_lane_to	*	key:layers.*.link.modWheel.*.to	number	To	The value with the mod wheel at the top, 0 to 127.	Put To below From to flip the lane.
+mod_wheel_lane_curve	*	key:layers.*.link.modWheel.*.curve	enum	Curve	Linear spreads values evenly; Curve stays low at first and rises late.	From and To stay the ends either way.
+link_mappings_mod_wheel_invert_1	*	key:layers.*.paramMods.modWheel.0.invert	bool	Slot 1 Invert	Flips Slot 1: a low wheel gives high values, a high one low.	
+link_mappings_mod_wheel_invert_2	*	key:layers.*.paramMods.modWheel.1.invert	bool	Slot 2 Invert	Flips Slot 2: a low wheel gives high values, a high one low.	
+link_pressure_group	Menu > Link > L*: * > Pressure		group	Pressure	What leaning on held keys (channel pressure) moves, from the keyboard on this layer's MIDI channel: velocity, the filter, the bend and two Slots.	Try Bend from 64 to 127: lean in and the note rises. Needs System > MIDI > Notes In on.
+link_pressure_velocity_group	Menu > Link > L*: * > Pressure > Velocity		group	Velocity	Lets pressure set how hard notes play.	It counts from the next note on, and averages with the other Velocity lanes.
+link_pressure_cutoff_group	Menu > Link > L*: * > Pressure > Filter Cutoff		group	Filter Cutoff	Lets pressure open or close the filter around the instrument's own cutoff, on sounding notes too.	Sent as MIDI CC74 to external gear too; averages with the other Cutoff lanes.
+link_pressure_res_group	Menu > Link > L*: * > Pressure > Filter Res		group	Filter Res	Lets pressure set the filter resonance, on sounding notes too.	Sent as MIDI CC71 too; averages with the other Res lanes.
+link_pressure_bend_group	Menu > Link > L*: * > Pressure > Bend		group	Bend	Lets pressure pitch-bend every instrument this layer plays. 64 is no bend; 0 and 127 bend it all the way down or up.	It adds to the X, Y and Intensity bend, and to other layers' wheels on the same instrument. A MIDI Drum, or a Bend Range of 0, gets none.
+pressure_vel_enabled	*	key:layers.*.link.pressure.velocity.enabled	bool	Velocity	Lets pressure set the velocity.	Off, the tile and the other Velocity lanes decide.
+pressure_cut_enabled	*	key:layers.*.link.pressure.filterCutoff.enabled	bool	Filter Cutoff	Lets pressure move the filter cutoff.	Also sends MIDI CC74.
+pressure_res_enabled	*	key:layers.*.link.pressure.filterResonance.enabled	bool	Filter Res	Lets pressure move the filter resonance.	Also sends MIDI CC71.
+pressure_bend_enabled	*	key:layers.*.link.pressure.bend.enabled	bool	Bend	Lets pressure bend the pitch.	Also sends pitch bend.
+pressure_lane_from	*	key:layers.*.link.pressure.*.from	number	From	The value with the keys at no pressure, 0 to 127.	Halfway plays the middle of From and To; put From above To to flip the lane.
+pressure_lane_to	*	key:layers.*.link.pressure.*.to	number	To	The value with the keys at full pressure, 0 to 127.	Put To below From to flip the lane.
+pressure_lane_curve	*	key:layers.*.link.pressure.*.curve	enum	Curve	Linear spreads values evenly; Curve stays low at first and rises late.	From and To stay the ends either way.
+link_mappings_pressure_invert_1	*	key:layers.*.paramMods.pressure.0.invert	bool	Slot 1 Invert	Flips Slot 1: a light touch gives high values, a firm one low.	
+link_mappings_pressure_invert_2	*	key:layers.*.paramMods.pressure.1.invert	bool	Slot 2 Invert	Flips Slot 2: a light touch gives high values, a firm one low.	
 system_group	Menu > System		group	System	Settings for the instrument itself: saves, sound, MIDI and display.	These stay on the device when you load a patch.
 system_info	Menu > System > Maintenance > Sys. Info	action:system.info	action	Sys. Info	Shows the Octessera and system versions, the network name and address, and the board.	It takes a moment to fill in; anything unknown says so.
 system_configure_wifi	Menu > System > Connections > Wi-Fi > Setup Portal	action:system_configure_wifi	action	Setup Portal	Stops playback and opens the full setup portal for Wi-Fi, hostname, SSH, and login settings. It lets go of every tile, your fingers' too.	Join the Wi-Fi shown on screen with a phone or computer; it runs for 10 minutes. Stop hotspot ends it early.
@@ -765,7 +807,7 @@ native_tile_fine	*	key:instruments.*.tile.tuneCents	number	Pad Fine	The fine tun
 native_tile_level	*	key:instruments.*.tile.level	enum	Pad Level	How hard a tile plays: the level Assign stamps on each tile you press.	High, Medium and Low use the Vel Levels; Base uses Base Vel.
 native_sampler_follow_transpose	*	key:instruments.*.sample.followTranspose	bool	Follow Transp.	When on, Play Transpose also shifts this sampler's assigned tiles.	Off, tiles stay at their stamped pitch.
 native_sampler_follow_pitch	*	key:instruments.*.sample.followPitch	bool	Follow Pitch	When on, tiles play the note Link sends, C4 at the stamped pitch and D4 two semitones higher.	Set Pad Tune and Fine so each sample sounds right at C4. Off, tiles stay at their stamped pitch.
-native_bend_range	*	key:instruments.*.bendRange	number	Bend Range	How many semitones a full pitch bend moves this instrument, 0 to 24.	The wheel bends the instrument a layer's keys play by this much. At 0 it bends no pitch, so CC In PB can use it.
+native_bend_range	*	key:instruments.*.bendRange	number	Bend Range	How many semitones a full pitch bend moves this instrument, 0 to 24.	The pitch wheel bends the instruments a layer plays by this much, through Link > Pitch Wheel > Bend. At 0 it bends no pitch, so CC In PB can use it.
 native_bend	*	key:instruments.*.bend	number	Bend	Bends this instrument up or down, live: 100% is its full Bend Range.	Try it on an LFO or Aux. Never saved: a load, Panic, Clone or Reset puts it at 0. A MIDI Inst. sends it as a pitch bend.
 native_vibrato_group	Menu > Shape > Instrument * > Vibrato		group	Vibrato	A pitch wobble on every note this slot plays.	Each note wobbles on its own, or all together on the beat with Phase Lock. Delay fades it in. It never goes out over MIDI.
 native_vibrato_enabled	*	key:instruments.*.vibrato.enabled	bool	Vibrato	Switches this slot's vibrato on or off.	Off hides the settings below. At Depth 0 there is no wobble either way.
@@ -985,6 +1027,9 @@ layer_raindrops_splash_radius	*	key:layers.*.build.*.splashRadius	number	Splash 
 link_axis_slot_x	*	key:param:*:x:*	group	X Slot	Picks a setting that follows a tile's left-right position.	Pick (none) to clear it.
 link_axis_slot_y	*	key:param:*:y:*	group	Y Slot	Picks a setting that follows a tile's bottom-top position.	Pick (none) to clear it.
 link_axis_slot_intensity	*	key:param:*:intensity:*	group	Intensity Slot	Picks a setting that follows the loudest tile of each step.	MIDI keys move it too; in a chord, the last one wins. Pick (none) to clear it.
+link_axis_slot_pitch_wheel	*	key:param:*:pitchWheel:*	group	Pitch Wheel Slot	Picks a setting that follows the pitch wheel.	Pick (none) to clear it.
+link_axis_slot_mod_wheel	*	key:param:*:modWheel:*	group	Mod Wheel Slot	Picks a setting that follows the mod wheel.	Pick (none) to clear it.
+link_axis_slot_pressure	*	key:param:*:pressure:*	group	Pressure Slot	Picks a setting that follows pressure.	Pick (none) to clear it.
 link_arp_group	Menu > Link > L*: * > Arp		group	Arp	Plays this layer's keys that are down one at a time, in Mode order, while they stay down.	Pick a Mode, then shape it with Speed, Timing and Gate.
 binding_play_fx_group	Play > Play FX		group	Play FX	The settings of the momentary Play FX.	
 binding_play_faders_group	Play > Faders		group	Faders	Each Fader's Invert and S+Invert.	A mapped Invert applies at that slider's next press.

@@ -66,8 +66,8 @@ impl NativeRunner {
         self.slot_bends.row_ramp[slot] = None;
     }
 
-    /// Panic and a patch load: the live Bend rows, the Bend lanes' tile bends and the strip come
-    /// to rest too; a slot the load moved leaves its old place at center.
+    /// Panic and a patch load: the live Bend rows, the Bend lanes' tile bends, the strip and the
+    /// wheels come to rest too; a slot the load moved leaves its old place at center.
     pub(in crate::native_runner) fn rest_all_bends(&mut self) {
         self.reset_bend_rows();
         for slot in 0..INSTRUMENT_COUNT {
@@ -76,6 +76,6 @@ impl NativeRunner {
             self.rebase_and_recompose_modulation_key(&key);
         }
         self.rest_bend_strip();
-        self.reset_keyboard_bend(None);
+        self.rest_wheels(None);
     }
 }

@@ -233,8 +233,8 @@ fn plug_changed<C>(
         .map(|(id, _)| id)
 }
 
-/// Closes the Notes In connection, then sends the runtime All Notes Off (CC 123) on every
-/// channel, so the keys its device held go up.
+/// Closes the Notes In connection, then sends the runtime All Notes Off (CC 123) and Reset All
+/// Controllers (CC 121) on every channel, so the keys its device held go up and its wheels rest.
 fn close_input<C>(slot: &mut Option<(String, Option<C>)>, handler: &dyn Fn(Vec<u8>)) {
     if let Some((_, Some(connection))) = slot.take() {
         drop(connection);

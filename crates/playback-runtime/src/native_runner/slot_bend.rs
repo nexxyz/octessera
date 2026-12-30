@@ -2,10 +2,10 @@
 //! many layers play the slot, and its own Bend row. An internal slot bends by its Bend Range (semitones at
 //! a full bend) and gets its position as two engine Cc events; a MIDI Inst. slot sends the
 //! keyboard's pitch bend on its own channel as it came, since the instrument on the other end
-//! owns the range. A Link Bend lane's tile bend replaces the slot's own until that moves (or
-//! Stop, on an internal slot), and goes out the same way, so what was sent tracks what each
-//! slot's place was last sent (a bend sent with a later step's offset can still reach the wire
-//! after one queued since).
+//! owns the range. A Link Bend lane's tile bend replaces the slot's own (the strip and its row) until
+//! that moves (or Stop, on an internal slot); the wheels' bend adds to either. All go out the same way,
+//! so what was sent tracks what each slot's place was last sent (a bend sent with a later step's offset
+//! can still reach the wire after one queued since).
 
 mod bend_row;
 mod bend_wire;
@@ -43,7 +43,7 @@ struct SentBend {
 }
 
 /// A tile's bend latched from a Link Bend lane: its 14-bit share of the range, and the slot's own
-/// bend (keyboard, row and strip) and its place (engine slot or MIDI channel, and type) when it
+/// bend (row and strip) and its place (engine slot or MIDI channel, and type) when it
 /// came; the slot drops it once either moves.
 #[derive(Clone, Copy, Debug)]
 struct LaneBend {
@@ -54,8 +54,10 @@ struct LaneBend {
 
 #[derive(Clone, Debug)]
 pub(super) struct SlotBends {
-    /// What the player bends each slot by, as a share of its range, as last handed over.
-    played: [f32; INSTRUMENT_COUNT],
+    /// What the strip bends each slot by, as a share of its range, as last handed over.
+    strip: [f32; INSTRUMENT_COUNT],
+    /// What the wheels bend each slot by, on top of its own or its tile's bend.
+    wheels: [f32; INSTRUMENT_COUNT],
     /// The bend last sent to each slot's destination, `None` until one went out or after a reset.
     sent: [Option<SentBend>; INSTRUMENT_COUNT],
     /// A Link LFO on a slot's Bend row: the row's value with the LFO on it, in percent.
@@ -71,7 +73,8 @@ pub(super) struct SlotBends {
 impl Default for SlotBends {
     fn default() -> Self {
         Self {
-            played: [0.0; INSTRUMENT_COUNT],
+            strip: [0.0; INSTRUMENT_COUNT],
+            wheels: [0.0; INSTRUMENT_COUNT],
             sent: [None; INSTRUMENT_COUNT],
             lfo: [None; INSTRUMENT_COUNT],
             lane: [None; INSTRUMENT_COUNT],
@@ -87,20 +90,20 @@ pub(super) fn fraction(position: u16) -> f32 {
 }
 
 impl SlotBends {
-    /// Hands `slot` what the player bends it by, as a share of its range.
-    pub(super) fn set_played(&mut self, slot: usize, share: f32) {
-        self.played[slot] = share;
+    /// Hands `slot` what the strip and the wheels bend it by, as shares of its range.
+    pub(super) fn set_played(&mut self, slot: usize, strip: f32, wheels: f32) {
+        self.strip[slot] = strip;
+        self.wheels[slot] = wheels;
     }
 
-    /// The bend of `slot` as a fraction of its range, -1 to +1: what the player bends it by and
-    /// the slot's Bend row.
+    /// The own bend of `slot` as a fraction of its range, -1 to +1: the strip's and its Bend row's.
     fn slot_bend_fraction(&self, instruments: &[NativeInstrumentSlot], slot: usize) -> f32 {
         let row = if instruments[slot].kind == InstrumentType::Midi {
             self.row_shown[slot]
         } else {
             self.bend_row_target(instruments, slot)
         };
-        (self.played[slot] + row).clamp(-1.0, 1.0)
+        (self.strip[slot] + row).clamp(-1.0, 1.0)
     }
 
     /// When the next MIDI Inst.'s Bend row ramp ends.
@@ -174,14 +177,14 @@ impl SlotBends {
     ) -> bool {
         let RoutedMusicalEvents { audio, midi, .. } = out;
         let own = self.slot_bend_fraction(instruments, slot);
-        let (mut want, mut mirrors) = wanted_bend(instruments, slot, own);
-        let place = (want.external, want.channel);
+        let (at_own, _) = wanted_bend(instruments, slot, own);
+        let place = (at_own.external, at_own.channel);
         let kind = instruments[slot].kind;
         self.lane[slot] = self.lane[slot]
             .filter(|lane| lane.own == own && lane.place == (place.0, place.1, kind));
-        if let Some(lane) = self.lane[slot] {
-            (want, mirrors) = wanted_bend(instruments, slot, fraction(lane.share));
-        }
+        let held = self.lane[slot].map_or(own, |lane| fraction(lane.share));
+        let bend = (held + self.wheels[slot]).clamp(-1.0, 1.0);
+        let (want, mirrors) = wanted_bend(instruments, slot, bend);
         let mut sent = self.sent[slot];
         if let Some(old) = sent.filter(|old| (old.external, old.channel) != place) {
             if old.position != CENTER || old.share != CENTER {

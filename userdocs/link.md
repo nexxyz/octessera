@@ -23,6 +23,7 @@ and count for everyone.
 | change the key, scale or range | [Note Mapping](#note-mapping-which-pitches) |
 | add accents and ghost notes | [Intensity](#intensity-how-hard-a-tile-plays) |
 | let a tile's position change the sound | [X and Y](#x-and-y-position-steers-the-sound) |
+| put my keyboard's wheels to work | [Wheels](#wheels-steer-with-your-left-hand) |
 | leave some notes to chance | [Trigger probability](#trigger-probability-not-every-time) |
 | add ratchets and late notes | [Delay Stamps](#delay-stamps-a-little-echo-tile-by-tile) |
 | turn chords into patterns | [Arp](#arp-notes-in-a-line-instead-of-a-lump) |
@@ -293,6 +294,37 @@ Slot 1 and 2, the left two grid columns Y Slot 1 and 2. Press a lane to connect
 it, again to invert it, a third time to clear it. A lane in use is green, or
 magenta when inverted. It's bright for the setting you highlighted and dim for
 any other.
+
+## Wheels: steer with your left hand
+
+A MIDI keyboard brings more than keys. Its wheels, and how hard you lean on the
+keys, steer the layer on its channel: channel 1 moves L1, and so on. There are
+three groups under `Link > Lx`:
+
+- **Pitch Wheel** bends the layer's instruments right away.
+- **Mod Wheel** does nothing until you give it a job.
+- **Pressure** is the same for leaning on the keys, if your keyboard sends it
+  (look for channel pressure or aftertouch).
+
+Each works like X and Y: the same **Velocity**, **Filter Cutoff**, **Filter Res**
+and **Bend**, and two slots for anything else you can map. The difference is that
+you hear a wheel at once, on notes that are already sounding. Only Velocity waits
+for the next note.
+
+Try it: switch on `Mod Wheel > Filter Cutoff`, hold a chord and push the wheel. The
+sound opens up under your hand. Or set `Pressure > Bend` from 64 to 127, then lean in
+and the notes rise.
+
+A wheel moves everything the layer plays, not just your own notes. So you can let
+`life` run and shape the whole crowd with one hand.
+
+- When X, Y or Intensity moves the same filter, you get the average. Bends add up:
+  a tile that already sounds a bit sharp goes sharper when you push the wheel.
+- **From** and **To** are the two ends of the wheel, and its middle plays the middle
+  between them. On the pitch wheel's Bend, leave **Curve** on `linear`, or the wheel
+  bends a little even when you let go.
+- Pull the plug on the keyboard, or press Panic, and the wheels rest: bend and
+  filter go back to where they were.
 
 ## Trigger probability: not every time
 
