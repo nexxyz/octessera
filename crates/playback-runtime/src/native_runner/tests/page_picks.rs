@@ -130,6 +130,7 @@ fn every_way_to_pick_a_page_waits_for_the_bar() {
             "XY",
             |r| {
                 r.xy.release = "sample-hold".into();
+                r.xy.smoothing_ms = 0;
                 press_key(r, &format!("xy:x.{PAGE_X}"));
                 r.active_play_mode = ActivePlayMode::Page(PlayMode::Xy);
             },
