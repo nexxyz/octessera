@@ -154,8 +154,12 @@ impl LayerLink {
         mut live_tiles: Vec<TileTriggerIntent>,
     ) -> (Vec<TileTriggerIntent>, WaitingOffs) {
         // A press at intensity 0 has played live even where the count keeps it from the
-        // runtime, so no later step plays it again.
-        let pressed = live_tiles.clone();
+        // runtime, so no later step plays it again. While Tile On plays no note a press is
+        // silent and leaves its tile to the step.
+        let pressed = match self.mapping_config.live_channel() {
+            Some(_) => live_tiles.clone(),
+            None => Vec::new(),
+        };
         let scans = self.interpretation_profile.scans();
         self.tile_notes.note_live(
             &mut live_tiles,

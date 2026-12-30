@@ -61,7 +61,8 @@ You can play along with a world by pressing its tiles. These presses go straight
 to the layer's **Tile On Inst** (under Events), the moment you touch them, even
 while everything is stopped. It starts out as the layer's own instrument: Layer
 1 plays Instrument 1, and so on. Your hands and the world always share it, and
-while **Tile On** sends anything but `note on`, your presses stay silent.
+while **Tile On** sends anything but `note on`, your presses stay silent and
+only change the grid.
 
 Whether a press sounds right away depends on the behavior:
 

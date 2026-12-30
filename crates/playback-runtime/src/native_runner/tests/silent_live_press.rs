@@ -1,5 +1,6 @@
 //! A live press at intensity 0 on a tile whose step's note sounds: it ends the note as a note-off
-//! does, through the layer's Arp too.
+//! does, through the layer's Arp too. And a press while Tile On plays no note, which is silent and
+//! leaves the tile's event to the step.
 
 use super::arp_fixtures::arp_pool_keys;
 use super::midi_note_in::{playing_looper, send_note, tile_notes};
@@ -110,5 +111,44 @@ fn a_silent_press_leaves_another_key_of_its_pitch_held() {
         }
         internal_pulses(&mut runner, STEP);
         assert_eq!(runner.held_keys.held(0), [note], "tap again {tap_again}");
+    }
+}
+
+/// A Sequencer with no scan whose Tile Off strikes a Hold Synth and whose Tile On ends the note:
+/// the tap that lights the tile again ends it at the step, whatever Note Preview says.
+#[test]
+fn a_tile_lit_again_ends_the_note_its_tile_off_struck() {
+    for note_preview in [true, false] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig {
+            behavior_id: "sequencer".into(),
+            ..NativeRunnerConfig::default()
+        })
+        .unwrap();
+        runner.instruments[0].note_behavior = NoteBehavior::Hold;
+        let link = &mut runner.layers[0].link;
+        link.scan_mode = ScanMode::None;
+        link.note_preview = note_preview;
+        for (event, action) in [
+            (&mut link.activate, TriggerAction::NoteOff),
+            (&mut link.stable, TriggerAction::None),
+            (&mut link.deactivate, TriggerAction::NoteOn),
+        ] {
+            (event.slot, event.action) = (0, action);
+        }
+        runner.refresh_all_layer_links();
+        super::midi_note_in::press_play(&mut runner);
+        internal_pulses(&mut runner, STEP);
+        for (tap, held) in [(1, 0), (2, 1), (3, 0), (4, 1)] {
+            let messages = [true, false].map(|down| pad(&mut runner, down));
+            assert!(messages.concat().is_empty(), "tap {tap}: {messages:?}");
+            for _ in 0..3 {
+                internal_pulses(&mut runner, STEP);
+            }
+            assert_eq!(
+                runner.held_keys.held(0).len(),
+                held,
+                "Note Preview {note_preview}, after tap {tap}"
+            );
+        }
     }
 }

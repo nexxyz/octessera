@@ -2230,7 +2230,8 @@ its tile's note-off only while that tile has a note sounding on the Tile On Inst
 too, so it never ends another tile's note or a held key of the same pitch, and no later step plays
 the press. There it takes the tile's key out of the layer's Arp and drops its waiting
 Retrig copies, as a finger-up does; a note the tile's steps play on another instrument goes on to its
-own note-off. With the default Intensity and no lane, pad level or Vel
+own note-off. While Tile On sends anything but `note on` a live press plays nothing, so a direct
+layer's next step plays that tile's own event, as with Note Preview off. With the default Intensity and no lane, pad level or Vel
 Scale/Vel Curve, a MIDI slot sends its Velocity and a Notes In key its own velocity unchanged.
 
 Keys (instruments in either Note Mode):

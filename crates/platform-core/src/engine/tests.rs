@@ -14,6 +14,7 @@ mod place_tests;
 mod press_intensity_tests;
 mod scan_sections_tests;
 mod seeded_random_tests;
+mod silent_press_tests;
 mod stable_hold_tests;
 mod twinkle_tests;
 mod unplayed_presses_tests;
