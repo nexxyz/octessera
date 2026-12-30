@@ -1,5 +1,9 @@
 //! Who plays a key, a layer's step, a finger or a MIDI keyboard, and which of those a drain
-//! leaves down. A key carries its `Player` for as long as it sounds without looking inside it.
+//! leaves down. A key carries its `Player`, and an Arp's note its `ArpTurn`, for as long as it sounds
+//! without looking inside them.
+
+use super::link_arp_pool::TurnHolder;
+use super::live_keys::LiveFinger;
 
 /// Who plays a key, for a drain to tell.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -8,6 +12,14 @@ pub(super) struct Player {
     layer: Option<u8>,
     /// The smallest drain setting that leaves it down on any layer; None for a step's key.
     spared_from: Option<Spares>,
+}
+
+/// Whose turn an Arp's note is, for that one's release to end it and nothing another struck.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct ArpTurn {
+    pub(super) layer: u8,
+    pub(super) holder: TurnHolder,
+    pub(super) finger: Option<LiveFinger>,
 }
 
 /// The keys a drain leaves down.

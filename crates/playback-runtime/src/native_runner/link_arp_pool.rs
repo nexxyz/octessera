@@ -5,12 +5,11 @@
 //! the layer's steps hold one tile, the last to press plays, over the other, and each lets go of only
 //! its own.
 
-use super::held_keys::{KeyEvent, KeyRelease};
 use super::link_arp_clock::ArpTime;
 use super::link_arp_order::{rank, NoteId, Pass, Pattern, Rank};
 use super::link_events::LinkPress;
-use super::live_keys::LiveFinger;
 use super::pad::Pad;
+use super::player::ArpTurn;
 use super::scan_lanes::ScanLine;
 use super::{ArpMode, ArpSpeed, ArpTiming, NativeLinkArp};
 use platform_core::{INSTRUMENT_COUNT, LAYER_COUNT};
@@ -59,6 +58,10 @@ pub(super) type KeyId = (u8, TurnHolder);
 impl PoolKey {
     pub(super) fn id(&self) -> KeyId {
         (self.press.key.note, self.holder)
+    }
+
+    pub(super) fn is_turn_of(&self, note: u8, turn: &ArpTurn) -> bool {
+        (self.id(), self.press.finger) == ((note, turn.holder), turn.finger)
     }
 
     fn same_holder(&self, other: &Self) -> bool {
@@ -278,31 +281,6 @@ impl ArpPool {
                     self.changed = true;
                 }
             }
-        }
-    }
-
-    /// Takes out the key of `release`'s note that its tile, its lane of a scan or `finger` holds, and
-    /// sends the release of its turns into `out`, on the pad it plays, unless another holder keeps
-    /// that note and pad down.
-    pub(super) fn let_go(
-        &mut self,
-        release: &KeyRelease,
-        finger: Option<LiveFinger>,
-        line: &ScanLine,
-        out: &mut Vec<KeyEvent>,
-    ) {
-        let id = (release.note, line.holder(release.pad, finger));
-        let mut pad = release.pad;
-        self.retain(|key| {
-            let stays = (key.id(), key.press.finger) != (id, finger);
-            if !stays {
-                pad = key.press.key.pad;
-            }
-            stays
-        });
-        let plays = |key: &PoolKey| (key.press.key.note, key.press.key.pad) == (release.note, pad);
-        if !self.keys.iter().any(plays) {
-            out.push(KeyEvent::ReleaseTurns(KeyRelease { pad, ..*release }));
         }
     }
 

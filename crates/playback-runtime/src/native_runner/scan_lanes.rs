@@ -6,8 +6,10 @@
 //! every drain forgets it.
 
 use super::link_arp_pool::TurnHolder;
+use super::link_events::LinkRelease;
 use super::live_keys::LiveFinger;
 use super::pad::Pad;
+use super::player::ArpTurn;
 use super::{
     scan_line_strategy, NativeLinkLayer, NativeRunner, ScanLanes, ScanMode, GRID_HEIGHT, GRID_WIDTH,
 };
@@ -94,6 +96,15 @@ impl ScanLine {
                 TurnHolder::Lane(lane as u8)
             }
             _ => TurnHolder::Tile(pad),
+        }
+    }
+
+    /// Whose turn on `layer` `release` ends.
+    pub(super) fn turn(&self, layer: usize, release: &LinkRelease) -> ArpTurn {
+        ArpTurn {
+            layer: layer as u8,
+            holder: self.holder(release.key.pad, release.finger),
+            finger: release.finger,
         }
     }
 }

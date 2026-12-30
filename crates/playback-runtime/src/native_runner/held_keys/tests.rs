@@ -1,5 +1,6 @@
 use super::*;
-use crate::native_runner::player::{Drain, Spares};
+use crate::native_runner::link_arp_pool::TurnHolder;
+use crate::native_runner::player::{ArpTurn, Drain, Spares};
 use platform_core::MusicalEvent;
 
 const SYNTH: u8 = 0;
@@ -16,6 +17,7 @@ fn key(slot: u8, note: u8, length_ms: Option<u32>) -> KeyPress {
         holds: length_ms.is_none(),
         keyboard: false,
         player: Player::default(),
+        turn: None,
     }
 }
 
@@ -291,4 +293,40 @@ fn a_drain_keeping_a_one_shot_live_key_ends_a_held_key_on_its_voice() {
         }]
     );
     assert_eq!(keys.held_count(), 0);
+}
+
+/// Two lanes' turns on one sound: a lane's release ends it only while the lane struck it last,
+/// whatever note the other struck it with, and never the other's.
+#[test]
+fn a_turns_release_ends_its_own_sound_unless_another_struck_it_since() {
+    let turn = |lane| ArpTurn {
+        layer: 0,
+        holder: TurnHolder::Lane(lane),
+        finger: None,
+    };
+    let struck = |lane, note| {
+        let KeyEvent::Press(key, sound) = press(note, 60, Some(150)) else {
+            unreachable!("a press");
+        };
+        let key = KeyPress {
+            turn: Some(turn(lane)),
+            ..key
+        };
+        KeyEvent::Press(key, sound)
+    };
+    let let_go = |lane, note| KeyEvent::ReleaseTurns {
+        slot: SYNTH,
+        note,
+        turn: turn(lane),
+    };
+    for other in [60, 58] {
+        let mut keys = HeldKeys::default();
+        play(&mut keys, vec![struck(2, 60), struck(5, other)]);
+        assert!(play(&mut keys, vec![let_go(2, 60)]).is_empty(), "{other}");
+        assert_eq!(play(&mut keys, vec![let_go(5, other)]), ["-60"], "{other}");
+
+        play(&mut keys, vec![struck(2, 60)]);
+        assert!(play(&mut keys, vec![let_go(5, 60)]).is_empty(), "{other}");
+        assert_eq!(play(&mut keys, vec![let_go(2, 60)]), ["-60"], "{other}");
+    }
 }

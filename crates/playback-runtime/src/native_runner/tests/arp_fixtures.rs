@@ -21,6 +21,7 @@ pub(crate) fn synth_key(
         holds: true,
         keyboard: false,
         player: Default::default(),
+        turn: None,
     };
     let sound = crate::native_runner::held_keys::Sound::Audio {
         channel: slot,

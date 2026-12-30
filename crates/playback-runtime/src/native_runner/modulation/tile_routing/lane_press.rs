@@ -49,6 +49,7 @@ fn tile_key(
         holds: false,
         keyboard: false,
         player: Player::default(),
+        turn: None,
     }
 }
 

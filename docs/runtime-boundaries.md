@@ -134,9 +134,9 @@ Each section hands the next one a finished answer and knows nothing further down
   plays it with nothing in hand but the instruments and the tempo:
   - A press is a slot, its note and its pad, a velocity, Play Transpose, how far off its note an Arp
     turn plays it and that turn's length, whether it stays down until its release whatever its slot's
-    Note Mode, whether a MIDI keyboard played it, and a tag for who plays it (`player.rs`), which Shape
-    keeps with the key and only shows a drain again.
-  - A release is a slot, note and pad, and says whether it ends a key or an Arp's turns of one.
+    Note Mode, whether a MIDI keyboard played it, a tag for who plays it, which Shape keeps with the key and only
+    shows a drain again, and for an Arp's note whose turn it is (both `player.rs`).
+  - A release is a slot and note, with the pad of the key it ends, or whose Arp turns it ends.
   - A drain is the slots to let go, whose keys to spare there, and the releases of the keys that stay
     down, which Link names (`keys_held_live` in `live_keys.rs`).
   - Cutoff, Res or Bend is a value on a slot. Which controller and channel that is, and how a slot

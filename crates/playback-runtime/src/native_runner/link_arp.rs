@@ -18,7 +18,7 @@ use super::link_step_span::POSITIONS_PER_PULSE;
 use super::live_keys::hold_arp_key;
 use super::modulation::tile_routing::{lane_controls, press_at_lanes};
 use super::modulation::RoutedMusicalEvents;
-use super::player::Spares;
+use super::player::{ArpTurn, Spares};
 use super::scan_lanes::ScanLine;
 use super::{ArpMode, NativeLinkArp, NativeRunner, RuntimeTransportState};
 use crate::protocol::MIN_NOTE_DURATION_MS;
@@ -64,7 +64,8 @@ impl NativeRunner {
             let slot = usize::from(release.key.slot);
             if let Some(pool) = self.link_arp.pools[layer_index].get_mut(slot) {
                 let pass = pool.pass_notes(&arp);
-                pool.let_go(&release.key, release.finger, &line, &mut Vec::new());
+                let turn = line.turn(layer_index, release);
+                pool.retain(|key| !key.is_turn_of(release.key.note, &turn));
                 if let Some(pass) = pass {
                     pool.follow(pass, &arp);
                 }
@@ -167,9 +168,8 @@ impl NativeRunner {
 
     /// What the layer plays of the presses and releases `landed` at `now` (None off the warped
     /// clock), with its pools' turns due by then. While its Arp is on, each release lets its key
-    /// go from its instrument's pool first and goes on as the release of its turns unless another
-    /// holder keeps that key down, then each press joins its pool, and the pools play their turns
-    /// due.
+    /// go from its instrument's pool first and goes on as the release of its turns, then each press
+    /// joins its pool, and the pools play their turns due.
     pub(super) fn play_through_arp(
         &mut self,
         layer_index: usize,
@@ -242,7 +242,10 @@ impl NativeRunner {
                 }
                 LinkEvent::Release(release) => {
                     if let Some(pool) = pools.get_mut(usize::from(release.key.slot)) {
-                        pool.let_go(&release.key, release.finger, &line, &mut keys);
+                        let (slot, note) = (release.key.slot, release.key.note);
+                        let turn = line.turn(layer_index, &release);
+                        pool.retain(|key| !key.is_turn_of(note, &turn));
+                        keys.push(KeyEvent::ReleaseTurns { slot, note, turn });
                     }
                 }
                 control => keys.push(control.into()),
@@ -370,6 +373,11 @@ impl NativeRunner {
             press.holds = false;
             press.shift = note.shift;
             press.length_ms = Some(length_ms.max(MIN_NOTE_DURATION_MS));
+            press.turn = Some(ArpTurn {
+                layer: layer_index as u8,
+                holder: key.holder,
+                finger: key.press.finger,
+            });
             out.push(KeyEvent::Press(press, None));
         }
         if let Turn::Pattern(pattern, _) = played {

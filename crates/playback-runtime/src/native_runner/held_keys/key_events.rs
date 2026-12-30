@@ -3,7 +3,7 @@
 
 use super::super::modulation::RoutedMusicalEvents;
 use super::super::pad::Pad;
-use super::super::player::{Drain, Player};
+use super::super::player::{ArpTurn, Drain, Player};
 use super::super::slot_control::SlotControl;
 use crate::protocol::{PadEvent, PadHit};
 use platform_core::MusicalEvent;
@@ -134,6 +134,8 @@ pub(in crate::native_runner) struct KeyPress {
     /// A MIDI keyboard's key, which plays as `keyboard_sound` has it.
     pub(in crate::native_runner) keyboard: bool,
     pub(in crate::native_runner) player: Player,
+    /// Whose turn it is, for an Arp's note.
+    pub(in crate::native_runner) turn: Option<ArpTurn>,
 }
 
 impl KeyPress {
@@ -183,9 +185,9 @@ pub(in crate::native_runner) enum KeyEvent {
     /// A release, with the voice its pad plays once `land_keys` looked it up, or none for every
     /// voice of the key.
     Release(KeyRelease, Option<u8>),
-    /// A release of the key an Arp struck turns of: it ends what its pad still sounds of them,
-    /// while a turn with a Gate plays the length it was struck with.
-    ReleaseTurns(KeyRelease),
+    /// A release of the key an Arp struck turns of: it ends what still sounds of them, on every pad
+    /// they struck, while a turn with a Gate plays the length it was struck with.
+    ReleaseTurns { slot: u8, note: u8, turn: ArpTurn },
     /// Releases every key the slots in this bit mask hold, but for those `drain` leaves down and,
     /// unless it leaves nothing, those a release in `kept` would let up.
     ReleaseAll {

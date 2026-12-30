@@ -194,6 +194,7 @@ impl NativeRunner {
                 holds: kind == InstrumentType::MidiDrum,
                 keyboard: true,
                 player: Player::keyboard(),
+                turn: None,
             },
             source: PressSource::Keyboard(note.velocity),
             finger: Some(finger),

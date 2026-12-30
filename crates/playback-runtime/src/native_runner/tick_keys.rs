@@ -51,7 +51,8 @@ pub(super) fn releases_before_presses(keys: &mut [KeyEvent]) {
                 tick_start = index + 1;
                 continue;
             }
-            KeyEvent::Release(..) | KeyEvent::ReleaseTurns(_) | KeyEvent::ReleaseAll { .. } => {}
+            KeyEvent::Release(..) | KeyEvent::ReleaseTurns { .. } | KeyEvent::ReleaseAll { .. } => {
+            }
             KeyEvent::Press(..) | KeyEvent::Control(..) => continue,
         }
         let first_press = keys[tick_start..index].iter().position(
@@ -70,9 +71,7 @@ fn releases(event: &KeyEvent, press: &KeyPress, sound: &Sound) -> bool {
             (release.slot, release.note) == (press.slot, press.note)
                 && voice.is_none_or(|voice| sound.pad_voice() == Some(voice))
         }
-        KeyEvent::ReleaseTurns(release) => {
-            (release.slot, release.note, release.pad) == (press.slot, press.note, press.pad)
-        }
+        KeyEvent::ReleaseTurns { slot, .. } => *slot == press.slot,
         KeyEvent::ReleaseAll { slots, drain, .. } => {
             slots & (1 << press.slot) != 0 && !drain.leaves(press.player)
         }

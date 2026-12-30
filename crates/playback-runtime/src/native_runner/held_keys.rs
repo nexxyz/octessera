@@ -9,8 +9,7 @@ use super::modulation::RoutedMusicalEvents;
 use platform_core::INSTRUMENT_COUNT;
 
 mod key_events;
-use super::pad::Pad;
-use super::player::Player;
+use super::player::{ArpTurn, Player};
 use key_events::Voice;
 pub(in crate::native_runner) use key_events::{KeyEvent, KeyPress, KeyRelease, Landed, Sound};
 
@@ -19,8 +18,8 @@ const KEYS_PER_INSTRUMENT: usize = 64;
 #[derive(Clone, Debug)]
 struct HeldKey {
     note: u8,
-    /// The pad it was pressed on, whose turns an Arp's release ends.
-    pad: Option<Pad>,
+    /// Whose turn it is, for an Arp's note.
+    turn: Option<ArpTurn>,
     sound: Sound,
     cuts: bool,
     /// Down until a release, as pressed on a Hold instrument or by a Notes In key with no length
@@ -84,11 +83,8 @@ impl HeldKeys {
                     };
                     self.release(release.slot, names, out);
                 }
-                KeyEvent::ReleaseTurns(release) => {
-                    let names = |key: &HeldKey| {
-                        !key.gated && (key.note, key.pad) == (release.note, release.pad)
-                    };
-                    self.release(release.slot, names, out);
+                KeyEvent::ReleaseTurns { slot, note, turn } => {
+                    self.release_turns(slot, note, turn, out);
                 }
                 KeyEvent::ReleaseAll { slots, drain, .. } if drain.leaves_nothing() => {
                     self.release_slots(slots, out);
@@ -190,13 +186,13 @@ impl HeldKeys {
         let holds = hold && landed.length_ms.is_none();
         let key = HeldKey {
             note: press.note,
-            pad: press.pad,
             sound,
             cuts: landed.cuts || holds,
             holds,
             gated: landed.gated,
             pressed: self.presses,
             player: press.player,
+            turn: press.turn,
             #[cfg(test)]
             trace,
         };
@@ -221,6 +217,28 @@ impl HeldKeys {
                 self.keys[slot][index].take_if(|key| names(key) && (key.holds || key.cuts))
             {
                 self.end_key(&key, key.cuts, out);
+            }
+        }
+    }
+
+    /// Ends what `turn` still sounds of its key `note`, each voice another key struck since only
+    /// forgotten.
+    fn release_turns(&mut self, slot: u8, note: u8, turn: ArpTurn, out: &mut RoutedMusicalEvents) {
+        let slot = usize::from(slot);
+        if slot >= self.keys.len() {
+            return;
+        }
+        for index in 0..KEYS_PER_INSTRUMENT {
+            let Some(key) = self.keys[slot][index].take_if(|key| {
+                (key.turn, key.note) == (Some(turn), note) && !key.gated && key.cuts
+            }) else {
+                continue;
+            };
+            let voice = key.sound.voice();
+            let struck_since = (self.keys.iter().flatten().flatten())
+                .any(|other| other.pressed > key.pressed && other.sound.voice() == voice);
+            if !struck_since {
+                self.end_key(&key, true, out);
             }
         }
     }
