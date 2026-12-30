@@ -8,6 +8,7 @@
 
 use super::algorithm::LayerClock;
 use super::lane_sources::LaneKind;
+use super::modulation::tile_routing::lane_average;
 use super::{
     ArpMode, NativeLayer, NativeLinkLayer, NativeRunner, ScanAxis, ScanDirection, ScanLanes,
     ScanMapping, ScanMode, TriggerAction, TriggerProbabilityMode,
@@ -31,6 +32,8 @@ pub(super) struct LinkRouting {
     /// Whether a lane that averages moves them: Filter Cutoff, Filter Res and Bend. A wheel's lane
     /// does from the wheel's first move.
     lanes_on: [bool; 3],
+    /// The Cutoff and Res lanes give where a moved wheel has a lane of them on.
+    pub(super) wheel_filters: [Option<u8>; 2],
 }
 
 impl LinkRouting {
@@ -54,6 +57,13 @@ impl LinkRouting {
                 LaneKind::Bend,
             ]
             .map(|kind| lanes.averaged_on(kind).next().is_some()),
+            wheel_filters: [LaneKind::FilterCutoff, LaneKind::FilterResonance].map(|kind| {
+                lanes
+                    .averaged_on(kind)
+                    .any(|(source, _)| source.wheel().is_some())
+                    .then(|| lane_average(layer.played_tile, lanes, kind))
+                    .flatten()
+            }),
         }
     }
 
@@ -84,7 +94,7 @@ impl LinkRouting {
     }
 
     /// The instrument slots the On, Hold and Off rows play notes on, as a bit mask.
-    fn target_slots(&self) -> u16 {
+    pub(super) fn target_slots(&self) -> u16 {
         noted_slots(&self.rows)
     }
 }
@@ -121,6 +131,11 @@ impl NativeRunner {
         self.drop_presses_without_a_part(index);
         self.queue_slot_bends();
         self.give_back_left_lanes(&before, &after);
+        let entered = after.target_slots() & !before.target_slots();
+        let changed = |kind: usize| before.wheel_filters[kind] != after.wheel_filters[kind];
+        self.resend_filters(after.target_slots(), [changed(0), changed(1)]);
+        let wheel = |kind: usize| after.wheel_filters[kind].is_some() && !changed(kind);
+        self.resend_filters(entered, [wheel(0), wheel(1)]);
     }
 
     /// Lanes that moved a filter or bend before and not after, and the slots their layer no longer
@@ -145,7 +160,7 @@ impl NativeRunner {
     }
 
     /// The slots a lane of `kind` (Filter Cutoff, Filter Res, Bend) reaches on any layer.
-    fn lane_reached_slots(&self, kind: usize) -> u16 {
+    pub(super) fn lane_reached_slots(&self, kind: usize) -> u16 {
         self.layers
             .iter()
             .map(LinkRouting::of)

@@ -118,7 +118,11 @@ pub(in crate::native_runner) fn lane_values(
 
 /// The value of `lanes` of `kind` for `tile` and the wheels: the one that is on, or the average of
 /// those that are.
-fn lane_average(tile: Option<TilePlace>, lanes: LayerLanes<'_>, kind: LaneKind) -> Option<u8> {
+pub(in crate::native_runner) fn lane_average(
+    tile: Option<TilePlace>,
+    lanes: LayerLanes<'_>,
+    kind: LaneKind,
+) -> Option<u8> {
     let (sum, count) = lanes
         .averaged_on(kind)
         .filter_map(|(source, lane)| lanes.value(tile, source, lane))

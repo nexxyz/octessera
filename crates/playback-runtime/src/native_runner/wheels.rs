@@ -9,7 +9,7 @@ use super::link_retarget::{target_slots, LinkRouting};
 use super::midi_cc_in::cc_normalized;
 use super::modulation::source::ModulationAxis;
 use super::modulation::tile_routing::{lane_values, wheel_bend, LayerLanes, TilePlace};
-use super::slot_control::{ControlValue, SlotControl};
+use super::slot_control::ControlValue;
 use super::{NativeRunner, INSTRUMENT_COUNT, LAYER_COUNT};
 use crate::runtime::{MidiControlChange, CHANNEL_PRESSURE, PITCH_BEND};
 
@@ -80,16 +80,10 @@ impl NativeRunner {
             ControlValue::Resonance(_) => own[LaneKind::FilterResonance as usize],
             ControlValue::Bend(_) => false,
         };
-        let slots = target_slots(&layer.link);
-        for value in lane_values(layer.played_tile, layer.lanes()).filter(follows) {
-            for slot in (0..INSTRUMENT_COUNT as u8).filter(|slot| slots >> slot & 1 == 1) {
-                let control = SlotControl { slot, value };
-                if let Some(place) = control.place(&self.instruments) {
-                    control.send_filter(place, &mut self.pending_note_offs);
-                }
-            }
-        }
-        let lanes = layer.lanes();
+        let kinds =
+            [LaneKind::FilterCutoff, LaneKind::FilterResonance].map(|kind| own[kind as usize]);
+        self.send_layer_filters(layer_index, u16::MAX, kinds);
+        let lanes = self.layers[layer_index].lanes();
         if let Some(waiting) = self.delayed_link_events.get_mut(layer_index) {
             for entry in waiting {
                 follow_wheels(&mut entry.events, lanes, follows);
@@ -134,7 +128,7 @@ impl NativeRunner {
     }
 
     /// The lanes of the wheels at rest: the instruments get their bend and filter back, their
-    /// filter unless another lane still moves it.
+    /// filter as the lanes still moving it play it, if any.
     pub(super) fn rest_wheel_lanes(&mut self, channel: Option<u8>) {
         for index in 0..self.layers.len() {
             let layer = &mut self.layers[index];
@@ -154,6 +148,8 @@ impl NativeRunner {
                 }
             }
             self.give_back_left_lanes(&before, &after);
+            let left = |kind: usize| before.wheel_filters[kind].is_some();
+            self.resend_filters(before.target_slots(), [left(0), left(1)]);
         }
         self.queue_slot_bends();
     }

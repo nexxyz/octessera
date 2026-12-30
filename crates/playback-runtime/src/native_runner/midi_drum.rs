@@ -176,6 +176,7 @@ impl NativeRunner {
         let after = *settings;
         if (after.enabled, after.channel) != (before.enabled, before.channel) {
             self.release_instrument_keys(slot);
+            self.queue_slot_bends();
             self.with_menu_config(|menu, config| menu.show_instrument_label(config, slot));
         }
         if after != before {

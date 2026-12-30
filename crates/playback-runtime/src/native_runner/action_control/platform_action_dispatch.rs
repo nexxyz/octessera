@@ -69,7 +69,7 @@ impl NativeRunner {
                 ));
                 // Held MIDI notes end and bends rest on the port they went out on, before the switch.
                 self.release_held_midi_keys();
-                self.center_bends_on_old_midi_out();
+                self.rest_old_midi_out();
                 if let Some(effect) = self.platform_effect_for_action(&action)? {
                     self.outbox.push_platform_effect(effect);
                 }

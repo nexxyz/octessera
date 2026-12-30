@@ -452,7 +452,8 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   instrument, up to the full Bend Range either way. For example, X bends a tile up by a quarter and
   the wheel by a half: the note sounds three quarters up. A MIDI Drum or an Off slot gets none.
 - `Filter Cutoff` and `Filter Res` act at once too and join the average of the lanes on, with the X, Y
-  and intensity of the tile the layer played last. Every later note-on, Arp turn and Delay or Retrig copy
+  and intensity of the tile the layer played last. Switching such a lane on or off, or turning its
+  `From`, `To` or `Curve`, while the wheel is up is heard at once too, as on `Bend`. Every later note-on, Arp turn and Delay or Retrig copy
   carries that average with its own tile's place.
 - `Velocity` counts from the next note-on, averages with X's and Y's, and Intensity > Velocity scales
   it as it does theirs.
@@ -460,13 +461,15 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   step on an option or on/off target included.
 - A wheel that has not moved yet leaves its lanes out. It rests, as if it had never moved, on Reset
   All Controllers (CC 121) on its channel, Notes In or MIDI Active off, another or a lost MIDI In,
-  Panic and a patch load: bend and filter go back as when a lane switches off, and a Slot's target
-  keeps the value it has. Stop and Pause leave the wheels where they are. A wheel's position is
-  never saved, and moving one marks no change in the patch unless a Slot moves a setting.
+  Panic and a patch load: bend and filter go back as when a lane switches off, a filter another lane
+  still moves goes to that lane's value, and a Slot's target keeps the value it has. A lost MIDI In
+  is an unplugged one or one whose Active Sensing ran out.
 - Letting the wheel go is not that rest: once touched, it counts from where it springs to or lies.
   A `Pitch Wheel` let go adds the middle of `From` and `To` to the average of `Velocity`,
   `Filter Cutoff` and `Filter Res`, a `Mod Wheel` or `Pressure` at the bottom adds `From`. For
-  example, `Mod Wheel > Velocity` alone from 0 plays the quietest notes once the wheel is back down.
+  example, `Mod Wheel > Velocity` alone from 0 plays the quietest notes once the wheel is back down. Stop and Pause leave the wheels where
+  they are. A wheel's position is
+  never saved, and moving one marks no change in the patch unless a Slot moves a setting.
 - MIDI gear hears a wheel only as the pitch bend, CC 74 and CC 71 its lanes send, never as CC 1 or
   pressure. `Learn` takes a wheel's message first; a CC In slot on `PB`, `AT` or CC 1 hears it
   beside these lanes.

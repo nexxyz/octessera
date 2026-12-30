@@ -625,8 +625,9 @@ change; only the distance per detent does.
   MIDI out between the computer and the MIDI Gear ports; those also let every held Notes In key
   and pedal up, as a MIDI In pick does. A One-Shot note's Gate note-off still waiting goes to the old port
   too, not later to the new one. Every bend on the old port goes to center, a MIDI Inst.'s and the
-  Send MIDI copies', and a bend still played, such as a wheel held up, goes to the new port once it
-  is connected. A device setting that moves no MIDI port (USB Audio, HDMI audio)
+  Send MIDI copies', and every filter a lane moved there back to 64 (CC 74 and CC 71). A bend still
+  played, such as a wheel held up, and the filters the lanes give go to the new port once it is
+  connected. A device setting that moves no MIDI port (USB Audio, HDMI audio)
   leaves held and waiting notes alone.
 - Picking another MIDI In (or Disconnect) lets every held Notes In key up at once and the wheels
   rest, as its key-up will never come; an unplugged MIDI In does the same through the host's All
@@ -1862,6 +1863,9 @@ is one of the keys under test.
     bend; a MIDI Inst. gets CC74 (Cutoff) or CC71 (Res) at 64, the middle, and its own bend, a
     MIDI Drum gets the same CC at 64 on its own channel, and so does an internal slot's copy on
     MIDI out under `Send MIDI` `all`; an Off slot gets no CC.
+    An instrument that changes its type or MIDI channel, or whose MIDI toggle goes off, gives them
+    back where it played and gets them where it plays now, and a patch load gives back every one the
+    old patch's lanes moved.
     Each kind is kept on a slot another layer's lane of that kind still reaches. A MIDI channel
     gets each CC at 64 once, however many of its slots the lane leaves, and none while a lane of
     that kind still plays another slot on that channel (a MIDI Inst., a MIDI Drum, or an internal

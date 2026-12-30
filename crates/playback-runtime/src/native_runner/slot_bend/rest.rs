@@ -53,8 +53,10 @@ impl NativeRunner {
     }
 
     /// MIDI Out moves to another port: every bend on it, a MIDI Inst.'s and Send MIDI's copies, goes
-    /// to center first. The bends themselves stay, so the next queue bends the new gear.
-    pub(in crate::native_runner) fn center_bends_on_old_midi_out(&mut self) {
+    /// to center first, and so does every filter a lane moved. The bends themselves stay, so the next
+    /// queue bends the new gear.
+    pub(in crate::native_runner) fn rest_old_midi_out(&mut self) {
+        self.center_filters_on_old_midi_out();
         let out = &mut self.pending_note_offs;
         for sent in self.slot_bends.sent.iter_mut().flatten() {
             if sent.share == CENTER {

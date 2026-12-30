@@ -15,18 +15,18 @@ use realtime_engine::synth::{
 const PITCH_WHEEL: u8 = 0xE0;
 const PRESSURE: u8 = 0xD0;
 
-fn send(runner: &mut NativeRunner, bytes: &[u8]) -> Vec<RunnerMessage> {
+pub(super) fn send(runner: &mut NativeRunner, bytes: &[u8]) -> Vec<RunnerMessage> {
     let change = MidiControlChange::parse(bytes).expect("a wheel or CC");
     runner.send(change.into()).unwrap()
 }
 
 /// The last value of each wanted controller on the engine slot `slot`.
-fn on_slot(messages: &[RunnerMessage], slot: u8, wanted: u8) -> Option<u8> {
+pub(super) fn on_slot(messages: &[RunnerMessage], slot: u8, wanted: u8) -> Option<u8> {
     last_cc(audio(messages), slot, wanted)
 }
 
 /// The same on MIDI out channel `channel`.
-fn on_wire(messages: &[RunnerMessage], channel: u8, wanted: u8) -> Option<u8> {
+pub(super) fn on_wire(messages: &[RunnerMessage], channel: u8, wanted: u8) -> Option<u8> {
     let events = messages.iter().filter_map(|message| match message {
         RunnerMessage::MidiEvents { events } => Some(events.clone()),
         _ => None,
@@ -58,7 +58,7 @@ fn velocity_of(messages: &[RunnerMessage]) -> u8 {
     on.expect("a note")
 }
 
-fn switch(runner: &mut NativeRunner, key: &str, on: bool) -> Vec<RunnerMessage> {
+pub(super) fn switch(runner: &mut NativeRunner, key: &str, on: bool) -> Vec<RunnerMessage> {
     runner.catch_up_menu();
     assert!(runner.menu.set_bool_value_for_key(key, on), "{key}");
     runner.apply_or_schedule_menu_key(key).unwrap();
@@ -67,7 +67,7 @@ fn switch(runner: &mut NativeRunner, key: &str, on: bool) -> Vec<RunnerMessage> 
 
 /// Layer 1's keyboard with every lane of its mod wheel and pressure on from 0 to 127, but Bend, and
 /// a mapping slot of each on an instrument's Volume.
-fn wheels_runner() -> NativeRunner {
+pub(super) fn wheels_runner() -> NativeRunner {
     let mut runner = keyboard_runner("keys");
     runner.instruments[0].bend_range = 12;
     let layer = &mut runner.layers[0];

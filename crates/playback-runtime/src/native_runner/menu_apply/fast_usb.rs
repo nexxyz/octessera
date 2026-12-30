@@ -32,7 +32,7 @@ impl NativeRunner {
     pub(in crate::native_runner) fn end_notes_on_moving_midi_ports(&mut self) {
         self.release_held_midi_keys();
         self.let_keyboard_go();
-        self.center_bends_on_old_midi_out();
+        self.rest_old_midi_out();
         self.pending.send_waiting_midi_note_offs = true;
     }
 

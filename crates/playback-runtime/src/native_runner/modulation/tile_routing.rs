@@ -15,7 +15,8 @@ pub(in crate::native_runner) use intent_values::bend_lane_position;
 #[cfg(test)]
 pub(in crate::native_runner) use intent_values::value_from_lane;
 pub(in crate::native_runner) use intent_values::{
-    lane_values, velocity_from_intent, wheel_bend, LayerLanes, TilePlace, INTENSITY_LEVELS,
+    lane_average, lane_values, velocity_from_intent, wheel_bend, LayerLanes, TilePlace,
+    INTENSITY_LEVELS,
 };
 use lane_press::{controls_at, tile_press};
 pub(in crate::native_runner) use lane_press::{lane_controls, press_at_lanes};

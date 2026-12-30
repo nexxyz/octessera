@@ -260,6 +260,7 @@ impl NativeRunner {
         let ended_live = std::mem::take(&mut self.play_live);
         self.drain_all_layer_notes();
         self.rest_wheel_lanes(None);
+        self.give_back_every_filter();
         candidate.pending_note_offs = self.pending_note_offs.clone();
         candidate.held_keys = std::mem::take(&mut self.held_keys);
         candidate.preserve_sample_availability_from(self);
@@ -275,6 +276,7 @@ impl NativeRunner {
         candidate.slot_bends = self.slot_bends.clone();
         candidate.played_bends = self.played_bends.clone();
         candidate.played_bends.glide_ms = bend_glide_ms;
+        candidate.filter_places = super::slot_control::filter_places(&candidate.instruments);
         *self = candidate;
         self.rest_all_bends();
         self.pending.factory_load_due_at = None;

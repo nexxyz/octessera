@@ -62,7 +62,8 @@ impl NativeRunner {
     }
 
     /// Hands every slot its played bends, as whatever moves one does, a wheel, the strip, a
-    /// layer or an instrument, and queues the bend of every slot that moved.
+    /// layer or an instrument, and queues the bend of every slot that moved; a moved instrument
+    /// takes its filter along.
     pub(super) fn queue_slot_bends_at(&mut self, now: Instant) {
         let wheels = self.wheel_bends();
         for (slot, wheels) in wheels.into_iter().enumerate() {
@@ -71,6 +72,7 @@ impl NativeRunner {
         }
         let out = &mut self.pending_note_offs;
         self.slot_bends.send_moved(&self.instruments, now, out);
+        self.move_filters();
     }
 
     /// What the strip bends `slot` by, as a share of its range: something only when a layer Play
