@@ -12,18 +12,27 @@ use crate::interpretation::{TileTriggerIntent, TileTriggerKind};
 /// `after`. Only what a live key covers counts as played: a key going down on a tile the input
 /// lit, or up on one it darkened that no step struck while lit (`struck`, per tile), where
 /// nothing was still waiting. A press that darkens a tile its key strikes again still plays its
-/// Off at the step. Also returns the Offs still waiting on `ended` tiles a key went down on,
-/// which the step no longer plays while the tile stays lit.
+/// Off at the step. The Off still waiting on an `ended` tile the input lit again counts as played
+/// too and is the second result, whether or not Tile On plays the press.
 pub(super) fn remember_unplayed(
     unplayed: Option<Vec<bool>>,
     before: &[bool],
     after: &[bool],
     live_tiles: &[TileTriggerIntent],
-    ended: &[(usize, usize)],
+    ended: &[TileTriggerIntent],
     struck: &[bool],
 ) -> (Option<Vec<bool>>, Vec<TileTriggerIntent>) {
     let mut unplayed = unplayed.unwrap_or_else(|| before.to_vec());
     let mut offs = Vec::new();
+    for off in ended {
+        let index = off.y * GRID_WIDTH + off.x;
+        if let (Some(seen @ true), Some(false), Some(true)) =
+            (unplayed.get_mut(index), before.get(index), after.get(index))
+        {
+            *seen = false;
+            offs.push(off.clone());
+        }
+    }
     for intent in live_tiles {
         let index = intent.y * GRID_WIDTH + intent.x;
         let down = intent.kind == TileTriggerKind::Activate;
@@ -32,18 +41,11 @@ pub(super) fn remember_unplayed(
         else {
             continue;
         };
-        if was == now || now != down {
+        if was == now || now != down || *seen != was {
             continue;
         }
-        if *seen == was {
-            if down || struck.get(index) != Some(&true) {
-                *seen = now;
-            }
-        } else if down && ended.contains(&(intent.x, intent.y)) {
-            offs.push(TileTriggerIntent {
-                kind: TileTriggerKind::Deactivate,
-                ..intent.clone()
-            });
+        if down || struck.get(index) != Some(&true) {
+            *seen = now;
         }
     }
     let unplayed = (unplayed != after).then_some(unplayed);

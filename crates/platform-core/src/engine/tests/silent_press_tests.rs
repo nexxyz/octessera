@@ -89,17 +89,21 @@ fn note_preview_changes_no_step_while_tile_on_plays_no_note() {
 }
 
 /// Keys and the Looper shape their own events; a press of theirs held over steps is no more played
-/// for being silent, and its release is not either.
+/// for being silent, and its release is not either. Only the Looper ends the tile's last note when
+/// it is pressed again before the step.
 #[test]
 fn a_silent_press_of_a_playing_behavior_leaves_its_events_to_the_step() {
     let looper = serde_json::json!({ "mode": "play" });
-    for behavior in [
-        (NativeBehavior::Keys, Value::Null),
+    for (behavior, ended) in [
+        ((NativeBehavior::Keys, Value::Null), 0),
         (
-            NativeBehavior::Keys,
-            serde_json::json!({ "quantize": "step" }),
+            (
+                NativeBehavior::Keys,
+                serde_json::json!({ "quantize": "step" }),
+            ),
+            0,
         ),
-        (NativeBehavior::Looper, looper),
+        ((NativeBehavior::Looper, looper), 1),
     ] {
         let mut engine = engine(behavior.clone(), [NoteOff, Nothing, NoteOn], true);
         for (down, played) in [(true, vec![]), (false, vec![true]), (true, vec![false])] {
@@ -114,7 +118,60 @@ fn a_silent_press_of_a_playing_behavior_leaves_its_events_to_the_step() {
         let again = engine
             .on_input_result(DeviceInput::GridPress { x: 3, y: 2 }, None)
             .unwrap();
-        assert!(again.waiting_offs.is_empty(), "{behavior:?}, pressed again");
+        assert_eq!(
+            again.waiting_offs.len(),
+            ended,
+            "{behavior:?}, pressed again"
+        );
+    }
+}
+
+/// A Tile Off note still waiting when its Looper tile is pressed again plays once, at the press,
+/// also while Tile On plays nothing: the step has nothing left to play, whether the finger stays
+/// down over it or not. The finger's own Off comes once it has been down over a step and the tile
+/// goes dark.
+#[test]
+fn a_silent_press_plays_the_off_still_waiting_on_its_tile() {
+    let silent = [Vec::<bool>::new()];
+    for (mode, held) in [
+        ("play", true),
+        ("play", false),
+        ("overdub", true),
+        ("overdub", false),
+    ] {
+        let config = serde_json::json!({ "mode": mode });
+        let mut engine = engine(
+            (NativeBehavior::Looper, config),
+            [Nothing, Nothing, NoteOn],
+            true,
+        );
+        let darken = |engine: &mut NativeLayerEngine| {
+            grid(engine, false);
+            let clear = crate::behavior::BehaviorActionInput {
+                action_type: "clearLoop".into(),
+            };
+            engine
+                .on_input_result(DeviceInput::BehaviorAction(clear), None)
+                .unwrap();
+        };
+        grid(&mut engine, true);
+        assert_eq!(steps(&mut engine, 1), silent);
+        darken(&mut engine);
+        let press = DeviceInput::GridPress { x: 3, y: 2 };
+        let pressed = engine.on_input_result(press, None).unwrap();
+        let offs = pressed.waiting_offs.iter();
+        let offs: Vec<bool> = offs
+            .map(|(event, _)| matches!(event, MusicalEvent::NoteOn { .. }))
+            .collect();
+        assert_eq!(offs, [true], "{mode}, held {held}");
+        if held {
+            assert_eq!(steps(&mut engine, 1), silent, "{mode}, over the step");
+            darken(&mut engine);
+            assert_eq!(steps(&mut engine, 1), [vec![true]], "{mode}, its own Off");
+        } else {
+            darken(&mut engine);
+            assert_eq!(steps(&mut engine, 1), silent, "{mode}, tapped");
+        }
     }
 }
 

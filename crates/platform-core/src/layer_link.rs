@@ -140,6 +140,8 @@ impl LayerLink {
             }
             live_tiles.append(&mut previewed);
         }
+        let ended: Vec<_> = ended.into_iter().map(|(x, y)| (x, y, false)).collect();
+        let ended = self.live_tile_intents(&ended, &change.after);
         let (live_tiles, waiting_offs) = self.play_change(&change, live_tiles, &ended);
         NativeInputResult {
             live_tiles,
@@ -157,7 +159,7 @@ impl LayerLink {
         &mut self,
         change: &TileChange,
         mut live_tiles: Vec<TileTriggerIntent>,
-        ended: &[(usize, usize)],
+        ended: &[TileTriggerIntent],
     ) -> (Vec<TileTriggerIntent>, WaitingOffs) {
         // A press at intensity 0 has played live even where the count keeps it from the
         // runtime, so no later step plays it again. While Tile On plays no note a press is
