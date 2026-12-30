@@ -64,7 +64,8 @@ impl Run {
     }
 
     /// A Notes In key on the only pad of its sample of the Hold Sampler, the pad cleared with an
-    /// Assign tap while the key is down: its key-up leaves nothing held.
+    /// Assign tap while the key is down: its key-up leaves nothing of its layer in the Arp or
+    /// held. Another layer's key on the slot may still wait for its Off in its Delay.
     pub(super) fn arp_key_outlives_its_pad(&mut self) {
         let at = "arp pad";
         menu_pick_value(&mut self.runner, "instruments.2.type", "sampler");
@@ -101,7 +102,17 @@ impl Run {
         for offset in 0..STEP {
             self.pulse(&format!("{at}up{offset}"));
         }
-        let held = self.runner.held_keys.held(2);
+        let pool = &self.runner.link_arp.pools[2][2];
+        let turning = pool.keys.iter().chain(&pool.covered);
+        let turning = turning.map(|key| key.press.key.note).collect::<Vec<_>>();
+        assert!(
+            turning.is_empty(),
+            "{at}: the key let up leaves {turning:?} in the Arp"
+        );
+        let held = (self.runner.held_keys.keys_of(2).into_iter())
+            .filter(|(_, _, holds, (layer, _), ..)| *holds && layer.is_none_or(|layer| layer == 2))
+            .map(|(pitch, ..)| pitch)
+            .collect::<Vec<_>>();
         assert!(held.is_empty(), "{at}: the key let up leaves {held:?} held");
     }
 }
