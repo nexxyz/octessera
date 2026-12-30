@@ -749,7 +749,9 @@ change; only the distance per detent does.
   hit, each second one being taken as the first one's echo; a thru that echoes each note twice
   loops, as only the first echo is recognized; a thru whose round trip takes longer than 20 ms can
   loop a short tap; and one that takes longer than 250 ms loops every key, held or not, as each late
-  echo plays again. Keep the thru of the gear you play off. Note-offs are never dropped, so a player
+  echo plays again. Keep the thru of the gear you play off. A key pressed within 250 ms on the very
+  note, channel and velocity another held key just sent is taken for its echo and presses nothing: in
+  C major, hold C#, which plays C, and press C right after it at the same velocity. Note-offs are never dropped, so a player
   repeating a key, even at a fixed velocity, plays every hit at least 20 ms apart; an incoming
   note-off leaves Octessera's own notes remembered, as a device echoes a retrigger's note-off right
   before its note-on.

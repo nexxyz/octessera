@@ -67,7 +67,7 @@ fn a_drum_key_plays_its_pad_tuned_and_transposed_once() {
 #[test]
 fn a_key_plays_every_pad_set_to_its_sample_voice_or_note() {
     let pads = |instrument: &NativeInstrumentSlot, note: u8| {
-        let pads = midi_note_pads::pads_for_key(instrument, note);
+        let pads = midi_note_pads::pads_for_key(instrument, note).expect("an instrument with pads");
         pads.map(Pad::index).collect::<Vec<_>>()
     };
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
@@ -117,7 +117,7 @@ fn a_key_plays_every_pad_set_to_its_sample_voice_or_note() {
         InstrumentType::None,
     ] {
         slot.kind = kind;
-        assert!((0..=127).all(|note| pads(slot, note).is_empty()));
+        assert!((0..=127).all(|note| midi_note_pads::pads_for_key(slot, note).is_none()));
     }
 }
 

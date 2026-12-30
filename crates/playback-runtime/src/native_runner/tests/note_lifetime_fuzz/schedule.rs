@@ -84,7 +84,9 @@ impl Run {
                     self.notes_in(&at, channel, 36 + channel, 100);
                 }
                 let drum = &self.runner.instruments[3];
-                let placed = |note: &u8| pads_for_key(drum, *note).next().is_some();
+                let placed = |note: &u8| {
+                    pads_for_key(drum, *note).is_some_and(|mut pads| pads.next().is_some())
+                };
                 let note = (0..128).find(placed).expect("a drum on a pad");
                 self.notes_in(&at, LOOPER as u8, note, 100);
             }

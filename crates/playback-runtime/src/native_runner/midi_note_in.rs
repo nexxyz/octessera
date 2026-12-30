@@ -46,8 +46,8 @@ impl NativeRunner {
     fn tile_for_key(&self, layer: usize, note: u8) -> Option<usize> {
         let NativeLayer { link, engine, .. } = &self.layers[layer];
         let instrument = self.instruments.get(link.activate.slot);
-        if let Some(instrument) = instrument.filter(|instrument| instrument.kind.plays_pads()) {
-            return pads_for_key(instrument, note)
+        if let Some(pads) = instrument.and_then(|instrument| pads_for_key(instrument, note)) {
+            return pads
                 .filter(|pad| link.mapping_tile(pad.tile()) == pad.tile())
                 .filter(|pad| engine.plays_tile(pad.index()))
                 .min()

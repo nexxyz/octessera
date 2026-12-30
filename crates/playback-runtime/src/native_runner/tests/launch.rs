@@ -221,7 +221,7 @@ fn place(runner: &NativeRunner, layer: usize) -> (Vec<bool>, Vec<usize>, Option<
     )
 }
 
-/// The pitches `layer`'s own slot holds, lowest first. A MIDI key for a dark tile, on none the loop
+/// A MIDI key for a dark tile, on none the loop
 /// taps, of `layer` that plays another pitch than the finger's tile (6, 5).
 fn key_beside_the_finger(runner: &NativeRunner, layer: usize) -> u8 {
     let engine = &runner.layers[layer].engine;
@@ -243,6 +243,7 @@ fn key_beside_the_finger(runner: &NativeRunner, layer: usize) -> u8 {
         .expect("a dark tile")
 }
 
+/// The pitches `layer`'s own slot holds, lowest first.
 fn held_on(runner: &NativeRunner, layer: usize) -> Vec<u8> {
     let mut held = runner.held_keys.held(layer as u8);
     held.sort_unstable();

@@ -23,11 +23,14 @@ fn voice_for_key(instrument: &NativeInstrumentSlot, note: u8) -> Option<usize> {
 }
 
 /// The pads of a Sampler, Drum or MIDI Drum that play a key at `note`: those set to its sample
-/// slot, voice or note.
+/// slot, voice or note. None on an instrument that plays notes.
 pub(super) fn pads_for_key(
     instrument: &NativeInstrumentSlot,
     note: u8,
-) -> impl Iterator<Item = Pad> + '_ {
+) -> Option<impl Iterator<Item = Pad> + '_> {
+    if !instrument.kind.plays_pads() {
+        return None;
+    }
     let voice = voice_for_key(instrument, note);
     let voiced = instrument.pad_assignments().iter();
     let voiced = voiced.filter(move |assigned| Some(assigned.voice) == voice);
@@ -36,7 +39,6 @@ pub(super) fn pads_for_key(
         _ => &[],
     };
     let noted = notes.iter().filter(move |assigned| assigned.note == note);
-    voiced
-        .map(|assigned| assigned.pad)
-        .chain(noted.map(|assigned| assigned.pad))
+    let pads = voiced.map(|assigned| assigned.pad);
+    Some(pads.chain(noted.map(|assigned| assigned.pad)))
 }

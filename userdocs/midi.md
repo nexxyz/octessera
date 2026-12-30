@@ -222,7 +222,8 @@ twin, or neither, pick yours again.
 **A key you play now and then stays silent.** When MIDI In and MIDI Out are the
 same device or a computer, Octessera ignores any note that comes back within a
 quarter of a second of sending it. That stops echoes, but it also swallows your
-key if you hit the same note at that moment.
+key if you hit the same note at that moment. Two keys that play the same tile,
+like C and C# in C major, can do that too.
 
 **You were hoping for program changes, bank select or SysEx.** Octessera
 doesn't act on them.

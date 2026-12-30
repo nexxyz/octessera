@@ -386,7 +386,9 @@ Live Show Mode > End, MIDI port and Bluetooth menu rows run without confirmation
   - Known limits of the guard, wherever keys play notes on MIDI out: a key repeated faster than
     every 20 ms at one velocity can lose every other hit; a thru that echoes each note twice loops;
     one with a round trip longer than 20 ms can loop a short tap, and one longer than 250 ms loops
-    every key. Keep the thru of the gear you play off.
+    every key. Keep the thru of the gear you play off. A key pressed within 250 ms on the very note,
+    channel and velocity another held key just sent is taken for its echo and presses nothing: in C
+    major, hold C#, which plays C, and press C right after it at the same velocity.
   - Off ignores incoming notes. It is a System setting, not saved with patches.
 - `In Transp.` (saved as `runtimeConfig.midi.notesInTranspose`, default off) decides which note of a
   tile a key is matched with. Off, the one you hear, the layer's Play Transpose included, so C on
@@ -491,8 +493,8 @@ changed edit saves System like any other System preference, shows `Applying...`,
 - Stable key `system.configureWifi`, on Raspberry and Orange. The confirmation is `Open Wi-Fi Setup`
   (`Playback stops.`, `Wi-Fi disconnects.`, `Setup may change:`, `SSH, hostname,`, `and login.`)
   with `Cancel` and `Open Portal`; Cancel toasts `Canceled`.
-- `Open Portal` stops and resets playback, clears note state, and sends MIDI panic/all-notes-off
-  cleanup. Playback never auto-resumes. It emits the typed setup portal effect, and opening the
+- `Open Portal` stops and resets playback, clears note state, lets go of every tile, also one under a finger, and
+  sends MIDI panic/all-notes-off cleanup. Playback never auto-resumes. It emits the typed setup portal effect, and opening the
   portal switches the Wi-Fi setting back on, saves it to System like a Wi-Fi menu row edit (so Shutdown isn't
   refused and a power pull keeps it) and removes the switch file before the radio comes on.
 - The modal reports `starting`, `portal_ready` with `Join this Wi-Fi:` then `Octessera Setup <4-char code>`,
@@ -755,7 +757,8 @@ desktop UI only renders the resulting snapshot.
 
 ## Panic, Basic Help, Reboot, Shutdown
 
-- `Panic` (`midi.panic`) confirms with `Confirm Panic` / `Send MIDI panic?`. `Basic Help` opens
+- `Panic` (`midi.panic`) confirms with `Confirm Panic` / `Send MIDI panic?`. It ends every
+  note and lets go of every tile, also one under a finger, which has to press again. `Basic Help` opens
   native help with the shortcut cheat sheet.
 - `Reboot` and `Shutdown` confirm, then run the recovery save. Both (and the Perf. Mode app
   restart) refuse with a toast while something is unsaved: `Still saving. Try again in a few
