@@ -356,21 +356,21 @@ Shape
   (`-24..24` st), Pad Fine (`-100..100` cents), and Pad Level (Base, High, Medium, Low) onto the
   pad of each grid tile you press (every tile plays its own pad, one to one), together with the
   selected sample slot (Sampler) or voice (Drum). Stamps carry a
-  level only while the slot's Vel Levels is on. With Vel Levels off, every tile plays as a Base
-  tile; the High, Medium and Low its tiles carry stay saved and play again once it is back on.
+  level only while the slot's Vel Levels is on. With Vel Levels off, every pad plays as a Base
+  pad; the High, Medium and Low its pads carry stay saved and play again once it is back on.
 - Each instrument saves its stamp values with the patch as `instruments[i].tileStamp`, with
   `level: null` for Base. Loading a patch replaces them; a patch saved without them loads
   Pad Tune 0, Pad Fine 0 and Base.
-- Base-level tiles play Base Vel scaled by the trigger velocity (a Drum's Base Vel 127 passes the
-  trigger velocity through). High/Medium/Low tiles play the Vel Levels velocities, scaled the same way.
+- Base-level pads play Base Vel scaled by the trigger velocity (a Drum's Base Vel 127 passes the
+  trigger velocity through). High/Medium/Low pads play the Vel Levels velocities, scaled the same way.
 - Stamped values are offsets, so slot-wide Tune, Gain, Filter, velocity shaping, and their
-  modulation bindings still act on every stamped tile.
-- Follow Transp. (default off) lets Play Transpose shift this instrument's tiles too (see
+  modulation bindings still act on every assigned pad.
+- Follow Transp. (default off) lets Play Transpose shift this instrument's pads too (see
   [Transpose](play.md#transpose) for which layers transpose).
-- Follow Pitch (default off) plays each tile at the incoming Link note, an Arp's Octaves and Custom steps
+- Follow Pitch (default off) plays each pad at the incoming Link note, an Arp's Octaves and Custom steps
   included, relative to C4 (MIDI 60); the
   stamped Pad Tune/Fine then says how far to retune the sample so it sounds right at C4.
-- The combined tile pitch is clamped to ±48 semitones.
+- The combined pad pitch is clamped to ±48 semitones.
 - Note Off (`instruments.N.noteOff`, saved with the patch, default `ignore`) decides what a
   note-off from any source (a layer, Keys, Notes In, the Looper) does to a One-Shot note: `cut`
   ends it early (the Sampler sample stops, the Drum hit fades through the kit's 30 ms release),
@@ -381,8 +381,8 @@ Shape
   plain note-offs: there a One-Shot whose Note
   Off is `ignore` rings out, internal or MIDI, an Arp turn included. A Send MIDI copy of a hit is a fixed 100 ms note with its own note-off either way. Note
   Off is not a binding target.
-- On these slots a key is the pitch on one sample pad (sample slot or kit voice): tiles on
-  different pads never cut each other, not even on one note, and the same pad again strikes its
+- On these slots a key is the pitch on one sample pad (sample slot or kit voice): different
+  pads never cut each other, not even on one note, and the same pad again strikes its
   key again.
 
 ### Binding targets
@@ -409,7 +409,7 @@ Instrument menu rows offered as modulation, XY, and Aux targets:
 - Drum: the slot's Gain, Vel Sens, Filter Cutoff, Res, Env Amount and Key Tracking (live), its
   Filter Env (read when a hit starts), its Filter Type (rebuilds the kit, as its menu edit does),
   Base Vel, the Vel Levels switch, Vel Levels High, Medium and Low, Follow Transp. and Follow Pitch
-  (read when a stamped tile fires),
+  (read when an assigned pad is struck),
   the Voice selector (picks the voice the Edit menu rows show, like the Sampler's Sample Slot), plus each
   voice's Tune, Decay, Tone, Attack, Sweep Pitch, Sweep Time, Noise and Level, which change the next
   hits and never ringing ones.

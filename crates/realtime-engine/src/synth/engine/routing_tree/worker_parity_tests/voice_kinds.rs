@@ -25,8 +25,10 @@ fn start_voices(engine: &mut SynthEngine, kind: &str) {
         }
         "sampler" => {
             drop(engine.set_sample_banks(one_shot_banks()));
-            for (pad, pitch_cents) in [(0, 0), (1, 700), (2, 1_200)] {
-                engine.pad_hit(0, 0, pad, pitch_cents, 110, None);
+            for (pad, pitch_cents, length_ms) in
+                [(0, 0, None), (1, 700, Some(30)), (2, 1_200, None)]
+            {
+                engine.pad_hit(0, 0, pad, pitch_cents, 110, length_ms);
             }
         }
         _ => {
