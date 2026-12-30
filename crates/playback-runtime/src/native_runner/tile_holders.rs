@@ -3,26 +3,33 @@
 
 use super::{GRID_HEIGHT, GRID_WIDTH, LAYER_COUNT};
 
-const _: () = assert!(GRID_WIDTH * GRID_HEIGHT <= u64::BITS as usize);
+const TILE_COUNT: usize = GRID_WIDTH * GRID_HEIGHT;
 
-/// Per layer, the tiles a finger holds, as a bit mask by tile index.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+/// Per layer, whether a finger holds each tile, by tile index.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct TileHolders {
-    fingers: [u64; LAYER_COUNT],
+    fingers: [[bool; TILE_COUNT]; LAYER_COUNT],
+}
+
+impl Default for TileHolders {
+    fn default() -> Self {
+        Self {
+            fingers: [[false; TILE_COUNT]; LAYER_COUNT],
+        }
+    }
 }
 
 impl TileHolders {
     /// A finger's press of `tile` went to `layer`.
     pub(super) fn finger_down(&mut self, layer: usize, tile: usize) {
-        self.fingers[layer] |= 1 << tile;
+        self.fingers[layer][tile] = true;
     }
 
     /// The finger on `tile` lets go: the layers that held it and let it up now.
     pub(super) fn finger_up(&mut self, tile: usize) -> Vec<usize> {
         let mut layers = Vec::new();
         for (layer, fingers) in self.fingers.iter_mut().enumerate() {
-            if *fingers >> tile & 1 == 1 {
-                *fingers &= !(1 << tile);
+            if std::mem::take(&mut fingers[tile]) {
                 layers.push(layer);
             }
         }
@@ -30,9 +37,8 @@ impl TileHolders {
     }
 
     /// The tiles some finger holds on any layer, by tile index.
-    pub(super) fn finger_tiles(&self) -> impl Iterator<Item = usize> {
-        let held = self.fingers.iter().fold(0, |held, fingers| held | fingers);
-        (0..GRID_WIDTH * GRID_HEIGHT).filter(move |tile| held >> tile & 1 == 1)
+    pub(super) fn finger_tiles(&self) -> impl Iterator<Item = usize> + '_ {
+        (0..TILE_COUNT).filter(|tile| self.fingers.iter().any(|fingers| fingers[*tile]))
     }
 }
 
