@@ -1,4 +1,4 @@
-use platform_core::LAYER_COUNT;
+use platform_core::{GRID_HEIGHT, GRID_WIDTH, LAYER_COUNT};
 
 const AXIS_SLOT_COUNT: usize = 2;
 const LAYER_XY_SOURCE_COUNT: usize = AXIS_SLOT_COUNT * 2;
@@ -11,7 +11,7 @@ const MIDI_CC_BASE: usize = GLOBAL_LFO_BASE + GLOBAL_LFO_SOURCE_COUNT;
 const LAYER_INTENSITY_BASE: usize = MIDI_CC_BASE + MIDI_CC_SOURCE_COUNT;
 
 platform_core::wire_name_enum! {
-    /// What a layer's mapping slot follows: its tile's column, its row, or its intensity.
+    /// What a layer's mapping slots and value lanes follow: its tile's column, its row, or its intensity.
     #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     pub(crate) enum ModulationAxis {
         X => "x",
@@ -29,6 +29,17 @@ pub(crate) enum ModulationSourceError {
     AxisSlot,
     LfoSlot,
     MidiCcSlot,
+}
+
+impl ModulationAxis {
+    /// How many positions it has.
+    pub(crate) const fn size(self) -> usize {
+        match self {
+            Self::X => GRID_WIDTH,
+            Self::Y => GRID_HEIGHT,
+            Self::Intensity => 128,
+        }
+    }
 }
 
 impl ModulationSourceId {

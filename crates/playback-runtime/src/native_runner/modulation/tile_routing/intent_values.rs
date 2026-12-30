@@ -1,26 +1,35 @@
-use super::super::super::{
-    LaneCurve, NativeLinkAxis, NativeLinkIntensity, NativeLinkLayer, NativeValueLane, GRID_HEIGHT,
-    GRID_WIDTH,
-};
+use super::super::super::{LaneCurve, NativeLinkIntensity, NativeLinkLayer, NativeValueLane};
 use crate::native_runner::instrument_runtime::BASE_TRIGGER_VELOCITY;
+use crate::native_runner::lane_sources::{LaneKind, LANE_SOURCE_COUNT};
+use crate::native_runner::modulation::source::ModulationAxis;
 use crate::native_runner::slot_control::ControlValue;
 use platform_core::{IntensityScale, TileTriggerIntent};
 
-/// A value lane's input: the tile a press came from, if any, and the intensity it plays at
-/// after Amount and Offset, at least 1.
+/// Where a press stands on what the value lanes follow, by `ModulationAxis`: its tile's column and
+/// row, and the intensity it plays at after Amount and Offset, at least 1. None where it stands
+/// nowhere, which leaves that source's lanes out.
 #[derive(Clone, Copy)]
-pub(in crate::native_runner) struct LaneInput {
-    pub(in crate::native_runner) tile: Option<(usize, usize)>,
-    pub(in crate::native_runner) level: u8,
-}
+pub(in crate::native_runner) struct LaneInput([Option<u8>; LANE_SOURCE_COUNT]);
 
 impl LaneInput {
     /// The input of `intent`, whose intensity its mapping already put through Amount and Offset.
     pub(in crate::native_runner) fn of_intent(intent: &TileTriggerIntent) -> Self {
-        Self {
-            tile: Some((intent.x, intent.y)),
-            level: intent.intensity.max(1),
-        }
+        Self([
+            Some(intent.x as u8),
+            Some(intent.y as u8),
+            Some(intent.intensity.max(1)),
+        ])
+    }
+
+    /// The input of a key from no tile at `level`.
+    pub(in crate::native_runner) fn of_level(level: u8) -> Self {
+        Self([None, None, Some(level.max(1))])
+    }
+
+    /// `lane`'s value where this stands on its `source`.
+    fn value(&self, source: ModulationAxis, lane: &NativeValueLane) -> Option<u8> {
+        let position = self.0[source as usize]?;
+        Some(value_from_lane(usize::from(position), source.size(), lane))
     }
 }
 
@@ -50,65 +59,39 @@ impl NativeLinkIntensity {
     /// velocity with the lane off.
     pub(in crate::native_runner) fn velocity(&self, level: u8) -> u8 {
         if self.velocity.enabled {
-            intensity_lane_value(level, &self.velocity).clamp(1, 127)
+            let size = ModulationAxis::Intensity.size();
+            value_from_lane(usize::from(level), size, &self.velocity).clamp(1, 127)
         } else {
             BASE_TRIGGER_VELOCITY
         }
     }
 }
 
-/// An Intensity lane's value at `level`, as an X/Y lane's along a 128-tile axis.
-fn intensity_lane_value(level: u8, lane: &NativeValueLane) -> u8 {
-    value_from_lane(usize::from(level), 128, lane)
-}
-
-/// What `sense`'s X/Y and Intensity lanes move for `input`, in the order it is sent: the filter,
-/// then the bend.
+/// What `sense`'s lanes move for `input`, in the order it is sent: the filter, then the
+/// bend.
 pub(in crate::native_runner) fn lane_values(
     input: LaneInput,
     sense: &NativeLinkLayer,
 ) -> impl Iterator<Item = ControlValue> {
-    let lanes = |lane: fn(&NativeLinkAxis) -> &NativeValueLane, intensity: &NativeValueLane| {
-        lane_average(input, lane(&sense.x), lane(&sense.y), intensity)
-    };
-    let intensity = &sense.intensity;
+    let lanes = |kind| lane_average(input, sense, kind);
     [
-        lanes(|axis| &axis.filter_cutoff, &intensity.filter_cutoff).map(ControlValue::Cutoff),
-        lanes(|axis| &axis.filter_resonance, &intensity.filter_resonance)
-            .map(ControlValue::Resonance),
-        lanes(|axis| &axis.bend, &intensity.bend)
-            .map(|value| ControlValue::Bend(bend_lane_position(value))),
+        lanes(LaneKind::FilterCutoff).map(ControlValue::Cutoff),
+        lanes(LaneKind::FilterResonance).map(ControlValue::Resonance),
+        lanes(LaneKind::Bend).map(|value| ControlValue::Bend(bend_lane_position(value))),
     ]
     .into_iter()
     .flatten()
 }
 
-/// The value of the X, Y and Intensity lanes of one kind: the enabled one, or the average of
-/// those enabled. A press from no tile has only its Intensity lane.
-fn lane_average(
-    input: LaneInput,
-    x: &NativeValueLane,
-    y: &NativeValueLane,
-    intensity: &NativeValueLane,
-) -> Option<u8> {
-    let (sum, count) = [
-        input
-            .tile
-            .filter(|_| x.enabled)
-            .map(|(column, _)| value_from_lane(column, GRID_WIDTH, x)),
-        input
-            .tile
-            .filter(|_| y.enabled)
-            .map(|(_, row)| value_from_lane(row, GRID_HEIGHT, y)),
-        intensity
-            .enabled
-            .then(|| intensity_lane_value(input.level, intensity)),
-    ]
-    .into_iter()
-    .flatten()
-    .fold((0u16, 0u16), |(sum, count), value| {
-        (sum + u16::from(value), count + 1)
-    });
+/// The value of `sense`'s lanes of `kind` at `input`: the one that is on, or the average of those
+/// that are.
+fn lane_average(input: LaneInput, sense: &NativeLinkLayer, kind: LaneKind) -> Option<u8> {
+    let (sum, count) = sense
+        .averaged_lanes_on(kind)
+        .filter_map(|(source, lane)| input.value(source, lane))
+        .fold((0u16, 0u16), |(sum, count), value| {
+            (sum + u16::from(value), count + 1)
+        });
     (count > 0).then(|| (sum / count) as u8)
 }
 
@@ -125,20 +108,8 @@ pub(in crate::native_runner) fn velocity_from_intent(
     intent: &TileTriggerIntent,
     sense: &NativeLinkLayer,
 ) -> Option<u8> {
-    let mut values = Vec::new();
-    if sense.x.velocity.enabled {
-        values.push(value_from_lane(intent.x, GRID_WIDTH, &sense.x.velocity));
-    }
-    if sense.y.velocity.enabled {
-        values.push(value_from_lane(intent.y, GRID_HEIGHT, &sense.y.velocity));
-    }
-    if values.is_empty() {
-        return None;
-    }
-    Some(
-        ((values.iter().map(|value| u16::from(*value)).sum::<u16>() / values.len() as u16)
-            .clamp(1, 127)) as u8,
-    )
+    let velocity = lane_average(LaneInput::of_intent(intent), sense, LaneKind::Velocity)?;
+    Some(velocity.clamp(1, 127))
 }
 
 pub(in crate::native_runner) fn value_from_lane(

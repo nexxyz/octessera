@@ -7,6 +7,7 @@
 //! change only forgets where the note played last sorts, as the new order ranks notes another way.
 
 use super::algorithm::LayerClock;
+use super::lane_sources::LaneKind;
 use super::{
     ArpMode, NativeLinkLayer, NativeRunner, ScanAxis, ScanDirection, ScanLanes, ScanMapping,
     ScanMode, TriggerAction, TriggerProbabilityMode,
@@ -27,7 +28,7 @@ pub(super) struct LinkRouting {
     arp_mode: ArpMode,
     arp_octaves: u8,
     gate: TriggerProbabilityMode,
-    /// Whether an X, Y or Intensity lane is on: Filter Cutoff, Filter Res and Bend.
+    /// Whether a lane that averages is on: Filter Cutoff, Filter Res and Bend.
     lanes_on: [bool; 3],
 }
 
@@ -49,19 +50,11 @@ impl LinkRouting {
             arp_octaves: link.arp.octave_spread,
             gate: link.trigger_probability_mode,
             lanes_on: [
-                [
-                    link.x.filter_cutoff,
-                    link.y.filter_cutoff,
-                    link.intensity.filter_cutoff,
-                ],
-                [
-                    link.x.filter_resonance,
-                    link.y.filter_resonance,
-                    link.intensity.filter_resonance,
-                ],
-                [link.x.bend, link.y.bend, link.intensity.bend],
+                LaneKind::FilterCutoff,
+                LaneKind::FilterResonance,
+                LaneKind::Bend,
             ]
-            .map(|lanes| lanes.iter().any(|lane| lane.enabled)),
+            .map(|kind| link.averaged_lanes_on(kind).next().is_some()),
         }
     }
 

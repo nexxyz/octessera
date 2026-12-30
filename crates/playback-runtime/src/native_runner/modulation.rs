@@ -15,7 +15,7 @@ use super::link_fields::apply_link_binding_value;
 use super::menu_catch_up::StaleRows;
 use super::timing_rows::{timing_group, TimingSection};
 use super::NativeLayer;
-use super::{NativeParamBinding, NativeRunner, Value, GRID_HEIGHT, GRID_WIDTH};
+use super::{NativeParamBinding, NativeRunner, Value};
 use platform_core::TileTriggerIntent;
 
 use super::note_unit_to_pulses;
@@ -82,11 +82,6 @@ impl NativeRunner {
             return false;
         };
         let bindings = layer.param_mods.slots(axis).to_vec();
-        let size = match axis {
-            ModulationAxis::X => GRID_WIDTH,
-            ModulationAxis::Y => GRID_HEIGHT,
-            ModulationAxis::Intensity => 128,
-        };
         let mut moved = false;
         for (slot, binding) in bindings.into_iter().enumerate() {
             let source = ModulationSourceId::layer_axis(layer_index, axis, slot)
@@ -98,7 +93,7 @@ impl NativeRunner {
             let Some(coordinate) = coordinate else {
                 continue;
             };
-            let normalized = f64::from(axis_norm(coordinate, size, binding.invert));
+            let normalized = f64::from(axis_norm(coordinate, axis.size(), binding.invert));
             // A manual edit keeps the key until the axis moves to another coordinate.
             if self
                 .modulation_process

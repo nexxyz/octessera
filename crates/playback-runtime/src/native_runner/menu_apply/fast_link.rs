@@ -61,11 +61,11 @@ impl NativeRunner {
             if suffix == "link.arp.mode" {
                 self.menu.show_link_arp_rows(index, &layer.arp);
             }
-            if ["link.x.", "link.y.", "link.intensity."]
-                .iter()
-                .any(|group| suffix.starts_with(group))
-                && suffix.ends_with(".enabled")
-            {
+            let source = suffix
+                .strip_prefix("link.")
+                .and_then(|field| field.split_once('.'))
+                .and_then(|(group, _)| ModulationAxis::from_wire_name(group));
+            if source.is_some() && suffix.ends_with(".enabled") {
                 self.menu.show_link_axis_rows(index, layer);
             }
             // A Custom Arp's Degrees decide which scale rows Stamp mode shows.

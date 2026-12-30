@@ -1,4 +1,5 @@
 use super::delay_stamps::{DelayStamp, DELAY_STAMP_COUNT, MAX_RETRIGGER_COUNT};
+use super::lane_sources::{LANE_KIND_COUNT, LANE_SOURCE_COUNT};
 use super::link_arp_pattern::PATTERN_STEPS;
 use super::modulation::target::TargetValueKind;
 use super::modulation::value::{
@@ -179,7 +180,7 @@ const DELAY_STAMP_FIELDS: &[LinkField<DelayStamp>] = &[
     }),
 ];
 
-/// A value lane's fields; an Intensity lane has all but the last, Grid Offs.
+/// A value lane's fields; one that follows no axis of the grid has all but the last, Grid Offs.
 const LANE_FIELDS: &[LinkField<NativeValueLane>] = &[
     bindable("enabled", Switch, |l, v| {
         apply_bool_value(&mut l.enabled, v)
@@ -193,7 +194,7 @@ const LANE_FIELDS: &[LinkField<NativeValueLane>] = &[
         apply_i32_value(&mut l.grid_offset, v, -7, 7)
     }),
 ];
-const INTENSITY_LANE_FIELDS: &[LinkField<NativeValueLane>] =
+const UNSHIFTED_LANE_FIELDS: &[LinkField<NativeValueLane>] =
     LANE_FIELDS.split_at(LANE_FIELDS.len() - 1).0;
 
 const EVENT_GROUPS: [&str; 3] = [
@@ -207,26 +208,35 @@ const DELAY_STAMP_GROUPS: [&str; DELAY_STAMP_COUNT] = [
     "delayStamps.2.",
     "delayStamps.3.",
 ];
-const AXIS_LANE_GROUPS: [[&str; 4]; 2] = [
-    [
-        "x.velocity.",
-        "x.filterCutoff.",
-        "x.filterResonance.",
-        "x.bend.",
-    ],
-    [
-        "y.velocity.",
-        "y.filterCutoff.",
-        "y.filterResonance.",
-        "y.bend.",
-    ],
-];
-
-const INTENSITY_LANE_GROUPS: [&str; 4] = [
-    "intensity.velocity.",
-    "intensity.filterCutoff.",
-    "intensity.filterResonance.",
-    "intensity.bend.",
+/// The fields and groups of each source's lanes, as `lanes_mut` lists them.
+const LANE_GROUPS: [(&[LinkField<NativeValueLane>], [&str; LANE_KIND_COUNT]); LANE_SOURCE_COUNT] = [
+    (
+        LANE_FIELDS,
+        [
+            "x.velocity.",
+            "x.filterCutoff.",
+            "x.filterResonance.",
+            "x.bend.",
+        ],
+    ),
+    (
+        LANE_FIELDS,
+        [
+            "y.velocity.",
+            "y.filterCutoff.",
+            "y.filterResonance.",
+            "y.bend.",
+        ],
+    ),
+    (
+        UNSHIFTED_LANE_FIELDS,
+        [
+            "intensity.velocity.",
+            "intensity.filterCutoff.",
+            "intensity.filterResonance.",
+            "intensity.bend.",
+        ],
+    ),
 ];
 
 /// Where a Link field lives under `link`: its group prefix (`""`, `"mapping.stable."`,
@@ -274,29 +284,10 @@ pub(super) fn set_link_fields(
     for (stamp, group) in layer.delay_stamps.iter_mut().zip(DELAY_STAMP_GROUPS) {
         changed |= set_fields(stamp, group, DELAY_STAMP_FIELDS, &mut value_for);
     }
-    for (axis, lane_groups) in [&mut layer.x, &mut layer.y]
-        .into_iter()
-        .zip(AXIS_LANE_GROUPS)
-    {
-        let lanes = [
-            &mut axis.velocity,
-            &mut axis.filter_cutoff,
-            &mut axis.filter_resonance,
-            &mut axis.bend,
-        ];
-        for (lane, group) in lanes.into_iter().zip(lane_groups) {
-            changed |= set_fields(lane, group, LANE_FIELDS, &mut value_for);
+    for (lanes, (fields, groups)) in layer.lanes_mut().into_iter().zip(LANE_GROUPS) {
+        for (lane, group) in lanes.into_iter().zip(groups) {
+            changed |= set_fields(lane, group, fields, &mut value_for);
         }
-    }
-    let intensity = &mut layer.intensity;
-    let lanes = [
-        &mut intensity.velocity,
-        &mut intensity.filter_cutoff,
-        &mut intensity.filter_resonance,
-        &mut intensity.bend,
-    ];
-    for (lane, group) in lanes.into_iter().zip(INTENSITY_LANE_GROUPS) {
-        changed |= set_fields(lane, group, INTENSITY_LANE_FIELDS, &mut value_for);
     }
     changed
 }
@@ -347,17 +338,10 @@ pub(super) fn bindable_link_field_kind(field: &str) -> Option<TargetValueKind> {
             kind_in(DELAY_STAMP_FIELDS, name)
         })
         .or_else(|| {
-            let name = AXIS_LANE_GROUPS
-                .iter()
-                .flatten()
-                .find_map(|lane| field.strip_prefix(lane))?;
-            kind_in(LANE_FIELDS, name)
-        })
-        .or_else(|| {
-            let name = INTENSITY_LANE_GROUPS
-                .iter()
-                .find_map(|lane| field.strip_prefix(lane))?;
-            kind_in(INTENSITY_LANE_FIELDS, name)
+            LANE_GROUPS.iter().find_map(|(fields, groups)| {
+                let name = groups.iter().find_map(|lane| field.strip_prefix(lane))?;
+                kind_in(fields, name)
+            })
         });
     match found? {
         (Choice, true) => Some(TargetValueKind::Enum),

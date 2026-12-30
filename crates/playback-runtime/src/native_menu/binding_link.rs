@@ -148,23 +148,7 @@ pub(super) fn link_binding_group(
     let mut sense = NativeLinkLayer::clone(config.link_layers.get(index)?);
     sense.scan_mode = ScanMode::Scanning;
     sense.scan_sections = sense.scan_sections.max(2);
-    for axis in [&mut sense.x, &mut sense.y] {
-        for lane in [
-            &mut axis.velocity,
-            &mut axis.filter_cutoff,
-            &mut axis.filter_resonance,
-            &mut axis.bend,
-        ] {
-            lane.enabled = true;
-        }
-    }
-    let intensity = &mut sense.intensity;
-    for lane in [
-        &mut intensity.velocity,
-        &mut intensity.filter_cutoff,
-        &mut intensity.filter_resonance,
-        &mut intensity.bend,
-    ] {
+    for lane in sense.lanes_mut().into_iter().flatten() {
         lane.enabled = true;
     }
     let prefix = format!("layers.{index}.link");

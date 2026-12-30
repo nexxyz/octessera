@@ -179,6 +179,7 @@ mod error_presentation_results;
 mod hardware_test;
 mod key_drains;
 mod key_sound;
+mod lane_sources;
 mod link_events;
 mod link_fields;
 mod link_payload;

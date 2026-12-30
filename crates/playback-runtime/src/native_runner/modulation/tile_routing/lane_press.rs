@@ -98,10 +98,7 @@ pub(in crate::native_runner) fn lane_controls<'a>(
 ) -> impl Iterator<Item = LinkEvent> + 'a {
     let input = match &press.source {
         PressSource::Tile(intent) => LaneInput::of_intent(intent),
-        PressSource::Keyboard(velocity) => LaneInput {
-            tile: None,
-            level: sense.intensity.level(*velocity).max(1),
-        },
+        PressSource::Keyboard(velocity) => LaneInput::of_level(sense.intensity.level(*velocity)),
     };
     controls_at(input, press.key.slot, sense)
 }
