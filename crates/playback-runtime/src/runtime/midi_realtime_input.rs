@@ -1,7 +1,7 @@
 //! Incoming MIDI realtime bytes (clock, Start, Continue, Stop) become runner transport messages.
 
 use super::{CoreRunner, HostAdapter, PlaybackRuntime, RuntimeDispatchInput, RuntimeIngest};
-use crate::midi_port_status::KEYBOARD_GONE_CONTROLLERS;
+use crate::midi_port_status::keyboard_gone;
 use crate::protocol::{ClockArrival, HostMessage};
 use std::time::{Duration, Instant};
 
@@ -116,19 +116,17 @@ impl PlaybackRuntime {
             return Ok(output);
         }
         self.active_sensing_at = None;
-        for channel in 0..16 {
-            for controller in KEYBOARD_GONE_CONTROLLERS {
-                output.merge(self.dispatch_inner(
-                    RuntimeDispatchInput::HostMessage(HostMessage::MidiControlChange {
-                        channel,
-                        controller,
-                        value: 0,
-                        detail: 0,
-                    }),
-                    runner,
-                    host,
-                )?);
-            }
+        for (channel, controller) in keyboard_gone() {
+            output.merge(self.dispatch_inner(
+                RuntimeDispatchInput::HostMessage(HostMessage::MidiControlChange {
+                    channel,
+                    controller,
+                    value: 0,
+                    detail: 0,
+                }),
+                runner,
+                host,
+            )?);
         }
         Ok(output)
     }

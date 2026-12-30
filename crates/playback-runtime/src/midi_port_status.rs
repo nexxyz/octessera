@@ -44,16 +44,16 @@ pub fn midi_panic_status(
     }
 }
 
-/// All Notes Off and Reset All Controllers: what a keyboard that is gone gets on every channel.
-pub(crate) const KEYBOARD_GONE_CONTROLLERS: [u8; 2] = [123, 121];
+/// What a keyboard that is gone gets, as (channel, controller): All Notes Off, then Reset All
+/// Controllers on every channel, so the keys it held go up and its wheels rest.
+pub(crate) fn keyboard_gone() -> impl Iterator<Item = (u8, u8)> {
+    (0..16).flat_map(|channel| [(channel, 123), (channel, 121)])
+}
 
-/// Sends the runtime `KEYBOARD_GONE_CONTROLLERS` on every channel once a MIDI In connection is
-/// closed, so the keys its device held go up and its wheels rest.
+/// Sends the runtime `keyboard_gone` once a MIDI In connection is closed.
 pub fn release_closed_midi_input_keys(handler: &dyn Fn(Vec<u8>)) {
-    for channel in 0..16 {
-        for controller in KEYBOARD_GONE_CONTROLLERS {
-            handler(vec![0xB0 | channel, controller, 0]);
-        }
+    for (channel, controller) in keyboard_gone() {
+        handler(vec![0xB0 | channel, controller, 0]);
     }
 }
 
