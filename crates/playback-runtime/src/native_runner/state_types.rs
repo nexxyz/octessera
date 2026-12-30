@@ -33,9 +33,6 @@ pub(super) struct NativeUiState {
     pub(super) layer_select_tile: Option<(usize, usize)>,
     /// The tiles whose press the grid took, until their release.
     pub(super) grid_held: [bool; GRID_WIDTH * GRID_HEIGHT],
-    /// Per layer, the held tiles whose press that layer's engine took, so their release reaches
-    /// it whichever layer or page takes the finger-up.
-    pub(super) grid_taken: [[bool; GRID_WIDTH * GRID_HEIGHT]; LAYER_COUNT],
 }
 
 #[derive(Clone, Default)]
@@ -424,7 +421,6 @@ impl Default for NativeUiState {
             combined_button_pressed: false,
             layer_select_tile: None,
             grid_held: [false; GRID_WIDTH * GRID_HEIGHT],
-            grid_taken: [[false; GRID_WIDTH * GRID_HEIGHT]; LAYER_COUNT],
         }
     }
 }

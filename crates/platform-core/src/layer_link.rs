@@ -6,7 +6,7 @@ use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
 use crate::interpretation::{InterpretationProfile, TileTriggerIntent};
 use crate::interpretation_scan::{compute_degree, mapping_tile};
 use crate::layer_tiles::{InputTiles, TileChange};
-use crate::mapping::{activate_tile_for_note, map_intents_to_musical_events, MappingConfig};
+use crate::mapping::{map_intents_to_musical_events, nearest_tile_for_note, MappingConfig};
 use crate::{MusicalEvent, NativeInputResult, TileTriggerKind, WaitingOffs};
 use scan_line::SCAN_LINE_LEN;
 use tile_notes::TileNotes;
@@ -99,7 +99,9 @@ impl LayerLink {
     }
 
     pub(crate) fn tile_for_note(&self, note: u8) -> Option<usize> {
-        activate_tile_for_note(&self.interpretation_profile, &self.mapping_config, note)
+        nearest_tile_for_note(&self.interpretation_profile, &self.mapping_config, note)
+            .filter(|(_, played)| *played == note)
+            .map(|(tile, _)| tile)
     }
 
     pub(crate) fn note_scanned_events(

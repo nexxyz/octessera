@@ -206,26 +206,46 @@ pub fn map_intents_to_musical_events(
     result
 }
 
-/// The lowest-index tile whose press `config` plays as `note`: in Stamp mode the lowest tile
-/// whose mapping is stamped with it.
-pub(crate) fn activate_tile_for_note(
+/// The tile whose press `config` plays nearest to `note`, with the note it plays: of two notes
+/// equally near the lower one, of several tiles with it the lowest index. None below the lowest and
+/// above the highest note any tile plays.
+pub(crate) fn nearest_tile_for_note(
     profile: &InterpretationProfile,
     config: &MappingConfig,
     note: u8,
-) -> Option<usize> {
+) -> Option<(usize, u8)> {
+    let notes = tile_notes(profile, config);
+    let played = || {
+        let tiles = notes.iter().enumerate();
+        tiles.filter_map(|(tile, played)| Some((tile, (*played)?)))
+    };
+    let (_, lowest) = played().min_by_key(|(_, played)| *played)?;
+    let (_, highest) = played().max_by_key(|(_, played)| *played)?;
+    if !(lowest..=highest).contains(&note) {
+        return None;
+    }
+    played().min_by_key(|(tile, played)| (played.abs_diff(note), *played, *tile))
+}
+
+/// The note `config` plays each tile's press as, by tile index; None on an unstamped tile in Stamp
+/// mode.
+fn tile_notes(
+    profile: &InterpretationProfile,
+    config: &MappingConfig,
+) -> [Option<u8>; GRID_WIDTH * GRID_HEIGHT] {
     if let Some(stamps) = &config.note_stamps {
-        return (0..GRID_WIDTH * GRID_HEIGHT).find(|&index| {
+        return std::array::from_fn(|index| {
             let (x, y) = (index % GRID_WIDTH, index / GRID_WIDTH);
             let (x, y) = mapping_tile(GRID_WIDTH, GRID_HEIGHT, x, y, &profile.state.tick);
-            stamps.get(y * GRID_WIDTH + x) == Some(&Some(note))
+            stamps.get(y * GRID_WIDTH + x).copied().flatten()
         });
     }
     let safe = validate_config(config);
     let scale_notes = scale_notes_in_range(&safe);
-    (0..GRID_WIDTH * GRID_HEIGHT).find(|&index| {
+    std::array::from_fn(|index| {
         let (x, y) = (index % GRID_WIDTH, index / GRID_WIDTH);
         let degree = compute_degree(GRID_WIDTH, GRID_HEIGHT, x, y, profile);
-        note_from_degree(degree, &scale_notes, &safe) == i32::from(note)
+        Some(note_from_degree(degree, &scale_notes, &safe) as u8)
     })
 }
 
@@ -325,5 +345,7 @@ fn modulo(value: i32, base: i32) -> i32 {
 
 #[cfg(test)]
 mod mapping_tests;
+#[cfg(test)]
+mod nearest_tile_tests;
 #[cfg(test)]
 mod note_stamp_tests;

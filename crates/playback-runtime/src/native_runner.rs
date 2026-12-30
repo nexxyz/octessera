@@ -168,6 +168,7 @@ mod system_document_tests;
 mod system_store_result_tests;
 mod target_curve;
 mod tick_keys;
+mod tile_holders;
 pub(crate) mod vibrato;
 pub(crate) mod voice_param_rows;
 pub(crate) mod voice_shaping_rows;
@@ -418,6 +419,7 @@ pub struct NativeRunner {
     /// channel, so turning Notes Thru off can put the ones not at rest back to 0.
     thru_controls: [notes_thru::ThruControls; 16],
     live_keys: Vec<live_keys::LiveKey>,
+    tile_holders: tile_holders::TileHolders,
     faders: play_pages::faders::NativeFaders,
     modulation_process: ModulationProcessState,
     aux_bindings: Vec<Option<NativeAuxBinding>>,

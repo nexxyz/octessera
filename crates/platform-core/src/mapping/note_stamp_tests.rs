@@ -3,9 +3,6 @@ use crate::interpretation::{TileTriggerIntent, TileTriggerKind};
 
 #[test]
 fn stamped_tiles_play_their_note_and_unstamped_tiles_play_nothing() {
-    use crate::{
-        AxisStrategy, InterpretationEventProfile, InterpretationStateProfile, TickStrategy,
-    };
     let mut stamps = vec![None; GRID_WIDTH * GRID_HEIGHT];
     stamps[1] = Some(61);
     stamps[9] = Some(40);
@@ -64,17 +61,4 @@ fn stamped_tiles_play_their_note_and_unstamped_tiles_play_nothing() {
         [unstamped[1].clone()],
         "an unstamped tile's Off carries no pitch, only its tile"
     );
-    let profile = InterpretationProfile {
-        id: "stamps".into(),
-        event: InterpretationEventProfile { enabled: true },
-        state: InterpretationStateProfile {
-            enabled: false,
-            tick: TickStrategy::WholeGridTransitions,
-        },
-        x: AxisStrategy::ScaleStep { step: 1 },
-        y: AxisStrategy::ScaleStep { step: 3 },
-    };
-    assert_eq!(activate_tile_for_note(&profile, &config, 61), Some(1));
-    assert_eq!(activate_tile_for_note(&profile, &config, 40), Some(9));
-    assert_eq!(activate_tile_for_note(&profile, &config, 60), None);
 }

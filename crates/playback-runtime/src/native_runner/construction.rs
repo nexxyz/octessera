@@ -123,6 +123,7 @@ impl NativeRunner {
             sustain_down: [false; super::LAYER_COUNT],
             thru_controls: Default::default(),
             live_keys: Vec::with_capacity(16),
+            tile_holders: Default::default(),
             faders: Default::default(),
             modulation_process: ModulationProcessState::default(),
             aux_bindings: seed.aux_bindings,

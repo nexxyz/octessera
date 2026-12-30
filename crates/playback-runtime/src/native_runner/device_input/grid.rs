@@ -6,7 +6,7 @@
 use super::super::play_pages::{ActivePlayMode, PlayBank, PlayMode, LAUNCH_ALL_TILE};
 use super::super::{
     display_layer_index_from_y, DeviceInput, NativeRunner, RuntimeTransportState, GRID_HEIGHT,
-    GRID_WIDTH, LAYER_COUNT,
+    GRID_WIDTH,
 };
 use crate::protocol::RunnerMessage;
 
@@ -129,10 +129,11 @@ impl NativeRunner {
         before: (usize, ActivePlayMode, bool),
     ) -> Result<Vec<RunnerMessage>, String> {
         self.play_live.launch_all &= self.grid_owner() == before;
-        let taken = (0..GRID_WIDTH * GRID_HEIGHT)
-            .filter(|tile| self.display.ui.grid_taken.iter().any(|layer| layer[*tile]))
-            .collect::<Vec<_>>();
-        if taken.is_empty() || self.grid_owner() == before {
+        if self.grid_owner() == before {
+            return Ok(Vec::new());
+        }
+        let taken = self.tile_holders.finger_tiles().collect::<Vec<_>>();
+        if taken.is_empty() {
             return Ok(Vec::new());
         }
         let mut messages = Vec::new();
@@ -147,11 +148,7 @@ impl NativeRunner {
     /// the grid now: their live keys of the tile end, then their behaviors get the finger-up.
     fn release_taken_tile(&mut self, x: usize, y: usize) -> Result<Vec<RunnerMessage>, String> {
         let layers = grid_tile(x, y)
-            .map(|tile| {
-                (0..LAYER_COUNT)
-                    .filter(|layer| std::mem::take(&mut self.display.ui.grid_taken[*layer][tile]))
-                    .collect::<Vec<_>>()
-            })
+            .map(|tile| self.tile_holders.finger_up(tile))
             .unwrap_or_default();
         self.let_up_live_tile(x, y, &layers);
         let mut messages = Vec::new();
@@ -167,7 +164,7 @@ impl NativeRunner {
     /// Remembers that the active layer's engine took the press of tile `x`, `y`.
     fn take_grid_tile(&mut self, x: usize, y: usize) {
         if let Some(tile) = grid_tile(x, y) {
-            self.display.ui.grid_taken[self.active_layer_index][tile] = true;
+            self.tile_holders.finger_down(self.active_layer_index, tile);
         }
     }
 }

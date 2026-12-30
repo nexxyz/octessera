@@ -24,22 +24,16 @@ pub(super) fn keyboard_pad(
 ) -> Option<Option<Option<Pad>>> {
     match instrument.kind {
         InstrumentType::Synth | InstrumentType::Fm | InstrumentType::Pluck => Some(None),
-        InstrumentType::Sampler => {
-            let sample_slot = usize::from(note.wrapping_sub(SAMPLER_FIRST_NOTE));
-            (sample_slot < SAMPLE_SLOTS_PER_INSTRUMENT)
-                .then(|| Some(assigned_pad(instrument, sample_slot, link)))
-        }
-        InstrumentType::Drum => {
-            let voice = drum_voice_for_note(&instrument.drum_config, note)?;
-            Some(Some(assigned_pad(instrument, usize::from(voice), link)))
+        InstrumentType::Sampler | InstrumentType::Drum => {
+            voice_for_key(instrument, note)?;
+            Some(Some(played_pad(pads_for_key(instrument, note), link)))
         }
         InstrumentType::Midi | InstrumentType::MidiDrum => {
             instrument.midi_output_channel().filter(|_| notes_thru)?;
-            Some((instrument.kind == InstrumentType::MidiDrum).then(|| {
-                let pads = instrument.midi_drum.assignments.iter();
-                let pads = pads.filter(|assigned| assigned.note == note);
-                played_pad(pads.map(|assigned| assigned.pad), link)
-            }))
+            Some(
+                (instrument.kind == InstrumentType::MidiDrum)
+                    .then(|| played_pad(pads_for_key(instrument, note), link)),
+            )
         }
         InstrumentType::None => None,
     }
@@ -108,14 +102,33 @@ pub(super) fn drum_voice_for_note(drum_config: &Value, note: u8) -> Option<u8> {
     (0..8).find(|voice| drum_voice_midi_note(drum_config, *voice) == note)
 }
 
-fn assigned_pad(
+/// The sample slot of a Sampler or the voice of a Drum that a key at `note` plays.
+fn voice_for_key(instrument: &NativeInstrumentSlot, note: u8) -> Option<usize> {
+    match instrument.kind {
+        InstrumentType::Sampler => Some(usize::from(note.wrapping_sub(SAMPLER_FIRST_NOTE)))
+            .filter(|slot| *slot < SAMPLE_SLOTS_PER_INSTRUMENT),
+        InstrumentType::Drum => drum_voice_for_note(&instrument.drum_config, note).map(usize::from),
+        _ => None,
+    }
+}
+
+/// The pads of a Sampler, Drum or MIDI Drum that play a key at `note`: those set to its sample
+/// slot, voice or note.
+pub(super) fn pads_for_key(
     instrument: &NativeInstrumentSlot,
-    voice: usize,
-    link: &NativeLinkLayer,
-) -> Option<Pad> {
-    let pads = instrument.pad_assignments().iter();
-    let pads = pads.filter(|assignment| assignment.voice == voice);
-    played_pad(pads.map(|assignment| assignment.pad), link)
+    note: u8,
+) -> impl Iterator<Item = Pad> + '_ {
+    let voice = voice_for_key(instrument, note);
+    let voiced = instrument.pad_assignments().iter();
+    let voiced = voiced.filter(move |assigned| Some(assigned.voice) == voice);
+    let notes = match instrument.kind {
+        InstrumentType::MidiDrum => &instrument.midi_drum.assignments[..],
+        _ => &[],
+    };
+    let noted = notes.iter().filter(move |assigned| assigned.note == note);
+    voiced
+        .map(|assigned| assigned.pad)
+        .chain(noted.map(|assigned| assigned.pad))
 }
 
 /// The lowest of `pads` whose own tile plays it, else the lowest.

@@ -2,6 +2,7 @@
 //! that pad, as a finger on it would: its Tune, and with Notes In Transpose on Play Transpose
 //! under the slot's Follow Transp., shifted once.
 
+use super::super::midi_drum::NativeMidiDrumPad;
 use super::midi_note_in::{keyboard_runner, send_note};
 use super::*;
 use crate::protocol::PadHit;
@@ -58,5 +59,64 @@ fn a_drum_key_plays_its_pad_tuned_and_transposed_once() {
                 if pitch_cents == cents),
             "follow {follow}: {down:?}"
         );
+    }
+}
+
+/// The pads a key plays are all those set to its sample slot, voice or note, and none on a slot
+/// that plays notes.
+#[test]
+fn a_key_plays_every_pad_set_to_its_sample_voice_or_note() {
+    let pads = |instrument: &NativeInstrumentSlot, note: u8| {
+        let pads = midi_note_sound::pads_for_key(instrument, note);
+        pads.map(Pad::index).collect::<Vec<_>>()
+    };
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let slot = &mut runner.instruments[0];
+    let assigned = [(20, 2), (3, 2), (9, 5)];
+
+    slot.kind = InstrumentType::Sampler;
+    slot.sample_assignments = assigned
+        .map(|(tile, voice)| NativePadAssignment {
+            pad: Pad::of_tile(tile % GRID_WIDTH, tile / GRID_WIDTH),
+            voice,
+            level: None,
+            tune_semis: 0,
+            tune_cents: 0,
+        })
+        .to_vec();
+    assert_eq!(pads(slot, 38), [20, 3], "sample slot 3, twice");
+    assert_eq!(pads(slot, 41), [9]);
+    assert!(pads(slot, 36).is_empty(), "sample slot 1 is on no pad");
+    assert!(pads(slot, 35).is_empty() && pads(slot, 44).is_empty());
+
+    slot.kind = InstrumentType::Drum;
+    let tiles =
+        assigned.map(|(tile, voice)| json!({ "x": tile % 8, "y": tile / 8, "voice": voice }));
+    assign_drum_pads(slot, json!(tiles));
+    let note = |voice| drum_config::drum_voice_midi_note(&slot.drum_config, voice);
+    let (twice, once, unplaced) = (note(2), note(5), note(0));
+    assert_eq!(pads(slot, twice), [20, 3]);
+    assert_eq!(pads(slot, once), [9]);
+    assert!(pads(slot, unplaced).is_empty());
+
+    slot.kind = InstrumentType::MidiDrum;
+    slot.midi_drum.assignments = [(20, 38), (3, 38), (9, 41)]
+        .map(|(tile, note)| NativeMidiDrumPad {
+            pad: Pad::of_tile(tile % GRID_WIDTH, tile / GRID_WIDTH),
+            note,
+            velocity: 100,
+        })
+        .to_vec();
+    assert_eq!(pads(slot, 38), [20, 3]);
+    assert_eq!(pads(slot, 41), [9]);
+    assert!(pads(slot, 40).is_empty());
+
+    for kind in [
+        InstrumentType::Synth,
+        InstrumentType::Midi,
+        InstrumentType::None,
+    ] {
+        slot.kind = kind;
+        assert!((0..=127).all(|note| pads(slot, note).is_empty()));
     }
 }
