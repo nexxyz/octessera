@@ -5,10 +5,11 @@
 //! the release names that note's own pitch and pad voice; it is the lane's only memory, and
 //! every drain forgets it.
 
+use super::pad::Pad;
 use super::{
     scan_line_strategy, NativeLinkLayer, NativeRunner, ScanLanes, ScanMode, GRID_HEIGHT, GRID_WIDTH,
 };
-use platform_core::{MusicalEvent, TileTriggerIntent, INSTRUMENT_COUNT};
+use platform_core::{MusicalEvent, TickStrategy, TileTriggerIntent, INSTRUMENT_COUNT};
 
 const LANES: usize = if GRID_WIDTH > GRID_HEIGHT {
     GRID_WIDTH
@@ -67,6 +68,25 @@ pub(super) fn scan_lane(link: &NativeLinkLayer, intent: &TileTriggerIntent) -> u
         link.scan_mapping,
     );
     platform_core::scan_line_position(GRID_WIDTH, GRID_HEIGHT, intent.x, intent.y, &strategy)
+}
+
+/// The scan line of a scanning layer, or none, to tell which pads play in one lane.
+pub(super) struct ScanLine(Option<TickStrategy>);
+
+impl ScanLine {
+    pub(super) fn of(link: &NativeLinkLayer) -> Self {
+        Self((link.scan_mode == ScanMode::Scanning).then(|| link.scan_line_strategy()))
+    }
+
+    /// Whether the tiles of `a` and `b` play in one lane; None off a scan and for a key on no pad.
+    pub(super) fn one_lane(&self, a: Option<Pad>, b: Option<Pad>) -> Option<bool> {
+        let strategy = self.0.as_ref()?;
+        let lane = |pad: Pad| {
+            let (x, y) = pad.tile();
+            platform_core::scan_line_position(GRID_WIDTH, GRID_HEIGHT, x, y, strategy)
+        };
+        Some(lane(a?) == lane(b?))
+    }
 }
 
 /// A mono scan's events with their intents and Delay Stamps.

@@ -14,6 +14,7 @@ mod pass_joins;
 mod pitch_move_tracking;
 mod pitch_moves;
 mod retrig_windows;
+mod scans;
 mod shared_pitch;
 mod sources;
 mod stopped;

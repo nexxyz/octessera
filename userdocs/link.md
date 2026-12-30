@@ -382,7 +382,8 @@ press Stop. Lovely as a drone, startling by accident.
 
 On a [scanning](#scanning-a-line-that-plays-the-grid) layer, the Arp plays the
 tiles under the line. Set its Speed faster than the Scan Unit to hear them one
-by one.
+by one. A lit row of one note keeps its turn as the line walks along it, so the
+pattern carries on instead of starting over at every tile.
 
 ### Custom: draw your own arpeggio
 

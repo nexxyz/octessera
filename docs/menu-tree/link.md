@@ -539,7 +539,12 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   pad with nothing on it takes its turn in silence.
 - Off a scan the lit tiles of the layer are in the pool. On a scan the column (or grid row) under the
   line is the pool for as long as its tiles are down, so a Speed faster than the Scan Unit
-  arpeggiates the column inside its step, and the line moving on empties it.
+  arpeggiates the column inside its step, and the line moving on empties it. A run of lit tiles of
+  one note along a lane is one turn the whole way, in `poly` as in `mono`; two lanes on one note
+  are two turns, and an Off in one lane lets go of that lane's only.
+- A note that goes from one tile to another at one instant, one tile's Off and the other's On landing
+  together, keeps its place: the new tile's key takes over the old one's, so with Octaves 1 `up` still
+  plays C C+12 C C+12 as a scan line, or a ball, moves along a grid row of C.
 - `Speed` is a note value, `1/64` to `1/1` with the triplets `1/32T`, `1/16T`, `1/8T`, `1/4T`,
   `1/2T` and `1/1T`, default `1/16`; faster than the layer's steps (its Step Rate, or its Scan Unit on a scan) it plays several turns a step.
   `Timing` `synced` (default) plays turns on the Speed's grid from Play, on the layer's warped

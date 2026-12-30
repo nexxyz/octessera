@@ -3,7 +3,8 @@
 //! event's earlier hits brings its key for the Arp Gate of the time to the next hit, and the last
 //! one until the key's Off. The pool plays one turn at a time in Mode order, or Custom's steps
 //! (see `link_arp_pattern`), every Arp Speed (see `link_arp_clock`). Keys joining or leaving keep
-//! the pattern's place; it starts again from its first note only from a pool empty before what
+//! the pattern's place, and a note that goes from one tile to another at one instant keeps its own;
+//! it starts again from its first note only from a pool empty before what
 //! lands. Each turn presses its key again at the layer's X/Y lanes as they are then, as far off its
 //! note as the pattern plays it and for the Gate of a turn, and a key's release goes on as that of
 //! its turns; what the instrument makes of them is its own.
@@ -18,6 +19,7 @@ use super::live_keys::hold_arp_key;
 use super::modulation::tile_routing::{lane_controls, press_at_lanes};
 use super::modulation::RoutedMusicalEvents;
 use super::player::Spares;
+use super::scan_lanes::ScanLine;
 use super::{ArpMode, NativeLinkArp, NativeRunner, RuntimeTransportState};
 use crate::protocol::MIN_NOTE_DURATION_MS;
 use platform_core::INSTRUMENT_COUNT;
@@ -57,11 +59,12 @@ impl NativeRunner {
     /// forgets another layer's live key does.
     pub(super) fn let_go_of_arp_keys(&mut self, layer_index: usize, releases: &[LinkRelease]) {
         let arp = self.layers[layer_index].link.arp;
+        let line = ScanLine::of(&self.layers[layer_index].link);
         for release in releases {
             let slot = usize::from(release.key.slot);
             if let Some(pool) = self.link_arp.pools[layer_index].get_mut(slot) {
                 let pass = pool.pass_notes(&arp);
-                pool.let_go(&release.key, release.finger, &mut Vec::new());
+                pool.let_go(&release.key, release.finger, &line, &mut Vec::new());
                 if let Some(pass) = pass {
                     pool.follow(pass, &arp);
                 }
@@ -85,6 +88,7 @@ impl NativeRunner {
             }
         }
         let arp = self.layers[layer_index].link.arp;
+        let line = ScanLine::of(&self.layers[layer_index].link);
         let now = self.arp_time(step);
         for press in returning {
             let slot = usize::from(press.key.slot);
@@ -92,12 +96,12 @@ impl NativeRunner {
                 continue;
             };
             if pool.keys.is_empty() {
-                pool.join(press, &arp, None);
+                pool.join(press, &arp, &line, None);
                 self.start_arp_pool(layer_index, slot, &arp, now);
                 continue;
             }
             let pass = pool.pass_notes(&arp);
-            pool.join(press, &arp, None);
+            pool.join(press, &arp, &line, None);
             if let Some(pass) = pass {
                 pool.follow(pass, &arp);
             }
@@ -218,6 +222,7 @@ impl NativeRunner {
                 .then(|| pools[slot].pass_notes(arp))
                 .flatten()
         });
+        let line = ScanLine::of(&self.layers[layer_index].link);
         let mut keys = Vec::with_capacity(landed.len());
         let mut started = 0_u16;
         for event in landed {
@@ -228,7 +233,7 @@ impl NativeRunner {
                     let Some(pool) = pools.get_mut(slot) else {
                         continue;
                     };
-                    pool.join(press, arp, now);
+                    pool.join(press, arp, &line, now);
                     if empty >> slot & 1 == 1 && started >> slot & 1 == 0 {
                         started |= 1 << slot;
                         self.start_arp_pool(layer_index, slot, arp, now);
@@ -236,15 +241,17 @@ impl NativeRunner {
                 }
                 LinkEvent::Release(release) => {
                     if let Some(pool) = pools.get_mut(usize::from(release.key.slot)) {
-                        pool.let_go(&release.key, release.finger, &mut keys);
+                        pool.let_go(&release.key, release.finger, &line, &mut keys);
                     }
                 }
                 control => keys.push(control.into()),
             }
         }
         for (slot, pass) in passes.into_iter().enumerate() {
-            if let Some(pass) = pass.filter(|_| started >> slot & 1 == 0) {
-                self.link_arp.pools[layer_index][slot].follow(pass, arp);
+            if let Some(mut pass) = pass.filter(|_| started >> slot & 1 == 0) {
+                let pool = &mut self.link_arp.pools[layer_index][slot];
+                pool.hand_on(&mut pass, arp);
+                pool.follow(pass, arp);
             }
         }
         if let Some(now) = now {
