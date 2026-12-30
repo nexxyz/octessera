@@ -296,8 +296,13 @@ impl Run {
                 self.runner.layers[2].link.delay_stamp_tiles[index] = u8::from(lit);
                 self.set_tile(at, 2, index, lit, step);
             }
-            // The press lands within a step and its Delay takes half of one more.
-            for offset in 0..STEP.max(self.runner.step_pulses_for_layer(2) * 3 / 2) {
+            // The press lands within a step and its Delay takes half of one more, counted from the
+            // step's own place, so it may end just past that.
+            let most = STEP.max(self.runner.step_pulses_for_layer(2) * 3 / 2);
+            for offset in 0..most + STEP {
+                if offset >= most && self.runner.delayed_link_events[2].is_empty() {
+                    break;
+                }
                 self.pulse(&format!("{at}{offset}"));
             }
             let expected = tiles

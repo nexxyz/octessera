@@ -245,3 +245,33 @@ fn a_scale_change_moves_a_mono_scans_lanes_with_its_pool() {
         assert_eq!(arp_pool_keys(&changed, 0), arp_pool_keys(&fresh, 0));
     }
 }
+
+/// A One-Shot Sampler whose Note Off cuts, its pad struck just before Root moves, stops with the move
+/// and leaves nothing held, the Arp on or off.
+#[test]
+fn a_cut_sample_struck_before_a_root_move_ends() {
+    for mode in [ArpMode::None, ArpMode::Up] {
+        let mut runner = in_scale(keyboard_runner("keys"), mode, ("major", "C"));
+        let instrument = &mut runner.instruments[0];
+        instrument.kind = InstrumentType::Sampler;
+        instrument.note_behavior = NoteBehavior::Oneshot;
+        instrument.note_off_cuts = true;
+        instrument.sample_assignments = vec![NativePadAssignment {
+            pad: Pad::of_tile(2, 2),
+            voice: 1,
+            level: None,
+            tune_semis: 0,
+            tune_cents: 0,
+        }];
+        let tile = |kind: &str| json!({ "type": kind, "x": 2, "y": 2 });
+        let mut heard = device_input(&mut runner, tile("grid_press"));
+        while pad_hits(&heard).is_empty() {
+            heard = internal_pulses(&mut runner, 1);
+        }
+        set_menu_enum(&mut runner, ROOT, "D");
+        let mut after = device_input(&mut runner, tile("grid_release"));
+        after.extend(internal_pulses(&mut runner, 24));
+        assert!(!pad_releases(&after).is_empty(), "{mode:?}");
+        assert_eq!(runner.held_keys.held_count(), 0, "{mode:?}");
+    }
+}
