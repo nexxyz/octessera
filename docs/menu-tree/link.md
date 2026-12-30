@@ -444,8 +444,9 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
 - The middle of a wheel plays the middle of `From` and `To` (rounded up, 64 of 0..127 and of 32..96),
   the lower half of its way runs from `From` to there and the upper half on to `To`. So 0..127 plays
   every position as it came, all 14 bits of a pitch bend included, and a pitch wheel let go bends
-  nothing on any range around 64. `curve` squares the position first, so its middle lies lower: a
-  `Bend` lane on `curve` bends while the wheel is at rest.
+  nothing on any range around 64. `curve` starts slowly from where the wheel rests: `Pitch Wheel`
+  squares its distance from the middle, both ways alike, so the middle stays the middle and a wheel let
+  go bends nothing; `Mod Wheel` and `Pressure` square their position from the bottom.
 - `Bend` acts at once, sounding notes included, and adds: to the bend a tile's X, Y and Intensity
   lanes hold, or the slot's own (`Bend` menu row, strip), and to other layers' wheels on the same
   instrument, up to the full Bend Range either way. For example, X bends a tile up by a quarter and
@@ -462,6 +463,10 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   Panic and a patch load: bend and filter go back as when a lane switches off, and a Slot's target
   keeps the value it has. Stop and Pause leave the wheels where they are. A wheel's position is
   never saved, and moving one marks no change in the patch unless a Slot moves a setting.
+- Letting the wheel go is not that rest: once touched, it counts from where it springs to or lies.
+  A `Pitch Wheel` let go adds the middle of `From` and `To` to the average of `Velocity`,
+  `Filter Cutoff` and `Filter Res`, a `Mod Wheel` or `Pressure` at the bottom adds `From`. For
+  example, `Mod Wheel > Velocity` alone from 0 plays the quietest notes once the wheel is back down.
 - MIDI gear hears a wheel only as the pitch bend, CC 74 and CC 71 its lanes send, never as CC 1 or
   pressure. `Learn` takes a wheel's message first; a CC In slot on `PB`, `AT` or CC 1 hears it
   beside these lanes.

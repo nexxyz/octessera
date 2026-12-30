@@ -63,7 +63,7 @@ impl LayerLanes<'_> {
             ModulationAxis::Intensity => (tile?.intensity, INTENSITY_LEVELS),
             ModulationAxis::PitchWheel | ModulationAxis::ModWheel | ModulationAxis::Pressure => {
                 let position = self.wheels.position(source)?;
-                return Some(value_at_wheel(position, lane).round() as u8);
+                return Some(value_at_wheel(source, position, lane).round() as u8);
             }
         };
         Some(value_from_lane(usize::from(index), size, lane))
@@ -135,7 +135,7 @@ pub(in crate::native_runner) fn wheel_bend(lanes: LayerLanes<'_>) -> f32 {
             let position = lanes.wheels.position(source)?;
             let lane = lanes.link.lanes(source)[LaneKind::Bend as usize];
             lane.enabled
-                .then(|| fraction(wheel_bend_position(value_at_wheel(position, lane))))
+                .then(|| fraction(wheel_bend_position(value_at_wheel(source, position, lane))))
         })
         .sum()
 }
@@ -153,12 +153,16 @@ fn wheel_bend_position(value: f64) -> u16 {
 
 /// `lane`'s value for a wheel at `position`, finer than a MIDI value. Its middle plays the middle of
 /// From and To, rounded as a tile's is, so From 0 To 127 plays each position as it came and a pitch
-/// wheel let go bends nothing on any range around 64.
-fn value_at_wheel(position: f64, lane: &NativeValueLane) -> f64 {
-    let shaped = if lane.curve == LaneCurve::Curve {
-        position * position
-    } else {
-        position
+/// wheel let go bends nothing on any range around 64. Curve rises from the end the wheel rests at,
+/// and on the pitch wheel, which rests in its middle, from there to both ends.
+fn value_at_wheel(source: ModulationAxis, position: f64, lane: &NativeValueLane) -> f64 {
+    let shaped = match (lane.curve, source) {
+        (LaneCurve::Curve, ModulationAxis::PitchWheel) => {
+            let off_middle = position * 2.0 - 1.0;
+            0.5 + off_middle * off_middle.abs() / 2.0
+        }
+        (LaneCurve::Curve, _) => position * position,
+        _ => position,
     };
     let (from, to) = (f64::from(lane.from), f64::from(lane.to));
     let middle = ((from + to) / 2.0).round();
@@ -219,12 +223,38 @@ mod tests {
     #[test]
     fn a_wheel_over_the_whole_range_plays_as_it_came() {
         for bend in 0..=16383 {
-            let value = value_at_wheel(cc_normalized(PITCH_BEND, bend), &lane(0, 127));
+            let value = value_at_wheel(
+                ModulationAxis::PitchWheel,
+                cc_normalized(PITCH_BEND, bend),
+                &lane(0, 127),
+            );
             assert_eq!(wheel_bend_position(value), bend);
         }
         for pressure in 0..=127 {
-            let value = value_at_wheel(cc_normalized(CHANNEL_PRESSURE, pressure), &lane(0, 127));
+            let value = value_at_wheel(
+                ModulationAxis::Pressure,
+                cc_normalized(CHANNEL_PRESSURE, pressure),
+                &lane(0, 127),
+            );
             assert_eq!(value.round() as u16, pressure);
+        }
+    }
+
+    /// Curve moves the pitch wheel slowly around its middle, where it rests, and alike both ways; the
+    /// other two rest at the bottom and rise slowly from there.
+    #[test]
+    fn curve_starts_slowly_from_where_the_wheel_rests() {
+        let curved = NativeValueLane {
+            curve: LaneCurve::Curve,
+            ..lane(0, 128)
+        };
+        let at = |wheel| [0.0, 0.25, 0.5, 0.75, 1.0].map(|at| value_at_wheel(wheel, at, &curved));
+        assert_eq!(
+            at(ModulationAxis::PitchWheel),
+            [0.0, 48.0, 64.0, 80.0, 128.0]
+        );
+        for wheel in [ModulationAxis::ModWheel, ModulationAxis::Pressure] {
+            assert_eq!(at(wheel), [0.0, 8.0, 32.0, 72.0, 128.0]);
         }
     }
 
@@ -232,7 +262,7 @@ mod tests {
     fn a_pitch_wheel_let_go_bends_nothing_on_a_range_around_64() {
         let middle = cc_normalized(PITCH_BEND, 8192);
         for (from, to) in [(0, 127), (127, 0), (32, 96), (96, 32), (63, 65), (1, 127)] {
-            let value = value_at_wheel(middle, &lane(from, to));
+            let value = value_at_wheel(ModulationAxis::PitchWheel, middle, &lane(from, to));
             assert_eq!(wheel_bend_position(value), 8192, "{from} to {to}");
         }
     }

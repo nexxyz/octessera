@@ -321,8 +321,11 @@ A wheel moves everything the layer plays, not just your own notes. So you can le
 - When X, Y or Intensity moves the same filter, you get the average. Bends add up:
   a tile that already sounds a bit sharp goes sharper when you push the wheel.
 - **From** and **To** are the two ends of the wheel, and its middle plays the middle
-  between them. On the pitch wheel's Bend, leave **Curve** on `linear`, or the wheel
-  bends a little even when you let go.
+  between them. Set **Curve** to `curve` on the pitch wheel for fine moves around the
+  middle and big ones at the ends.
+- Once you've touched a wheel, it keeps counting for Velocity and the filter, even
+  when you let go. A mod wheel back at the bottom plays **From**, so with its Velocity
+  from 0, your notes go very quiet. Raise **From** if you want a floor.
 - Pull the plug on the keyboard, or press Panic, and the wheels rest: bend and
   filter go back to where they were.
 
