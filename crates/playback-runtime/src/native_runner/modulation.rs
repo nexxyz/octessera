@@ -156,6 +156,10 @@ impl NativeRunner {
     ) -> bool {
         if let Some(index) = parse_layer_algorithm_step_binding_key(key) {
             return self.apply_layer_algorithm_step_binding(index, value);
+        } else if let Some(index) = super::sound_listening::parse_listen_to_key(key) {
+            return value
+                .as_str()
+                .is_some_and(|name| self.set_listen_to(index, name));
         } else if let Some((index, behavior_id, field)) = parse_behavior_setting_key(key) {
             if self
                 .layers

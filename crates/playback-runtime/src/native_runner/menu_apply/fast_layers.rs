@@ -8,6 +8,14 @@ impl NativeRunner {
         let (index, suffix) = super::fast_values::parse_indexed_key(rest)?;
         match suffix {
             "algorithmStep" => Some(self.fast_layer_algorithm_step_key(index, key)),
+            "build.listenTo" => {
+                let name = self.menu.value_for_key(key)?;
+                if self.set_listen_to(index, &name) {
+                    self.rebase_and_recompose_modulation_key(key);
+                    self.mark_fast_autosave_dirty();
+                }
+                Some(true)
+            }
             "autoName" => Some(self.fast_layer_auto_name_key(index, key)),
             _ => None,
         }

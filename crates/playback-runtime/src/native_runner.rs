@@ -226,6 +226,7 @@ pub(crate) mod slot_bend;
 mod slot_control;
 mod snapshot;
 mod sound_analysis;
+mod sound_listening;
 mod state_instrument_types;
 mod state_link;
 mod state_play_types;
@@ -371,6 +372,7 @@ pub struct NativeRunner {
     link_routings: u64,
     link_arp: link_arp_pool::LinkArpState,
     display: NativeDisplayState,
+    sound_listening: sound_listening::SoundListening,
     midi: midi_settings::NativeMidiSettings,
     patch_store: patch_store::NativePatchStore,
     outbox: NativeRunnerOutbox,

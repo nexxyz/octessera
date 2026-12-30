@@ -30,6 +30,8 @@ a doc breaks one of them, that is a bug.
 
 *Example: Life steps once a bar, and the scan line reads one grid column every 1/8. The line reads the whole grid in one bar, then Life takes its step. You hear each generation for exactly one bar.*
 
+**Sound is an input to Build,** like a finger or a key. A behavior may ask to hear it, in one of three forms: volumes, frequency bands or a wave (`BehaviorWorld::hears`). At each of its steps it gets eight values from 0 to 127 and never learns whose sound they are. Whose it is, is the layer's Listen To, which the runtime owns. The step takes the newest reading there is and never waits for one.
+
 ## Board runtime loop
 
 - Both boards run one runtime loop (`apps/pi-zero/src/runtime_loop.rs`) on an
@@ -90,6 +92,7 @@ Unnamed threads have no `Builder::name`.
 | `octessera-wav-recorder`, `octessera-avi-recorder` | `media-recording` `service.rs` | recording tap chunks, OLED ingress | stop flag on stop or `Drop`; finishes the take | CPU2/3 (`with_worker_start`) |
 | `octessera-avi-repair` | `audio_recording.rs` `spawn_partial_take_repair` | none | after the last partial take | CPU2/3 |
 | `octessera-signal` | `playback-runtime` `native_runner/sound_analysis/worker.rs`, for the display (`signal_view/analysis.rs`) | mutex slot and condvar | stopped flag in `Drop`, seen within a second | `SCHED_IDLE`, CPU0 |
+| `octessera-ears` | the same worker, for the layers that listen (`sound_listening/analysis.rs`); starts with the first one | mutex slot and condvar | stopped flag in `Drop`, seen within a second | `SCHED_IDLE`, CPU0 |
 | `octessera-midi-out` | `playback-runtime` `timed_midi_sender.rs`, created by `midi_host.rs` | mutex inbox and condvar | `Drop` marks it stopped | `SCHED_FIFO` 50, CPU0 |
 | `octessera-midi-connect` | `midi_host.rs` | connect commands in, connection events out | command channel closes | inherited |
 | midir input (midir) | midir, per connected input | input handler into the runtime | port closed | `SCHED_FIFO` 50, CPU0, on its first message |
@@ -320,6 +323,9 @@ The engine owns live-parameter smoothing: instrument and bus volume and pan ramp
 
 - The home band and Shape signal views run their tap read, scope trace, FFT, and history on one analysis worker thread owned by `playback-runtime` (`native_runner/signal_view/`, with the FFT, bands, trace and worker of `native_runner/sound_analysis/`), never on the runtime or audio thread.
 - On the boards the worker runs at `SCHED_IDLE` next to the runtime on CPU 0, so the runtime and the render worker preempt it as soon as they wake (`apps/pi-zero/src/audio_priority/dsp_worker_scheduling.rs`).
+- Layers whose behavior listens to the sound use the same FFT, bands and trace on a worker of their own (`native_runner/sound_listening/`). Once per clock pulse the runtime hands it what the layers listen to and takes the reading that is ready; a busy worker is skipped. Volumes need no worker: the mix stage notes each instrument's and bus's peak after its volume, and the runtime reads them on the pulse.
+- The signal tap (`realtime-engine` `synth/signal_tap.rs`) has a lock-free ring per source. The audio thread writes only the sources the display or a layer selected, and peaks only while a layer listens to volumes. While nobody listens, that is a few flag checks per block.
+- Volumes and bands reach a behavior as the loudest since its last step, a wave as its newest picture. Pause and Stop end the listening, and Play starts from silence.
 - The 2048-point FFT is a real-input transform: a 1024-point complex FFT over the sample pairs, split into the real bins, with per-stage twiddle tables and powers instead of magnitudes. Band ranges are computed once per rate and band count.
 - User-visible rates and ranges are in [`menu-and-controls-spec.md`](menu-and-controls-spec.md#oled-display).
 

@@ -70,6 +70,7 @@ impl NativeRunner {
             link_routings: 0,
             link_arp: Default::default(),
             display: NativeDisplayState::new(seed.ui, seed.now, seed.hdmi),
+            sound_listening: Default::default(),
             midi: Default::default(),
             patch_store: patch_store::NativePatchStore::new(seed.preset_names),
             outbox: NativeRunnerOutbox::default(),

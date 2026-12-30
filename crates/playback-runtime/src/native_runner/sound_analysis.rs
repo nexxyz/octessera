@@ -6,9 +6,9 @@ mod fft;
 mod trace;
 mod worker;
 
-pub(super) use bands::BandLevels;
 #[cfg(test)]
 pub(super) use bands::LOW_HZ;
+pub(super) use bands::{peak_level, BandLevels};
 pub(super) use trace::trace;
 pub use worker::set_signal_analysis_worker_start;
 pub(super) use worker::{Analysis, Analyzer};

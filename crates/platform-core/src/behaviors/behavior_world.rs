@@ -2,7 +2,7 @@ use super::native_impl::state_codec;
 use super::{KeptAtRestart, LitTile, Pages, PlayStyle};
 use crate::behavior::{
     ActionAnswer, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput,
-    GridInteraction, StepPhase,
+    GridInteraction, HeardForm, StepPhase,
 };
 use serde::de::DeserializeOwned;
 use serde::Serialize;
@@ -41,6 +41,12 @@ pub(crate) trait BehaviorWorld: Sized + Serialize + DeserializeOwned {
     /// Whether it draws random numbers, which Build's Seeded repeats.
     fn draws_random_numbers() -> bool {
         true
+    }
+
+    /// The form in which it hears the sound at each step, as `BehaviorContext::heard`; None for a
+    /// behavior that does not listen.
+    fn hears() -> Option<HeardForm> {
+        None
     }
 
     /// Whether a drag across the grid paints tiles or plays each as a key held down.

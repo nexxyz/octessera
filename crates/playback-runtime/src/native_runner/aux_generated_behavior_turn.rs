@@ -42,6 +42,13 @@ impl NativeRunner {
             self.mark_fast_autosave_dirty();
             return Ok(());
         }
+        if let Some(index) = super::sound_listening::parse_listen_to_key(key) {
+            self.set_listen_to(index, value);
+            self.menu.set_enum_value_for_key(key, value);
+            self.rebase_and_recompose_modulation_key(key);
+            self.mark_fast_autosave_dirty();
+            return Ok(());
+        }
         let (index, field) = self
             .active_behavior_setting(key)
             .ok_or_else(|| format!("behavior config key is not active: `{key}`"))?;

@@ -333,6 +333,7 @@ impl NativeRunner {
                     };
                 if was_playing && self.transport.transport == RuntimeTransportState::Paused {
                     self.drain_all_but_live_keys();
+                    self.sound_listening.rest();
                     for layer in &mut self.layers {
                         layer.engine.pause_world();
                     }

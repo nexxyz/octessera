@@ -28,6 +28,8 @@ pub struct BuildDto {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) seeded: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub(in crate::native_runner) listen_to: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub(in crate::native_runner) step_rate: Option<String>,
     /// The settings of each behavior the layer played, under its id; a key that names no
     /// behavior is no Build field and drops.

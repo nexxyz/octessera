@@ -11,6 +11,7 @@ use super::layout_file::aux_layouts;
 use crate::native_menu::section_labels::{LINK_LABEL, PLAY_LABEL};
 use crate::native_menu::PlatformAction;
 use crate::native_runner::play_fx::config::play_fx_param_key;
+use crate::native_runner::sound_listening::listen_to_key;
 
 impl NativeRunner {
     pub(in crate::native_runner) fn resolve_aux_auto_map(
@@ -82,6 +83,7 @@ impl NativeRunner {
     fn is_behavior_auto_map_key(&self, key: &str) -> bool {
         key == "algorithmStep"
             || key == "behaviorId"
+            || key == listen_to_key(self.active_layer_index)
             || self
                 .active_behavior_setting(key)
                 .is_some_and(|(layer, _)| layer == self.active_layer_index)
@@ -94,6 +96,9 @@ impl NativeRunner {
         }
         let step_rate = self.turn_slot("algorithmStep".into(), "Step");
         let mut map = aux_auto_map([Some(step_rate)]);
+        if self.active_behavior().hears().is_some() {
+            map[1] = Some(self.turn_slot(listen_to_key(self.active_layer_index), "Listen"));
+        }
         if let Some(layout) = aux_layouts().behaviors.get(behavior_id) {
             let prefix = format!("layers.{}.build.{behavior_id}.", self.active_layer_index);
             for (slot, entry) in map[1..].iter_mut().zip(layout) {

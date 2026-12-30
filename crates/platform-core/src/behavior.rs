@@ -90,12 +90,36 @@ impl StepPhase {
     }
 }
 
+/// What a behavior that listens to the sound wants to hear at each of its steps, always as eight
+/// values from 0 to 127. Whose sound it is the behavior never learns.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HeardForm {
+    /// How loud each of eight sources got since the last step.
+    Volumes,
+    /// How loud each of eight frequency bands got since the last step, the lowest first.
+    Bands,
+    /// Eight points of a waveform from left to right, 64 on its middle line.
+    Wave,
+}
+
+impl HeardForm {
+    /// What it hears while nothing sounds.
+    pub fn silence(self) -> [u8; GRID_WIDTH] {
+        match self {
+            Self::Volumes | Self::Bands => [0; GRID_WIDTH],
+            Self::Wave => [64; GRID_WIDTH],
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct BehaviorContext {
     pub step_phase: StepPhase,
     /// How hard the press that arrives was played, 0..127; None for a finger's, which leaves the
     /// tile the intensity its behavior gives it.
     pub press_intensity: Option<u8>,
+    /// At a step, what the layer hears in the form the behavior asked for; see `HeardForm`.
+    pub heard: [u8; GRID_WIDTH],
     /// The tiles the behavior plays live, as (x, y, down); see `play_tile`.
     pub live_tiles: Vec<(usize, usize, bool)>,
     /// The tiles whose note is over, as (x, y); see `end_tile`.

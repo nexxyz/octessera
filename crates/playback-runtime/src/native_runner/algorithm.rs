@@ -56,6 +56,7 @@ impl NativeRunner {
     /// Steps the due layers over the pulse this pulse step plays.
     pub(super) fn advance_due_layer_ticks(&mut self) -> Result<RoutedMusicalEvents, String> {
         crate::pulse_stage_profile::lap(PulseStage::Clock);
+        self.listen_to_the_sound();
         let mut layer_ticks = std::mem::take(&mut self.transport.layer_tick_buffers);
         layer_ticks.resize_with(self.layers.len(), Vec::new);
         layer_ticks.iter_mut().for_each(Vec::clear);

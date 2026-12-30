@@ -7,7 +7,7 @@ use super::{cellular, fields, games, geometry, growth, motion};
 use super::{play, BehaviorWorld, KeptAtRestart, LitTile, Pages, PatternBehaviorState, PlayStyle};
 use crate::behavior::{
     ActionAnswer, BehaviorConfigItem, BehaviorConfigItemType, BehaviorContext, BehaviorRenderModel,
-    DeviceInput, GridInteraction, StepPhase,
+    DeviceInput, GridInteraction, HeardForm, StepPhase,
 };
 use serde_json::Value;
 
@@ -84,6 +84,14 @@ macro_rules! native_behaviors {
                 match self {
                     $(Self::$world => <$state>::draws_random_numbers(),)*
                     _ => true,
+                }
+            }
+
+            /// The form in which it hears the sound at each step; None when it does not listen.
+            pub fn hears(self) -> Option<HeardForm> {
+                match self {
+                    $(Self::$world => <$state>::hears(),)*
+                    _ => None,
                 }
             }
 

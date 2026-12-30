@@ -179,6 +179,11 @@ impl NativeLayerEngine {
         self.state().seen_model()
     }
 
+    /// What the behavior hears at its steps from now on, for one that listens to the sound.
+    pub fn set_heard(&mut self, heard: [u8; crate::GRID_WIDTH]) {
+        self.world.set_heard(heard);
+    }
+
     /// Where the transport is inside this layer's step for the inputs that follow.
     pub fn set_step_phase(&mut self, phase: StepPhase) {
         self.world.set_step_phase(phase);

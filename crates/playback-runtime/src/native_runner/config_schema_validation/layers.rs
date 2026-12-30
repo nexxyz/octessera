@@ -8,6 +8,7 @@ use super::Value;
 use crate::native_runner::behavior_settings::is_behavior_block;
 use crate::native_runner::delay_stamps::{DELAY_STAMP_COUNT, MAX_RETRIGGER_COUNT};
 use crate::native_runner::link_arp_pattern::PATTERN_STEPS;
+use crate::native_runner::sound_listening::ListenTo;
 use crate::native_runner::trigger_probability::TileProbability;
 use crate::native_runner::{
     ArpDegrees, ArpDirection, NoteMode, StepVariant, GRID_HEIGHT, GRID_WIDTH,
@@ -39,6 +40,12 @@ pub(super) fn validate_layers(runtime: &Map<String, Value>) -> Result<(), String
                 NOTE_UNIT_OPTIONS,
             )?;
             bool_field(build, "seeded", &format!("{path}.build"))?;
+            string_field(build, "listenTo", &format!("{path}.build"))?;
+            if let Some(name) = build.get("listenTo").and_then(Value::as_str) {
+                if ListenTo::from_wire(name).is_none() {
+                    return Err(format!("{path}.build.listenTo has unknown value `{name}`"));
+                }
+            }
             if let Some(value) = build.get("savedState") {
                 if !value.is_null() && !value.is_object() {
                     return Err(format!("{path}.build.savedState must be an object or null"));

@@ -1,4 +1,5 @@
 use super::super::link_fields::apply_link_payload;
+use super::super::sound_listening::ListenTo;
 use super::super::{
     apply_trigger_probability_map_payload, note_unit_to_pulses, param_binding_from_payload,
     param_mods_from_payload, BuildDto, LayerDto, NativeParamBinding, NativeRunner, ParamBindingDto,
@@ -116,6 +117,9 @@ fn apply_layer_build_payload(
     };
     if let Some(seeded) = build.seeded {
         runner.layers[index].seeded = seeded;
+    }
+    if let Some(listen_to) = build.listen_to.as_deref().and_then(ListenTo::from_wire) {
+        runner.layers[index].listen_to = listen_to;
     }
     if let Some(step_rate) = &build.step_rate {
         if let Some(layer_step) = runner.transport.layer_algorithm_step_pulses.get_mut(index) {

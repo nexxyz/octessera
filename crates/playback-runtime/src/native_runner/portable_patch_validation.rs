@@ -313,7 +313,7 @@ const PARAM_BINDING_FIELDS: &[&str] = &[
 const AUX_BINDING_FIELDS: &[&str] = &["turnKey", "pressAction"];
 const PRESS_ACTION_FIELDS: &[&str] = &["kind", "actionType", "layer", "action", "slot"];
 const FADER_TILE_FIELDS: &[&str] = &["x", "y", "type", "action", "shiftAction", "target"];
-const BUILD_FIELDS: &[&str] = &["behaviorId", "savedState", "seeded", "stepRate"];
+const BUILD_FIELDS: &[&str] = &["behaviorId", "listenTo", "savedState", "seeded", "stepRate"];
 const SYSTEM_FIELDS: &[&str] = &["playMode"];
 const SAMPLE_ASSIGNMENT_FIELDS: &[&str] =
     &["level", "sampleSlot", "x", "y", "tuneSemis", "tuneCents"];

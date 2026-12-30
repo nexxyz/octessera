@@ -63,7 +63,17 @@ fn band_ranges(rate: u32, count: usize, size: usize) -> Vec<(usize, usize)> {
 /// The level of a bin's power on the [`FLOOR_DB`] scale up to a full-scale sine.
 fn level_of(power: f32, size: usize) -> u8 {
     let full_scale = size as f32 / 4.0;
-    let db = 10.0 * (power / (full_scale * full_scale)).max(1.0e-18).log10();
+    power_level(power / (full_scale * full_scale))
+}
+
+/// The level of a signal's peak on the same scale, full scale at 1.
+pub(in crate::native_runner) fn peak_level(peak: f32) -> u8 {
+    power_level(peak * peak)
+}
+
+/// The level of a power relative to full scale's.
+fn power_level(power: f32) -> u8 {
+    let db = 10.0 * power.max(1.0e-18).log10();
     ((db - FLOOR_DB) / -FLOOR_DB * 255.0)
         .round()
         .clamp(0.0, 255.0) as u8

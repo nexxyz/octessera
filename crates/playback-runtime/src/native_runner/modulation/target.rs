@@ -90,7 +90,7 @@ fn classify_layer_key(
     if layer_index >= LAYER_COUNT {
         return None;
     }
-    let value_kind = if field == "algorithmStep" {
+    let value_kind = if matches!(field, "algorithmStep" | "build.listenTo") {
         TargetValueKind::Enum
     } else if let Some(field) = field.strip_prefix("build.") {
         let (behavior_id, field) = field.split_once('.')?;

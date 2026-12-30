@@ -1,11 +1,12 @@
 //! A layer's Build: the behavior, its world and random stream, and everything that moves or changes
 //! them. It gives out tiles and knows nothing of how they are played.
 
-use crate::behavior::{BehaviorContext, BehaviorRenderModel, DeviceInput, StepPhase};
+use crate::behavior::{BehaviorContext, BehaviorRenderModel, DeviceInput, HeardForm, StepPhase};
 use crate::behavior_random::{LayerRandom, RandomSeed};
 use crate::behaviors::{step_events, NativeBehavior, NativeBehaviorState};
 use crate::layer_tiles::{InputTiles, TileChange, TileEvent};
 use crate::step_cycle::same_step;
+use crate::GRID_WIDTH;
 use serde_json::Value;
 
 pub(super) struct LayerWorld {
@@ -13,6 +14,7 @@ pub(super) struct LayerWorld {
     state: NativeBehaviorState,
     random: LayerRandom,
     step_phase: StepPhase,
+    heard: [u8; GRID_WIDTH],
 }
 
 impl LayerWorld {
@@ -44,6 +46,7 @@ impl LayerWorld {
             state,
             random,
             step_phase: StepPhase::Stopped,
+            heard: behavior.hears().map_or([0; GRID_WIDTH], HeardForm::silence),
         })
     }
 
@@ -98,9 +101,11 @@ impl LayerWorld {
     pub(super) fn step(&mut self) -> Result<(), String> {
         let behavior = self.behavior;
         let state = self.state.clone();
+        let mut context = BehaviorContext::new();
+        context.heard = self.heard;
         self.state = self
             .random
-            .scope(|| behavior.on_tick(state, &mut BehaviorContext::new()))?;
+            .scope(|| behavior.on_tick(state, &mut context))?;
         Ok(())
     }
 
@@ -172,6 +177,10 @@ impl LayerWorld {
 
     pub(super) fn set_step_phase(&mut self, phase: StepPhase) {
         self.step_phase = phase;
+    }
+
+    pub(super) fn set_heard(&mut self, heard: [u8; GRID_WIDTH]) {
+        self.heard = heard;
     }
 
     pub(super) fn set_random_seed(&mut self, seed: RandomSeed) {

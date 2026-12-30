@@ -408,7 +408,7 @@ fn a_behavior_left_at_its_defaults_is_not_remembered() {
 
 #[test]
 fn no_type_name_collides_with_a_member_of_its_slot() {
-    let build = ["behaviorId", "savedState", "stepRate", "seeded"];
+    let build = ["behaviorId", "savedState", "stepRate", "seeded", "listenTo"];
     for behavior in platform_core::list_native_behavior_ids() {
         assert!(!build.contains(behavior), "behavior {behavior}");
     }

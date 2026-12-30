@@ -1,3 +1,5 @@
+use super::modulation::parse_layer_algorithm_step_binding_key;
+use super::sound_listening::parse_listen_to_key;
 use super::*;
 use crate::native_menu::NativeMenuPick;
 
@@ -59,6 +61,9 @@ impl NativeRunner {
                 self.layer_step_rate_pulses(layer_index),
             ));
         }
+        if parse_listen_to_key(key).is_some() {
+            return self.listen_to_menu_item(layer_index);
+        }
         let behavior = platform_core::get_native_behavior(behavior_id)?;
         let (_, field) = self
             .active_behavior_setting(key)
@@ -96,6 +101,7 @@ impl NativeRunner {
             format!("layers.{layer_index}.algorithmStep"),
             self.layer_step_rate_pulses(layer_index),
         )];
+        items.extend(self.listen_to_menu_item(layer_index));
         let Some(behavior) = platform_core::get_native_behavior(behavior_id) else {
             return items;
         };
@@ -274,14 +280,11 @@ fn world_enum_setting(state: &platform_core::NativeBehaviorState, key: &str) -> 
         .map(str::to_owned)
 }
 
-/// The layer of a Build target, a behavior setting or `layers.N.algorithmStep`; any other key on a
-/// layer, such as its Seeded, is an ordinary menu row.
+/// The layer of a Build target, a behavior setting, `layers.N.algorithmStep` or
+/// `layers.N.build.listenTo`; any other key on a layer, such as its Seeded, is an ordinary menu row.
 pub(super) fn parse_generated_behavior_target_layer_index(key: &str) -> Option<usize> {
     if let Some((layer_index, _, _)) = parse_behavior_setting_key(key) {
         return Some(layer_index);
     }
-    let index = key
-        .strip_prefix("layers.")?
-        .strip_suffix(".algorithmStep")?;
-    index.parse().ok()
+    parse_layer_algorithm_step_binding_key(key).or_else(|| parse_listen_to_key(key))
 }

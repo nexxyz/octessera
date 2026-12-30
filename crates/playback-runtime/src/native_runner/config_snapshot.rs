@@ -70,6 +70,7 @@ struct NativeLayerConfigSnapshot {
     behavior_config: Value,
     behavior_memory: super::type_memory::TypeMemory,
     seeded: bool,
+    listen_to: super::sound_listening::ListenTo,
     name: String,
     auto_name: bool,
     link: NativeLinkLayer,
@@ -234,6 +235,7 @@ impl NativeConfigSnapshot {
                 behavior_config: layer.behavior_config_as_set(),
                 behavior_memory: layer.behavior_memory.clone(),
                 seeded: layer.seeded,
+                listen_to: layer.listen_to,
                 name: if layer.auto_name {
                     layer.behavior_id.clone()
                 } else {
@@ -348,6 +350,7 @@ impl NativeLayerConfigSnapshot {
             build.insert(self.behavior_id.clone(), active);
         }
         build.insert("seeded".into(), json!(self.seeded));
+        build.insert("listenTo".into(), json!(self.listen_to.wire_name()));
         if let Some(state) = saved_state {
             build.insert("savedState".into(), state);
         }

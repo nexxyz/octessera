@@ -112,6 +112,7 @@ impl NativeRunner {
             "algorithmStep".into(),
             self.layer_step_rate_pulses(layer_index),
         ));
+        items.extend(self.listen_to_menu_item(layer_index));
         let state = self.engine_state();
         if let Ok(Some(config_items)) = behavior.config_menu(&state) {
             let config = &self.active_layer().behavior_config;

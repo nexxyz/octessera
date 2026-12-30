@@ -199,6 +199,7 @@ impl NativeRunner {
     /// A step of layer `index`'s behavior, the same whether something plays at that moment or not.
     fn step_behavior(&mut self, index: usize) -> Result<(), String> {
         crate::pulse_stage_profile::lap(PulseStage::Link);
+        self.hand_over_what_is_heard(index);
         self.layers[index].engine.move_world()?;
         crate::pulse_stage_profile::lap(PulseStage::Engine);
         self.sync_page_rows(index);

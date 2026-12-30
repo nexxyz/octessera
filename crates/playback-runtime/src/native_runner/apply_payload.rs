@@ -198,6 +198,7 @@ impl NativeRunner {
 
     fn copy_non_config_state_from(&mut self, source: &NativeRunner) {
         self.display = source.display.clone();
+        self.sound_listening = source.sound_listening.clone();
         self.pending = source.pending.clone();
         self.restart_settings = source.restart_settings.clone();
         self.outbox = source.outbox.clone();
