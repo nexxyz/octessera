@@ -618,8 +618,8 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   G+12 and `down` G+12 E+12 C+12 G E C; `octave spread` keeps each key with its octaves (C C+12
   E E+12 G G+12). Every instrument gets them: a Drum or Sampler pad with `Follow Pitch` on, tile or
   keyboard note alike, plays its copies that much higher, and any other pad plays each copy as it is,
-  so the copies are more turns of the same sound. Copies that come out as one sound at one time,
-  as in `direct`, `chord strike` and `strum`, are heard once.
+  so the copies are more turns of the same sound. Copies of one pad that come out as one sound at
+  one time, as in `direct`, `chord strike` and `strum`, are heard once.
 - Every turn is pressed for `gatePct` percent of one Speed at the tempo, as swing stretches or
   squeezes that turn, never shorter than 10 ms. A pitched instrument and a pad of a Sampler in Note
   Mode `hold` play that length: a turn of a key whose last turn still sounds strikes it again over

@@ -1,7 +1,7 @@
 //! Pads in the Arp: every pad down is a turn, by note and then by pad, whatever it has on it. An
 //! empty pad's turn is silent, and each turn plays the sample its pad has by then. Octaves and
 //! Custom steps reach pads as they do any note: a pad that follows the pitch moves by them, any
-//! other plays as it is, and copies that come out as one sound at one time are heard once.
+//! other plays as it is, and a pad's copies that come out as one sound at one time are heard once.
 
 use super::*;
 
@@ -176,10 +176,10 @@ fn octaves_reach_pads() {
     }
 }
 
-/// Copies that come out as one sound in one turn are heard once, not louder: a pad's own octaves
-/// without Follow Pitch, and two pads with one sample.
+/// A pad's own copies that come out as one sound in one turn, as its octaves without Follow Pitch,
+/// are heard once, not louder; two pads with one sample both sound.
 #[test]
-fn copies_of_one_sound_in_one_turn_are_heard_once() {
+fn copies_of_one_pads_sound_in_one_turn_are_heard_once() {
     for kind in [InstrumentType::Drum, InstrumentType::Sampler] {
         for mode in [ArpMode::Direct, ArpMode::ChordStrike, ArpMode::Strum] {
             for (follows, copies) in [(true, 3), (false, 1)] {
@@ -196,7 +196,8 @@ fn copies_of_one_sound_in_one_turn_are_heard_once() {
         let mut runner = pad_keys(kind, &[(1, 3), (2, 3)], ArpMode::ChordStrike);
         press(&mut runner, 1);
         press(&mut runner, 2);
-        assert_eq!(hits(&mut runner, 18), [(12, 3), (18, 3)], "{kind:?}");
+        let both = [(12, 3), (12, 3), (18, 3), (18, 3)];
+        assert_eq!(hits(&mut runner, 18), both, "{kind:?}");
     }
 }
 

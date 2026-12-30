@@ -4,10 +4,11 @@
 use super::held_keys::{HeldKeys, KeyEvent, KeyPress, Sound};
 use super::key_sound::{lets_up, plays_pads};
 use super::modulation::RoutedMusicalEvents;
-use super::note_gate::land_press;
+use super::note_gate::{holds_keys, land_press};
 use super::slot_bend::SlotBends;
 use super::slot_control::ControlValue;
 use super::NativeInstrumentSlot;
+use crate::protocol::PadHit;
 
 /// Plays `events`, whose keys have landed, through the held keys and the slots' bends into their
 /// output lanes, every release of a key before its presses, after merging the tick's duplicates.
@@ -82,8 +83,9 @@ fn releases(event: &KeyEvent, press: &KeyPress, sound: &Sound) -> bool {
 /// The presses that sound together on one tick play one hit per key, or per sound, whatever
 /// layer, event kind or Delay produced them: the loudest, or the first of the loudest, whole and
 /// in its place; each other press leaves with its tile's lane values.
-/// Presses on either side of a release or a step boundary keep both. Pads merge when they play one
-/// sound at one pitch.
+/// Presses on either side of a release or a step boundary keep both. Hits of one Sampler or Drum
+/// pad merge when they come out as one sound at one pitch, on a Drum only those of one player; so do
+/// presses of one held key of a Sampler, its note on one sample, which would cut each other.
 pub(super) fn dedupe_note_ons(
     routed: &mut RoutedMusicalEvents,
     instruments: &[NativeInstrumentSlot],
@@ -159,13 +161,25 @@ fn merges(
     instruments: &[NativeInstrumentSlot],
 ) -> bool {
     match (first_sound, next_sound) {
-        (Sound::Sample(a), Sound::Sample(b)) | (Sound::Drum(a), Sound::Drum(b)) => {
-            (a.instrument_slot, a.voice, a.pitch_cents)
-                == (b.instrument_slot, b.voice, b.pitch_cents)
+        (Sound::Sample(a), Sound::Sample(b)) => {
+            let held = |press: &KeyPress| {
+                press.length_ms.is_none()
+                    && (instruments.get(usize::from(press.slot))).is_some_and(holds_keys)
+            };
+            let one_key = held(first) && held(next) && first.note == next.note;
+            one_sound(a, b) && (a.pad == b.pad || one_key)
+        }
+        (Sound::Drum(a), Sound::Drum(b)) => {
+            first.player == next.player && a.pad == b.pad && one_sound(a, b)
         }
         (a, b) => {
             let one_key = (first.slot, first.note) == (next.slot, next.note);
             one_key && !plays_pads(instruments, first.slot) || a.same_voice(b)
         }
     }
+}
+
+fn one_sound(a: &PadHit, b: &PadHit) -> bool {
+    let sound = |hit: &PadHit| (hit.instrument_slot, hit.voice, hit.pitch_cents);
+    sound(a) == sound(b)
 }

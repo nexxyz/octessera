@@ -211,55 +211,62 @@ pub(crate) fn two_instruments_on_one_midi_channel_send_the_louder_hit_once() {
     assert_eq!(midi, vec![(3, 60, 104, Some(150))]);
 }
 
-#[test]
-pub(crate) fn sampler_tiles_with_the_same_sample_and_pitch_dedupe_to_one_voice() {
+/// How many hits sound when the presses of `layer_pads` (a layer and a pad in grid row 3) land at
+/// one instant on a `kind` in `note_behavior` whose pads all have one sound.
+fn struck_together(
+    (kind, note_behavior): (InstrumentType, NoteBehavior),
+    layer_pads: [(usize, usize); 2],
+) -> usize {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.instruments[0].kind = InstrumentType::Sampler;
-    runner.instruments[0].sample_assignments = vec![
-        NativePadAssignment {
-            pad: Pad::of_tile(2, 3),
-            voice: 2,
-            level: None,
-            tune_semis: 0,
-            tune_cents: 0,
-        },
-        NativePadAssignment {
-            pad: Pad::of_tile(4, 3),
-            voice: 2,
-            level: None,
-            tune_semis: 0,
-            tune_cents: 0,
-        },
-    ];
-    let first = intent(platform_core::TileTriggerKind::Activate);
-    let second = platform_core::TileTriggerIntent {
-        x: 4,
-        y: 3,
-        ..first.clone()
-    };
-    let messages = runner
-        .routed_outside_step_messages(
-            0,
-            vec![
-                platform_core::MusicalEvent::NoteOn {
-                    channel: 0,
-                    note: 60,
-                    velocity: 70,
-                    duration_ms: Some(120),
-                },
-                platform_core::MusicalEvent::NoteOn {
-                    channel: 0,
-                    note: 64,
-                    velocity: 110,
-                    duration_ms: Some(120),
-                },
-            ],
-            &[Some(first), Some(second)],
-        )
-        .unwrap();
+    runner.instruments[0].kind = kind;
+    runner.instruments[0].note_behavior = note_behavior;
+    for x in 0..8 {
+        match kind {
+            InstrumentType::Drum => runner.handle_drum_assignment_grid_press(0, 2, x, 3),
+            _ => runner.handle_sample_assignment_grid_press(0, 2, x, 3),
+        }
+    }
+    let mut together = RoutedMusicalEvents::default();
+    for (layer, x) in layer_pads {
+        let press = platform_core::TileTriggerIntent {
+            x,
+            ..intent(platform_core::TileTriggerKind::Activate)
+        };
+        let events = vec![platform_core::MusicalEvent::NoteOn {
+            channel: 0,
+            note: 60,
+            velocity: 96,
+            duration_ms: None,
+        }];
+        let input = crate::native_runner::algorithm::LinkRoutingInput {
+            events,
+            event_intents: &[Some(press)],
+            transpose_offset: 0,
+        };
+        together.extend(runner.route_outside_step(layer, input).unwrap());
+    }
+    let messages = runner.messages_with_routed_events(together).unwrap();
+    pad_hit_ons(&messages).len()
+}
 
-    assert!(note_ons(&audio_events(&messages)).is_empty());
-    assert_eq!(pad_hit_ons(&messages), vec![(0, 2)]);
+/// One pad struck twice at one instant sounds once, but by two layers on a Drum twice; two pads
+/// with one sound both sound, but in one grid row of a Hold Sampler they are one key, struck once.
+#[test]
+fn one_pad_struck_twice_at_once_sounds_once() {
+    let drum = (InstrumentType::Drum, NoteBehavior::Oneshot);
+    let one_shot = (InstrumentType::Sampler, NoteBehavior::Oneshot);
+    let hold = (InstrumentType::Sampler, NoteBehavior::Hold);
+    for (played, hits) in [
+        ([(0, 2), (0, 2)], [1, 1, 1]),
+        ([(0, 2), (0, 4)], [2, 2, 1]),
+        ([(0, 2), (1, 2)], [2, 1, 1]),
+    ] {
+        let heard = [drum, one_shot, hold].map(|on| struck_together(on, played));
+        assert_eq!(
+            heard, hits,
+            "{played:?} on a Drum, a One-Shot and a Hold Sampler"
+        );
+    }
 }
 
 #[test]
