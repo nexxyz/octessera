@@ -26,8 +26,7 @@ pub(crate) enum LitTile {
     StaysOn,
     /// Nothing.
     Silent,
-    /// Tile On where it strikes the tile, as every press is a note of its own; so a press also ends
-    /// the note its tile still sounds.
+    /// Tile On where it strikes the tile, as every press is a note of its own.
     StruckAgain,
 }
 

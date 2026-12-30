@@ -128,6 +128,7 @@ impl LayerLink {
         let InputTiles {
             change,
             live,
+            ended,
             left_unplayed,
             press_intensity,
         } = input;
@@ -139,7 +140,7 @@ impl LayerLink {
             }
             live_tiles.append(&mut previewed);
         }
-        let (live_tiles, waiting_offs) = self.play_change(&change, live_tiles);
+        let (live_tiles, waiting_offs) = self.play_change(&change, live_tiles, &ended);
         NativeInputResult {
             live_tiles,
             waiting_offs,
@@ -149,14 +150,14 @@ impl LayerLink {
 
     /// Plays the `live_tiles` of a `change`, leaving out a press at intensity 0
     /// with no note to end; see `TileNotes::note_live`. On a layer that does not scan it also
-    /// remembers what the step has still to play; see `unplayed_presses::remember_unplayed`. Where a
-    /// press ends the note its tile still sounds, also returns the Offs still waiting on tiles a
-    /// live key went down on, which its key ends at once; any other tile, such as a toggled one,
-    /// keeps its Off waiting.
+    /// remembers what the step has still to play; see `unplayed_presses::remember_unplayed`. Also
+    /// returns the Offs still waiting on the `ended` tiles, which play at once; any other tile, such
+    /// as a toggled one, keeps its Off waiting.
     pub(crate) fn play_change(
         &mut self,
         change: &TileChange,
         mut live_tiles: Vec<TileTriggerIntent>,
+        ended: &[(usize, usize)],
     ) -> (Vec<TileTriggerIntent>, WaitingOffs) {
         // A press at intensity 0 has played live even where the count keeps it from the
         // runtime, so no later step plays it again. While Tile On plays no note a press is
@@ -179,13 +180,11 @@ impl LayerLink {
             &change.before.tiles,
             &change.after.tiles,
             &pressed,
+            ended,
             self.tile_notes.struck(),
         );
         self.unplayed_before = unplayed;
         self.tile_notes.forget_dark(&change.after.tiles);
-        if !change.press_ends_note {
-            return (live_tiles, Vec::new());
-        }
         let mut offs = map_intents_to_musical_events(&offs, &self.mapping_config);
         self.tile_notes
             .note_played(&mut offs, &self.mapping_config, false);

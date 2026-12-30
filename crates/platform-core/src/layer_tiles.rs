@@ -11,8 +11,6 @@ pub(crate) type TileEvent = (usize, TileTriggerKind);
 pub(crate) struct TileChange {
     pub before: BehaviorRenderModel,
     pub after: BehaviorRenderModel,
-    /// Whether a press ends the note its tile still sounds, as it is a note of its own.
-    pub press_ends_note: bool,
 }
 
 /// What an input did to the tiles.
@@ -20,6 +18,8 @@ pub(crate) struct InputTiles {
     pub change: TileChange,
     /// The tiles the behavior plays at once, as (x, y, down); see `BehaviorContext::play_tile`.
     pub live: Vec<(usize, usize, bool)>,
+    /// The tiles whose last note the input ends, as (x, y); see `BehaviorContext::end_tile`.
+    pub ended: Vec<(usize, usize)>,
     /// The tile pressed or let go, as (x, y, down), when the behavior does not play its presses
     /// itself; none for a press on a page that does not play.
     pub left_unplayed: Option<(usize, usize, bool)>,

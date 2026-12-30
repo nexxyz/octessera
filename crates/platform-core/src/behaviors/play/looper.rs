@@ -117,7 +117,8 @@ impl BehaviorWorld for LooperState {
     }
 
     /// The Looper plays every press live, its key down until its release, and records it while
-    /// overdubbing; the loop plays back at the layer's steps.
+    /// overdubbing. A press of a dark tile is a new note, so the tile's last one ends first. The
+    /// loop plays back at the layer's steps.
     fn on_input(
         state: LooperState,
         input: DeviceInput,
@@ -126,6 +127,9 @@ impl BehaviorWorld for LooperState {
         let phase = context.step_phase;
         match input {
             DeviceInput::GridPress { x, y } => {
+                if state.tiles.get(grid_index(x, y)) == Some(&false) {
+                    context.end_tile(x, y);
+                }
                 context.play_tile(x, y, true);
                 let intensity = context.press_intensity.unwrap_or(DEFAULT_TILE_INTENSITY);
                 apply_grid_input(state, x, y, Some(intensity), phase)

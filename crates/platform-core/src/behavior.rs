@@ -98,6 +98,8 @@ pub struct BehaviorContext {
     pub press_intensity: Option<u8>,
     /// The tiles the behavior plays live, as (x, y, down); see `play_tile`.
     pub live_tiles: Vec<(usize, usize, bool)>,
+    /// The tiles whose note is over, as (x, y); see `end_tile`.
+    pub ended_tiles: Vec<(usize, usize)>,
 }
 
 impl BehaviorContext {
@@ -113,6 +115,13 @@ impl BehaviorContext {
     /// runner needs nothing else from the behavior.
     pub fn play_tile(&mut self, x: usize, y: usize, down: bool) {
         self.live_tiles.push((x, y, down));
+    }
+
+    /// Tile Off for the tile's last note, said before a press that starts a new one on it. It plays
+    /// ahead of the press if no step has played it yet. Unlike a `play_tile` up, it lets go of no
+    /// key held on the tile.
+    pub fn end_tile(&mut self, x: usize, y: usize) {
+        self.ended_tiles.push((x, y));
     }
 }
 

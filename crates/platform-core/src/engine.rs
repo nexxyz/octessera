@@ -41,8 +41,8 @@ pub struct NativeInputResult {
     /// down, `Deactivate` its key-up. Each is the tile pressed, whichever tile's mapping it plays
     /// with; see `NativeLayerEngine::with_mapping_tile`.
     pub live_tiles: Vec<TileTriggerIntent>,
-    /// The Offs a key ends at once: still waiting on the tile it went down on, of a behavior
-    /// whose every press is a note of its own.
+    /// The Offs that were still waiting on tiles whose last note the input ended; they play ahead
+    /// of `live_tiles`.
     pub waiting_offs: WaitingOffs,
     pub model: BehaviorRenderModel,
 }
@@ -157,7 +157,7 @@ impl NativeLayerEngine {
 
     fn play_page_change(&mut self, change: Option<TileChange>) {
         if let Some(change) = change {
-            self.link.play_change(&change, Vec::new());
+            self.link.play_change(&change, Vec::new(), &[]);
         }
     }
 

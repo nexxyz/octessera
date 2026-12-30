@@ -337,6 +337,24 @@ mod intensity;
 mod length;
 mod press_placement;
 
+/// A press of a dark tile ends the tile's last note first; on a tile the loop holds lit, or at a
+/// release, the Looper ends none.
+#[test]
+fn a_press_of_a_dark_tile_ends_its_last_note_first() {
+    let mut state = LooperState::init(Value::Null).unwrap();
+    state.playback_tiles[grid_index(4, 1)] = true;
+    state.tiles[grid_index(4, 1)] = true;
+    for (input, ended) in [
+        (DeviceInput::GridPress { x: 2, y: 3 }, vec![(2, 3)]),
+        (DeviceInput::GridRelease { x: 2, y: 3 }, vec![]),
+        (DeviceInput::GridPress { x: 4, y: 1 }, vec![]),
+    ] {
+        let mut context = BehaviorContext::new();
+        state = LooperState::on_input(state, input, &mut context);
+        assert_eq!(context.ended_tiles, ended);
+    }
+}
+
 /// A press late in a step is recorded on the step to come, which must not play it again, also
 /// where a restart comes in between.
 #[test]

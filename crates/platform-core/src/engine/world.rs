@@ -3,7 +3,7 @@
 
 use crate::behavior::{BehaviorContext, BehaviorRenderModel, DeviceInput, StepPhase};
 use crate::behavior_random::{LayerRandom, RandomSeed};
-use crate::behaviors::{step_events, LitTile, NativeBehavior, NativeBehaviorState};
+use crate::behaviors::{step_events, NativeBehavior, NativeBehaviorState};
 use crate::layer_tiles::{InputTiles, TileChange, TileEvent};
 use crate::step_cycle::same_step;
 use serde_json::Value;
@@ -126,8 +126,9 @@ impl LayerWorld {
         let after = self.model()?;
         let seen_plays = self.plays_the_page_seen();
         Ok(InputTiles {
-            change: self.change(before, after),
+            change: TileChange { before, after },
             live: context.live_tiles,
+            ended: context.ended_tiles,
             left_unplayed: grid_tile.filter(|(_, _, down)| {
                 !behavior.play_style().plays_its_presses() && (seen_plays || !down)
             }),
@@ -158,17 +159,9 @@ impl LayerWorld {
         let result = self.random.scope(|| set(state));
         let change = before.and_then(|before| {
             let after = self.state.render_model();
-            (after.tiles != before.tiles).then(|| self.change(before, after))
+            (after.tiles != before.tiles).then_some(TileChange { before, after })
         });
         (result, change)
-    }
-
-    fn change(&self, before: BehaviorRenderModel, after: BehaviorRenderModel) -> TileChange {
-        TileChange {
-            before,
-            after,
-            press_ends_note: self.behavior.lit_tile() == LitTile::StruckAgain,
-        }
     }
 
     /// Whether the grid shows what the layer plays, not a page Prepare holds.

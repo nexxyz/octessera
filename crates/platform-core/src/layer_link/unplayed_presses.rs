@@ -12,13 +12,14 @@ use crate::interpretation::{TileTriggerIntent, TileTriggerKind};
 /// `after`. Only what a live key covers counts as played: a key going down on a tile the input
 /// lit, or up on one it darkened that no step struck while lit (`struck`, per tile), where
 /// nothing was still waiting. A press that darkens a tile its key strikes again still plays its
-/// Off at the step. Also returns the Offs still waiting on tiles a key went down on, which the
-/// step no longer plays while the tile stays lit.
+/// Off at the step. Also returns the Offs still waiting on `ended` tiles a key went down on,
+/// which the step no longer plays while the tile stays lit.
 pub(super) fn remember_unplayed(
     unplayed: Option<Vec<bool>>,
     before: &[bool],
     after: &[bool],
     live_tiles: &[TileTriggerIntent],
+    ended: &[(usize, usize)],
     struck: &[bool],
 ) -> (Option<Vec<bool>>, Vec<TileTriggerIntent>) {
     let mut unplayed = unplayed.unwrap_or_else(|| before.to_vec());
@@ -38,7 +39,7 @@ pub(super) fn remember_unplayed(
             if down || struck.get(index) != Some(&true) {
                 *seen = now;
             }
-        } else if down {
+        } else if down && ended.contains(&(intent.x, intent.y)) {
             offs.push(TileTriggerIntent {
                 kind: TileTriggerKind::Deactivate,
                 ..intent.clone()
