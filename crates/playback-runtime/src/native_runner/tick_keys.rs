@@ -85,7 +85,8 @@ fn releases(event: &KeyEvent, press: &KeyPress, sound: &Sound) -> bool {
 /// in its place; each other press leaves with its tile's lane values.
 /// Presses on either side of a release or a step boundary keep both. Hits of one Sampler or Drum
 /// pad merge when they come out as one sound at one pitch, on a Drum only those of one player; so do
-/// presses of one held key of a Sampler, its note on one sample, which would cut each other.
+/// a press that holds a key of a Sampler, its note on one sample, and the next of that key, which
+/// would cut it.
 pub(super) fn dedupe_note_ons(
     routed: &mut RoutedMusicalEvents,
     instruments: &[NativeInstrumentSlot],
@@ -162,11 +163,8 @@ fn merges(
 ) -> bool {
     match (first_sound, next_sound) {
         (Sound::Sample(a), Sound::Sample(b)) => {
-            let held = |press: &KeyPress| {
-                press.length_ms.is_none()
-                    && (instruments.get(usize::from(press.slot))).is_some_and(holds_keys)
-            };
-            let one_key = held(first) && held(next) && first.note == next.note;
+            let holds = (instruments.get(usize::from(first.slot))).is_some_and(holds_keys);
+            let one_key = holds && first.length_ms.is_none() && first.note == next.note;
             one_sound(a, b) && (a.pad == b.pad || one_key)
         }
         (Sound::Drum(a), Sound::Drum(b)) => {
