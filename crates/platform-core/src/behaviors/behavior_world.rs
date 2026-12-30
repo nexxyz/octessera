@@ -81,17 +81,6 @@ pub(crate) trait BehaviorWorld: Sized + Serialize + DeserializeOwned {
         Self::render_model(state)
     }
 
-    /// The level the player gave tile `x`, `y`, for the OLED; None for a behavior that sets the levels of
-    /// its tiles itself.
-    fn tile_level_label(_state: &Self, _x: usize, _y: usize) -> Option<&'static str> {
-        None
-    }
-
-    /// Whether Main turns the levels of held tiles.
-    fn tile_levels_turn(_state: &Self) -> bool {
-        false
-    }
-
     /// Whether a note played elsewhere than on the grid, such as on a MIDI keyboard, would be recorded now.
     fn records_outside_tiles(_state: &Self) -> bool {
         false

@@ -439,9 +439,9 @@ sequencer pages
   ticks 81-96: f1d93b2e bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea e0f9f9a4 bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
 
 sequencer levelMode="low_med_high"
-  ticks  1-16: 4e737ee9 c69b67ac 42de051b 86654577 44307267 5ddb15cf bc67fbea bc67fbea bc67fbea 0ffc28b8 8a7859c2 bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
-  ticks 17-32: bc67fbea bc67fbea bc67fbea 42de051b 8d646c9c 594f79c4 bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea da4cde9a 5ddb15cf bc67fbea
-  ticks 33-48: bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bea1e64a c69b67ac bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
+  ticks  1-16: 4e737ee9 c69b67ac 42de051b 86654577 44307267 5ddb15cf bc67fbea bc67fbea bc67fbea bea1e64a 8a7859c2 bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
+  ticks 17-32: bc67fbea bc67fbea bc67fbea 05124ff4 91186da7 21e0e5c9 594f79c4 bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea f61a6dea 6423ceec ebc79aad
+  ticks 33-48: db14b184 44307267 5ddb15cf bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
   ticks 49-64: bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
   ticks 65-80: bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea
   ticks 81-96: bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea bc67fbea

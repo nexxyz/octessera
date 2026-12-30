@@ -169,9 +169,7 @@ fn a_mode_round_trip_and_a_save_keep_values_levels_and_bindings() {
     let high = row(&runner, "levelHigh").unwrap();
     assert!(high < 127);
     grid_tap(&mut runner, 0, 0);
-    press(&mut runner, (0, 0));
-    turn_main(&mut runner, 1);
-    release(&mut runner, (0, 0));
+    grid_tap(&mut runner, 0, 0);
     bind_aux1(&mut runner, "levelHigh");
     let bound = runner.behavior_setting_key(0, "levelHigh");
 
@@ -190,9 +188,8 @@ fn a_mode_round_trip_and_a_save_keep_values_levels_and_bindings() {
     let mut runner = reloaded(&runner, |_| {});
     assert_eq!(shown_rows(&runner), LOW_MED_HIGH_ROWS);
     assert_eq!(row(&runner, "levelHigh"), Some(moved));
-    let high_tile = tap(&mut runner, (0, 0));
-    assert_eq!(high_tile, [moved as u8], "still a High tile");
-    assert_eq!(tap(&mut runner, (3, 3)), [96]);
+    assert_eq!(tap(&mut runner, (0, 0)), [64], "High steps to Low");
+    assert_eq!(tap(&mut runner, (3, 3)), [moved as u8], "Med to High");
     turn_row(&mut runner, "levelMode", -1);
     assert_eq!(row(&runner, "intensity"), Some(intensity));
 }
@@ -383,6 +380,7 @@ fn a_save_from_before_the_level_rows_shows_and_plays_their_defaults() {
         set_low_med_high(&mut loaded);
         let levels = ["levelLow", "levelMed", "levelHigh"].map(|field| row(&loaded, field));
         assert_eq!(levels, [Some(64), Some(96), Some(127)]);
-        assert_eq!(press(&mut loaded, (1, 1)), [96]);
+        let model = loaded.layers[0].engine.model().unwrap();
+        assert_eq!(model.tile_intensity(1, 1), 96);
     }
 }

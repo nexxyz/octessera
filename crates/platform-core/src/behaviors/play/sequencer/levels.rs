@@ -11,6 +11,7 @@ use serde_json::{Map, Value};
 
 /// A tile's stored level: off (unlit), then Low, Med and High.
 pub const OFF: u8 = 0;
+const LOW: u8 = 1;
 pub const MED: u8 = 2;
 const HIGH: u8 = 3;
 
@@ -119,27 +120,20 @@ impl LevelRows {
     pub fn tile_intensity(&self, code: u8) -> u8 {
         match (self.mode, code) {
             (LevelMode::OnOff, _) => self.intensity,
-            (_, 1) => self.low,
+            (_, LOW) => self.low,
             (_, HIGH) => self.high,
             _ => self.med,
         }
     }
 
-    /// The level `delta` turns steps a tile at `code` to, through off, Low, Med and High; None
-    /// in On/Off, where a turn changes no tile.
-    pub fn stepped(&self, code: u8, delta: i8) -> Option<u8> {
-        (self.mode == LevelMode::LowMedHigh)
-            .then(|| (i16::from(code) + i16::from(delta)).clamp(0, i16::from(HIGH)) as u8)
-    }
-
-    /// The name of the level a tile plays, for the OLED: Off, then On in On/Off, else its level.
-    pub fn label(&self, lit: bool, code: u8) -> &'static str {
-        match (lit, self.mode, code) {
-            (false, _, _) => "Off",
-            (true, LevelMode::OnOff, _) => "On",
-            (true, _, 1) => "Low",
-            (true, _, HIGH) => "High",
-            _ => "Med",
+    /// The level a press steps a tile at `code` to: off, Med, High, Low and off again in
+    /// Low/Med/High, off and Med in On/Off.
+    pub fn after_press(&self, code: u8) -> u8 {
+        match (self.mode, code) {
+            (_, OFF) => MED,
+            (LevelMode::LowMedHigh, MED) => HIGH,
+            (LevelMode::LowMedHigh, HIGH) => LOW,
+            _ => OFF,
         }
     }
 }
@@ -151,7 +145,7 @@ pub fn fitted(tiles: &[bool], levels: &[u8]) -> Vec<u8> {
         .enumerate()
         .map(|(index, lit)| match levels.get(index).copied() {
             _ if !lit => OFF,
-            Some(code @ 1..=HIGH) => code,
+            Some(code @ LOW..=HIGH) => code,
             _ => MED,
         })
         .collect()
@@ -161,7 +155,7 @@ pub fn fitted(tiles: &[bool], levels: &[u8]) -> Vec<u8> {
 /// Low green, Med yellow and High magenta.
 pub fn color(code: u8) -> [u8; 3] {
     match code {
-        1 => palette::LEVEL_LOW,
+        LOW => palette::LEVEL_LOW,
         HIGH => palette::LEVEL_HIGH,
         _ => palette::LEVEL_MEDIUM,
     }

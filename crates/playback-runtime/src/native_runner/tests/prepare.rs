@@ -279,7 +279,7 @@ fn the_scan_line_shows_on_the_page_that_plays() {
 }
 
 /// A finger put down before the page seen or the page that plays changes ends its note at its
-/// release, and leaves the tiles of the page it is let go on alone.
+/// release, which leaves every page's tiles alone.
 #[test]
 fn a_finger_held_over_a_page_change_ends_its_note_and_edits_nothing() {
     let changes: [(&str, Act); 4] = [
@@ -309,8 +309,7 @@ fn a_finger_held_over_a_page_change_ends_its_note_and_edits_nothing() {
             };
             let before = tiles(&runner);
             release(&mut runner, tile);
-            let kept = name != "the page that plays" || tile == (5, 5);
-            assert_eq!(tiles(&runner) == before, kept, "{name}, {tile:?}");
+            assert_eq!(tiles(&runner), before, "{name}, {tile:?}");
             device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
             assert_eq!(
                 runner.held_keys.held(0),
@@ -321,7 +320,7 @@ fn a_finger_held_over_a_page_change_ends_its_note_and_edits_nothing() {
     }
 }
 
-/// A lit tile held on the page seen takes a turn of Main, and Clear Grid empties that page only.
+/// A press steps the level of a tile on the page seen, and Clear Grid empties that page only.
 #[test]
 fn levels_and_clear_grid_work_on_the_page_seen() {
     let mut runner = paged(0);
@@ -330,9 +329,6 @@ fn levels_and_clear_grid_work_on_the_page_seen() {
     look_at(&mut runner, 2);
     let tile = (2, ROWS[1]);
     assert!(press(&mut runner, tile).is_empty());
-    turn_main(&mut runner, 1);
-    let toast = runner.display.toast.as_ref().unwrap().message.clone();
-    assert_eq!(toast, "Tile 3,5: High");
     release(&mut runner, tile);
     assert_eq!(shown_tiles(&runner, ROWS[1]), [0, 2, 4, 6]);
     let state = runner.serialized_state_for_layer(0).unwrap();
@@ -460,7 +456,7 @@ fn a_page_picked_while_paused_plays_at_once() {
 
 /// A CC and an Aux turn Prepare, and a CC Page X under it, as the menu does.
 #[test]
-fn a_restart_keeps_every_page_prepare_and_a_held_tile() {
+fn a_restart_keeps_every_page_and_prepare() {
     for advance in [0, 4] {
         let mut runner = paged(advance);
         runner.layers[0].engine.tick().unwrap();

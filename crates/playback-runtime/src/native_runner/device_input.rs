@@ -174,9 +174,6 @@ impl NativeRunner {
         if self.display.hardware_test.is_some() {
             return self.handle_hardware_test_input(input);
         }
-        if let Some(result) = self.turn_held_tiles(&input) {
-            return result;
-        }
         if let Some(result) = self.handle_full_screen_signal_input(&input) {
             return result;
         }
@@ -255,7 +252,7 @@ impl NativeRunner {
                 self.handle_encoder_press_input(id.as_deref())
             }
             DeviceInput::ButtonA { pressed } => self.handle_button_a_input(pressed),
-            DeviceInput::GridAdjust { .. } | DeviceInput::Other => self.messages_with_snapshot(),
+            DeviceInput::Other => self.messages_with_snapshot(),
         };
         if !is_modifier_input {
             self.mark_modifier_consumed();

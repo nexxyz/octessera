@@ -50,7 +50,6 @@ impl HeldInputs {
             | DeviceInput::ButtonFn { pressed: None }
             | DeviceInput::ButtonCombinedModifier { pressed: None }
             | DeviceInput::EncoderTurn { .. }
-            | DeviceInput::GridAdjust { .. }
             | DeviceInput::BehaviorAction(_)
             | DeviceInput::Other => return,
         };

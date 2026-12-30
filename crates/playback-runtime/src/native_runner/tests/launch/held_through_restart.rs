@@ -322,9 +322,9 @@ fn a_notes_in_key_its_loop_strikes_too_sounds_on() {
     }
 }
 
-/// A tap on a lit Sequencer tile that is still down as the layer starts over switches it off.
+/// A press that switched a Sequencer tile off holds through a restart, finger still down or not.
 #[test]
-fn a_tap_over_a_restart_still_switches_its_tile_off() {
+fn a_tile_pressed_off_stays_off_through_a_restart() {
     for how in RESTARTS {
         for (layer, x) in [(SCAN, 0), (PAGES, 1)] {
             let mut runner = in_view(layer, None);

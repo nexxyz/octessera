@@ -2,8 +2,9 @@ use super::tests::{input, tap, ticks, with_config};
 use super::*;
 use serde_json::json;
 
-fn adjust(state: SequencerState, x: usize, y: usize, delta: i8) -> SequencerState {
-    input(state, DeviceInput::GridAdjust { x, y, delta })
+/// Taps the tile `count` times: once lights it at Med, twice at High, three times at Low.
+fn taps(state: SequencerState, x: usize, y: usize, count: usize) -> SequencerState {
+    (0..count).fold(state, |state, _| tap(state, x, y))
 }
 
 fn leveled() -> SequencerState {
@@ -15,46 +16,41 @@ fn intensity(state: &SequencerState, x: usize, y: usize) -> u8 {
 }
 
 #[test]
-fn an_unlit_tile_lights_at_the_press_and_a_lit_one_goes_off_at_its_release() {
-    let state = input(leveled(), DeviceInput::GridPress { x: 2, y: 3 });
-    assert!(state.tiles[grid_index(2, 3)], "lit at the press");
-    let state = input(state, DeviceInput::GridRelease { x: 2, y: 3 });
-    let held = input(state, DeviceInput::GridPress { x: 2, y: 3 });
-    assert!(held.tiles[grid_index(2, 3)], "still lit while held");
-    let released = input(held, DeviceInput::GridRelease { x: 2, y: 3 });
-    assert!(!released.tiles[grid_index(2, 3)]);
+fn each_press_steps_the_tile_and_its_release_changes_nothing() {
+    let on_off = SequencerState::init(Value::Null).unwrap();
+    let cases: [(SequencerState, &[u8]); 2] = [(leveled(), &[2, 3, 1, 0, 2]), (on_off, &[2, 0, 2])];
+    for (mut state, codes) in cases {
+        for code in codes {
+            state = input(state, DeviceInput::GridPress { x: 2, y: 3 });
+            let index = grid_index(2, 3);
+            assert_eq!(
+                (state.tiles[index], state.levels[index]),
+                (*code != 0, *code)
+            );
+            let released = input(state.clone(), DeviceInput::GridRelease { x: 2, y: 3 });
+            assert_eq!(released, state);
+        }
+    }
 }
 
+/// The press is the whole edit, so a page that turns under the finger changes neither page.
 #[test]
-fn turning_a_held_tile_steps_its_level_and_its_release_keeps_it() {
-    let state = tap(leveled(), 1, 1);
-    assert_eq!(intensity(&state, 1, 1), 96, "a tap lights at Med");
-    let held = input(state, DeviceInput::GridPress { x: 1, y: 1 });
-    let high = adjust(held, 1, 1, 1);
-    assert_eq!(intensity(&high, 1, 1), 127);
-    assert_eq!(intensity(&adjust(high.clone(), 1, 1, 3), 1, 1), 127);
-    let kept = input(high, DeviceInput::GridRelease { x: 1, y: 1 });
-    assert!(kept.tiles[grid_index(1, 1)], "a turn keeps the tile on");
-    assert_eq!(
-        SequencerState::render_model(&kept).tile_intensity(1, 1),
-        127
+fn a_page_turn_under_a_finger_leaves_what_the_press_did() {
+    let state = with_config(
+        &tap(leveled(), 3, 3),
+        json!({ "pagesX": 2, "advanceSteps": 1 }),
     );
-
-    let low = adjust(kept, 1, 1, -2);
-    assert_eq!(intensity(&low, 1, 1), 64);
-    let off = adjust(low, 1, 1, -1);
-    assert!(!off.tiles[grid_index(1, 1)], "below Low the tile goes off");
-    let back = adjust(off, 1, 1, 1);
-    assert_eq!(
-        (back.tiles[grid_index(1, 1)], intensity(&back, 1, 1)),
-        (true, 64)
-    );
+    let held = input(state, DeviceInput::GridPress { x: 3, y: 3 });
+    let turned = ticks(held, 2);
+    assert_eq!(turned.page_x, 2);
+    let turned = input(turned, DeviceInput::GridRelease { x: 3, y: 3 });
+    assert!(!turned.tiles[grid_index(3, 3)]);
+    assert_eq!(intensity(&ticks(turned, 1), 3, 3), 127);
 }
 
 #[test]
 fn on_off_plays_every_lit_tile_at_the_intensity_row_and_keeps_their_levels() {
-    let state = adjust(adjust(tap(leveled(), 4, 2), 4, 2, 1), 5, 2, 0);
-    let mut state = tap(state, 6, 2);
+    let mut state = tap(taps(leveled(), 4, 2, 2), 6, 2);
     assert!(SequencerState::set_setting(
         &mut state,
         "levelMode",
@@ -66,18 +62,12 @@ fn on_off_plays_every_lit_tile_at_the_intensity_row_and_keeps_their_levels() {
         &json!(40)
     ));
     assert_eq!((intensity(&state, 4, 2), intensity(&state, 6, 2)), (40, 40));
-    let held = input(state.clone(), DeviceInput::GridPress { x: 4, y: 2 });
-    let turned = adjust(held, 4, 2, 1);
-    assert_eq!(
-        turned.levels[grid_index(4, 2)],
-        3,
-        "a turn changes no level"
-    );
-    let held = input(state, DeviceInput::GridPress { x: 4, y: 2 });
-    let released = input(held, DeviceInput::GridRelease { x: 4, y: 2 });
-    assert!(!released.tiles[grid_index(4, 2)], "the tap goes off");
+    let off = tap(state.clone(), 4, 2);
+    assert!(!off.tiles[grid_index(4, 2)], "High goes straight off");
+    let on = tap(off, 4, 2);
+    assert_eq!(on.levels[grid_index(4, 2)], levels::MED);
 
-    let mut back = turned;
+    let mut back = state;
     assert!(SequencerState::set_setting(
         &mut back,
         "levelMode",
@@ -110,8 +100,7 @@ fn each_level_row_shows_in_the_mode_it_plays_in() {
 
 #[test]
 fn moving_a_level_row_moves_every_tile_at_that_level() {
-    let state = adjust(tap(tap(leveled(), 0, 0), 7, 7), 0, 0, 1);
-    let mut state = state;
+    let mut state = tap(taps(leveled(), 0, 0, 2), 7, 7);
     assert!(SequencerState::set_setting(
         &mut state,
         "levelHigh",
@@ -134,31 +123,9 @@ fn moving_a_level_row_moves_every_tile_at_that_level() {
 }
 
 #[test]
-fn a_page_turn_or_a_claimed_hold_lets_a_held_lit_tile_stay_on() {
-    let state = with_config(
-        &tap(leveled(), 3, 3),
-        json!({ "pagesX": 2, "advanceSteps": 1 }),
-    );
-    let held = input(state, DeviceInput::GridPress { x: 3, y: 3 });
-    let turned = ticks(held, 2);
-    assert_eq!(turned.page_x, 2);
-    let turned = input(turned, DeviceInput::GridRelease { x: 3, y: 3 });
-    let back = ticks(turned, 1);
-    assert!(back.tiles[grid_index(3, 3)], "the page turn kept the tile");
-
-    let held = input(tap(leveled(), 3, 3), DeviceInput::GridPress { x: 3, y: 3 });
-    let claimed = adjust(held, 3, 3, 0);
-    let released = input(claimed, DeviceInput::GridRelease { x: 3, y: 3 });
-    assert!(released.tiles[grid_index(3, 3)]);
-}
-
-#[test]
 fn levels_save_beside_bool_tiles_that_a_bool_only_reader_still_plays() {
-    let state = with_config(
-        &adjust(tap(leveled(), 2, 2), 2, 2, 1),
-        json!({ "pagesX": 2 }),
-    );
-    let state = adjust(tap(state, 5, 5), 5, 5, -1);
+    let state = with_config(&taps(leveled(), 2, 2, 2), json!({ "pagesX": 2 }));
+    let state = taps(state, 5, 5, 3);
     let saved = SequencerState::save(&state).unwrap();
     assert!(saved["tiles"]
         .as_array()
@@ -211,12 +178,7 @@ fn a_save_without_levels_plays_every_lit_tile_at_med() {
 
 #[test]
 fn levels_show_in_the_overlay_ramp_colors_none_dark_at_grid_brightness_20() {
-    let state = adjust(
-        adjust(tap(tap(tap(leveled(), 0, 0), 1, 0), 2, 0), 0, 0, -1),
-        2,
-        0,
-        1,
-    );
+    let state = taps(tap(taps(leveled(), 0, 0, 3), 1, 0), 2, 0, 2);
     let colors = SequencerState::render_model(&state).tile_colors.unwrap();
     let shown = [0, 1, 2].map(|x| colors[grid_index(x, 0)]);
     assert_eq!(shown, [[99, 210, 63], [255, 212, 71], [221, 130, 205]]);
@@ -229,14 +191,4 @@ fn levels_show_in_the_overlay_ramp_colors_none_dark_at_grid_brightness_20() {
     }
     let plain = tap(SequencerState::init(Value::Null).unwrap(), 0, 0);
     assert!(SequencerState::render_model(&plain).tile_colors.is_none());
-}
-
-#[test]
-fn two_held_lit_tiles_both_go_off_at_their_releases() {
-    let state = tap(tap(leveled(), 1, 1), 2, 2);
-    let state = input(state, DeviceInput::GridPress { x: 1, y: 1 });
-    let state = input(state, DeviceInput::GridPress { x: 2, y: 2 });
-    let state = input(state, DeviceInput::GridRelease { x: 1, y: 1 });
-    let state = input(state, DeviceInput::GridRelease { x: 2, y: 2 });
-    assert!(state.tiles.iter().all(|tile| !tile));
 }

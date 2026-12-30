@@ -25,7 +25,7 @@ impl SequencerState {
 
 /// Shows `page` for editing while the other goes on playing, or with none the one that plays.
 pub(super) fn prepare(state: &mut SequencerState, page: Option<(usize, usize)>) {
-    see(state, |state| state.prepared = page);
+    state.prepared = page;
 }
 
 /// Turns the page seen under Prepare to `page`; without it a page is picked with `turn_page`.
@@ -51,17 +51,8 @@ pub(super) fn fit_pages(state: &mut SequencerState) {
 pub(super) fn turn_to(state: &mut SequencerState, page: (usize, usize)) {
     state.page_due = page;
     if (state.page_x, state.page_y) != page {
-        see(state, |state| (state.page_x, state.page_y) = page);
+        (state.page_x, state.page_y) = page;
         show_page(state);
-    }
-}
-
-/// Runs `turn`; where it changes the page seen, a held lit tile stays on at its release.
-fn see(state: &mut SequencerState, turn: impl FnOnce(&mut SequencerState)) {
-    let seen = state.page_seen();
-    turn(state);
-    if state.page_seen() != seen {
-        state.pending_offs.clear();
     }
 }
 

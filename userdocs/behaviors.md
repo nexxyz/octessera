@@ -231,15 +231,15 @@ changing Cycle clears them.
 
 ## Sequencer: accents and pages
 
-**Accents.** Set `Build > Lx > Levels` to `low/med/high`. Now a tap lights a
-tile at Med. Hold a tile and turn *Main* to change its level, or turn below Low
-to switch it off:
+**Accents.** Set `Build > Lx > Levels` to `low/med/high`. Now every
+press moves a tile one step on: Med, High, Low, then off. So a quick double press
+gives you an accent, and a third press a ghost note:
 
 | Level | Color |
 |---|---|
-| Low | Green |
 | Med | Yellow |
 | High | Magenta |
+| Low | Green |
 
 The **Low**, **Med** and **High** settings say how hard each level hits, for all
 its tiles at once. Put High on an Aux encoder and you push every accent with one

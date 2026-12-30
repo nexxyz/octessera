@@ -62,8 +62,8 @@ page](play.md) turns the grid into something else to perform with.
 ## Two handy grid moves
 
 **Make a sequencer step louder or softer.** With the Sequencer's `Levels` at
-`low/med/high`, hold a lit tile and turn *Main*: off, Low, Med, High (green,
-yellow, magenta). With `Levels` at `on/off`, *Main* scrolls the menu as usual.
+`low/med/high`, keep pressing the tile: Med, High, Low, off (yellow, magenta,
+green, dark). With `Levels` at `on/off`, a press switches it on or off.
 
 **Let a tile's position steer a setting.** Notes on the right can be brighter
 than notes on the left, for example. Highlight a setting in the menu and hold

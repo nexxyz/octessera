@@ -51,7 +51,6 @@ Data sources the spec relies on:
 | Combined modifier + Main press | Context help | Opens help for the highlighted menu entry. |
 | Fn + Main press | Aux mappings modal | Opens the scrollable mappings modal from anywhere, stopped or playing. Holding Fn alone does not open it. |
 | Fn + Main turn right, outside edit | Single step | While paused or stopped, advances exactly one behavior generation, and a scan line one step, and stays paused/stopped. While playing, shows `Pause first`. Turning left is consumed with no action. What is paused on Play's Launch page stays put; where that is the scan line, or on a layer that does not scan the behavior, it only toasts `L3 is paused`. Numeric edit takes priority over this gesture. |
-| Hold a Sequencer tile + Main turn | Tile level | While a Sequencer layer in `Levels` `low/med/high` holds a grid press (no Fn, Shift or combined modifier down), Main steps that tile through off, `Low`, `Med` and `High`, every held tile at once, and toasts the last one (`Tile 4,2: High`, x and y from the lower left, 1-based); the turn takes priority over menu navigation, value edits, the performance view and a Shape signal view, and the lit tile stays on at its release. After a turn of the page seen while the finger stays down, the turn steps the tile under it on the new page. In `on/off`, and over a held tile of any other behavior, Main keeps its meaning and a tap on a lit tile still switches it off at its release. |
 | Main numeric edit turn | Normal/fine value change | A plain turn moves in normal steps, Fn in fine steps, with or without Shift: Shift+Main is normal and Shift+Fn+Main is fine. Fn does not change enum, bool, or text edit turns. |
 | Aux1–3 numeric turn | Normal/fine bound value change | In the normal custom/auto-map target, a plain turn moves in normal steps and an Fn turn in fine steps. In the shifted custom/auto-map target, Shift is normal and Shift+Fn is fine. |
 | Fn + Space | Reset stop | Stops/resets as Shift + Space does, under any sync. Takes priority over sample preview. |
@@ -2109,12 +2108,9 @@ table in `crates/platform-core/src/behaviors/native_behavior.rs` plus its Build 
 Input events:
 
 - `DeviceInput` carries `grid_press` and `grid_release`. Behaviors that ignore `grid_release` do
-  nothing with it. The runtime also sends `grid_adjust` (tile and Main delta) to a Sequencer in
-  `Levels` `low/med/high` while it holds the tile's press, and one with delta 0 to any Sequencer
-  holding a press when a layer switch, Play page or grid assignment takes the grid from it; a
-  host never sends it.
-  The Sequencer switches an unlit tile on at the press, at Med; a lit tile goes off at its
-  release, unless a `grid_adjust` or a turn of the page seen came while it was held. `keys` uses press→activate and release→deactivate; `looper` uses the same live
+  nothing with it.
+  The Sequencer edits a tile at its press alone: off, Med, High, Low and off again in `Levels`
+  `low/med/high`, on and off in `on/off`. `keys` uses press→activate and release→deactivate; `looper` uses the same live
   semantics and can overdub step-quantized press/release events into its loop. Grid presses and
   keyboard notes record by one rule. While playing, an event goes to the nearest step: in the first
   half of a step, that step (it already sounded live, so it plays from the next pass); in the
@@ -2175,7 +2171,7 @@ Looper or Keys lets the tile up and an overdub records the release, and never to
 did not. A layer switch (Fn layer select or entering a layer's menu group), opening or switching a
 Play page, or entering a grid assignment (trigger probability, sample, drum, MIDI Drum, Play FX or
 fader tile maps) lets every held tile up at once on the layers that took it, as if the fingers
-lifted, and the finger-up after it does nothing; a lit Sequencer tile held then stays on. A modal, a held Shift or Fn, or Shift param
+lifted, and the finger-up after it does nothing. A modal, a held Shift or Fn, or Shift param
 mod leaves held tiles to their finger-ups, as do a Play FX, XY or fader tile held on a Play
 page across a page switch. A live key keeps the
 layer's pitch mapping, Play Transpose, velocity and modulation and plays the Arp and its tile's

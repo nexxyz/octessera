@@ -1,8 +1,8 @@
 //! Hand-drawn step patterns on a canvas of 8x8 pages, one of which plays: the layer's Link scanning
 //! reads it. Advance turns the page every N of the layer's own steps (its Step Rate), counted from
 //! Play, independent of scanning. The grid shows and edits that page, or another one while Prepare
-//! holds it (see `turns`). Each lit tile plays at its level (see `levels`); a tap on a lit tile
-//! switches it off at the release, unless a turn of Main while it is held stepped its level.
+//! holds it (see `turns`). Each lit tile plays at its level (see `levels`), which a press
+//! steps on.
 mod levels;
 mod pages;
 mod turns;
@@ -73,9 +73,6 @@ pub struct SequencerState {
     /// The page Prepare shows and edits; none while it is off, where that is the one that plays.
     #[serde(skip)]
     prepared: Option<(usize, usize)>,
-    /// The held lit tiles whose presses wait for their releases to switch them off.
-    #[serde(skip)]
-    pending_offs: Vec<usize>,
 }
 
 /// The page counts of a canvas with more than one page.
@@ -135,31 +132,11 @@ impl BehaviorWorld for SequencerState {
         match input {
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
                 let index = grid_index(x, y);
-                if page_tiles(&next, next.page_seen()).0[index] {
-                    next.pending_offs.push(index);
-                } else {
-                    next.set_tile(index, MED);
-                }
-            }
-            DeviceInput::GridRelease { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-                let index = grid_index(x, y);
-                if next.pending_offs.contains(&index) {
-                    next.pending_offs.retain(|tile| *tile != index);
-                    next.set_tile(index, OFF);
-                }
-            }
-            DeviceInput::GridAdjust { x, y, delta } if x < GRID_WIDTH && y < GRID_HEIGHT => {
-                let index = grid_index(x, y);
-                next.pending_offs.retain(|tile| *tile != index);
                 let (_, levels) = page_tiles(&next, next.page_seen());
-                let stepped = next.level_rows.stepped(levels[index], delta);
-                if let Some(code) = stepped.filter(|_| delta != 0) {
-                    next.set_tile(index, code);
-                }
+                next.set_tile(index, next.level_rows.after_press(levels[index]));
             }
             DeviceInput::BehaviorAction(action) if action.action_type == CLEAR_ALL_PAGES => {
                 next.pages = Some(Vec::new());
-                next.pending_offs.clear();
                 show_page(&mut next);
             }
             _ => {}
@@ -187,7 +164,6 @@ impl BehaviorWorld for SequencerState {
         let seen = state.page_seen();
         let pages = state.pages.get_or_insert_with(Vec::new);
         pages.retain(|page| (page.x, page.y) != seen);
-        state.pending_offs.clear();
         show_page(state);
     }
 
@@ -230,19 +206,14 @@ impl BehaviorWorld for SequencerState {
         }
     }
 
-    /// The drawn pages and the steps counted stay, Prepare goes on, and a tap on a lit tile still
-    /// switches it off at its release while its page stays seen.
+    /// The drawn pages and the steps counted stay, and Prepare goes on.
     fn keep_handmade(state: &mut SequencerState, before: SequencerState) {
-        let seen = before.page_seen();
         if Self::step_in_cycle(&before).is_none() {
             state.tick_counter = before.tick_counter;
         }
         state.pages = before.pages;
         show_page(state);
         state.prepared = before.prepared;
-        if state.page_seen() == seen {
-            state.pending_offs = before.pending_offs;
-        }
     }
 
     /// The drawn pages, on the page that plays, also while the settings show another.
@@ -303,17 +274,6 @@ impl BehaviorWorld for SequencerState {
             _ => return state.level_rows.set(key, value),
         }
         true
-    }
-
-    fn tile_level_label(state: &SequencerState, x: usize, y: usize) -> Option<&'static str> {
-        let index = (x < GRID_WIDTH && y < GRID_HEIGHT).then(|| grid_index(x, y))?;
-        let (tiles, levels) = page_tiles(state, state.page_seen());
-        Some(state.level_rows.label(tiles[index], levels[index]))
-    }
-
-    /// In Low/Med/High, not in On/Off.
-    fn tile_levels_turn(state: &SequencerState) -> bool {
-        state.level_rows.mode == levels::LevelMode::LowMedHigh
     }
 
     fn config_menu() -> Vec<BehaviorConfigItem> {
@@ -410,7 +370,6 @@ impl BehaviorWorld for SequencerState {
             page_due: (1, 1),
             picked: false,
             prepared: None,
-            pending_offs: Vec::new(),
         }))
     }
 }

@@ -182,22 +182,6 @@ macro_rules! native_behaviors {
                 }
             }
 
-            /// The level the player gave tile `x`, `y`; see `BehaviorWorld`.
-            pub fn tile_level_label(&self, x: usize, y: usize) -> Option<&'static str> {
-                match self {
-                    $(Self::$world(state) => <$state>::tile_level_label(state, x, y),)*
-                    Self::Pattern(_) => None,
-                }
-            }
-
-            /// Whether Main turns the levels of held tiles.
-            pub fn tile_levels_turn(&self) -> bool {
-                match self {
-                    $(Self::$world(state) => <$state>::tile_levels_turn(state),)*
-                    Self::Pattern(_) => false,
-                }
-            }
-
             /// Whether a note played elsewhere than on the grid would be recorded now.
             pub fn records_outside_tiles(&self) -> bool {
                 match self {

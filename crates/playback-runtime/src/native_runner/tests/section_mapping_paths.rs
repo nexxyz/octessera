@@ -4,7 +4,7 @@
 use super::midi_note_in::{keyboard_runner, press_play, recorded_events, send_note, tile_notes};
 use super::patch_load_silence::same_patch;
 use super::scan_events::{scan_runner, set_actions, step};
-use super::sequencer_levels::{press, release, set_low_med_high};
+use super::sequencer_levels::{press, set_low_med_high};
 use super::*;
 use crate::native_runner::midi_drum::NativeMidiDrumPad;
 use crate::native_runner::NoteMode;
@@ -224,10 +224,8 @@ fn a_repeated_tile_keeps_its_own_intensity() {
     repeat_sections(&mut runner, ScanAxis::Columns, 2);
     runner.rebuild_menu();
     set_low_med_high(&mut runner);
-    for (tile, turns) in [(first, -1), (second, 1)] {
-        press(&mut runner, tile);
-        turn_main(&mut runner, turns);
-        release(&mut runner, tile);
+    for (x, y) in [first, first, first, second, second] {
+        grid_tap(&mut runner, x, y);
     }
     runner.transport.transport = RuntimeTransportState::Playing;
     let messages = pulses(&mut runner, 16 * 6);
@@ -246,7 +244,7 @@ fn a_repeated_tile_keeps_its_own_intensity() {
     runner.send(HostMessage::TransportStop).unwrap();
     runner.layers[0].link.note_preview = true;
     runner.refresh_all_layer_links();
-    assert_eq!(press(&mut runner, second), [127]);
+    assert_eq!(press(&mut runner, second), [64], "High steps to Low");
 }
 
 #[test]
