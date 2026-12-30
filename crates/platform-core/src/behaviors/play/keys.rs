@@ -97,12 +97,6 @@ impl BehaviorWorld for KeysState {
         ] {
             marks.resize(TILE_COUNT, false);
         }
-        if is_press {
-            // Presses of one tile that wait for one step strike it once, at the loudest.
-            let waiting = state.pressed_tiles[index].then_some(state.tile_intensities[index]);
-            let intensity = context.press_intensity.unwrap_or(DEFAULT_TILE_INTENSITY);
-            state.tile_intensities[index] = intensity.max(waiting.unwrap_or(0));
-        }
         state.held_tiles[index] = is_press;
         state.strikes_again[index] = false;
         let live = if is_press {
@@ -110,6 +104,15 @@ impl BehaviorWorld for KeysState {
         } else {
             state.live_keys[index]
         };
+        if is_press {
+            let intensity = context.press_intensity.unwrap_or(DEFAULT_TILE_INTENSITY);
+            // Presses of one tile that wait for one step strike it once, at the loudest.
+            state.tile_intensities[index] = if !live && state.pressed_tiles[index] {
+                intensity.max(state.tile_intensities[index])
+            } else {
+                intensity
+            };
+        }
         if live {
             state.live_keys[index] = is_press;
             state.pressed_tiles[index] = false;

@@ -121,6 +121,22 @@ fn presses_waiting_for_one_step_play_at_the_loudest() {
     }
 }
 
+/// A press that plays live, as Quantize goes back to immediate, plays at its own intensity, not at
+/// that of one still waiting for the step, which it takes the place of.
+#[test]
+fn a_live_press_over_one_waiting_plays_at_its_own_intensity() {
+    let [mut waiting, mut engine] = ["step", "immediate"].map(|quantize| {
+        let config = serde_json::json!({ "quantize": quantize });
+        engine(NativeBehavior::Keys, config)
+    });
+    assert_eq!(live(&mut waiting, Some(120)), None);
+    waiting.on_input_result(RELEASE, None).unwrap();
+    engine.take_place(waiting);
+    assert_eq!(live(&mut engine, Some(20)), Some(20));
+    engine.on_input_result(RELEASE, None).unwrap();
+    assert_eq!(step(&mut engine), []);
+}
+
 /// An overdubbing Looper records a press at its intensity and replays it there.
 #[test]
 fn the_looper_replays_a_press_at_its_intensity() {
