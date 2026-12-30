@@ -270,6 +270,11 @@ def analyze_notes_in(run):
     open_keys = [k for k in NOTES_PLAIN if not any(n[1] == k[1] and k[0] <= n[2] - origin <= k[0] + 0.1
                                                    and n[3] is not None and n[3] - origin <= k[0] + 0.15 + 1.0 for n in found)]
     metrics["plain_unreleased"] = len(open_keys)
+    delays = sorted((n[2] - t) * 1000 for at, key in NOTES_PLAIN for t, message in run["sent"]
+                    if message[0] & 0xF0 == 0x90 and message[1] == key and abs(t - origin - at) < 0.05
+                    for n in found if n[1] == key and 0 <= n[2] - t <= 0.1)
+    if delays:
+        metrics["key_to_note_ms"] = {"n": len(delays), "median": round(statistics.median(delays), 2), "max": round(delays[-1], 2)}
     lost = [k for k in open_keys if not any(n[1] == k[1] and k[0] <= n[2] - origin <= k[0] + 1.0 for n in found)]
     if lost:
         kept.append(f"{len(lost)} of 20 keys had no mirrored note-on within 1 s: {lost[:4]}")

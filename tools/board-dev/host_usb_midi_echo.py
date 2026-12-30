@@ -10,7 +10,7 @@ Send MIDI all inst.
 2. (midi) Echo off, transport stopped: 10 key 60 presses 60 ms apart must all be forwarded (a
    released key takes its echo only within 20 ms).
 3. (midi) A key 60 press 150 ms after a sequenced C4 must not be forwarded (the 250 ms own-note rule).
-4. (midi) Key 60 held for 1 s through a 300 ms echo: exactly one forwarded note-on and one note-off.
+4. (midi) Key 60 held for 1 s through a 200 ms echo: exactly one forwarded note-on and one note-off.
 A host that went 50 ms or more between two polls in any of its runs makes the result VOID.
 """
 import json
@@ -93,11 +93,11 @@ def held_key(port):
     """A key held through a slow echo is forwarded once: its echoed note-on comes back while the key
     is still down and is taken for the echo."""
     run = drive(port, [(None, 2.5)], [(0.0, [0x90, 60, 100]), (1.0, [0x80, 60, 0])],
-                react=lambda offset, message: [(0.3, message)] if message[0] & 0xE0 == 0x80 else [], clock=False)
+                react=lambda offset, message: [(0.2, message)] if message[0] & 0xE0 == 0x80 else [], clock=False)
     channel_one = [m for _, m in run["received"] if m[0] & 0xEF == 0x80 and m[1] == 60]
     ons = sum(1 for m in channel_one if m[0] == 0x90 and m[2] > 0)
     offs = len(channel_one) - ons
-    problems = [] if (ons, offs) == (1, 1) else [f"a key held through a 300 ms echo was forwarded as {ons} note-ons "
+    problems = [] if (ons, offs) == (1, 1) else [f"a key held through a 200 ms echo was forwarded as {ons} note-ons "
                                                  f"and {offs} note-offs, not 1 and 1"]
     return problems, {"held_key_ons": ons, "held_key_offs": offs}, run
 

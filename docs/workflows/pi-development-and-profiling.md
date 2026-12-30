@@ -643,7 +643,7 @@ whole take.
   no echoed note-off cutting a C4 short (each paired note lasts at least
   100 ms). With the MIDI Inst., stopped: 10 key-60 presses 60 ms apart must all
   be forwarded, a press 150 ms after a sequenced C4 must not be (the 250 ms
-  own-note rule), and a key held 1 s through a 300 ms echo must be forwarded
+  own-note rule), and a key held 1 s through a 200 ms echo must be forwarded
   as exactly one note-on and one note-off.
 - `usb_two_layers`: a Synth with Hold mirrored by Send MIDI All, and two
   scanning layers on note 60 overlapping on row 0. `host_usb_midi_layers.py`

@@ -104,6 +104,16 @@ def midi_rig(config):
     config["usb"]["midiOutEnabled"] = True
 
 
+def play_as(instrument, kind, name, block, settings):
+    """A store keeps only the block of the type an instrument plays, so this brings the whole block."""
+    instrument.update(type=kind, name=name, autoName=True)
+    instrument[block] = settings
+
+
+def midi_inst(instrument):
+    play_as(instrument, "midi", "MIDI", "midi", {"enabled": True, "channel": 1, "velocity": 100})
+
+
 def allow_keyboard(config):
     """board-keys.py types on a uinput keyboard: off the terminal HDMI mode, and on the Raspberry over Bluetooth."""
     if config["hdmi"]["mode"] == "terminal":
@@ -130,12 +140,15 @@ def main():
     if setup.startswith("usb_midi"):
         midi_rig(config)
         patch_layers(music, {0: (0, {(x, 0) for x in range(8)}), 1: (7, {(x, y) for x, y, _ in MIDI_DRUM_TILES})})
-        instruments[0].update(type="drum", name="Drum", autoName=True)
-        instruments[0]["drum"]["assignments"] = [
-            {"x": x, "y": 0, "voice": 0} for x in range(8)]
-        instruments[7].update(type="midi_drum", name="MIDI Drum", autoName=True)
-        instruments[7]["midiDrum"].update(enabled=True, channel=10, gateMs=MIDI_DRUM_MS, assignments=[
-            {"x": x, "y": y, "note": note, "velocity": 100} for x, y, note in MIDI_DRUM_TILES])
+        drum = next((i["drum"] for i in instruments if i["type"] == "drum"), None)
+        if drum is None:
+            sys.exit("usb_midi needs a Drum in the store's patch")
+        play_as(instruments[0], "drum", "Drum", "drum", dict(
+            drum, assignments=[{"x": x, "y": 0, "voice": 0} for x in range(8)]))
+        play_as(instruments[7], "midi_drum", "MIDI Drum", "midiDrum", {
+            "enabled": True, "channel": 10, "gateMode": "ms", "gateMs": MIDI_DRUM_MS, "gateNote": "1/8",
+            "tileNote": 36, "tileVelocity": 100,
+            "assignments": [{"x": x, "y": y, "note": note, "velocity": 100} for x, y, note in MIDI_DRUM_TILES]})
         music["transport"].update(swingA=4, swingB=5 if setup == "usb_midi_swing" else 4)
         if setup == "usb_midi_cc":
             music["midiCcMappings"][0].update(cc=1, channel=0, target=VEL_SCALE)
@@ -191,8 +204,7 @@ def main():
             patch_layers(music, {0: (4, {(0, 0)})})
             # Channel 1 is L1's: its keys play the Synth while L1 steps the MIDI Inst.
             music["layers"][0]["link"]["liveInst"] = 0
-            instruments[4].update(type="midi", name="MIDI", autoName=True)
-            instruments[4]["midi"].update(enabled=True, channel=1)
+            midi_inst(instruments[4])
         chromatic(music["layers"][0])
     elif setup == "usb_hold_trig":
         midi_rig(config)
@@ -227,8 +239,7 @@ def main():
         instruments[0].update(gateMode="ms", gateMs=150)
         layer["link"]["pitch"]["xSteps"] = 0
         if setup == "usb_echo_midi":
-            instruments[0].update(type="midi", name="MIDI", autoName=True)
-            instruments[0]["midi"].update(enabled=True, channel=1)
+            midi_inst(instruments[0])
         else:
             instruments[0].update(type="synth", name="Synth", autoName=True, noteBehavior="oneshot")
     elif setup.startswith("usb_two_layers"):
