@@ -173,6 +173,7 @@ impl SynthEngine {
             _ => RenderPlanRoute::Direct,
         });
         let signals = self.signal_tap.selected();
+        let measures_peaks = self.signal_tap.measures_peaks();
         let tempo = self.beat();
         let scratch = &mut self.block_slot_scratch;
         for buffer in scratch.bus_input.iter_mut().take(bus_count) {
@@ -214,6 +215,7 @@ impl SynthEngine {
                 bus_idle_threshold: self.dsp_config.bus_idle_threshold,
                 fx_activity_hold_frames: self.fx_activity_hold_frames,
                 signals,
+                measures_peaks,
                 signal_tap: self.signal_tap,
                 tempo,
             },
@@ -232,6 +234,9 @@ impl SynthEngine {
             &mut buses,
         )?;
         for source in (bus_count..BUS_COUNT).map(SignalSource::Bus) {
+            if measures_peaks {
+                self.signal_tap.raise_peak(source, 0.0);
+            }
             if signals.contains(source) {
                 let silence = std::iter::repeat_n(0.0, frames);
                 self.signal_tap

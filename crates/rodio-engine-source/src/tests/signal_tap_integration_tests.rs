@@ -134,6 +134,87 @@ fn the_inline_engine_taps_its_instrument_and_bus_blocks() {
     assert_instrument_and_bus_taps(&mut source);
 }
 
+/// The peaks of instrument 1, instrument 2, bus 1 and the master over the next 64 blocks.
+fn peaks_of_64_blocks(source: &mut EngineSource, tap: &SignalTap) -> [Option<f32>; 4] {
+    for _ in 0..128 * 2 * 64 {
+        source.next();
+    }
+    [
+        SignalSource::Instrument(0),
+        SignalSource::Instrument(1),
+        SignalSource::Bus(0),
+        SignalSource::Master,
+    ]
+    .map(|source| tap.take_peak(source))
+}
+
+/// Peaks count the volume: the instrument is muted while its reverb still rings on the bus.
+fn assert_peaks_after_volume(source: &mut EngineSource, tx: &EngineEventSender) -> [f32; 3] {
+    let tap: &'static SignalTap = Box::leak(Box::new(SignalTap::new()));
+    source.set_signal_tap_for_test(tap);
+    assert_eq!(peaks_of_64_blocks(source, tap), [None; 4]);
+    tap.measure_peaks(true);
+    let [Some(loud), Some(other), Some(bus), Some(master)] = peaks_of_64_blocks(source, tap) else {
+        panic!("every source is measured");
+    };
+    assert!(
+        loud > 0.01 && bus > 1.0e-3 && master > 1.0e-3,
+        "{loud} {bus} {master}"
+    );
+    assert_eq!(other, 0.0);
+    let volume = |volume_pct| EngineEvent::SetInstrumentMixer {
+        instrument_slot: 0,
+        generation: 0,
+        volume_pct: Some(volume_pct),
+        pan_pos: None,
+    };
+    tx.send(volume(50.0)).unwrap();
+    let _ = peaks_of_64_blocks(source, tap);
+    let half = peaks_of_64_blocks(source, tap)[0].unwrap();
+    assert!((half / loud - 0.5).abs() < 0.1, "{half} of {loud}");
+    tx.send(volume(0.0)).unwrap();
+    let _ = peaks_of_64_blocks(source, tap);
+    let [muted, _, tail, _] = peaks_of_64_blocks(source, tap);
+    assert_eq!(muted, Some(0.0));
+    assert!(tail.unwrap() > 0.0);
+    [loud, bus, master]
+}
+
+fn inline_peaks() -> [f32; 3] {
+    let (tx, rx) = bus_routed_synth_events();
+    let mut source =
+        EngineSource::with_block_frames(rx, 48_000, 128, AutoStartLoads::RASPBERRY_LATENCY);
+    assert_peaks_after_volume(&mut source, &tx)
+}
+
+#[test]
+fn the_inline_engine_measures_peaks_after_the_volume() {
+    inline_peaks();
+}
+
+#[cfg(feature = "routing-tree-executor")]
+#[test]
+fn routing_tree_workers_measure_the_peaks_the_inline_engine_does() {
+    let (tx, rx) = bus_routed_synth_events();
+    let (mut source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
+        rx,
+        48_000,
+        128,
+        None,
+        AutoStartLoads::RASPBERRY_LATENCY,
+    )
+    .expect("routing-tree runtime");
+    let peaks = assert_peaks_after_volume(&mut source, &tx);
+    drop(source);
+    assert_eq!(shutdown.shutdown().joined_workers, 2);
+    for (tree, inline) in peaks.into_iter().zip(inline_peaks()) {
+        assert!(
+            (tree / inline - 1.0).abs() < 0.05,
+            "{tree} against {inline}"
+        );
+    }
+}
+
 #[cfg(feature = "routing-tree-executor")]
 #[test]
 fn routing_tree_workers_tap_the_instrument_and_bus_they_own() {

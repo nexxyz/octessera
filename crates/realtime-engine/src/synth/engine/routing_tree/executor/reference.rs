@@ -176,6 +176,7 @@ impl SynthEngine {
                     bus_idle_threshold: self.dsp_config.bus_idle_threshold,
                     fx_activity_hold_frames: self.fx_activity_hold_frames,
                     signals: Default::default(),
+                    measures_peaks: false,
                     signal_tap: self.signal_tap,
                     tempo,
                 },

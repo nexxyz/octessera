@@ -1,9 +1,9 @@
 //! The signals somebody listens to, carried from the audio thread to their readers through a
-//! preallocated lock-free ring per source. The audio side writes once per block, and only the
-//! sources a listener selected.
+//! preallocated lock-free ring per source, and how loud each source plays. The audio side writes
+//! once per block, and only what somebody asked for.
 
 use super::types::{BUS_COUNT, INSTRUMENT_SLOT_COUNT};
-use std::sync::atomic::{AtomicU16, AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU16, AtomicU32, AtomicU64, Ordering};
 
 const RING_CAPACITY: usize = 8192;
 const FIRST_INSTRUMENT: usize = 1;
@@ -71,6 +71,10 @@ pub struct SignalTap {
     selected: [AtomicU16; 2],
     sample_rate: AtomicU32,
     rings: [SignalRing; SOURCE_COUNT],
+    measures_peaks: AtomicBool,
+    /// Each source's loudest sample since the last `take_peak` as its bits plus one, 0 while none
+    /// was measured: positive floats sort like their bits.
+    peaks: [AtomicU32; SOURCE_COUNT],
 }
 
 static MASTER_SIGNAL_TAP: SignalTap = SignalTap::new();
@@ -97,6 +101,8 @@ impl SignalTap {
                     samples: [const { AtomicU32::new(0) }; RING_CAPACITY],
                 }
             }; SOURCE_COUNT],
+            measures_peaks: AtomicBool::new(false),
+            peaks: [const { AtomicU32::new(0) }; SOURCE_COUNT],
         }
     }
 
@@ -111,9 +117,45 @@ impl SignalTap {
         SignalSet(display.load(Ordering::Relaxed) | layers.load(Ordering::Relaxed))
     }
 
+    /// Starts or stops measuring how loud every source plays.
+    pub fn measure_peaks(&self, on: bool) {
+        if on && !self.measures_peaks() {
+            for peak in &self.peaks {
+                peak.store(0, Ordering::Relaxed);
+            }
+        }
+        self.measures_peaks.store(on, Ordering::Relaxed);
+    }
+
+    /// Whether the audio side should measure peaks.
+    pub fn measures_peaks(&self) -> bool {
+        self.measures_peaks.load(Ordering::Relaxed)
+    }
+
+    /// Notes the loudest sample of one block of `source` as the mix hears it: an instrument or
+    /// bus after its momentary FX and volume, the master as the outputs play it.
+    /// The caller has checked [`Self::measures_peaks`] for that block.
+    pub fn raise_peak(&self, source: SignalSource, peak: f32) {
+        if let Some(index) = source.index() {
+            self.peaks[index].fetch_max(peak.abs().to_bits() + 1, Ordering::Relaxed);
+        }
+    }
+
+    /// The loudest sample of `source` since the last call; None when no block was measured.
+    pub fn take_peak(&self, source: SignalSource) -> Option<f32> {
+        let bits = self.peaks[source.index()?].swap(0, Ordering::Relaxed);
+        bits.checked_sub(1).map(f32::from_bits)
+    }
+
     /// Writes one rendered block of the master mix, each frame as its mono average, while the
-    /// master is selected.
+    /// master is selected, and its peak while peaks are measured.
     pub fn publish_master(&self, interleaved: &[f32], frames: usize, sample_rate: u32) {
+        if self.measures_peaks() {
+            let peak = interleaved
+                .iter()
+                .fold(0.0_f32, |peak, sample| peak.max(sample.abs()));
+            self.raise_peak(SignalSource::Master, peak);
+        }
         if !self.selected().contains(SignalSource::Master) {
             return;
         }

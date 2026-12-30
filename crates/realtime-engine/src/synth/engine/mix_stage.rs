@@ -29,6 +29,7 @@ pub(super) struct MixStageContext<'a> {
     pub(super) bus_idle_threshold: BusIdleThreshold,
     pub(super) fx_activity_hold_frames: u32,
     pub(super) signals: SignalSet,
+    pub(super) measures_peaks: bool,
     pub(super) signal_tap: &'static SignalTap,
     /// The tempo clock at the block's first frame.
     pub(super) tempo: Beat,
@@ -113,6 +114,7 @@ pub(super) fn stage_mix_block(
     }
     let fx_sources = bus_fx_sources(context, buses)?;
     let any_source = fx_sources.iter().flatten().any(Option::is_some);
+    let mut slot_peaks = [0.0_f32; INSTRUMENT_SLOT_COUNT];
     for frame in 0..frames {
         let ramped_slot_gains;
         let (slot_volume, slot_pan_gains) = if ramping {
@@ -140,6 +142,9 @@ pub(super) fn stage_mix_block(
                     sample = (fx_l + fx_r) * 0.5;
                     local_active |= momentary.states.iter().any(|fx| fx.target == target);
                 }
+                if context.measures_peaks {
+                    slot_peaks[slot] = slot_peaks[slot].max(sample.abs());
+                }
                 match context.slot_route[slot] {
                     RenderPlanRoute::Direct => {
                         output.left[frame] += sample * slot_pan_gains[slot].0;
@@ -166,6 +171,15 @@ pub(super) fn stage_mix_block(
                 bus_input,
             };
             resolve_source_signals(context, frame, &signals, &fx_sources, buses);
+        }
+    }
+    if context.measures_peaks {
+        for (slot, peak) in slot_peaks.into_iter().enumerate() {
+            if context.slot_worker[slot] == worker {
+                context
+                    .signal_tap
+                    .raise_peak(SignalSource::Instrument(slot), peak);
+            }
         }
     }
     if !context.signals.is_empty() {
@@ -239,6 +253,7 @@ fn mix_bus_output(
     let ramps = context.ramps;
     let ramping = ramps.mix_active();
     let target = MomentaryFxTarget::FxBus { index: bus };
+    let mut peak = 0.0_f32;
     let any_momentary = !momentary.states.is_empty();
     for frame in 0..frames {
         let chain_ran = scratch.chain_ran[frame];
@@ -286,10 +301,16 @@ fn mix_bus_output(
         } else {
             (context.bus_volume[bus], context.bus_pan_gains[bus])
         };
+        if context.measures_peaks {
+            peak = peak.max((mono * volume).abs());
+        }
         let (bus_left, bus_right) =
             render_bus_stereo_output(frame_output, spread, pan_gains, volume);
         output.left[frame] += bus_left;
         output.right[frame] += bus_right;
+    }
+    if context.measures_peaks {
+        context.signal_tap.raise_peak(SignalSource::Bus(bus), peak);
     }
     Ok(cost)
 }

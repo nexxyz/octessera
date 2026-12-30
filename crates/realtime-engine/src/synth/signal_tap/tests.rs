@@ -136,12 +136,37 @@ fn mono_blocks_are_copied_sample_for_sample() {
 }
 
 #[test]
+fn a_peak_is_the_loudest_block_since_it_was_last_taken() {
+    let tap = SignalTap::new();
+    let source = SignalSource::Instrument(2);
+    tap.publish_master(&[0.5, -0.75], 1, 48_000);
+    assert_eq!(tap.take_peak(SignalSource::Master), None);
+    tap.measure_peaks(true);
+    assert_eq!(tap.take_peak(source), None);
+    for peak in [0.25, 0.5, 0.125] {
+        tap.raise_peak(source, peak);
+    }
+    assert_eq!(tap.take_peak(source), Some(0.5));
+    assert_eq!(tap.take_peak(source), None);
+    tap.raise_peak(source, 0.0);
+    assert_eq!(tap.take_peak(source), Some(0.0));
+    tap.publish_master(&[0.5, -0.75], 1, 48_000);
+    assert_eq!(tap.take_peak(SignalSource::Master), Some(0.75));
+
+    tap.raise_peak(source, 0.5);
+    tap.measure_peaks(false);
+    tap.measure_peaks(true);
+    assert_eq!(tap.take_peak(source), None);
+}
+
+#[test]
 fn an_engine_block_with_an_instrument_or_bus_tapped_allocates_nothing() {
     use crate::synth::SynthEngine;
     let tap: &'static SignalTap = Box::leak(Box::new(SignalTap::new()));
     let mut engine = SynthEngine::new(48_000);
     engine.set_signal_tap(tap);
     engine.note_on(0, 60, 100, 1_000);
+    tap.measure_peaks(true);
     let (mut left, mut right, mut out) = (Vec::new(), Vec::new(), Vec::new());
     engine.render_interleaved_block(128, &mut left, &mut right, &mut out);
     for source in [SignalSource::Instrument(0), SignalSource::Bus(0)] {
@@ -152,5 +177,47 @@ fn an_engine_block_with_an_instrument_or_bus_tapped_allocates_nothing() {
         });
         assert_eq!((allocations, deallocations), (0, 0), "{source:?}");
         assert_eq!(tap.written(source), written + 128);
+    }
+}
+
+/// Prints what listening costs the audio thread, with a voice on every instrument; run with
+/// `cargo test --release -p realtime-engine --lib listening_block_costs -- --ignored --nocapture`.
+#[test]
+#[ignore = "release-mode micro-benchmark"]
+fn listening_block_costs() {
+    use crate::synth::SynthEngine;
+    const BLOCKS: usize = 2_000;
+    let tap: &'static SignalTap = Box::leak(Box::new(SignalTap::new()));
+    let mut engine = SynthEngine::new(48_000);
+    engine.set_signal_tap(tap);
+    let (mut left, mut right, mut out) = (Vec::new(), Vec::new(), Vec::new());
+    let mut block_us = |sources: usize, peaks: bool| {
+        let sources = (0..sources)
+            .map(SignalSource::Instrument)
+            .fold(SignalSet::default(), SignalSet::with);
+        tap.select(SignalListener::Layers, sources);
+        tap.measure_peaks(peaks);
+        (0..9)
+            .map(|_| {
+                for slot in 0..INSTRUMENT_SLOT_COUNT as u8 {
+                    engine.note_on(slot, 60, 100, 6_000);
+                }
+                let started = std::time::Instant::now();
+                for _ in 0..BLOCKS {
+                    engine.render_interleaved_block(128, &mut left, &mut right, &mut out);
+                    tap.publish_master(&out, 128, 48_000);
+                }
+                started.elapsed().as_secs_f64() * 1.0e6 / BLOCKS as f64
+            })
+            .fold(f64::MAX, f64::min)
+    };
+    for _ in 0..2 {
+        println!(
+            "nobody {:.3}, peaks {:.3}, 8 signals {:.3}, both {:.3} us per 128 frames",
+            block_us(0, false),
+            block_us(0, true),
+            block_us(8, false),
+            block_us(8, true),
+        );
     }
 }
