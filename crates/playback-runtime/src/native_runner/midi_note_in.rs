@@ -216,7 +216,7 @@ impl NativeRunner {
 
     /// A Notes In key's `press`, played at `velocity`, struck again at an Arp turn: under
     /// `transpose_offset`, the layer's Play Transpose, with In Transp. on, and its `link` as they
-    /// are now; None when its slot plays nothing for it now.
+    /// are now; None when its slot plays nothing for it now, or no pad where it was pressed on one.
     pub(super) fn keyboard_press_now(
         &self,
         press: &KeyPress,
@@ -230,9 +230,12 @@ impl NativeRunner {
             0
         };
         let instrument = self.instruments.get(usize::from(press.slot))?;
-        let pad = keyboard_pad(instrument, press.note, self.midi.notes_thru, link)?;
+        let pad = keyboard_pad(instrument, press.note, self.midi.notes_thru, link)?.flatten();
+        if press.pad.is_some() && pad.is_none() {
+            return None;
+        }
         Some(KeyPress {
-            pad: pad.flatten(),
+            pad,
             velocity: key_velocity(&link.intensity, velocity),
             transpose: offset,
             ..*press

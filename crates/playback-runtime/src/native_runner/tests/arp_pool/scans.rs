@@ -101,14 +101,11 @@ fn two_rows_of_one_note_are_two_turns_until_each_ends() {
     }
 }
 
-/// An Off in a poly lane that holds no key of its note, its tile having played none, lets go of the
-/// note in every lane; a mono lane has no last note to end, so its Off ends nothing.
+/// An Off in a lane that holds no turn, its tile having played none, ends no other lane's turn on
+/// its note.
 #[test]
-fn an_off_from_a_lane_without_a_key_ends_the_note_in_every_poly_lane() {
-    for (lanes, expected) in [
-        (ScanLanes::Poly, [1, 1, 0, 0]),
-        (ScanLanes::Mono, [1, 1, 1, 1]),
-    ] {
+fn an_off_from_a_lane_without_a_turn_ends_nothing() {
+    for lanes in [ScanLanes::Poly, ScanLanes::Mono] {
         let rows: [(usize, &[usize]); 2] = [(2, &ROW), (4, &[3])];
         let played = (TriggerAction::None, lanes);
         let mut runner = scanned(&rows, 0, played, (ArpMode::Up, "1/16"));
@@ -124,8 +121,76 @@ fn an_off_from_a_lane_without_a_key_ends_the_note_in_every_poly_lane() {
             turns(&mut runner, 12);
             pooled.push(arp_pool_keys(&runner, 0).len());
         }
-        assert_eq!(pooled, expected, "{lanes:?}");
+        assert_eq!(pooled, [1; 4], "{lanes:?}");
     }
+}
+
+/// A lit tile in one lane beside a whole lit lane on its note, Tile On, Stays On and Tile Off as the
+/// factory layers have them: each lane holds one turn, on the pad its tile under the line plays,
+/// and going dark it ends its own.
+#[test]
+fn a_lane_holds_one_turn_on_the_pad_under_the_line() {
+    for lanes in [ScanLanes::Poly, ScanLanes::Mono] {
+        let rows: [(usize, &[usize]); 2] = [(2, &ROW), (4, &[0])];
+        let played = (TriggerAction::NoteOn, lanes);
+        let mut runner = scanned(&rows, 0, played, (ArpMode::Up, "1/16"));
+        for step in 0..16 {
+            turns(&mut runner, 12);
+            let pads = runner.link_arp.pools[0][0]
+                .keys
+                .iter()
+                .map(|key| key.press.key.pad.unwrap().tile())
+                .collect::<Vec<_>>();
+            let x = step % 8;
+            let expected = if x == 0 {
+                vec![(x, 2), (x, 4)]
+            } else {
+                vec![(x, 2)]
+            };
+            let mut sorted = pads;
+            sorted.sort_unstable();
+            assert_eq!(sorted, expected, "{lanes:?} step {step}");
+        }
+    }
+}
+
+/// A lane going dark leaves the turn of another lane on its note playing, on a Sampler as on a
+/// Synth.
+#[test]
+fn a_lane_going_dark_leaves_the_other_lanes_turns_playing() {
+    for kind in [InstrumentType::Synth, InstrumentType::Sampler] {
+        let rows: [(usize, &[usize]); 2] = [(5, &[0, 1, 2, 3]), (2, &[0])];
+        let played = (TriggerAction::None, ScanLanes::Poly);
+        let mut runner = scanned(&rows, 0, played, (ArpMode::Up, "1/32"));
+        runner.instruments[0].kind = kind;
+        runner.instruments[0].sample_assignments = vec![NativePadAssignment {
+            pad: Pad::of_tile(0, 5),
+            voice: 1,
+            level: None,
+            tune_semis: 0,
+            tune_cents: 0,
+        }];
+        // The line reads its first column on the first step.
+        internal_pulses(&mut runner, 12);
+        for step in 1..4 {
+            let messages = internal_pulses(&mut runner, 12);
+            let heard = match kind {
+                InstrumentType::Sampler => pad_hits(&messages).len(),
+                _ => ons(&messages),
+            };
+            assert!(heard >= 2, "{kind:?} step {step}: {heard}");
+        }
+    }
+}
+
+fn ons(messages: &[RunnerMessage]) -> usize {
+    let events = messages.iter().flat_map(|message| match message {
+        RunnerMessage::MusicalEvents { events } => events.as_slice(),
+        _ => &[],
+    });
+    events
+        .filter(|event| matches!(event, MusicalEvent::NoteOn { .. }))
+        .count()
 }
 
 /// Off a scan a tile goes dark as another of its note lights, one after the other on every step:

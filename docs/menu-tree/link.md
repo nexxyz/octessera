@@ -528,20 +528,24 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   instrument's pool at once; an Off routed to another instrument leaves this one's pool alone.
   Keys a step presses together join in the order the layer plays them. A pool has no cap: a dense
   world gives a long sweep, so tame it with the Speed or the behavior.
-- Every tile down is a turn of its own, on every instrument, also when several tiles play one note:
+- A turn belongs to what holds it: a tile, lit or under a finger, or on a scan the lane, as the line
+  reads one tile a lane. So every tile down is a turn of its own, on every instrument, also when several tiles play one note:
   with X Steps at 0 a grid row plays one note, so three tiles on C and one on E play `C C C E` in
   `up`. A Notes In key is a turn of its own too, next to a tile on the same note, unless it plays that
   tile's pad at that tile's note. Each lets go of its own turn only. The
   layer's events and a finger on one tile hold one turn together: the last to press plays, and the
   turn stays until both let go. A `mono` scan lane is one turn, as it plays one note at a time.
-  Keys of one note go round by pad, bottom left first, a Notes In key on no pad before them.
+  Keys go round by the note they were pressed as, whatever Play Transpose did since, those of one
+  note by tile or lane, bottom left first, a Notes In key on no pad before them.
 - The Arp never asks what an instrument has on a pad: two pads with one sample are two turns, and a
   pad with nothing on it takes its turn in silence.
 - Off a scan the lit tiles of the layer are in the pool. On a scan the column (or grid row) under the
   line is the pool for as long as its tiles are down, so a Speed faster than the Scan Unit
-  arpeggiates the column inside its step, and the line moving on empties it. A run of lit tiles of
-  one note along a lane is one turn the whole way, in `poly` as in `mono`; two lanes on one note
-  are two turns, and the Off that ends one lane's run lets go of that lane's only.
+  arpeggiates the column inside its step, and the line moving on empties it. A lane
+  holds one turn a note: along a run of lit tiles on one note it stays, on the pad of the tile under
+  the line, in `poly` as in `mono`. Two lanes on one note are two turns, and a lane's Off ends its own
+  only. In `poly` with X or Y Steps along the lane its notes stack, as without the Arp. A finger on a
+  tile of the scan holds a turn of its own beside the lane's.
 - A note that goes from one tile to another at one instant, one tile's Off and the other's On landing
   together, keeps its place: the new tile's key takes over the old one's, so with Octaves 1 `up` still
   plays C C+12 C C+12 as a scan line, or a ball, moves along a grid row of C.

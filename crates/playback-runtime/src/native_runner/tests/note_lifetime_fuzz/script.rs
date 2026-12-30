@@ -177,6 +177,8 @@ fn play(seed: u64, selected: usize, pace: Pace) -> (Sinks, usize) {
     run.step = STEPS;
     let turns = run.counts.arp_turns;
     run.arp_tiles_let_go_a_step_later(STEPS);
+    run.arp_lanes_hold_one_turn(STEPS);
+    run.arp_key_outlives_its_pad();
     if run.checks {
         let Counts {
             chords,

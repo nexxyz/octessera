@@ -4,7 +4,7 @@
 //! note. The layer's steps, each finger and each Notes In key hold a pitch on their own: the
 //! last to press it plays, over the others, and each lets go of only its own key.
 
-use super::held_keys::{KeyEvent, KeyPress, KeyRelease};
+use super::held_keys::{KeyEvent, KeyRelease};
 use super::link_arp_clock::ArpTime;
 use super::link_arp_order::{rank, NoteId, Pass, Pattern, PatternNote, Rank};
 use super::link_events::LinkPress;
@@ -39,20 +39,25 @@ impl ArpGap {
 #[derive(Clone, Debug)]
 pub(super) struct PoolKey {
     pub(super) press: LinkPress,
+    pub(super) holder: TurnHolder,
     pub(super) until: Option<u64>,
 }
 
-/// A key as the pattern has it once, however many hold it.
-pub(super) type KeyId = (u8, Option<Pad>);
-
-/// What makes two keys down one key of the pattern.
-fn key_id(note: u8, pad: Option<Pad>) -> KeyId {
-    (note, pad)
+/// What a turn belongs to: a lane while its layer scans, as the line reads one tile a lane, else a
+/// tile, under a finger or lit, or a Notes In key on no pad.
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+pub(super) enum TurnHolder {
+    Key,
+    Tile(Pad),
+    Lane(u8),
 }
+
+/// A key as the pattern has it, one turn: its note and what holds it.
+pub(super) type KeyId = (u8, TurnHolder);
 
 impl PoolKey {
     pub(super) fn id(&self) -> KeyId {
-        key_id(self.press.key.note, self.press.key.pad)
+        (self.press.key.note, self.holder)
     }
 
     fn same_holder(&self, other: &Self) -> bool {
@@ -85,9 +90,10 @@ pub(super) struct ArpPool {
     scratch: Vec<PatternNote>,
     /// The ids of the keys down as `pass_notes` last read them, sorted.
     stood: Vec<KeyId>,
-    /// Each key a Reset Instrument dropped, for the fuzz to tell it from a key lost.
+    /// The note and pad of each key a Reset Instrument dropped, for the fuzz to tell it from a key
+    /// lost.
     #[cfg(test)]
-    pub(super) dropped_log: Vec<KeyId>,
+    pub(super) dropped_log: Vec<(u8, Option<Pad>)>,
 }
 
 /// A pool's pass as it was before keys join or leave: its notes in the order they play, those
@@ -162,7 +168,7 @@ impl ArpPool {
             }
             if let Some((_, shift)) = self.last.filter(|last| last.0 == *left) {
                 self.last = Some((heir.id(), shift));
-                let rank = rank(arp.mode, &heir.press, shift);
+                let rank = rank(arp.mode, heir.id(), shift);
                 self.played = self.played.map(|_| rank);
                 pass.played = pass.played.map(|_| rank);
             }
@@ -249,10 +255,9 @@ impl ArpPool {
         }
     }
 
-    /// Takes out the key `release` names that `finger` holds, or with none the layer's steps, and
-    /// sends the release of its turns into `out` unless someone else still holds it. A release on
-    /// no pad names every key of its note, and so does one from a tile that holds no key itself, but
-    /// on a scan, whose Off comes from the next tile of a lane, only that lane's if it holds any.
+    /// Takes out the key of `release`'s note that its tile, its lane of a scan or `finger` holds, and
+    /// sends the release of its turns into `out`, on the pad it plays, unless another holder keeps
+    /// that note and pad down.
     pub(super) fn let_go(
         &mut self,
         release: &KeyRelease,
@@ -260,39 +265,18 @@ impl ArpPool {
         line: &ScanLine,
         out: &mut Vec<KeyEvent>,
     ) {
-        let id = key_id(release.note, release.pad);
-        let held = |key: &PoolKey| (key.press.key.note, key.press.finger) == (release.note, finger);
-        let one_lane = |key: &PoolKey| line.one_lane(key.press.key.pad, release.pad) == Some(true);
-        let down = || (self.keys.iter().chain(&self.covered)).filter(|key| held(key));
-        let own = release.pad.is_some() && down().any(|key| key.id() == id);
-        let lane = down().any(one_lane);
-        let from = out.len();
+        let id = (release.note, line.holder(release.pad, finger));
+        let mut pad = release.pad;
         self.retain(|key| {
-            let named = if own {
-                key.id() == id
-            } else {
-                !lane || one_lane(key)
-            };
-            let stays = !(held(key) && named);
+            let stays = (key.id(), key.press.finger) != (id, finger);
             if !stays {
-                out.push(KeyEvent::ReleaseTurns(KeyRelease {
-                    pad: key.press.key.pad,
-                    ..*release
-                }));
+                pad = key.press.key.pad;
             }
             stays
         });
-        if out.len() == from {
-            out.push(KeyEvent::ReleaseTurns(*release));
-        }
-        let mut index = from;
-        while let Some(KeyEvent::ReleaseTurns(gone)) = out.get(index) {
-            let id = key_id(gone.note, gone.pad);
-            if self.keys.iter().any(|key| key.id() == id) {
-                out.remove(index);
-            } else {
-                index += 1;
-            }
+        let plays = |key: &PoolKey| (key.press.key.note, key.press.key.pad) == (release.note, pad);
+        if !self.keys.iter().any(plays) {
+            out.push(KeyEvent::ReleaseTurns(KeyRelease { pad, ..*release }));
         }
     }
 
@@ -361,8 +345,8 @@ impl ArpPool {
 
     /// Puts `press`'s key down at `now`, or presses a key already down again in its place, over
     /// another holder's, which stays down under it; its Retrig hit, if it is an earlier one, keeps
-    /// it only for the Gate of its gap. A step's key of the same note in its lane of a scan goes:
-    /// the line has moved on from that tile, whose Off never comes.
+    /// it only for the Gate of its gap. On a scan the next tile of a lane presses the lane's key of
+    /// its note again, on its own pad.
     pub(super) fn join(
         &mut self,
         press: LinkPress,
@@ -374,15 +358,12 @@ impl ArpPool {
             (Some(ArpTime::At(now)), Some(hit)) => hit.until(now, arp.gate_pct),
             _ => None,
         };
-        let joining = PoolKey { press, until };
-        if joining.press.finger.is_none() {
-            let KeyPress { note, pad, .. } = joining.press.key;
-            self.retain(|key| {
-                (key.press.key.note, key.press.finger) != (note, None)
-                    || key.press.key.pad == pad
-                    || line.one_lane(key.press.key.pad, pad) != Some(true)
-            });
-        }
+        let holder = line.holder(press.key.pad, press.finger);
+        let joining = PoolKey {
+            press,
+            holder,
+            until,
+        };
         let down = self.keys.iter().position(|key| key.id() == joining.id());
         let Some(down) = down else {
             self.keys.push(joining);

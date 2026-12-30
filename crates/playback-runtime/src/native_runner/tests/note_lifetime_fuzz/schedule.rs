@@ -405,7 +405,7 @@ impl Run {
     }
 
     /// Lets go of `layer`'s lit tiles in row `y` and plays a step, so the row starts dark.
-    fn darken_row(&mut self, at: &str, layer: usize, y: usize, step: usize) {
+    pub(super) fn darken_row(&mut self, at: &str, layer: usize, y: usize, step: usize) {
         let row = GRID_WIDTH * y..GRID_WIDTH * (y + 1);
         if !self.lit[layer][row.clone()].contains(&true) {
             return;

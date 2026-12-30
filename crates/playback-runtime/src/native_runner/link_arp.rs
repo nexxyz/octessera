@@ -117,7 +117,8 @@ impl NativeRunner {
                 #[cfg(test)]
                 for key in pool.keys.iter().chain(&pool.covered) {
                     if drops(&key.press) {
-                        pool.dropped_log.push(key.id());
+                        pool.dropped_log
+                            .push((key.press.key.note, key.press.key.pad));
                     }
                 }
                 let pass = pool.pass_notes(&arp);

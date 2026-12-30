@@ -26,6 +26,8 @@ struct HeldKey {
     /// Down until a release, as pressed on a Hold instrument or by a Notes In key with no length
     /// of its own; a One-Shot key, an Arp note or a MIDI Drum hit only remembers what it sounds.
     holds: bool,
+    /// An Arp turn that ends by its Gate, whatever its key's release does.
+    gated: bool,
     /// When it was pressed, in presses counted so far.
     pressed: u64,
     player: Player,
@@ -83,7 +85,9 @@ impl HeldKeys {
                     self.release(release.slot, names, out);
                 }
                 KeyEvent::ReleaseTurns(release) => {
-                    let names = |key: &HeldKey| (key.note, key.pad) == (release.note, release.pad);
+                    let names = |key: &HeldKey| {
+                        !key.gated && (key.note, key.pad) == (release.note, release.pad)
+                    };
                     self.release(release.slot, names, out);
                 }
                 KeyEvent::ReleaseAll { slots, drain, .. } if drain.leaves_nothing() => {
@@ -190,6 +194,7 @@ impl HeldKeys {
             sound,
             cuts: landed.cuts || holds,
             holds,
+            gated: landed.gated,
             pressed: self.presses,
             player: press.player,
             #[cfg(test)]

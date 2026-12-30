@@ -1,8 +1,8 @@
 //! The order an Arp pool plays its keys in: each key with its Octaves copies up to note 127, as
-//! the Arp Mode orders them, one turn at a time, by note, then pad.
+//! the Arp Mode orders them, one turn at a time, by the note it was pressed as, before Play Transpose,
+//! then the tile or lane that holds it.
 
-use super::link_arp_pool::{KeyId, PoolKey};
-use super::link_events::LinkPress;
+use super::link_arp_pool::{KeyId, PoolKey, TurnHolder};
 use super::ArpMode;
 
 /// A note of a pool's pattern: the pool key it plays, so many semitones off it (an Octaves copy
@@ -43,8 +43,8 @@ impl Pattern {
         notes.clear();
         notes.extend(keys.iter().enumerate().flat_map(|(key, pooled)| {
             // A copy that would rise above the top note is left out.
-            let (note, _) = order_of(&pooled.press);
-            let top = u16::from(note.max(pooled.press.key.note));
+            let press = &pooled.press.key;
+            let top = u16::from(press.transposed_note().max(press.note));
             (0..=pass.octaves)
                 .take_while(move |octave| *octave == 0 || top + 12 * u16::from(*octave) <= 127)
                 .map(move |octave| PatternNote {
@@ -55,7 +55,7 @@ impl Pattern {
         match pass.mode {
             ArpMode::None | ArpMode::Direct | ArpMode::Strum => {}
             mode => notes.sort_unstable_by_key(|note| {
-                (rank(mode, &keys[note.key].press, note.shift), note.key)
+                (rank(mode, keys[note.key].id(), note.shift), note.key)
             }),
         }
         match pass.mode {
@@ -116,7 +116,7 @@ impl Pattern {
     /// Where the note turn `place` starts with sorts, as `rank` has it.
     pub(super) fn rank_at(&self, keys: &[PoolKey], place: usize) -> Option<Rank> {
         let note = self.turn(place).first()?;
-        Some(rank(self.mode, &keys[note.key].press, note.shift))
+        Some(rank(self.mode, keys[note.key].id(), note.shift))
     }
 
     /// The first turn that starts with note `id`, or with `last` the last one, as on Bounce's way
@@ -131,21 +131,20 @@ impl Pattern {
     }
 }
 
-/// Where a key sorts: by the note a pitched instrument plays for it, then its pad.
-pub(super) fn order_of(press: &LinkPress) -> (u8, u8) {
-    let pad = press.key.pad.map_or(0, |pad| pad.index() as u8 + 1);
-    (press.key.transposed_note(), pad)
-}
-
-/// Where the note of `press` `shift` semitones up sorts before `mode` orders it, the key that
+/// Where the note of the key `id` `shift` semitones up sorts before `mode` orders it, the key that
 /// joined first going first on a tie: Octave Spread by its key, then the copy, the others by its
 /// note.
-pub(super) fn rank(mode: ArpMode, press: &LinkPress, shift: i8) -> Rank {
-    let (note, pad) = order_of(press);
+pub(super) fn rank(mode: ArpMode, id: KeyId, shift: i8) -> Rank {
+    let (note, holder) = id;
     let copy = shift.unsigned_abs();
+    let holder = match holder {
+        TurnHolder::Key => 0,
+        TurnHolder::Tile(pad) => pad.index() as u8 + 1,
+        TurnHolder::Lane(lane) => lane + 1,
+    };
     match mode {
-        ArpMode::OctaveSpread => (i32::from(note), pad, copy),
-        _ => (i32::from(note) + i32::from(shift), copy, pad),
+        ArpMode::OctaveSpread => (i32::from(note), holder, copy),
+        _ => (i32::from(note) + i32::from(shift), copy, holder),
     }
 }
 

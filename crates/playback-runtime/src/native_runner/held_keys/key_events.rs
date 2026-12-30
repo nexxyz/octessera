@@ -165,6 +165,8 @@ pub(in crate::native_runner) struct Landed {
     /// False for a One-Shot instrument set to ignore note-offs: its release ends the key but
     /// leaves the sound to play out.
     pub(in crate::native_runner) cuts: bool,
+    /// An Arp turn that ends by its own length, not by its key's release.
+    pub(in crate::native_runner) gated: bool,
 }
 
 impl KeyEvent {

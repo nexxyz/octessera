@@ -94,13 +94,13 @@ pub(super) fn land_press(
             length_ms: press.length_ms,
             holds: press.holds,
             cuts: true,
+            gated: press.length_ms.is_some(),
         };
     };
     let holds = press.holds || holds_keys(instrument);
+    let gated = press.length_ms.is_some() && gates_turns(instrument, press.pad);
     let length_ms = match instrument.kind {
-        InstrumentType::Drum | InstrumentType::Sampler => press
-            .length_ms
-            .filter(|_| gates_turns(instrument, press.pad)),
+        InstrumentType::Drum | InstrumentType::Sampler => press.length_ms.filter(|_| gated),
         InstrumentType::MidiDrum if !holds => {
             let gate = &instrument.midi_drum.settings.gate;
             gate.length_ms(bpm, instrument.kind)
@@ -112,12 +112,13 @@ pub(super) fn land_press(
         length_ms,
         holds,
         cuts: note_off_cuts(instrument),
+        gated,
     }
 }
 
 /// Whether an Arp turn of a key on `pad` ends by the turn's Gate on `instrument`, not by its key's
 /// release: a pitched note, or a pad of a Hold Sampler.
-pub(super) fn gates_turns(instrument: &NativeInstrumentSlot, pad: Option<Pad>) -> bool {
+fn gates_turns(instrument: &NativeInstrumentSlot, pad: Option<Pad>) -> bool {
     match instrument.kind {
         InstrumentType::Sampler => holds_keys(instrument) && pad.is_some(),
         kind => !kind.plays_pads(),

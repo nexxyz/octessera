@@ -166,8 +166,8 @@ impl NativeRunner {
             };
             pool.last = pool.last.map(rename);
             let played = pool.played.and(pool.last).and_then(|(id, shift)| {
-                let key = pool.keys.iter().find(|key| key.id() == id)?;
-                Some(rank(arp.mode, &key.press, shift))
+                let down = pool.keys.iter().any(|key| key.id() == id);
+                down.then(|| rank(arp.mode, id, shift))
             });
             pool.played = played.or(pool.played);
             if let Some(pass) = pass {

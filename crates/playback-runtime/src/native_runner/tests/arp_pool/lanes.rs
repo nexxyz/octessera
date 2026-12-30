@@ -115,6 +115,27 @@ fn transpose_to(runner: &mut NativeRunner, x: usize) {
     runner.active_play_mode = ActivePlayMode::None;
 }
 
+/// Keys pressed before and after Play Transpose moves go round by the note they were pressed as.
+#[test]
+fn keys_pressed_across_a_transpose_go_round_in_order() {
+    let [a, b, _, c] = row_notes();
+    let mut runner = arp_keys(ArpMode::Bounce, "1/8");
+    runner.instruments[0].kind = InstrumentType::Synth;
+    press(&mut runner, 2);
+    press(&mut runner, 4);
+    transpose_to(&mut runner, 4);
+    press(&mut runner, 1);
+    struck(&mut runner, 48);
+    let heard = struck(&mut runner, 12 * 8);
+    let heard = heard.iter().map(|(note, _)| *note).collect::<Vec<_>>();
+    let start = heard.iter().position(|note| *note == a + 5).unwrap();
+    assert_eq!(
+        heard[start..start + 5],
+        [a + 5, b + 5, c + 5, b + 5, a + 5],
+        "{heard:?}"
+    );
+}
+
 /// A turn takes the Transpose in force at the turn in place of the one at the press, never both:
 /// pressed at +2 it plays the mapped note +2, moved to +5 the note +5 (not +7), and its key-up
 /// lets the turn that sounded end at that pitch.

@@ -4,7 +4,7 @@
 //! over its first Length steps.
 
 use super::config_dto::PatternStepDto;
-use super::link_arp_order::{order_of, PatternNote};
+use super::link_arp_order::PatternNote;
 use super::{NativeLinkLayer, NativeRunner};
 use serde_json::{json, Value};
 
@@ -229,7 +229,7 @@ impl NativeRunner {
             .keys
             .iter()
             .enumerate()
-            .min_by_key(|(_, key)| order_of(&key.press))?;
+            .min_by_key(|(_, key)| key.id())?;
         let held = lowest.press.key.note;
         let classes = pattern.degrees.classes(held, link);
         Some(PatternNote {

@@ -156,8 +156,7 @@ impl Run {
             LinkEvent::Release(LinkRelease { key, .. }) => {
                 (key.slot, key.note) == (slot, pitch)
                     && released_voice(&runner.instruments, key)
-                        .flatten()
-                        .is_none_or(|voice| Some(voice) == pad_voice)
+                        .is_some_and(|voice| voice.is_none_or(|voice| Some(voice) == pad_voice))
             }
             _ => false,
         };

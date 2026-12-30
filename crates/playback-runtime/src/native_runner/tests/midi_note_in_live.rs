@@ -208,6 +208,32 @@ fn the_arp_plays_a_sampler_key_on_its_own_sample_whatever_the_octaves() {
     );
 }
 
+/// A key whose pad is cleared under it falls silent in the Arp, as an empty pad does, and leaves
+/// nothing held at its key-up, whatever the Sampler's Note Mode.
+#[test]
+fn a_key_whose_pad_is_cleared_falls_silent_in_the_arp() {
+    for note_behavior in [NoteBehavior::Hold, NoteBehavior::Oneshot] {
+        let mut runner = keyboard_runner("keys");
+        runner.transport.transport = RuntimeTransportState::Playing;
+        runner.wait_a_step_before_the_first();
+        runner.instruments[3].kind = InstrumentType::Sampler;
+        runner.instruments[3].note_behavior = note_behavior;
+        runner.layers[0].link.live_slot = 3;
+        runner.refresh_all_layer_links();
+        runner.layers[0].link.arp.mode = ArpMode::Up;
+        runner.handle_sample_assignment_grid_press(3, 0, 2, 2);
+        send_note(&mut runner, [0x90, 36, 90]);
+        assert!(!pad_hits(&internal_pulses(&mut runner, 24)).is_empty());
+        runner.handle_sample_assignment_grid_press(3, 0, 2, 2);
+        assert!(runner.instruments[3].sample_assignments.is_empty());
+        let after = internal_pulses(&mut runner, 24);
+        assert!(ons(&after).is_empty() && pad_hits(&after).is_empty());
+        send_note(&mut runner, [0x80, 36, 0]);
+        internal_pulses(&mut runner, 48);
+        assert_eq!(runner.held_keys.held_count(), 0, "{note_behavior:?}");
+    }
+}
+
 /// A key held on Live Inst I1 while Live Inst moves to I2 ends on I1, and a drain and its
 /// key-up after leave nothing held.
 #[test]

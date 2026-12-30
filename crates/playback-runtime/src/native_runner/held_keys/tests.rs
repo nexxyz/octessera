@@ -66,6 +66,7 @@ fn as_pressed(press: &KeyPress) -> Landed {
         length_ms: press.length_ms,
         holds: press.holds,
         cuts: true,
+        gated: false,
     }
 }
 
