@@ -4,7 +4,6 @@
 use crate::behavior::{BehaviorRenderModel, DeviceInput, StepPhase};
 use crate::behavior_random::RandomSeed;
 use crate::behaviors::{NativeBehavior, NativeBehaviorState};
-use crate::grid::GRID_WIDTH;
 use crate::interpretation::{InterpretationProfile, TileTriggerIntent};
 use crate::layer_link::LayerLink;
 use crate::layer_tiles::TileChange;
@@ -137,28 +136,6 @@ impl NativeLayerEngine {
         Ok(self.link.play_input(input))
     }
 
-    /// Records a press of `tile` at intensity `press`, or with None its release, played elsewhere,
-    /// which already sounded, so the next step does not play it again. None when it records nothing;
-    /// otherwise the Offs its press ends at once, of a tile whose Off still waits for the step, as
-    /// after Clear Loop.
-    pub fn record_outside_tile(
-        &mut self,
-        tile: usize,
-        press: Option<u8>,
-        phase: StepPhase,
-    ) -> Result<Option<WaitingOffs>, String> {
-        let (recorded, change) = self.world.record_outside_tile(tile, press, phase)?;
-        let live = (tile % GRID_WIDTH, tile / GRID_WIDTH, press.is_some());
-        let live_tiles = self.link.live_tile_intents(&[live], &change.after);
-        let (_, waiting_offs) = self.link.play_change(&change, live_tiles);
-        Ok(recorded.then_some(waiting_offs))
-    }
-
-    /// Whether the behavior records the keys played on its layer elsewhere now.
-    pub fn records_outside_notes(&self) -> bool {
-        self.state().records_outside_tiles()
-    }
-
     /// See `NativeBehaviorState::set_setting`.
     pub fn set_behavior_setting(&mut self, key: &str, value: &Value) -> bool {
         let (set, change) = self.world.set_setting(key, value);
@@ -288,9 +265,15 @@ impl NativeLayerEngine {
         self.link.mapping_tile_index(index)
     }
 
-    /// The lowest-index tile whose press this layer's mapping plays as `note`.
+    /// The tile whose press this layer's mapping plays nearest to `note`; see
+    /// `nearest_tile_for_note`.
     pub fn tile_for_note(&self, note: u8) -> Option<usize> {
         self.link.tile_for_note(note)
+    }
+
+    /// Whether this layer's mapping plays a press of tile `index`; see `mapping::plays_tile`.
+    pub fn plays_tile(&self, index: usize) -> bool {
+        self.link.plays_tile(index)
     }
 
     /// Counts the notes of a scan's step as its lanes play them: `events`, each with its intent.

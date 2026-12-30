@@ -42,7 +42,6 @@ pub(super) fn fresh(data: &Value) -> LooperState {
         recorded_presses: no_tiles(),
         recorded_press_steps: [0; TILE_COUNT],
         released_after_press: no_tiles(),
-        keyboard_down: [0; TILE_COUNT],
         tile_intensities: default_intensities(),
     }
 }

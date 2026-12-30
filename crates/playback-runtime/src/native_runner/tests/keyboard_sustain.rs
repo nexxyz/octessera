@@ -16,30 +16,18 @@ fn a_key_up_under_the_pedal_waits_for_the_pedal_to_come_up() {
     send_cc(&mut runner, 0xB0, 64, 127);
 
     assert!(audio(&send_note(&mut runner, [0x80, 60, 0])).is_empty());
-    assert_eq!(runner.keyboard_keys(), vec![(0, 60)], "the key stays down");
+    let tile = runner.layers[0].engine.tile_for_note(60).unwrap();
+    assert!(runner.tile_holders.holds(0, tile), "the tile stays down");
 
     assert_eq!(
         audio(&send_cc(&mut runner, 0xB0, 64, 0)),
         vec![note_off(0, 60)]
     );
-    assert!(runner.keyboard_keys().is_empty());
+    assert!(!runner.tile_holders.holds(0, tile));
     assert_eq!(audio(&send_note(&mut runner, [0x90, 62, 100])).len(), 1);
     assert_eq!(
         audio(&send_note(&mut runner, [0x80, 62, 0])),
         vec![note_off(0, 62)]
-    );
-}
-
-#[test]
-fn a_drum_slot_lets_its_key_go_at_once_under_the_pedal() {
-    let mut runner = keyboard_runner("keys");
-    runner.instruments[0].kind = InstrumentType::Drum;
-    send_cc(&mut runner, 0xB0, 64, 127);
-    send_note(&mut runner, [0x90, 60, 100]);
-    send_note(&mut runner, [0x80, 60, 0]);
-    assert!(
-        runner.keyboard_keys().is_empty(),
-        "no key waits on the pedal"
     );
 }
 

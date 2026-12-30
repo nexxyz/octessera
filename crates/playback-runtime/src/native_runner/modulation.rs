@@ -14,7 +14,6 @@ use super::fx_param_specs::fx_field_param;
 use super::link_fields::apply_link_binding_value;
 use super::menu_catch_up::StaleRows;
 use super::timing_rows::{timing_group, TimingSection};
-use super::NativeLayer;
 use super::{NativeParamBinding, NativeRunner, Value};
 use platform_core::TileTriggerIntent;
 
@@ -53,22 +52,6 @@ impl NativeRunner {
         if moved {
             self.apply_moved_sources();
         }
-    }
-
-    /// Lands a Notes In key's `level` on its layer's Intensity Slots, as a live press's; the X and
-    /// Y Slots stay where they are, since a key has no tile. False when the layer has none bound.
-    pub(super) fn apply_key_intensity(&mut self, layer_index: usize, level: u8) -> bool {
-        let axis = ModulationAxis::Intensity;
-        let bound = |layer: &NativeLayer| layer.param_mods.slots(axis).iter().any(Option::is_some);
-        if !self.layers.get(layer_index).is_some_and(bound) {
-            return false;
-        }
-        self.transport.step_modulation = true;
-        if self.move_layer_slots(layer_index, axis, Some(usize::from(level))) {
-            self.apply_moved_sources();
-        }
-        self.transport.step_modulation = false;
-        true
     }
 
     /// Moves the layer's two slots of `axis` to `coordinate`; whether a source changed.

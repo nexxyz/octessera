@@ -13,13 +13,11 @@ pub(crate) fn synth_key(
     let key = crate::native_runner::held_keys::KeyPress {
         slot,
         note,
-        pad: None,
+        pad: note_pad(note),
         velocity: 100,
         transpose: 0,
         shift: 0,
         length_ms: None,
-        holds: true,
-        keyboard: false,
         player: Default::default(),
         turn: None,
     };
@@ -36,23 +34,26 @@ pub(crate) fn arp_key(slot: u8, note: u8) -> crate::native_runner::link_events::
     let (key, _) = synth_key(slot, note);
     crate::native_runner::link_events::LinkPress {
         key,
-        source: crate::native_runner::link_events::PressSource::Keyboard(100),
-        finger: None,
+        intent: super::drum_routing::intent(0, 0),
+        live_tile: None,
         arp_gap: None,
     }
 }
 
-/// Where a press of the tile at `x`, `y` comes from.
-pub(crate) fn tile_source(x: usize, y: usize) -> crate::native_runner::link_events::PressSource {
-    crate::native_runner::link_events::PressSource::Tile(super::drum_routing::intent(x, y))
+/// The pad `synth_key` gives a key `note`, one for each note of any five octaves.
+pub(crate) fn note_pad(note: u8) -> crate::native_runner::pad::Pad {
+    let tile = usize::from(note) % (GRID_WIDTH * GRID_HEIGHT);
+    crate::native_runner::pad::Pad::of_tile(tile % GRID_WIDTH, tile / GRID_WIDTH)
 }
 
 /// Puts Synth `slot`'s key `pitch` down in `layer`'s Arp pool, as a press of that layer does.
 pub(crate) fn put_arp_key(runner: &mut NativeRunner, layer: usize, slot: u8, pitch: u8) {
+    let press = arp_key(slot, pitch);
+    let holder = crate::native_runner::link_arp_pool::TurnHolder::Tile(press.key.pad);
     runner.link_arp.pools[layer][usize::from(slot)].keys.push(
         crate::native_runner::link_arp_pool::PoolKey {
-            press: arp_key(slot, pitch),
-            holder: crate::native_runner::link_arp_pool::TurnHolder::Key,
+            press,
+            holder,
             until: None,
         },
     );

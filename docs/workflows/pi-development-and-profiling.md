@@ -619,15 +619,15 @@ whole take.
   once a pass within half a step of the press time; the autosaved steps must
   hold one press and one release per tile, on steps 1, 3, 6 and, for the
   stopped tap, the step the loop waits on (1).
-- `usb_notes_in`: L1 empty on slot 1, a Synth with Hold, and L2 stepping slot 5, a MIDI Inst.
-  on channel 1, on note 60. The host plays 20 keys, 10 with a 5 ms echo, holds
-  key 60 and releases it 2 ms after the sequenced note-off, then plays 10 with
-  an 80 ms echo and sends Stop. Every key needs its mirrored note-on and a
+- `usb_notes_in`: L1 a Keys layer on slot 1, a Synth with Hold, whose tiles play
+  notes 60 to 123, and L2 stepping slot 5, a MIDI Inst. on channel 1, on note 60.
+  The host plays 20 keys, 10 with a 5 ms echo, holds key 60 and releases it 2 ms
+  after the sequenced note-off, then plays 10 with an 80 ms echo and sends Stop. Every key needs its mirrored note-on and a
   note-off within 1 s of the release, echoed keys at most 2 mirrored note-ons,
   every mirrored note 60 ended within 1 s of its release, and nothing from 1 s
   after Stop. The remaining Notes In cases are runner tests
   (`notes_in_off_ignores_notes_and_switching_it_off_releases_held_ones`,
-  `stop_releases_held_keyboard_notes_including_forwarded_midi_ones`,
+  `stop_releases_held_keyboard_notes`,
   `panic_releases_held_keyboard_notes`,
   `a_sampler_slot_plays_only_notes_36_to_43`).
 - `usb_hold_trig`: only the store's Life layer, with Note Preview on, On none,
@@ -636,14 +636,14 @@ whole take.
   lasting that step (150 ± 3 ms at 100 BPM), and end at least 1 s before Stop.
   (With Off at `none` a Stays On note keeps sounding by design.) It uses the
   same void rule as `usb_midi`.
-- `usb_echo_repeat`: Notes In on and L1 stepping C4 every 1/16 (Gate 150 ms),
-  first on a MIDI Inst. with Notes Thru on, then on a Synth mirrored by Send
-  MIDI All `host_usb_midi_echo.py` echoes every note back after 3 ms at
+- `usb_echo_repeat`: Notes In on, L2 stepping C4 every 1/16 (Gate 150 ms) and L1
+  a Keys layer on the same slot, first on a MIDI Inst., then on a Synth mirrored
+  by Send MIDI All. `host_usb_midi_echo.py` echoes every note back after 3 ms at
   120 BPM, then sends Stop. It needs one C4 per step (32), none after Stop, and
   no echoed note-off cutting a C4 short (each paired note lasts at least
   100 ms). With the MIDI Inst., stopped: 10 key-60 presses 60 ms apart must all
   be forwarded, a press 150 ms after a sequenced C4 must not be (the 250 ms
-  own-note rule), and a key held 1 s through a 200 ms echo must be forwarded
+  own-note rule), and a key held 1 s through a 200 ms echo must come out
   as exactly one note-on and one note-off.
 - `usb_two_layers`: a Synth with Hold mirrored by Send MIDI All, and two
   scanning layers on note 60 overlapping on row 0. `host_usb_midi_layers.py`

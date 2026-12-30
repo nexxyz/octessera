@@ -7,7 +7,7 @@ use super::intent_values::LaneInput;
 use super::{lane_values, velocity_from_intent};
 use crate::native_runner::held_keys::KeyPress;
 use crate::native_runner::instrument_runtime::BASE_TRIGGER_VELOCITY;
-use crate::native_runner::link_events::{LinkEvent, LinkPress, PressSource};
+use crate::native_runner::link_events::{LinkEvent, LinkPress};
 use crate::native_runner::pad::Pad;
 use crate::native_runner::pad_hits::velocity_against_base;
 use crate::native_runner::player::Player;
@@ -26,8 +26,8 @@ pub(super) fn tile_press(
 ) -> LinkPress {
     LinkPress {
         key: tile_key(intent, (slot, note, velocity), transpose, sense),
-        source: PressSource::Tile(intent.clone()),
-        finger: None,
+        intent: intent.clone(),
+        live_tile: None,
         arp_gap: None,
     }
 }
@@ -41,13 +41,11 @@ fn tile_key(
     KeyPress {
         slot,
         note,
-        pad: Some(Pad::of_tile(intent.x, intent.y)),
+        pad: Pad::of_tile(intent.x, intent.y),
         velocity: sense.map_or(velocity, |sense| laned_velocity(intent, velocity, sense)),
         transpose,
         shift: 0,
         length_ms: None,
-        holds: false,
-        keyboard: false,
         player: Player::default(),
         turn: None,
     }
@@ -80,25 +78,17 @@ pub(in crate::native_runner) fn press_at_lanes(
     sense: &NativeLinkLayer,
     transpose: i8,
 ) -> KeyPress {
-    let PressSource::Tile(intent) = &press.source else {
-        return press.key;
-    };
     let from = (press.key.slot, press.key.note, BASE_TRIGGER_VELOCITY);
     KeyPress {
         player: press.key.player.arp_turn(),
-        ..tile_key(intent, from, transpose, Some(sense))
+        ..tile_key(&press.intent, from, transpose, Some(sense))
     }
 }
 
-/// What `press`'s tile moves on its slot at `sense`'s X/Y and Intensity lanes now, a Notes In key at
-/// the Intensity lanes alone.
+/// What `press`'s tile moves on its slot at `sense`'s X/Y and Intensity lanes now.
 pub(in crate::native_runner) fn lane_controls<'a>(
     press: &LinkPress,
     sense: &'a NativeLinkLayer,
 ) -> impl Iterator<Item = LinkEvent> + 'a {
-    let input = match &press.source {
-        PressSource::Tile(intent) => LaneInput::of_intent(intent),
-        PressSource::Keyboard(velocity) => LaneInput::of_level(sense.intensity.level(*velocity)),
-    };
-    controls_at(input, press.key.slot, sense)
+    controls_at(LaneInput::of_intent(&press.intent), press.key.slot, sense)
 }

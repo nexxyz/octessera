@@ -6,7 +6,7 @@ use super::super::midi_note_in::send_note;
 use super::super::restart_layer::{restart_row, shift_back};
 use super::*;
 use crate::native_runner::link_arp_pool::PoolKey;
-use crate::native_runner::live_keys::LiveFinger;
+use crate::native_runner::live_keys::LiveTile;
 
 const RESTARTS: [&str; 3] = ["launch", "restart", "shift back"];
 
@@ -72,7 +72,9 @@ fn a_finger_and_a_notes_in_key_sound_on_until_they_go_up() {
             let case = format!("{how} L{} {behavior:?}", layer + 1);
             let mut runner = hands_alone_in_view(layer, behavior);
             finger(&mut runner, true);
-            send_note(&mut runner, [0x90 + layer as u8, 30, 90]);
+            let finger_pitch = held_on(&runner, EMPTY);
+            let key = key_beside_the_finger(&runner, layer);
+            send_note(&mut runner, [0x90 + layer as u8, key, 90]);
             let live = held_on(&runner, EMPTY);
             assert_eq!(live.len(), 2, "{case}");
 
@@ -83,8 +85,12 @@ fn a_finger_and_a_notes_in_key_sound_on_until_they_go_up() {
             assert_eq!(held_on(&runner, EMPTY), live, "{case}: cut later");
 
             finger(&mut runner, false);
-            assert_eq!(held_on(&runner, EMPTY), [30], "{case}");
-            send_note(&mut runner, [0x80 + layer as u8, 30, 0]);
+            let left = live
+                .iter()
+                .copied()
+                .filter(|key| !finger_pitch.contains(key));
+            assert_eq!(held_on(&runner, EMPTY), left.collect::<Vec<_>>(), "{case}");
+            send_note(&mut runner, [0x80 + layer as u8, key, 0]);
             assert!(held_on(&runner, EMPTY).is_empty(), "{case}: hangs");
         }
     }
@@ -130,7 +136,8 @@ fn the_arp_goes_on_with_the_keys_down() {
         arp.mode = ArpMode::Up;
         arp.octave_spread = 0;
         finger(&mut runner, true);
-        send_note(&mut runner, [0x91, 30, 90]);
+        let key = key_beside_the_finger(&runner, WORLD);
+        send_note(&mut runner, [0x91, key, 90]);
         let heard = notes_of(&pulse_by_pulse(&mut runner, 48), EMPTY);
         assert!(heard.len() > 2, "{heard:?}");
         restart(&mut runner, how, WORLD);
@@ -139,7 +146,7 @@ fn the_arp_goes_on_with_the_keys_down() {
         heard.dedup();
         assert_eq!(heard.len(), 2, "{how}: {heard:?}");
         finger(&mut runner, false);
-        send_note(&mut runner, [0x81, 30, 0]);
+        send_note(&mut runner, [0x81, key, 0]);
         let heard = pulse_by_pulse(&mut runner, 96);
         assert!(notes_of(&heard, EMPTY).is_empty(), "{how}");
         assert!(held_on(&runner, EMPTY).is_empty(), "{how}");
@@ -250,10 +257,10 @@ fn a_setting_that_starts_the_world_over_leaves_the_key_down() {
     }
 }
 
-/// A key down that a step has struck again still sounds until it goes up, arpeggiated or not, as
+/// A key down whose tile the loop strikes too still sounds until it goes up, arpeggiated or not, as
 /// at a transport pause: what the player holds counts, not what struck it last.
 #[test]
-fn a_key_down_that_a_step_struck_again_sounds_on() {
+fn a_key_down_that_its_loop_strikes_too_sounds_on() {
     for arpeggiated in [false, true] {
         for how in [
             "transport pause",
@@ -263,82 +270,47 @@ fn a_key_down_that_a_step_struck_again_sounds_on() {
             "shift back",
         ] {
             let case = format!("{how}, arp {arpeggiated}");
-            let mut runner = in_view(WORLD, Some("keys"));
-            set_menu_enum(&mut runner, "layers.1.build.keys.quantize", "step");
-            runner.layers[WORLD].link.activate.slot = EMPTY;
-            runner.layers[WORLD].link.deactivate.slot = EMPTY;
-            runner.refresh_all_layer_links();
-            finger(&mut runner, true);
-            pulse_by_pulse(&mut runner, 24);
-            let pitch = held_on(&runner, EMPTY)[0];
-            finger(&mut runner, false);
-            pulse_by_pulse(&mut runner, 24);
-            assert!(held_on(&runner, EMPTY).is_empty(), "{case}");
-
+            let mut runner = in_view(LOOPER, None);
+            let strike = |runner: &mut NativeRunner| {
+                (0..60)
+                    .find_map(|_| {
+                        notes_of(&internal_pulses(runner, 1), EMPTY)
+                            .first()
+                            .copied()
+                    })
+                    .expect("the loop strikes")
+            };
+            let pitch = strike(&mut runner);
+            pulse_by_pulse(&mut runner, 1);
             if arpeggiated {
-                let arp = &mut runner.layers[WORLD].link.arp;
+                let arp = &mut runner.layers[LOOPER].link.arp;
                 arp.mode = ArpMode::Up;
                 arp.octave_spread = 0;
             }
-            send_note(&mut runner, [0x91, pitch, 90]);
-            finger(&mut runner, true);
-            pulse_by_pulse(&mut runner, 24);
+            send_note(&mut runner, [0x90 + LOOPER as u8, pitch, 90]);
+            pulse_by_pulse(&mut runner, 1);
+            while strike(&mut runner) != pitch {}
             match how {
                 "transport pause" => play_key(&mut runner),
-                "pause" => tap_and_land(&mut runner, PauseLayer, WORLD),
-                _ => restart(&mut runner, how, WORLD),
+                "pause" => tap_and_land(&mut runner, PauseLayer, LOOPER),
+                _ => restart(&mut runner, how, LOOPER),
             }
             if arpeggiated {
-                let pools = &runner.link_arp.pools[WORLD];
-                let key = Some(LiveFinger::Note(pitch));
-                let held = |pooled: &PoolKey| pooled.press.finger == key;
+                let pools = &runner.link_arp.pools[LOOPER];
+                let (_, tile) = runner.tile_holders.keys_down(LOOPER).next().unwrap();
+                let key = Some(LiveTile(tile as u8));
+                let held = |pooled: &PoolKey| pooled.press.live_tile == key;
                 assert!(
                     pools[EMPTY].keys.iter().any(held),
                     "{case}: the arp lost it"
                 );
             } else {
-                assert_eq!(held_on(&runner, EMPTY), [pitch], "{case}: cut");
+                assert!(held_on(&runner, EMPTY).contains(&pitch), "{case}: cut");
             }
-            finger(&mut runner, false);
-            send_note(&mut runner, [0x81, pitch, 0]);
-            if how == "transport pause" {
-                play_key(&mut runner);
-            }
-            pulse_by_pulse(&mut runner, 48);
-            assert!(held_on(&runner, EMPTY).is_empty(), "{case}: hangs");
-            let heard = pulse_by_pulse(&mut runner, 48);
-            assert!(notes_of(&heard, EMPTY).is_empty(), "{case}: arp goes on");
+            send_note(&mut runner, [0x80 + LOOPER as u8, pitch, 0]);
+            let left = runner.keys_held_live();
+            assert!(left.is_empty(), "{case}: hangs");
         }
-    }
-}
-
-/// A loop that strikes the note a Notes In key holds takes nothing from the key, which sounds on.
-#[test]
-fn a_notes_in_key_its_loop_strikes_too_sounds_on() {
-    for how in ["pause", "restart", "shift back"] {
-        let mut runner = in_view(LOOPER, None);
-        runner.layers[LOOPER].link.activate.slot = EMPTY;
-        runner.layers[LOOPER].link.deactivate.slot = EMPTY;
-        runner.refresh_all_layer_links();
-        let strike = |runner: &mut NativeRunner| {
-            (0..60)
-                .find_map(|_| {
-                    notes_of(&internal_pulses(runner, 1), EMPTY)
-                        .first()
-                        .copied()
-                })
-                .expect("the loop strikes")
-        };
-        let pitch = strike(&mut runner);
-        pulse_by_pulse(&mut runner, 1);
-        send_note(&mut runner, [0x90 + LOOPER as u8, pitch, 90]);
-        while strike(&mut runner) != pitch {}
-        if how == "pause" {
-            tap_and_land(&mut runner, PauseLayer, LOOPER);
-        } else {
-            restart(&mut runner, how, LOOPER);
-        }
-        assert_eq!(held_on(&runner, EMPTY), [pitch], "{how}: cut");
     }
 }
 

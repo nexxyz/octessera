@@ -79,10 +79,10 @@ fn runner() -> NativeRunner {
 fn the_default_intensity_plays_each_level_as_that_velocity() {
     let intensity = NativeLinkIntensity::default();
     for value in 1..=127 {
-        assert_eq!(intensity.level(value), value);
+        assert_eq!(intensity.scale().level(value), value);
         assert_eq!(intensity.velocity(value), value);
     }
-    assert_eq!(intensity.level(0), 0);
+    assert_eq!(intensity.scale().level(0), 0);
     assert_eq!(DEFAULT_TILE_INTENSITY, 96);
 }
 
@@ -99,14 +99,14 @@ fn amount_scales_and_offset_moves_the_intensity_inside_0_to_127() {
     let mut runner = runner();
     let intensity = &mut runner.layers[0].link.intensity;
     intensity.amount_pct = 50;
-    assert_eq!(intensity.level(96), 48);
+    assert_eq!(intensity.scale().level(96), 48);
     intensity.offset = 20;
-    assert_eq!(intensity.level(96), 68);
+    assert_eq!(intensity.scale().level(96), 68);
     intensity.amount_pct = 200;
-    assert_eq!(intensity.level(96), 127);
+    assert_eq!(intensity.scale().level(96), 127);
     intensity.amount_pct = 100;
     intensity.offset = -100;
-    assert_eq!(intensity.level(96), 0);
+    assert_eq!(intensity.scale().level(96), 0);
     runner.layers[0].link.intensity.offset = 20;
     assert_eq!(velocities(&on_at(&mut runner, (2, 3), 50)), [70]);
 }

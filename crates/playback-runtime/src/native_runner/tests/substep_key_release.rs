@@ -103,14 +103,14 @@ fn a_later_off_on_another_instrument_keeps_a_press_routed_after_its_own_off() {
             key: KeyRelease {
                 slot,
                 note: 60,
-                pad: Some(crate::native_runner::pad::Pad::of_tile(2, 3)),
+                pad: crate::native_runner::pad::Pad::of_tile(2, 3),
                 live: false,
             },
-            finger: None,
+            live_tile: None,
         })
     };
     let press = LinkEvent::Press(LinkPress {
-        source: super::arp_fixtures::tile_source(2, 3),
+        intent: super::drum_routing::intent(2, 3),
         ..super::arp_fixtures::arp_key(0, 60)
     });
     for (routing, event) in [(1, off(0)), (2, press), (3, off(1))] {
@@ -118,7 +118,7 @@ fn a_later_off_on_another_instrument_keeps_a_press_routed_after_its_own_off() {
             due: 18 * POSITIONS_PER_PULSE,
             routing,
             events: vec![event],
-            live_finger: None,
+            live_tile: None,
         });
     }
     let times = note_on_times(&mut runner, 8);

@@ -197,6 +197,7 @@ pub(crate) fn note_off_and_note_on_use_the_stamps_of_their_own_tiles() {
         kind: platform_core::TileTriggerKind::Activate,
         intensity: platform_core::DEFAULT_TILE_INTENSITY,
     };
+    runner.instruments[0].note_behavior = NoteBehavior::Hold;
     hold_key(&mut runner, 0, 60);
 
     let immediate = runner

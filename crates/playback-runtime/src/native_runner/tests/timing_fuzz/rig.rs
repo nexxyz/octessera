@@ -424,7 +424,7 @@ impl Rig {
                 DeviceInput::GridPress { x, y },
                 DeviceInput::GridRelease { x, y },
             ] {
-                self.runner.layer_engine_input_result(layer, input)?;
+                self.runner.layer_engine_input_result(layer, input, None)?;
             }
         }
         Ok(())

@@ -4,6 +4,18 @@ fn context() -> BehaviorContext {
     BehaviorContext::new()
 }
 
+/// Presses `tile` at intensity `press`, or with None lets it go, in `phase` of the step.
+fn play(state: &mut LooperState, tile: usize, press: Option<u8>, phase: StepPhase) {
+    let (x, y) = (tile % GRID_WIDTH, tile / GRID_WIDTH);
+    let input = match press {
+        Some(_) => DeviceInput::GridPress { x, y },
+        None => DeviceInput::GridRelease { x, y },
+    };
+    let mut context = phase_context(phase);
+    context.press_intensity = press;
+    *state = LooperState::on_input(state.clone(), input, &mut context);
+}
+
 #[test]
 fn init_exposes_overdub_length_and_clear_menu() {
     let state =
@@ -58,62 +70,6 @@ fn overdub_records_and_replays_press_release_events() {
     assert!(state.playback_tiles[index]);
     assert!(state.tiles[index]);
     assert_eq!(state.trigger_types[index], TileTriggerType::Activate);
-}
-
-#[test]
-fn outside_notes_record_into_the_sounding_step_without_holding_the_tile() {
-    let mut context = context();
-    let mut state =
-        LooperState::init(serde_json::json!({ "mode": "overdub", "lengthSteps": 4 })).unwrap();
-    state = LooperState::on_tick(state, &mut context);
-    state = LooperState::on_tick(state, &mut context);
-    let tile = grid_index(1, 2);
-
-    assert!(record_outside_tile(
-        &mut state,
-        tile,
-        Some(DEFAULT_TILE_INTENSITY),
-        StepPhase::FirstHalf
-    ));
-    assert!(record_outside_tile(
-        &mut state,
-        tile,
-        None,
-        StepPhase::FirstHalf
-    ));
-    assert!(!state.held_tiles[tile] && !state.tiles[tile]);
-    let press = LooperEvent {
-        tile,
-        kind: LooperEventKind::Press,
-        intensity: DEFAULT_TILE_INTENSITY,
-    };
-    let release = LooperEvent {
-        tile,
-        kind: LooperEventKind::Release,
-        intensity: DEFAULT_TILE_INTENSITY,
-    };
-    assert_eq!(state.steps[1], vec![press]);
-    assert_eq!(
-        state.steps[2],
-        vec![release],
-        "a same-step release moves on"
-    );
-
-    for _ in 0..3 {
-        state = LooperState::on_tick(state, &mut context);
-        assert!(!state.tiles[tile], "this pass already sounded the note");
-    }
-    state = LooperState::on_tick(state, &mut context);
-    assert!(state.tiles[tile], "the next pass plays it");
-    assert_eq!(state.trigger_types[tile], TileTriggerType::Activate);
-
-    state.mode = LooperMode::Play;
-    assert!(!record_outside_tile(
-        &mut state,
-        tile,
-        Some(DEFAULT_TILE_INTENSITY),
-        StepPhase::FirstHalf
-    ));
 }
 
 #[test]
@@ -349,20 +305,20 @@ fn punching_out_with_a_key_down_records_its_release() {
     assert!((1..12).contains(&lit), "lit on {lit} of 12 steps");
 }
 
-/// A keyboard key recorded before a punch-out records its release there, as a pad does, and let
-/// up after punching back in records no lone release.
+/// A press recorded before a punch-out records its release there, and let up after punching back in
+/// records no lone release.
 #[test]
 fn punching_out_forgets_recorded_presses() {
     let mut context = context();
     let mut state =
         LooperState::init(serde_json::json!({ "mode": "overdub", "lengthSteps": 4 })).unwrap();
     let tile = grid_index(3, 4);
-    assert!(record_outside_tile(
+    play(
         &mut state,
         tile,
         Some(DEFAULT_TILE_INTENSITY),
-        StepPhase::Stopped
-    ));
+        StepPhase::Stopped,
+    );
     for _ in 0..2 {
         let punch = crate::behavior::BehaviorActionInput {
             action_type: "toggleMode".into(),
@@ -371,14 +327,13 @@ fn punching_out_forgets_recorded_presses() {
     }
     assert_eq!(state.mode, LooperMode::Overdub);
     state = LooperState::on_tick(state, &mut context);
-    record_outside_tile(&mut state, tile, None, StepPhase::Stopped);
+    play(&mut state, tile, None, StepPhase::Stopped);
     assert_eq!(state.steps[0], vec![press(tile)]);
     assert_eq!(state.steps[1], vec![release(tile)]);
     assert!(state.steps[2..].iter().all(Vec::is_empty));
 }
 
 mod intensity;
-mod keyboard_keys;
 mod length;
 mod press_placement;
 

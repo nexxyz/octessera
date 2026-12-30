@@ -1,6 +1,6 @@
-//! MIDI Drum Gate at Off: a Link hit, its Arp turns and its Retrig copies send only their
-//! note-ons, a Notes In key still ends at its key-up, and the row skips from 10 ms to Off. In
-//! Note mode a hit holds its Gate Note at the tempo it starts at, as a One-Shot Gate does.
+//! MIDI Drum Gate at Off: a Link hit, its Arp turns and its Retrig copies send only their note-ons,
+//! a Notes In key among them, and the row skips from 10 ms to Off. In Note mode a hit holds its
+//! Gate Note at the tempo it starts at, as a One-Shot Gate does.
 
 use super::midi_note_in::{keyboard_runner, midi, send_note, MIDI_SLOT};
 use super::*;
@@ -104,7 +104,7 @@ fn with_gate_off_sends_no_note_off(mode: ArpMode, retrigger_count: u8) {
 }
 
 #[test]
-fn with_gate_off_a_notes_in_key_still_ends_at_its_key_up() {
+fn with_gate_off_a_notes_in_key_sends_no_note_off() {
     let mut runner = midi_drum_runner();
     runner.instruments[MIDI_SLOT].midi_drum.settings.gate.ms = 0;
     let down = midi(&send_note(&mut runner, [0x90, 38, 90]));
@@ -121,13 +121,7 @@ fn with_gate_off_a_notes_in_key_still_ends_at_its_key_up() {
         ),
         "{down:?}"
     );
-    assert_eq!(
-        up,
-        [MusicalEvent::NoteOff {
-            channel: 9,
-            note: 38
-        }]
-    );
+    assert!(up.is_empty(), "{up:?}");
 }
 
 /// A patch loads with Gate at Off (0) or 10 to 2000 ms, and with nothing in between.

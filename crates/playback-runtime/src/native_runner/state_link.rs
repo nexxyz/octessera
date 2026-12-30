@@ -133,8 +133,8 @@ pub(super) struct DelayedRoutedEvents {
     /// The routing that queued it, for a later Off of its tile to drop it.
     pub(super) routing: u64,
     pub(super) events: Vec<super::link_events::LinkEvent>,
-    /// What holds the live key whose Retrig copy this is: its key-up drops it.
-    pub(super) live_finger: Option<super::live_keys::LiveFinger>,
+    /// The tile of the live key whose Retrig copy this is: letting it go drops the copy.
+    pub(super) live_tile: Option<super::live_keys::LiveTile>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

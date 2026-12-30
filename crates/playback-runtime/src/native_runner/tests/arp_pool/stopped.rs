@@ -175,6 +175,8 @@ fn octaves_copies_above_the_top_note_are_left_out() {
         let start = Instant::now();
         let mut runner = stopped_keyboard(start);
         runner.layers[0].link.arp.octave_spread = 1;
+        runner.layers[0].link.starting_note = 64;
+        runner.refresh_all_layer_links();
         let step = sixteenth(&runner);
         let mut played = down(&mut runner, note);
         for turn in 1..3 {

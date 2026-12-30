@@ -56,7 +56,7 @@ Data sources the spec relies on:
 | Fn + Space | Reset stop | Stops/resets as Shift + Space does, under any sync. Takes priority over sample preview. |
 | Combined modifier + Space | Reserved | No-op. |
 | Fn + leftmost grid column | Select layer (1..8) | Makes that layer active and leaves any Play overlay. The menu position does not change. Tiles held on the old layer let go at once ([live presses](#trigger-types)). |
-| Combined modifier + leftmost grid column | Layer trigger gate toggle | Toggles that layer between `0%` and its previous trigger mode without changing the active layer. Turning a layer to `0%` releases every key held on the instruments its note-on menu rows play, whoever pressed it (other layers, Keys and the Looper too), lets go of its Arp's keys and stops its pattern, but never touches Notes In keys: a key held on a MIDI keyboard sounds, and arpeggiates, until its own key-up, and a new one plays while the gate is shut, as the gate never filters a live press; the key or tile that played a released note sends no second note-off when it lets go; a One-Shot sound still playing ends too, whatever its Note Off says. The Play Trigger Gate page and `Link > Trigger Prob. > Mode` do the same when they set a layer to `0%`. While the gate is closed, triggers mapped to `note off` still pass while the layer's `Link > Trigger Prob. > Always Note Off` is on (the default) and are blocked like the rest while it is off, on every instrument. Other layers are unaffected, and re-enabling does not resurrect released notes. |
+| Combined modifier + leftmost grid column | Layer trigger gate toggle | Toggles that layer between `0%` and its previous trigger mode without changing the active layer. Turning a layer to `0%` releases every key held on the instruments its note-on menu rows play, whoever pressed it (other layers, Keys, the Looper and a MIDI keyboard too), lets go of its Arp's keys and stops its pattern; a new press, by finger or MIDI key, plays while the gate is shut, as the gate never filters a live press; the key or tile that played a released note sends no second note-off when it lets go; a One-Shot sound still playing ends too, whatever its Note Off says. The Play Trigger Gate page and `Link > Trigger Prob. > Mode` do the same when they set a layer to `0%`. While the gate is closed, triggers mapped to `note off` still pass while the layer's `Link > Trigger Prob. > Always Note Off` is on (the default) and are blocked like the rest while it is off, on every instrument. Other layers are unaffected, and re-enabling does not resurrect released notes. |
 | Fn held | Navigation LEDs | Left column: blue = active layer (or, while a Play page is active, every configured layer), green = configured layer, dim gray = `none` layer. A layer whose trigger mode is `0%` shows magenta instead of blue and dim magenta instead of green; one paused on Play's Launch page (behavior and scan, or the one of them it has) shows red and dim red instead, gated or not. See [Grid overlays](#overlays-and-priority). |
 | Fn + rightmost grid column | Select technical Play page | Selects and activates the technical-bank page on that grid row and moves the menu to it ([banks](menu-tree/play.md#pages-and-navigation)); in the performance view the menu stays at root. Free grid rows do nothing. It never exits Play; Back (or Fn + Back, which never opens the performance view) or Fn + leftmost column leaves the Play overlay. |
 | Combined modifier + rightmost grid column | Select musical Play page | The same for the musical bank. |
@@ -623,7 +623,7 @@ change; only the distance per detent does.
 - Picking another MIDI Out (or Disconnect) first ends the MIDI notes still held, on the old port,
   and so does a change of `MIDI To` or `USB To`, by its menu row, Load System or a restore, which moves
   MIDI out between the computer and the MIDI Gear ports; those also let every held Notes In key
-  up, as a MIDI In pick does. A One-Shot note's Gate note-off still waiting goes to the old port
+  and pedal up, as a MIDI In pick does. A One-Shot note's Gate note-off still waiting goes to the old port
   too, not later to the new one. A device setting that moves no MIDI port (USB Audio, HDMI audio)
   leaves held and waiting notes alone.
 - Picking another MIDI In (or Disconnect) lets every held Notes In key up at once, as its key-up
@@ -673,7 +673,7 @@ change; only the distance per detent does.
   closed port, so its keys stay down and the dead connection stays until the port is picked
   again. On every platform a MIDI In
   port that goes away or is replaced makes the host send All Notes Off (CC 123) on all 16
-  channels, which lets its held Notes In keys up. An incoming All Sound Off (CC 120) or channel mode
+  channels, which lets its held Notes In keys and pedals up. An incoming All Sound Off (CC 120) or channel mode
   change (CC 124-127, Omni off/on, Mono, Poly, which MIDI 1.0 says end all notes too) lets them up
   the same way. CC 120 and 123-127 are handled ahead of Learn and the CC
   bindings, and in arrival order with the keys, so a key struck on the next port right after
@@ -689,46 +689,75 @@ change; only the distance per detent does.
   unaffected. Switching to `MIDI` sends exact note-offs for the copied notes still held, and
   leaves MIDI Inst. and MIDI Drum notes alone. An instrument muted in Play Mix sends no copies;
   muting it sends the same exact note-offs for its held copies.
-- `System > MIDI > Notes In` (default on) lets incoming notes play the layers on every platform:
-  channel 1..8 plays layer L1..L8 at once on its Tile On Inst while Tile On is `note on` (else nothing), at the note's own pitch and velocity (through the layer's Intensity, then that slot's Vel Curve and Vel Scale),
-  through the same live keys as a Keys press (never step-quantized, no Delay, the layer's Arp and
-  the Retrig of the Delay Stamp on the tile the layer's mapping plays the note on (the one its
-  Looper records) while the key is down, dropped at its key-up; a note off the scale, on no tile,
-  repeats never); channels 9..16 are ignored. The keyboard's pitch bend on channel n bends that
-  same instrument, and its sustain pedal (CC 64) holds the layer's keys that come up while it is
-  down (see Keyboard pitch bend and sustain below). With
-  `System > MIDI > In Transp.` (default off) on, a key plays through its layer's Play
-  Transpose as a finger does; off, untransposed. Internal slots sound
-  through the audio engine (a Drum slot plays the voice whose Sound has that GM note, a Sampler
-  slot 1..8 for notes 36..43, other notes nothing). A Drum or Sampler key plays as the pad on the
-  lowest tile stamped with that voice or sample, as a finger on it does: the pad's Tune, Fine and
-  Level, and with In Transp. on the Play Transpose under the slot's Follow Transp., applied once;
-  Follow Pitch does not take the key's note, as the key picks the pad, not a pitch, but follows an Arp's
-  Octaves and Custom steps up from the pad's own pitch. With `Scanning > Mapping` at
-  `repeat` a tile in the first section wins, since later ones play its pad, not their own; a voice
-  or sample stamped only on later ones still plays as that pad, but the Looper records nothing. A key whose voice or sample
-  no tile stamps plays it plain, untuned and untransposed. A `hold` slot sounds while the key is held; a
-  `oneshot` slot plays the note as a One-Shot Link note does (its Gate, or the whole sample), and
-  the key-up ends it early only with `Note Off` at `cut`, on a Drum only the voice the key
-  played, never a Link tile of that note on another pad. With `System > MIDI > Notes Thru` on, an enabled MIDI Inst. (by the same
-  rules) or MIDI Drum slot (held until the key-up) forwards the note to its
-  own MIDI channel at the key's own velocity through the layer's Intensity and its Vel Curve and Vel Scale, not
-  the MIDI Inst.'s Velocity; with it off (the default) Notes In ignores MIDI Inst. and MIDI Drum slots
-  completely: no forward and no Looper recording, and keys on those slots leave the passed-on-note
-  echo bookkeeping idle (Send MIDI `All` copies of keys on internal slots still use it).
-  Turning Notes Thru off in the menu sends a note-off for every forwarded key still held, as Notes In off does,
-  puts each forwarded mod wheel, sustain pedal and channel pressure that is not at 0 back to 0 on its channel
-  (Notes In off, MIDI Active off, a MIDI In change, Panic and a patch load do the same; a Tile
-  On, type, channel or MIDI on/off change, a Reset or a factory preset load does it for each
-  channel no layer passes its controls on to any more, as the bend goes to center there),
-  and leaves keys held on internal slots alone. Octessera takes a MIDI keyboard as input; it is not
-  a MIDI thru box, so forwarding stays a convenience with known edges (below). The echo guard below is armed only while MIDI In and MIDI Out are the same device (same port ID, or the same port name without its `#n` repeat suffix, as most USB gear names its In and Out alike) or `MIDI To` is `Computer` (`RuntimeConfig.midiEchoGuard`); with In and Out on different devices nothing can come back, so every key plays. Armed, an incoming CC, pitch bend or channel pressure with the same value as one Octessera sent on that channel and controller within 250 ms (20 ms for one passed on from MIDI In, as for a relayed note) is dropped too, once per sent message, so a keyboard's own bend sweep, bend return and quick pedal tap still get through Notes Thru while only their echoes drop, so an X/Y lane's CC 74/71 echoed back cannot move a CC In target, and Panic's own CC 120/121/123 coming back cannot let held keys up. An echoed Start, Continue or Stop is dropped whichever devices In and Out are, as one can come back through a chain of devices and would restart the song every time. An incoming note-on is taken as an echo and dropped (no sound, no forward, no recording) when Octessera itself played a note-on on that channel and key to MIDI out (a layer's MIDI part, a Keys press, a Send MIDI copy) within 250 ms before, at any velocity, counting from when it goes on the wire or is due to; the trade-off is that a player really pressing that channel and key within that window is not heard. A key-up releases only a key Notes In pressed, so the echo of Octessera's own note-off ends nothing. A key forwarded from MIDI In drops one identical note-on (channel, note, velocity) as its echo until 250 ms after the forwarded note went out, or, once its key-up has come in, until 20 ms after, so a tap released before a fast thru sends it back does not loop either. 20 ms covers a fast echo's round trip and stays under 32nds at 240 BPM (31 ms), so a drum machine's 16ths or 32nds go out. Forwarding's known limits, accepted rather than fixed: identical note-ons closer together than 20 ms on a forwarding slot lose every other hit, each second one being taken as the first one's echo; a thru that echoes each note twice loops, as only the first echo is recognized; when the slot's MIDI channel differs from the keyboard channel, the key-up does not clear the forwarded note's echo entry, so one identical note-on on the slot's channel within 250 ms of the forward can be swallowed; a thru whose round trip takes longer than 20 ms can loop a short tap; a thru whose round trip takes longer than 250 ms loops every key, held or not, as each late echo plays, is forwarded again, and has its echoed note-off release the new entry; and under Send MIDI `All` the Send MIDI copies of keys played on internal slots are passed on too, so they carry these same limits whatever Notes Thru says. Keep the forwarding device's thru off. Note-offs are never dropped, so a player repeating a key, even at a fixed velocity, plays every hit at least 20 ms apart; an incoming note-off leaves Octessera's own notes remembered, as a device echoes a retrigger's note-off right before its note-on. Panic, a patch load, MIDI Active off, Notes In off and Stop send a note-off for every held
-  keyboard note, forwarded ones included; Pause keeps a key still down sounding until its
-  key-up. The key's layer, while its Looper
-  overdubs, records the note as a press and release of the lowest-index tile
-  its current mapping plays as that note (for Drum, Sampler and MIDI Drum slots: stamped with that voice,
-  sample slot or note), as long as the key is held, with its velocity as the press's intensity, on the step a grid press would land on (see Input events below); notes no tile plays are not recorded. Off ignores incoming notes; CC In and Learn are unaffected either way. Full rules:
-  [menu-tree/system.md](menu-tree/system.md#midi).
+- `System > MIDI > Notes In` (default on) lets a MIDI keyboard press the layers' tiles on every
+  platform: a key on channel 1..8 presses one tile of layer L1..L8 as a finger does, whichever layer
+  or page the grid shows, with its velocity as the press's [intensity](menu-tree/link.md#intensity),
+  and its key-up lets that tile go. Channels 9..16 are ignored. What the press does is up to the
+  behavior: Keys and the Looper play it (Keys at Quantize `step` from the next step), the Looper
+  records it, a Sequencer steps the tile's level, Life flips the tile, and a layer without a
+  behavior does nothing. From there Link and Shape treat it as any press: mapping, Delay Stamps,
+  Arp, X/Y and Intensity lanes and Slots, pad levels, Note Mode, Gate and Note Off.
+  - Which tile: the one whose note is nearest to the key's (of two equally near the lower note, of
+    several with that note the lowest index). A key below the layer's lowest note or above its
+    highest does nothing. With the notes C E G a D presses the C's tile. In Stamp mode only stamped
+    tiles count.
+  - On a Sampler, Drum or MIDI Drum as Tile On Inst the key picks a pad: sample slot 1..8 for notes
+    36..43, the voice whose Sound has that GM note, or the pad set to that note, and presses the
+    lowest-index tile whose own pad that is and that plays when pressed. With `Scanning > Mapping`
+    at `repeat` only tiles that play their own pad count. A key no pad is set to does nothing.
+  - `System > MIDI > In Transp.` (default off) chooses what the key is matched with: off, the note
+    you hear, the layer's Play Transpose included; on, the note the tile plays before Play
+    Transpose, so the keys move with it. It makes no difference to pads.
+  - A tile stays with the key that pressed it until its key-up, whatever changes in between (scale,
+    stamps, transpose, the layer or page shown). Several keys and a finger can hold one tile: each
+    press is a press, and the tile is let go when the last of them lets go.
+  - The sustain pedal (CC 64, 64 and up is down) on channel n keeps layer Ln's tiles down: every one
+    a key or a finger lets go of while it is down, on every instrument, until the pedal comes up.
+    The behavior gets the release when it does, so an overdubbing Looper records it then.
+  - Notes In off, MIDI Active off, another MIDI In, an unplugged one, and an incoming All Sound Off,
+    All Notes Off or channel mode change (on its channel) let go of the tiles the keyboard and its
+    pedal hold, and leave a finger's own tiles down. Stop ends the sound while tiles and pedal stay
+    down until they are let go. Pause keeps them sounding. Panic lets go of every tile, fingers'
+    too. After a patch load nothing is held: a finger or key still down has to press again.
+  - Off, Notes In ignores incoming notes; CC In and Learn are unaffected either way. Full rules:
+    [menu-tree/system.md](menu-tree/system.md#midi).
+- `System > MIDI > Notes Thru` (default off) passes a keyboard's pitch bend, mod wheel (CC 1),
+  sustain pedal (CC 64), channel pressure and poly pressure on to the MIDI Inst. its layer plays, on
+  that slot's channel. Keys play MIDI Inst. and MIDI Drum slots with or without it. Turning it off,
+  Notes In off, MIDI Active off, a MIDI In change, Panic and a patch load put each passed-on mod
+  wheel, pedal and channel pressure that is not at 0 back to 0 on its channel; a Tile On, type,
+  channel or MIDI on/off change, a Reset or a factory preset load does it for each channel no layer
+  passes its controls on to any more, as the bend goes to center there. Turning it off lets no key
+  go.
+- The echo guard is armed only while MIDI In and MIDI Out are the same device (same port ID, or the
+  same port name without its `#n` repeat suffix, as most USB gear names its In and Out alike) or
+  `MIDI To` is `Computer` (`RuntimeConfig.midiEchoGuard`); with In and Out on different devices
+  nothing can come back, so every key plays. Armed, an incoming CC, pitch bend or channel pressure
+  with the same value as one Octessera sent on that channel and controller within 250 ms (20 ms for
+  one passed on from MIDI In, as for a relayed note) is dropped too, once per sent message, so a
+  keyboard's own bend sweep, bend return and quick pedal tap still get through Notes Thru while only
+  their echoes drop, so an X/Y lane's CC 74/71 echoed back cannot move a CC In target, and Panic's
+  own CC 120/121/123 coming back cannot let held keys up. An echoed Start, Continue or Stop is
+  dropped whichever devices In and Out are, as one can come back through a chain of devices and
+  would restart the song every time. An incoming note-on is taken as an echo and dropped (it presses
+  nothing) when Octessera itself played a note-on on that channel and key to MIDI out (a layer's
+  MIDI part, a Keys press, a Send MIDI copy) within 250 ms before, at any velocity, counting from
+  when it goes on the wire or is due to; the trade-off is that a player really pressing that channel
+  and key within that window is not heard. A key-up lets go only of the tile its own key holds, so
+  the echo of Octessera's own note-off ends nothing. A note a key played on MIDI out drops one
+  identical note-on (channel, note, velocity) as its echo until 250 ms after it went out, or, once
+  that key's key-up has come in, until 20 ms after, whatever note and channel the key played, so a
+  tap released before a fast thru sends it back does not loop either. 20 ms covers a fast echo's
+  round trip and stays under 32nds at 240 BPM (31 ms), so a drum machine's 16ths or 32nds go out.
+  Known limits, accepted rather than fixed, wherever a key plays a note on MIDI out (a MIDI Inst., a
+  MIDI Drum or a Send MIDI `All` copy): a key repeated at one velocity faster than every 20 ms, on
+  the note and channel it plays, can lose every other hit, each second one being taken as the first
+  one's echo; a thru that echoes each note twice loops, as only the first echo is recognized; a thru
+  whose round trip takes longer than 20 ms can loop a short tap; and one that takes longer than 250
+  ms loops every key, held or not, as each late echo plays again. Keep the thru of the gear you play
+  off. Note-offs are never dropped, so a player repeating a key, even at a fixed velocity, plays
+  every hit at least 20 ms apart; an incoming note-off leaves Octessera's own notes remembered, as a
+  device echoes a retrigger's note-off right before its note-on.
 - Keyboard pitch bend and sustain. Pitch bend, channel pressure and poly pressure from MIDI In
   reach the runtime like Control Changes, the latest per channel and controller each tick. A pitch
   bend on channel n (Notes In on) moves the instrument layer Ln's keys play (its Tile On Inst): an internal slot bends by its
@@ -740,11 +769,10 @@ change; only the distance per detent does.
   an internal slot's bend to MIDI out as its share of the slot's Bend Range (14 bits, 8192 the center), as a keyboard's bend passes through; the receiving synth's bend range should match the slot's Bend Range; while that Bend Range is 0 the copy stays at center, and a type change to MIDI Drum or Off puts it at center. A MIDI Inst. slot's bend moved while MIDI out is off (MIDI Active off, or no MIDI Out) reaches its channel once MIDI out is on again. A MIDI Inst. slot sends its Bend menu row and strip moves as a pitch bend ramp over the 10 ms slot glide, one bend per tick and none while unchanged. The strip's own glide is `Play > Transpose > Bend Glide` (`bendGlideMs`, 0..1000 ms, default 80, saved with the patch, mappable): the strip reaches a held column over that time and springs back over 15/8 of it (80 ms in, 150 ms out by default; both instant at 0, a single bend each way). The ramp is paced by time, one bend per host tick, so a long glide has as many steps per second as a short one, on a MIDI Inst. slot and in the Send MIDI `All` copy of an internal slot's bend alike. The echo guard drops a
   pitch bend or channel pressure coming back with the value just sent, as it does a CC.
   Reset All Controllers (CC 121) on a channel, Notes In off and MIDI Active off put the keyboard's bend
-  back to center, and Panic and a patch load put every bend at rest (keyboard, live Bend menu rows, released from whatever holds them (CC In, Aux, fader, XY) so moving that control again takes the menu row back, strip, a Link Bend lane's last tile bend; Panic also sends the bend again on every slot that can bend, so all but Off and MIDI Drum (a MIDI Inst. only while its MIDI Inst. toggle is on), and an Off or MIDI Drum slot gets none; a slot the load moves to another channel or type leaves its old channel and Send MIDI copy at center, as any Type, Channel or MIDI Inst. toggle change, Reset, Clone and a factory preset do for the slot they change; a Link LFO on a Bend menu row keeps swinging around 0; a MIDI Inst. slot's channel and Send MIDI copies get center too); Stop leaves the keyboard, Bend menu rows and strip where they are and only takes an internal slot's Link Bend lane tile bend back to the slot's own bend, on the engine and on its Send MIDI copy (see Link Bend below). The sustain pedal (CC 64, 64 and up is down) on channel n holds
-  that layer's keys that come up: they stay in its live keys and Arp pool and let go together at
-  the pedal's release, where an overdubbing Looper records the release; a Drum slot ignores the
-  pedal, a One-Shot with Note Off `cut` is cut then. All Sound Off, All Notes Off, channel mode
-  changes, CC 121, Stop, Panic, a patch load and Notes In off release them and clear the pedal.
+  back to center, and Panic and a patch load put every bend at rest (keyboard, live Bend menu rows, released from whatever holds them (CC In, Aux, fader, XY) so moving that control again takes the menu row back, strip, a Link Bend lane's last tile bend; Panic also sends the bend again on every slot that can bend, so all but Off and MIDI Drum (a MIDI Inst. only while its MIDI Inst. toggle is on), and an Off or MIDI Drum slot gets none; a slot the load moves to another channel or type leaves its old channel and Send MIDI copy at center, as any Type, Channel or MIDI Inst. toggle change, Reset, Clone and a factory preset do for the slot they change; a Link LFO on a Bend menu row keeps swinging around 0; a MIDI Inst. slot's channel and Send MIDI copies get center too); Stop leaves the keyboard, Bend menu rows and strip where they are and only takes an internal slot's Link Bend lane tile bend back to the slot's own bend, on the engine and on its Send MIDI copy (see Link Bend below). The sustain pedal (CC 64) on channel n keeps that
+  layer's tiles down (see Notes In above), so their keys stay down and in the Arp pool, and a
+  One-Shot with Note Off `cut` is cut when it comes up. All Sound Off, All Notes Off, channel mode
+  changes, CC 121, Panic, a patch load and Notes In off bring the pedal up; Stop leaves it down.
   CC 64 still reaches a CC In slot listening to it.
 - A timed MIDI note that starts again on the same channel before its note-off is due sends that
   note-off first, at the new note's time, and drops it from the schedule, so only the new note's own
@@ -1817,7 +1845,7 @@ is one of the keys under test.
     alone, 0 and 127 take it about 3.5 octaves down or up. CC71 replaces the resonance.
   - When both the X and the Y lane of a kind are on (Velocity, Filter Cutoff, Filter Res, Bend), the
     tile sends the average of the two, one value per kind; an Intensity Filter Cutoff, Filter Res
-    or Bend lane that is on joins that average, and is all a Notes In key sends. Filter Cutoff, Filter Res and Bend send
+    or Bend lane that is on joins that average. Filter Cutoff, Filter Res and Bend send
     with a note-on only, never with its note-off, so a ringing note keeps its sound when its tile
     goes dark. They ride with that note-on: a tile that strikes nothing sends none; when presses of
     one key merge, the loudest sounds where it is with its own tile's values; and when a Delay drops
@@ -2133,7 +2161,7 @@ Input events:
   (wrapped into the window), held pads and sounding loop notes. Clear Loop erases all of them and
   keeps the loop's place, so the next recording stays on the bar. A pad or keyboard key going
   down on a replayed tile Clear Loop just darkened ends that tile's Link note at once, before the
-  key's own note sounds, also on a Sampler where the key sounds its own note and the tile its pad.
+  key's own note sounds.
   A pad or keyboard key let up on a tile whose loop note still sounds, its recorded release passed
   while the key held the tile lit, darkens the tile, and the next step plays the tile's Off, so
   the loop's note ends.
@@ -2181,7 +2209,7 @@ Delay Stamp Retrig over the rest of the step after the press while it is down, s
 Stays On and Tile Off menu rows and their Insts, the stamp's Delay and Trigger Prob (a closed trigger gate too; only a Tile On
 that plays no note keeps it silent). The key-up drops its Retrig copies still to come,
 lets its key go from the Arp pool and repeats nothing. Whatever else a press changes, a tile it darkened among them, and with Note
-Preview off the press itself, a direct layer's next step plays as each changed tile's change
+Preview off or a silent Tile On (anything but `note on`) the press itself, a direct layer's next step plays as each changed tile's change
 since before the press, so a tile that ends where it started plays no On or Off unless the step itself strikes it, as a
 Looper step's recorded press does; a scanning layer plays only its line. A
 step's or press's modulation lands after its notes, on every layer alike, and one that starts no
@@ -2216,23 +2244,16 @@ or Retrig copy and each Arp turn alike:
 
 An Arp turn runs the chain anew from its tile at each turn, from the level its event took, so
 Intensity lanes, X/Y lanes, pad levels, Vel Scale, Vel Curve and Play Transpose edited while a key is
-held play from the next turn; a Notes In key's turn starts again from the key's own note and
-velocity, so Play Transpose (with In Transp.), Intensity, Vel Curve and Vel Scale edits reach it the
-same way.
-A Notes In key's own velocity is its intensity, on every slot, a Notes Thru forward included: the
-layer's Intensity Amount, Offset and lanes take it through steps 1 and 2 (no X/Y lane, as it has no
-tile), its Intensity Filter Cutoff, Filter Res and Bend lanes send with it, a key that starts a
-note moves the layer's Intensity Slots after it (the last key of a chord sets them) and never its
-X/Y Slots, a pad level still scales it, and its slot's Vel Curve and Vel Scale shape it last; a key
-the layer's Intensity plays at 0 is a key-up, as a MIDI note-on at velocity 0: it lets up that key's note if it sounds (held on by the
-sustain pedal while that is down) and plays and records nothing. A live press at 0 likewise plays
+held play from the next turn.
+A Notes In key's own velocity is the intensity of its press, on every slot, and goes through every
+step above like a tile's; a finger's press has the intensity its behavior gives the tile. A key that a
+layer's Intensity takes to 0 is a live press at 0, which plays
 its tile's note-off only while that tile has a note sounding on the Tile On Inst, on a scanning layer
 too, so it never ends another tile's note or a held key of the same pitch, and no later step plays
 the press. There it takes the tile's key out of the layer's Arp and drops its waiting
 Retrig copies, as a finger-up does; a note the tile's steps play on another instrument goes on to its
-own note-off. While Tile On sends anything but `note on` a live press plays nothing, so a direct
-layer's next step plays that tile's own event, as with Note Preview off. With the default Intensity and no lane, pad level or Vel
-Scale/Vel Curve, a MIDI slot sends its Velocity and a Notes In key its own velocity unchanged.
+own note-off. With the default Intensity and no lane, pad level or Vel
+Scale/Vel Curve, a MIDI slot sends its Velocity for a tile at 96.
 
 Keys (instruments in either Note Mode):
 
@@ -2241,7 +2262,7 @@ Keys (instruments in either Note Mode):
   Play Transpose, and a note-off, which releases that key. Once the event is sent, no tile, lane
   or layer is tied to the note. A source keeps only what it needs to make its events: the direct
   layer's previous grid, the scan's previous line and mono lane notes, the Arp's pools of keys
-  down, and Notes In's list of keyboard keys down with the tiles its Loopers recorded them on.
+  down, and which fingers, keyboard keys and pedal hold each layer's tiles down.
 - What a note-on sounds as is worked out when it sounds, not when its tile lights: an edit reaches
   the tile's own note on that step, a note waiting for its Delay, its Retrig copies and every Arp
   turn still to come.
@@ -2257,7 +2278,7 @@ Keys (instruments in either Note Mode):
   turn or one of a `hold` Sampler's pad, which play their Gate of the Arp Speed, and a Link MIDI Drum
   hit are never held down; a
   release that lands takes its own turn out of that layer's Arp pool, the tile's or, on a scan, that
-  of the lane it comes from, and nobody else's; a finger or a Notes In key keeps its own. On a One-Shot
+  of the lane it comes from, and nobody else's; a live press keeps its own. On a One-Shot
   whose `Note Off` is `cut` it ends every sound that turn struck that still rings, on every pad it came
   to, but not one another struck on the same pad since. For keys never held down the table only
   remembers what they sound, so a note-off (with `Note Off` at `cut`) or a drain can still end
@@ -2269,10 +2290,10 @@ Keys (instruments in either Note Mode):
   when it lands. A key held down always ends at its note-off.
 - A note-on for a held key strikes it again: a `hold` instrument ends the note and sounds it anew
   (on MIDI out a note-off, then the note-on), a `oneshot` instrument sounds it once more over the
-  ringing one. A Notes In key on a MIDI Drum strikes as `hold` does, held until its key-up.
+  ringing one.
 - A note-off releases every held key of its pitch on its instrument, from any source, so the
-  first note-off ends it; only an Arp pool keeps every tile's, lane's and Notes In key's
-  key of one pitch apart. A note-off with no held key sends nothing, to the engine, MIDI out or a
+  first note-off ends it; only an Arp pool keeps every tile's and lane's key of one pitch
+  apart. A note-off with no held key sends nothing, to the engine, MIDI out or a
   Send MIDI copy. With the instrument's `Note Off` at `cut` a note-off cuts a One-Shot note
   whenever it comes while the note sounds, its Send MIDI copy too; that note then sends no second note-off, and an earlier scheduled end never
   cuts a note struck again. A One-Shot strike of a key still held from before a Note Mode change
@@ -2303,11 +2324,10 @@ Keys (instruments in either Note Mode):
   before the layer steps, so a scan's lit run sounds again at the new pitch on that same step. A change that moves
   nothing, such as a modulation landing on the same Root or a Root change on the chromatic set,
   releases nothing. On a layer whose Arp is on and that maps through its Scale before and after,
-  the move releases what sounds but keeps the Arp going: its pools, fingers on live tiles and
-  Notes In keys stay down, each tile's key moving to the pitch its tile plays now (with its
+  the move releases what sounds but keeps the Arp going: its pools and the tiles fingers and
+  Notes In keys hold stay down, each tile's key moving to the pitch its tile plays now (with its
   finger's release and its mono lane's last note), so the next turns play the new scale and the
-  tile's Off or finger-up still lets it go; a Notes In key keeps its own note, also where a tile
-  or finger was on the same pitch. Another layer's
+  tile's Off, finger-up or key-up still lets it go. Another layer's
   live key held without an Arp on those instruments keeps sounding.
 - Drains: a behavior change and any change to where a layer's presses and releases go (Tile On,
   Stays On, Tile Off or one of their Insts, which only the menu sets and no binding takes; Scan Mode on or off, Scan Axis,
@@ -2386,8 +2406,7 @@ Keys (instruments in either Note Mode):
   copies. A live key (Keys at immediate Quantize, Note Preview, the Looper, a Notes In key) takes no
   Delay; its press plays at once and the Retrig of its tile's stamp splits the rest of the step from
   the press, its copies in the pulse already sent dropped, until its key-up or the layer's next
-  step. A Notes In key takes the stamp of the tile the layer's mapping plays its note on (the one
-  its Looper records); a key off the scale, on no tile, plays no copies.
+  step.
 - On a Sampler a note-off ends the samples of its pitch, whatever tile picked them; on a `hold`
   Sampler a second tile on a held pitch strikes the key again with its own sample. Every One-Shot
   instrument's `Note Off` (default `ignore`, hidden in Note Mode `hold`) decides whether a note-off
@@ -2407,7 +2426,7 @@ Keys (instruments in either Note Mode):
   only where notes end on their own: on Synth, FM and Plucked, whose voice fades or is stolen, and
   on the MIDI Drum, whose hit is the drum box's own. A MIDI Inst. Gate starts at 10 ms, since its
   note would hang until Panic, and a saved `Off` there (a slot switched from Synth, say) plays
-  10 ms. A pitched Arp turn, or one of a `hold` Sampler's pad, plays its Gate of the Arp Speed. A Notes In key plays a One-Shot slot the same way, its key-up a note-off that ends
+  10 ms. A pitched Arp turn, or one of a `hold` Sampler's pad, plays its Gate of the Arp Speed. A live press plays a One-Shot slot the same way, its release a note-off that ends
   the note early only with `Note Off` at `cut`.
 - `Glide` (Synth, FM, Plucked, Sampler; `instruments.N.glide`, Time 0..2000 ms, default 0 = off,
   Mode `always` | `legato`, default `always`) slides each new note's pitch in from the slot's
@@ -2463,7 +2482,7 @@ Keys (instruments in either Note Mode):
 - An Off acts only on its own Tile Off Inst, so a Stays Inst note ends when Tile Off Inst
   names the same instrument.
 - A layer's Arp keeps one pool per instrument of the keys down right now (its tiles from On to
-  Off, its live keys and its Notes In keys) and plays them one turn at a time in Mode order every
+  Off, and the tiles fingers and Notes In keys hold) and plays them one turn at a time in Mode order every
   Arp Speed, Synced on the layer's warped clock or Free from the first key, at the clock's tempo
   while stopped or paused (the same tempo as everything timed in notes: the measured master
   under external sync, else the set BPM with any BPM LFO), where a tempo change plays the rest of

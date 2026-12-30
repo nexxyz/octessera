@@ -1,8 +1,8 @@
 //! Drains end held keys outside a source's own note-offs: a layer's gate closing, behavior change,
 //! scan change or pitch move releases every key its target instruments hold, from any source, and
-//! empties its Arp pools, though a closing gate leaves the Notes In keys down; another layer's live key it forgets leaves that layer's pool. A pitch
-//! move of a layer whose Arp is on, mapping through its scale before and after, keeps its pools,
-//! live keys and Notes In keys and moves its tiles' keys to their new pitches instead (see
+//! empties its Arp pools; another layer's live key it forgets leaves that layer's pool. A pitch
+//! move of a layer whose Arp is on, mapping through its scale before and after, keeps its pools and
+//! live keys and moves its tiles' keys to their new pitches instead (see
 //! `link_arp_repitch`). Panic, a patch load and Stop release every key and empty every pool;
 //! Pause, Play from Stopped, an external Start and a resync keep only the live keys and their
 //! pool keys, as Pause Layer, Restart Layer and a setting that starts the world over
@@ -56,16 +56,15 @@ impl NativeRunner {
         self.drain_layer(layer_index, slots, Spares::Nothing);
     }
 
-    /// Drains the layer as its Trigger Gate closing does: as `drain_layer_owned_notes`, but the
-    /// Notes In keys, on any layer, stay down and in their Arp pools, as the gate never stops
-    /// them.
+    /// Drains the layer as its Trigger Gate closing does: as `drain_layer_owned_notes`, and ends
+    /// the sounds of instruments that ignore note-offs too.
     pub(super) fn drain_layer_for_closed_gate(&mut self, layer_index: usize, slots: u16) {
-        self.drain_layer(layer_index, slots, Spares::Keyboard);
+        self.drain_layer(layer_index, slots, Spares::ClosedGate);
     }
 
     /// Drains the layer as the transport pausing does every layer: its own notes end, while the
-    /// live keys, a finger's or a keyboard's, stay down and in their Arp pools. What another layer
-    /// plays on its instruments sounds on.
+    /// live keys stay down and in their Arp pools. What another layer plays on its instruments
+    /// sounds on.
     pub(super) fn drain_layer_for_pause(&mut self, layer_index: usize) {
         let slots = self.layer_target_slots(layer_index);
         self.drain_layer(layer_index, slots, Spares::Live);
@@ -156,9 +155,6 @@ impl NativeRunner {
             },
             kept: self.keys_held_live(),
         });
-        if spares == Spares::Nothing {
-            self.forget_keyboard_notes(Some(layer_index), slots);
-        }
         drained
     }
 
@@ -181,27 +177,21 @@ impl NativeRunner {
         self.drain_layers_and_their_queues();
         self.clear_all_link_arp_state();
         self.live_keys.clear();
-        self.forget_keyboard_notes(None, 0);
-        self.sustain_down = [false; super::LAYER_COUNT];
         let mut released = RoutedMusicalEvents::default();
         self.held_keys.release_all(&mut released);
         self.pending_note_offs.extend(released);
     }
 
-    /// Drains every layer as Stop does but keeps the live keys down, a finger's or a keyboard's,
-    /// what they hold and their keys in the Arp pools, except those a layer's drain still waiting
-    /// for its next step or press lets go, as it would have. Everything else gets its note-off,
-    /// which a One-Shot that ignores note-offs lets ring out, but for a key on a kept key's voice,
-    /// which is only forgotten.
+    /// Drains every layer as Stop does but keeps the live keys down, what they hold and their keys
+    /// in the Arp pools, except those a layer's drain still waiting for its next step or press lets
+    /// go, as it would have. Everything else gets its note-off, which a One-Shot that ignores
+    /// note-offs lets ring out, but for a key on a kept key's voice, which is only forgotten.
     pub(super) fn drain_all_but_live_keys(&mut self) {
         for layer_index in 0..self.layers.len() {
             let layer = &self.layers[layer_index];
             if let Some(slots) = layer.pending_drain {
                 let spares = layer.pending_drain_spares;
                 self.forget_live_keys(layer_index, slots, spares);
-                if spares == Spares::Nothing {
-                    self.forget_keyboard_notes(Some(layer_index), slots);
-                }
             }
         }
         for layer_index in 0..self.layers.len() {

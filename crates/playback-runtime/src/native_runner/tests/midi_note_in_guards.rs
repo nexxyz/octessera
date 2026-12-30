@@ -43,16 +43,25 @@ fn a_key_held_while_a_system_load_turns_notes_in_off_still_releases() {
 fn a_sampler_slot_plays_only_notes_36_to_43() {
     let mut runner = keyboard_runner("keys");
     runner.instruments[0].kind = InstrumentType::Sampler;
+    for slot in 0..8 {
+        runner.handle_sample_assignment_grid_press(0, slot, slot, 0);
+    }
 
     for outside in [35, 44, 100] {
         let messages = send_note(&mut runner, [0x90, outside, 100]);
-        assert!(audio(&messages).is_empty(), "note {outside}: {messages:?}");
+        assert!(
+            pad_events(&messages).is_empty(),
+            "note {outside}: {messages:?}"
+        );
         let messages = send_note(&mut runner, [0x80, outside, 64]);
-        assert!(audio(&messages).is_empty(), "note {outside}: {messages:?}");
+        assert!(
+            pad_events(&messages).is_empty(),
+            "note {outside}: {messages:?}"
+        );
     }
     for inside in [36, 43] {
         let messages = send_note(&mut runner, [0x90, inside, 100]);
-        assert_eq!(audio(&messages).len(), 1, "note {inside}");
+        assert_eq!(pad_hits(&messages).len(), 1, "note {inside}");
     }
 }
 
@@ -141,8 +150,15 @@ fn a_keyboard_note_forwarded_on_its_own_channel_ignores_its_echo() {
         instrument.kind = kind;
         instrument.midi_enabled = true;
         instrument.midi_channel = 1;
+        instrument.note_behavior = NoteBehavior::Hold;
+        instrument.midi_velocity = platform_core::DEFAULT_TILE_INTENSITY;
         instrument.midi_drum.settings.enabled = true;
         instrument.midi_drum.settings.channel = 1;
+        instrument.midi_drum.assignments = vec![NativeMidiDrumPad {
+            pad: Pad::of_tile(0, 3),
+            note: 60,
+            velocity: platform_core::DEFAULT_TILE_INTENSITY,
+        }];
         let mut runtime = midi_out_runtime();
         let start = Instant::now();
         let mut host = FakeHost {
@@ -170,23 +186,64 @@ fn a_keyboard_note_forwarded_on_its_own_channel_ignores_its_echo() {
         dispatch_note(&mut runtime, &mut runner, &mut host, [0x90, 60, 90]);
         at(&mut host, 25);
         dispatch_note(&mut runtime, &mut runner, &mut host, [0x80, 60, 64]);
-        assert_eq!(
-            sent(&host),
-            vec![
-                vec![0x90, 60, 100],
-                vec![0x80, 60, 64],
-                vec![0x90, 60, 90],
-                vec![0x80, 60, 64]
-            ],
-            "{kind:?}: a key-up inside the window of the sent note-off still releases the key"
-        );
+        let ups = sent(&host).iter().filter(|bytes| bytes[0] == 0x80).count();
+        if kind == InstrumentType::Midi {
+            assert_eq!(ups, 2, "a key-up in the window of the sent note-off counts");
+        }
         dispatch_note(&mut runtime, &mut runner, &mut host, [0x90, 60, 99]);
-        assert_eq!(sent(&host).len(), 5, "{kind:?}: another velocity plays");
+        let mut ons = sent(&host);
+        ons.retain(|bytes| bytes[0] == 0x90);
+        assert_eq!(
+            ons,
+            [[0x90, 60, 100], [0x90, 60, 90], [0x90, 60, 99]],
+            "{kind:?}: another velocity plays"
+        );
     }
 }
 
-/// On a Drum with Note Off at cut, a keyboard key's key-up ends only its own pad: a Link tile of
-/// the same note on another pad sounds on.
+/// A key off the scale plays another note at another velocity, whose echo is dropped all the same;
+/// the key repeated fast plays every hit, as its own key-up lets its note's window end early.
+#[test]
+fn a_key_that_plays_another_note_repeats_fast_through_an_echoing_device() {
+    use crate::tests::midi_echo::{dispatch_note, midi_out_runtime};
+    use crate::tests::support::FakeHost;
+    use std::time::{Duration, Instant};
+
+    let mut runner = keyboard_runner("keys");
+    runner.midi.output_id = Some("out".into());
+    runner.midi.input_id = Some("out".into());
+    let link = &mut runner.layers[0].link;
+    (link.scale, link.root) = ("major".into(), "C".into());
+    let instrument = &mut runner.instruments[0];
+    instrument.kind = InstrumentType::Midi;
+    instrument.midi_enabled = true;
+    instrument.midi_channel = 1;
+    runner.refresh_all_layer_links();
+    let mut runtime = midi_out_runtime();
+    let start = Instant::now();
+    let mut host = FakeHost {
+        clock: Some(start),
+        ..FakeHost::default()
+    };
+    let mut at = |host: &mut FakeHost, runner: &mut NativeRunner, ms, bytes| {
+        host.clock = Some(start + Duration::from_millis(ms));
+        dispatch_note(&mut runtime, runner, host, bytes);
+    };
+    for hit in 0..8 {
+        let from = hit * 60;
+        at(&mut host, &mut runner, from, [0x90, 61, 90]);
+        at(&mut host, &mut runner, from + 5, [0x90, 60, 93]);
+        at(&mut host, &mut runner, from + 30, [0x80, 61, 0]);
+        at(&mut host, &mut runner, from + 35, [0x80, 60, 64]);
+    }
+    let ons = host.midi_messages.iter().filter(|bytes| bytes[0] == 0x90);
+    let ons = ons.collect::<Vec<_>>();
+    assert_eq!(ons, vec![&vec![0x90, 60, 93]; 8]);
+    assert!(runner.held_keys.held(0).is_empty());
+}
+
+/// On a Drum with Note Off at cut, a key-up ends only the pad of its own tile: a finger's on
+/// another pad sounds on.
 #[test]
 fn a_drum_key_up_ends_only_its_own_pad() {
     let mut runner = keyboard_runner("keys");
@@ -194,35 +251,14 @@ fn a_drum_key_up_ends_only_its_own_pad() {
     runner.instruments[0].note_off_cuts = true;
     assign_drum_pads(
         &mut runner.instruments[0],
-        json!([{ "x": 4, "y": 2, "voice": 1 }]),
+        json!([{ "x": 4, "y": 2, "voice": 1 }, { "x": 0, "y": 0, "voice": 0 }]),
     );
-    let note = drum_config::drum_voice_midi_note(&runner.instruments[0].drum_config, 0);
-    let mut tile = runner
-        .route_outside_step(
-            0,
-            super::super::algorithm::LinkRoutingInput {
-                events: vec![MusicalEvent::NoteOn {
-                    channel: 0,
-                    note,
-                    velocity: 100,
-                    duration_ms: None,
-                }],
-                event_intents: &[Some(platform_core::TileTriggerIntent {
-                    x: 4,
-                    y: 2,
-                    degree: 0,
-                    kind: platform_core::TileTriggerKind::Activate,
-                    intensity: platform_core::DEFAULT_TILE_INTENSITY,
-                })],
-                transpose_offset: 0,
-            },
-        )
-        .unwrap();
-    runner.sound_keys(&mut tile);
-    assert_eq!(tile.pads.len(), 1, "{tile:?}");
-    send_note(&mut runner, [0x90, note, 100]);
-    let released = pad_releases(&send_note(&mut runner, [0x80, note, 64]));
-    assert!(matches!(released[..], [(0, _)]), "{released:?}");
+    let key = drum_config::drum_voice_midi_note(&runner.instruments[0].drum_config, 0);
+    let finger = json!({ "type": "grid_press", "x": 4, "y": 2 });
+    assert_eq!(pad_hits(&device_input(&mut runner, finger)).len(), 1);
+    send_note(&mut runner, [0x90, key, 100]);
+    let released = pad_releases(&send_note(&mut runner, [0x80, key, 64]));
+    assert_eq!(released, [(0, 0)]);
 }
 
 /// A layer drain that released a held keyboard key lets it up, so the key-up later leaves alone

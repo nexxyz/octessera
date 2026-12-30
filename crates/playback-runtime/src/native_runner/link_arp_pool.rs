@@ -1,9 +1,8 @@
 //! One Arp pool: an instrument's keys down on one layer, in the order they joined, and where its
 //! pattern is. A key joining or leaving, a release or a Retrig window closing alike, keeps the
 //! pattern's place: it goes on from the note due next, or from a key that joined just before that
-//! note. Each key is the turn of what holds it, a tile, a lane or a Notes In key: where a finger and
-//! the layer's steps hold one tile, the last to press plays, over the other, and each lets go of only
-//! its own.
+//! note. Each key is the turn of what holds it, a tile or a lane: where a finger and the layer's
+//! steps hold one tile, the last to press plays, over the other, and each lets go of only its own.
 
 use super::link_arp_clock::ArpTime;
 use super::link_arp_order::{rank, NoteId, Pass, Pattern, Rank};
@@ -44,10 +43,9 @@ pub(super) struct PoolKey {
 }
 
 /// What a turn belongs to: a lane while its layer scans, as the line reads one tile a lane, else a
-/// tile, under a finger or lit, or a Notes In key on no pad.
+/// tile, held live or lit.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub(super) enum TurnHolder {
-    Key,
     Tile(Pad),
     Lane(u8),
 }
@@ -61,11 +59,11 @@ impl PoolKey {
     }
 
     pub(super) fn is_turn_of(&self, note: u8, turn: &ArpTurn) -> bool {
-        (self.id(), self.press.finger) == ((note, turn.holder), turn.finger)
+        (self.id(), self.press.live_tile) == ((note, turn.holder), turn.live_tile)
     }
 
     fn same_holder(&self, other: &Self) -> bool {
-        (self.id(), self.press.finger) == (other.id(), other.press.finger)
+        (self.id(), self.press.live_tile) == (other.id(), other.press.live_tile)
     }
 }
 
@@ -100,7 +98,7 @@ pub(super) struct ArpPool {
     /// The note and pad of each key a Reset Instrument dropped, for the fuzz to tell it from a key
     /// lost.
     #[cfg(test)]
-    pub(super) dropped_log: Vec<(u8, Option<Pad>)>,
+    pub(super) dropped_log: Vec<(u8, Pad)>,
 }
 
 /// A pool's pass as it was before keys join or leave: its notes in the order they play, those
@@ -363,7 +361,7 @@ impl ArpPool {
             (Some(ArpTime::At(now)), Some(hit)) => hit.until(now, arp.gate_pct),
             _ => None,
         };
-        let holder = line.holder(press.key.pad, press.finger);
+        let holder = line.holder(press.key.pad, press.live_tile);
         let joining = PoolKey {
             press,
             holder,

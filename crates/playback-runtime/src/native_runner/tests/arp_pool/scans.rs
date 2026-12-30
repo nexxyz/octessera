@@ -139,7 +139,7 @@ fn a_lane_holds_one_turn_on_the_pad_under_the_line() {
             let pads = runner.link_arp.pools[0][0]
                 .keys
                 .iter()
-                .map(|key| key.press.key.pad.unwrap().tile())
+                .map(|key| key.press.key.pad.tile())
                 .collect::<Vec<_>>();
             let x = step % 8;
             let expected = if x == 0 {

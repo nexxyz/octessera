@@ -172,20 +172,26 @@ fn a_scale_change_keeps_the_arp_playing_the_held_tiles_in_the_new_scale() {
     }
 }
 
-/// A Notes In key keeps its own note: Up plays it on, Custom counts its degrees in the new scale.
+/// Notes In keys keep their tiles, whose pitches move with the scale.
 #[test]
-fn a_scale_change_keeps_the_arp_playing_the_held_notes_in_keys() {
+fn a_scale_change_keeps_the_arp_playing_the_tiles_of_the_held_notes_in_keys() {
     for mode in [ArpMode::Up, ArpMode::Custom] {
         keeps_arpeggiating(
-            || keyboard_runner("keys"),
-            (mode, mode == ArpMode::Custom),
+            live_keys,
+            (mode, true),
             |runner| {
-                send_note(runner, [0x90, 60, 90]);
-                send_note(runner, [0x90, 67, 90]);
+                runner.test_set_midi_enabled(true);
+                for tile in [GRID_WIDTH, 3 * GRID_WIDTH] {
+                    let engine = &runner.layers[0].engine;
+                    let plays = |note: &u8| engine.tile_for_note(*note) == Some(tile);
+                    let note = (0..=127).find(plays).unwrap();
+                    send_note(runner, [0x90, note, 90]);
+                }
             },
             |runner| {
-                send_note(runner, [0x80, 60, 0]);
-                send_note(runner, [0x80, 67, 0]);
+                for (_, note) in runner.keyboard_keys() {
+                    send_note(runner, [0x80, note, 0]);
+                }
                 assert!(runner.keyboard_keys().is_empty());
             },
         );

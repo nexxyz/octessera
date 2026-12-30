@@ -2,6 +2,7 @@ use super::*;
 use crate::native_runner::link_arp_pool::TurnHolder;
 use crate::native_runner::pad::Pad;
 use crate::native_runner::player::{ArpTurn, Drain, Spares};
+use crate::native_runner::tests::arp_fixtures::note_pad;
 use crate::native_runner::tick_keys::releases_before_presses;
 use crate::protocol::{PadEvent, PadHit};
 use platform_core::MusicalEvent;
@@ -12,13 +13,11 @@ fn key(slot: u8, note: u8, length_ms: Option<u32>) -> KeyPress {
     KeyPress {
         slot,
         note,
-        pad: None,
+        pad: note_pad(note),
         velocity: 100,
         transpose: 0,
         shift: 0,
         length_ms,
-        holds: length_ms.is_none(),
-        keyboard: false,
         player: Player::default(),
         turn: None,
     }
@@ -47,7 +46,7 @@ fn release(note: u8) -> KeyEvent {
     let release = KeyRelease {
         slot: SYNTH,
         note,
-        pad: None,
+        pad: note_pad(note),
         live: false,
     };
     KeyEvent::Release(release, None)
@@ -69,7 +68,7 @@ fn drain(slots: u16) -> KeyEvent {
 fn as_pressed(press: &KeyPress) -> Landed {
     Landed {
         length_ms: press.length_ms,
-        holds: press.holds,
+        holds: press.length_ms.is_none(),
         cuts: true,
         gated: false,
     }
@@ -78,7 +77,7 @@ fn as_pressed(press: &KeyPress) -> Landed {
 /// Lands a press as it is, on an instrument that ignores the release of a key not held down.
 fn ignoring_releases(press: &KeyPress) -> Landed {
     Landed {
-        cuts: press.holds,
+        cuts: press.length_ms.is_none(),
         ..as_pressed(press)
     }
 }
@@ -248,15 +247,12 @@ fn a_drain_of_a_remembered_key_leaves_a_shared_voice_held_by_another_slot() {
 #[test]
 fn an_ignored_release_keeps_the_one_shot_sound_for_a_drain() {
     let mut keys = HeldKeys::default();
-    let KeyEvent::Press(mut ignoring, sound) = press(60, 60, None) else {
-        unreachable!()
+    let one_shot = |press: &KeyPress| Landed {
+        holds: false,
+        cuts: false,
+        ..as_pressed(press)
     };
-    ignoring.holds = false;
-    play_landed(
-        &mut keys,
-        vec![KeyEvent::Press(ignoring, sound)],
-        ignoring_releases,
-    );
+    play_landed(&mut keys, vec![press(60, 60, None)], one_shot);
     assert!(play(&mut keys, vec![release(60)]).is_empty());
     assert_eq!(play(&mut keys, vec![drain(1)]), ["-60"]);
 }
@@ -305,7 +301,7 @@ fn a_turns_release_ends_its_own_sound_unless_another_struck_it_since() {
     let turn = |lane| ArpTurn {
         layer: 0,
         holder: TurnHolder::Lane(lane),
-        finger: None,
+        live_tile: None,
     };
     let struck = |lane, note| {
         let KeyEvent::Press(key, sound) = press(note, 60, Some(150)) else {
@@ -341,7 +337,7 @@ fn a_turns_release_on_the_tick_of_its_next_strike_ends_only_the_pad_before() {
     let turn = ArpTurn {
         layer: 0,
         holder: TurnHolder::Lane(2),
-        finger: None,
+        live_tile: None,
     };
     let struck = |pad: u8| {
         let hit = PadHit {
@@ -354,7 +350,7 @@ fn a_turns_release_on_the_tick_of_its_next_strike_ends_only_the_pad_before() {
             midi_note: 60,
         };
         let press = KeyPress {
-            pad: Some(Pad::of_tile(usize::from(pad), 0)),
+            pad: Pad::of_tile(usize::from(pad), 0),
             turn: Some(turn),
             ..key(SYNTH, 60, Some(150))
         };

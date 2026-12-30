@@ -1,17 +1,15 @@
 //! A pitch move on a layer whose Arp is on, while the layer maps its tiles through its scale both
-//! before and after, keeps it arpeggiating: every key its instruments hold ends, as at a drain,
-//! but its Arp pools, its live keys and its MIDI Notes In keys stay down. Each tile's key in a
-//! pool moves to the pitch its tile plays now, and the release of its live key and the last note
-//! of its mono scan lane with it, so the next turn plays the new pitches in the pattern's place
-//! and the tile's Off still lets its key go; a Notes In key keeps its own note, also one a tile
-//! or finger pressed the same pitch as. The layer's queue
-//! flushes as at its step: the releases still waiting let their keys go first, and a Retrig key
-//! whose later hits go stays until its Off, or comes back if its window closed already.
+//! before and after, keeps it arpeggiating: every key its instruments hold ends, as at a drain, but
+//! its Arp pools and its live keys stay down. Each tile's key in a pool moves to the pitch its tile
+//! plays now, and the release of its live key and the last note of its mono scan lane with it, so
+//! the next turn plays the new pitches in the pattern's place and the tile's Off still lets its key
+//! go. The layer's queue flushes as at its step: the releases still waiting let their keys go
+//! first, and a Retrig key whose later hits go stays until its Off, or comes back if its window
+//! closed already.
 
 use super::held_keys::KeyEvent;
 use super::link_arp_order::{rank, NoteId};
 use super::link_arp_pool::{KeyId, PassNotes};
-use super::link_events::PressSource;
 use super::modulation::RoutedMusicalEvents;
 use super::player::{Drain, Spares};
 use super::{ArpMode, NativeRunner, GRID_HEIGHT, GRID_WIDTH};
@@ -97,11 +95,8 @@ impl NativeRunner {
         let intents = pools
             .iter_mut()
             .flat_map(|pool| pool.all_keys_mut())
-            .filter_map(|key| match &mut key.press.source {
-                PressSource::Tile(intent) => Some(intent),
-                _ => None,
-            })
-            .map(|intent| {
+            .map(|key| {
+                let intent = &mut key.press.intent;
                 intent.degree =
                     compute_degree(GRID_WIDTH, GRID_HEIGHT, intent.x, intent.y, profile);
                 TileTriggerIntent {
@@ -123,16 +118,9 @@ impl NativeRunner {
         for (slot, pool) in pools.iter_mut().enumerate() {
             let pass = pool.pass_notes(&arp);
             let first = moved.len();
-            let playing = pool
-                .keys
-                .iter()
-                .filter(|key| matches!(key.press.source, PressSource::Tile(_)));
-            let playing = first + playing.count();
+            let playing = first + pool.keys.len();
             for key in pool.all_keys_mut() {
-                let PressSource::Tile(intent) = &key.press.source else {
-                    continue;
-                };
-                let tile = intent.y * GRID_WIDTH + intent.x;
+                let tile = key.press.tile();
                 let Some(note) = notes.next() else {
                     break;
                 };

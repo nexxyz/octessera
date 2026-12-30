@@ -40,43 +40,57 @@ channel 2 plays L2, up to channel 8. You hear the layer's **Tile On Inst**,
 the instrument it uses for [playing by hand](link.md#playing-by-hand). Channels 9 to
 16 do nothing.
 
-The key you press is the note you hear; the layer's scale doesn't change it. How
-hard you play sets the loudness. If the layer has an Arp, hold a chord and the
-Arp joins in.
+A key presses a tile, just as your finger would. In a `keys` layer you play notes; in
+`life` you drop in living cells; in a `sequencer` you put steps in the pattern. How
+hard you play sets the tile's [intensity](link.md#some-tiles-louder-than-others), so soft keys sound soft. If
+the layer has an Arp, hold a chord and the Arp joins in.
+
+Which tile? The one whose note is nearest to your key. Say the layer's scale is C
+major: C plays C, and C# lands on C as well, so you can't hit a wrong note.
+Keys below the layer's lowest tile or above its highest stay quiet.
+
+Want a proper keyboard, black keys and all? Under `Link > Lx > Note Mapping`, set
+**Scale** to Chromatic, **X Steps** to 8 and **High Note** all the way up. The
+grid then holds 64 notes in a row, starting at **1st Note**.
 
 Some instruments treat keys differently:
 
 - **Drum** plays its kit on the standard drum notes: kick 36, snare 38, closed
   hat 42 and so on.
 - **Sampler** plays its eight sample slots on notes 36 to 43.
-- **MIDI Inst.** and **MIDI Drum** ignore the keyboard unless you turn on
-  [Notes Thru](#notes-thru).
+- **MIDI Drum** plays the notes you've set on its tiles.
 
-If you've stamped a tile with that drum or sample, the key uses the tile's
-tuning and level.
+On all three, a key only plays a sound you've put on a tile, with that tile's
+tuning and level. No kick on the grid, no kick on the keyboard.
 
-**Pitch wheel and pedal.** The wheel bends that instrument by its **Bend
-Range**, 2 semitones to start (`Shape > I<n> > Bend Range`). The sustain pedal
-holds notes, except on drums.
+If the keys light tiles but make no sound, switch on **Note Preview** under
+`Link > Lx > Events`. Without it, most worlds wait for their next step to play
+what you pressed.
+
+**Pedal.** Hold the sustain pedal and let go of the keys: their tiles stay down
+until the pedal comes up. It holds tiles under your fingers too, and drums as
+well, which is a fine way to grow a third hand.
+
+**Pitch wheel.** The wheel bends that instrument by its **Bend Range**, 2
+semitones to start (`Shape > I<n> > Bend Range`).
 
 **Settings for the keyboard**, all under `System > MIDI`:
 
 - **Notes In** off ignores the keys but keeps the knobs working.
-- **In Transp.** on lets Play's Transpose page move what you play.
+- **In Transp.** on makes the keys move with Play's Transpose page: at +12, the C
+  key sounds an octave up.
 
 ### Recording a keyboard into a Looper
 
 Set a layer to `looper`, click its **Punch In/Out** until the toast says
 `Looper: Overdub`, and play on that layer's channel. Your keys land in the loop.
 
-The Looper records which tile matches your note, how long you held it and how
+The Looper records which tile your key pressed, how long you held it and how
 hard you hit it, but not the note itself. So if you change the layer's scale
 later, the loop follows. Add an Arp and one key becomes a whole phrase. Handy,
 or a happy accident, depending on the day.
 
-A key that matches no tile still sounds, but isn't recorded. On Drum, Sampler
-and MIDI Drum, that means you need a tile stamped with the sound you want to
-record. [Looper recording](behaviors.md#looper-recording) has the timing.
+[Looper recording](behaviors.md#looper-recording) has the timing.
 
 ## Knobs and faders: MIDI CC In
 
@@ -149,13 +163,13 @@ instrument in Play Mix mutes its MIDI copy too.
 
 ### Notes Thru
 
-With `System > MIDI > Notes Thru` on, your keyboard plays the outside gear
-through a MIDI Inst. or MIDI Drum: keys go in on the layer's channel and out on
-the instrument's. A MIDI Inst. passes on the pitch wheel, mod wheel, sustain
-pedal and pressure as well.
+Your keyboard plays outside gear through a layer with a MIDI Inst. or MIDI Drum:
+keys go in on the layer's channel, press its tiles, and the notes go out on the
+instrument's channel. Switch off the thru on whatever you're playing, or its
+notes can come back around in a loop.
 
-It starts off, because gear that sends notes back can get into a loop with it.
-Switch off the thru on whatever you're playing.
+With `System > MIDI > Notes Thru` on, a MIDI Inst. also passes on the pitch
+wheel, mod wheel, sustain pedal and pressure. It starts off.
 
 ## Clock
 
@@ -191,7 +205,7 @@ moved its playhead (Song Position Pointer is ignored).
 
 **A note hangs.** Choose `System > Panic`. It silences every channel here and on
 your gear, and resets bends and pedals. *Stop*, loading a patch and unplugging
-the keyboard also let go of keys you're holding. *Pause* doesn't.
+the keyboard also end the notes you're holding. *Pause* doesn't.
 
 **`MIDI Out failed` or `MIDI In failed`.** Octessera couldn't open that device.
 Check the cable and pick it again.

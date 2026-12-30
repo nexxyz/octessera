@@ -5,8 +5,8 @@
 
 use super::super::play_pages::{ActivePlayMode, PlayBank, PlayMode, LAUNCH_ALL_TILE};
 use super::super::{
-    display_layer_index_from_y, DeviceInput, NativeRunner, RuntimeTransportState, GRID_HEIGHT,
-    GRID_WIDTH,
+    display_layer_index_from_y, DeviceInput, NativeRunner, RoutedMusicalEvents,
+    RuntimeTransportState, GRID_HEIGHT, GRID_WIDTH, LAYER_COUNT,
 };
 use crate::protocol::RunnerMessage;
 
@@ -96,7 +96,10 @@ impl NativeRunner {
         self.release_fader_tile(x, y);
         self.play_live.launch_all &= (x, y) != LAUNCH_ALL_TILE;
         // The release's own bookkeeping is done, so the layers that took the press let it up last.
-        let mut messages = self.release_taken_tile(x, y)?;
+        let mut messages = match grid_tile(x, y) {
+            Some(tile) => self.release_taken_tile(tile)?,
+            None => Vec::new(),
+        };
         messages.extend(
             if layer_select
                 && self.pending.presentation_deferred
@@ -132,33 +135,43 @@ impl NativeRunner {
         if self.grid_owner() == before {
             return Ok(Vec::new());
         }
-        let taken = self.tile_holders.finger_tiles().collect::<Vec<_>>();
-        if taken.is_empty() {
+        if !self.tile_holders.any_finger() {
             return Ok(Vec::new());
         }
         let mut messages = Vec::new();
-        for tile in taken {
-            messages.extend(self.release_taken_tile(tile % GRID_WIDTH, tile / GRID_WIDTH)?);
+        for tile in 0..GRID_WIDTH * GRID_HEIGHT {
+            messages.extend(self.release_taken_tile(tile)?);
         }
         messages.extend(self.messages_with_snapshot()?);
         Ok(messages)
     }
 
-    /// Lets tile `x`, `y` up on only the layers that took its press, whichever layer or page has
-    /// the grid now: their live keys of the tile end, then their behaviors get the finger-up.
-    fn release_taken_tile(&mut self, x: usize, y: usize) -> Result<Vec<RunnerMessage>, String> {
-        let layers = grid_tile(x, y)
-            .map(|tile| self.tile_holders.finger_up(tile))
-            .unwrap_or_default();
-        self.let_up_live_tile(x, y, &layers);
+    /// The finger on `tile` lets go on the layer that took its press, whichever layer or page has
+    /// the grid now.
+    fn release_taken_tile(&mut self, tile: usize) -> Result<Vec<RunnerMessage>, String> {
         let mut messages = Vec::new();
-        for layer in layers {
-            self.mark_fast_autosave_dirty();
-            let result =
-                self.layer_engine_input_result(layer, DeviceInput::GridRelease { x, y })?;
-            messages.extend(self.layer_input_result_messages(layer, result)?);
+        for layer in 0..LAYER_COUNT {
+            if self.tile_holders.finger_up(layer, tile) {
+                let released = self.let_tile_go(layer, tile)?;
+                messages.extend(self.input_event_messages(released));
+            }
         }
         Ok(messages)
+    }
+
+    /// Lets `tile` of `layer` go, as nothing holds it any more: its live key ends, then the
+    /// behavior gets the release, and what that plays comes back.
+    pub(in crate::native_runner) fn let_tile_go(
+        &mut self,
+        layer: usize,
+        tile: usize,
+    ) -> Result<RoutedMusicalEvents, String> {
+        let (x, y) = (tile % GRID_WIDTH, tile / GRID_WIDTH);
+        self.let_up_live_tile(layer, x, y);
+        self.mark_fast_autosave_dirty();
+        let release = DeviceInput::GridRelease { x, y };
+        let result = self.layer_engine_input_result(layer, release, None)?;
+        self.input_result_events(layer, result)
     }
 
     /// Remembers that the active layer's engine took the press of tile `x`, `y`.

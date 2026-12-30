@@ -30,14 +30,14 @@ impl NativeRunner {
             "midi.notesIn" => Some(self.fast_bool_menu_key(key, |runner, value| {
                 let changed = bool_changed(&mut runner.midi.notes_in, value);
                 if changed && !value {
-                    runner.release_keyboard_notes(false);
+                    runner.let_keyboard_go();
                 }
                 changed
             })),
             "midi.notesThru" => Some(self.fast_bool_menu_key(key, |runner, value| {
                 let changed = bool_changed(&mut runner.midi.notes_thru, value);
                 if changed && !value {
-                    runner.release_keyboard_notes(true);
+                    runner.release_thru_controls();
                 }
                 if changed {
                     runner.queue_slot_bends();
@@ -249,7 +249,7 @@ impl NativeRunner {
         if bool_changed(&mut self.midi.enabled, value) {
             if !value {
                 self.drain_all_layer_notes();
-                self.release_keyboard_notes(false);
+                self.let_keyboard_go();
             }
             self.mark_system_dirty();
         }

@@ -31,7 +31,7 @@ impl NativeRunner {
     /// MIDI In pick ends them.
     pub(in crate::native_runner) fn end_notes_on_moving_midi_ports(&mut self) {
         self.release_held_midi_keys();
-        self.release_keyboard_notes(false);
+        self.let_keyboard_go();
         self.pending.send_waiting_midi_note_offs = true;
     }
 

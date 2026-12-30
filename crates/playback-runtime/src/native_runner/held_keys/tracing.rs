@@ -31,10 +31,8 @@ impl HeldKeys {
     pub(super) fn trace_strike(&mut self, press: &KeyPress, sound: &Sound) -> KeyTrace {
         let key = (press.slot, press.note, sound.pad_voice());
         self.trace.struck.push((key, sound.clone()));
-        let pad = press.pad.filter(|_| !press.keyboard);
-        let tile = pad.map(|pad| pad.index() as u8);
         KeyTrace {
-            origin: (press.player.layer(), tile),
+            origin: (press.player.layer(), Some(press.pad.index() as u8)),
             live: press.player.is_live(),
         }
     }

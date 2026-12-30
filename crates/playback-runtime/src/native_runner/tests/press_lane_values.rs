@@ -1,7 +1,7 @@
 //! A tile's lane values ride with its press: whatever merges, drops or reorders the press takes
 //! the filter CCs and bend right before it along.
 
-use super::arp_fixtures::synth_key;
+use super::arp_fixtures::{note_pad, synth_key};
 use super::*;
 use crate::native_runner::held_keys::{KeyEvent, KeyRelease, Sound};
 use crate::native_runner::slot_control::{ControlValue, SlotControl};
@@ -21,7 +21,7 @@ fn release(note: u8) -> KeyEvent {
     let release = KeyRelease {
         slot: 0,
         note,
-        pad: None,
+        pad: note_pad(note),
         live: false,
     };
     KeyEvent::Release(release, None)

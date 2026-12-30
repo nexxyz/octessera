@@ -1,19 +1,19 @@
 //! The Link Arp: one pool per layer and instrument of the keys down right now, the layer's tiles
-//! from their On to their Off, its live keys and its MIDI Notes In keys. With a Retrig each of an
-//! event's earlier hits brings its key for the Arp Gate of the time to the next hit, and the last
-//! one until the key's Off. The pool plays one turn at a time in Mode order, or Custom's steps
-//! (see `link_arp_pattern`), every Arp Speed (see `link_arp_clock`). Keys joining or leaving keep
-//! the pattern's place, and a note that goes from one tile to another at one instant keeps its own;
-//! it starts again from its first note only from a pool empty before what
-//! lands. Each turn presses its key again at the layer's X/Y lanes as they are then, as far off its
-//! note as the pattern plays it and for the Gate of a turn, and a key's release goes on as that of
-//! its turns; what the instrument makes of them is its own.
+//! from their On to their Off, and its live keys. With a Retrig each of an event's earlier hits
+//! brings its key for the Arp Gate of the time to the next hit, and the last one until the key's
+//! Off. The pool plays one turn at a time in Mode order, or Custom's steps (see
+//! `link_arp_pattern`), every Arp Speed (see `link_arp_clock`). Keys joining or leaving keep the
+//! pattern's place, and a note that goes from one tile to another at one instant keeps its own; it
+//! starts again from its first note only from a pool empty before what lands. Each turn presses its
+//! key again at the layer's X/Y lanes as they are then, as far off its note as the pattern plays it
+//! and for the Gate of a turn, and a key's release goes on as that of its turns; what the
+//! instrument makes of them is its own.
 
 use super::held_keys::KeyEvent;
 use super::link_arp_clock::{first_turn, is_due, turn_after, turn_length, ArpTime};
 use super::link_arp_order::{Pattern, PatternNote};
 use super::link_arp_pool::{LinkArpState, PassNotes};
-use super::link_events::{LinkEvent, LinkPress, LinkRelease, PressSource};
+use super::link_events::{LinkEvent, LinkPress, LinkRelease};
 use super::link_step_span::POSITIONS_PER_PULSE;
 use super::live_keys::hold_arp_key;
 use super::modulation::tile_routing::{lane_controls, press_at_lanes};
@@ -359,24 +359,15 @@ impl NativeRunner {
         };
         for note in notes {
             let key = &keys[note.key];
-            let again = match key.press.source {
-                PressSource::Keyboard(velocity) => {
-                    self.keyboard_press_now(&key.press.key, velocity, transpose_offset, sense)
-                }
-                _ => Some(press_at_lanes(&key.press, sense, transpose_offset)),
-            };
-            let Some(mut press) = again else {
-                continue;
-            };
+            let mut press = press_at_lanes(&key.press, sense, transpose_offset);
             let controls = lane_controls(&key.press, sense);
             out.extend(controls.map(KeyEvent::from));
-            press.holds = false;
             press.shift = note.shift;
             press.length_ms = Some(length_ms.max(MIN_NOTE_DURATION_MS));
             press.turn = Some(ArpTurn {
                 layer: layer_index as u8,
                 holder: key.holder,
-                finger: key.press.finger,
+                live_tile: key.press.live_tile,
             });
             out.push(KeyEvent::Press(press, None));
         }

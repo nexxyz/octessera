@@ -473,14 +473,13 @@ Instrument menu rows offered as modulation, XY, and Aux targets:
   move the velocity in proportion to the base velocity, and its Vel Curve and Vel Scale shape it last,
   as for a MIDI Inst. Unassigned pads send nothing. Note-offs from Link are ignored. A Link Arp
   re-times these notes like Drum hits and never re-pitches them; each turn plays the slot's
-  Gate, a Notes In key's turns included.
+  Gate.
 - Gate Mode `note` holds each hit for its Gate Note at the tempo the hit starts at, as a One-Shot
   instrument's Gate does.
 - Gate `Off` (saved as `gateMs` 0; nothing between 0 and 10 turns, binds or loads) sends
   a Link hit, its Arp turns and its Retrig copies as note-ons alone, with no note-off of their
   own, for gear that ignores or dislikes note-offs. The slot still remembers the notes, so a drain,
-  Stop or Panic sends their note-offs as for any other note it never held down. A Notes In key on
-  the slot ignores Gate with the Arp off: it is held and ends at its key-up.
+  Stop or Panic sends their note-offs as for any other note it never held down.
 - It is a MIDI instrument: no audio, no audio FX, no Mixer or Signal menu rows. It follows MIDI Active,
   the MIDI output, Play Mix mute, the trigger gate and trigger probability; Send MIDI does not
   touch it. Link CC lanes go out on its Channel.
@@ -619,7 +618,7 @@ Instrument menu rows offered as modulation, XY, and Aux targets:
 - `Route=fx_bus_n` sends post-fader output to that bus as an exclusive send. The instrument's own
   pan is not editable there because the bus output pan places it.
 - `Vel Curve` and then `Vel Scale` are the last step of every velocity an instrument plays: Link's
-  steps, live presses, Arp turns, Delay and Retrig copies, Looper replays, Notes In and Notes Thru
+  steps, live presses, Arp turns, Delay and Retrig copies, Looper replays, Notes In
   keys and the pad previews alike, never below 1. Each slot has its own pair, whatever its type: a
   type change keeps it, Clone copies it, and Reset and the type's Load Defaults set it back to `100`
   and `linear`.

@@ -133,10 +133,10 @@ fn a_drain_a_step_left_lands_at_the_time_of_the_hit_it_lands_with() {
         key: KeyRelease {
             slot: 0,
             note: 64,
-            pad: None,
+            pad: super::arp_fixtures::note_pad(64),
             live: false,
         },
-        finger: None,
+        live_tile: None,
     })];
     runner.queue_link_events(0, std::iter::once(place), &released, None);
     runner.layers[0].pending_drain = Some(1);

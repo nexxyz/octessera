@@ -11,13 +11,13 @@ use std::time::{Duration, Instant};
 /// DAW thru arrive well within it.
 const PLAYED_WINDOW: Duration = Duration::from_millis(250);
 
-/// A passed-on keyboard note whose key is already up (its note-off came in) still takes its echo
-/// until this long after it went out, so a tap shorter than the thru's round trip (a few ms to
+/// A note a keyboard's key played whose key is already up (its note-off came in) still takes its
+/// echo until this long after it went out, so a tap shorter than the thru's round trip (a few ms to
 /// about 20 ms) does not loop. It stays under the fastest musical repeat of a key, 32nds at
 /// 240 BPM (31 ms), so a steady drum machine's next hit always plays.
 const RELAYED_ECHO_WINDOW: Duration = Duration::from_millis(20);
 
-/// Keyboard notes passed on to MIDI out are played by hand, so 64 hold many busy chords.
+/// Notes a keyboard plays on MIDI out are played by hand, so 64 hold many busy chords.
 const RELAYED_NOTE_SLOTS: usize = 64;
 
 const KEYS: usize = 16 * 128;
@@ -27,11 +27,13 @@ const CONTROLS_PER_CHANNEL: usize = 130;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct SentMidiNotes {
-    /// The wire instant of the latest note-on this runtime played itself, per channel and key.
+    /// The wire instant of the latest note-on this runtime played itself, not at once for a MIDI
+    /// In message, per channel and key.
     played: Box<[Option<Instant>]>,
-    /// Each keyboard note passed on to MIDI out, with the instant it goes on the wire, until its
-    /// echo comes back; only until the played window after it went out, or, once the key-up for it
-    /// has come in (`released`), until the relayed echo window after it went out.
+    /// Each note a MIDI In message played on MIDI out at once, with the instant it goes on the
+    /// wire, until its echo comes back; only until the played window after it went out, or, once
+    /// the key-up of the key that played it has come in (`released`), until the relayed echo window
+    /// after it went out.
     relayed: [Option<Relayed>; RELAYED_NOTE_SLOTS],
     next: usize,
     /// The wire instant of the latest Start, Continue and Stop this runtime sent.
@@ -63,6 +65,8 @@ struct SentControl {
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Relayed {
     note: MidiNote,
+    /// The key that played it; None for a control.
+    key: Option<(u8, u8)>,
     at: Instant,
     released: bool,
 }
@@ -79,38 +83,21 @@ impl Default for SentMidiNotes {
     }
 }
 
-/// The keyboard note or control a MIDI In message carries, which a thru passes on to MIDI out.
-pub(super) fn relayed_input(
-    message: &HostMessage,
-) -> (Option<MidiNote>, Option<MidiControlChange>) {
-    match *message {
-        HostMessage::MidiNote {
-            channel,
-            note,
-            velocity,
-        } => (
-            Some(MidiNote {
-                channel,
-                note,
-                velocity,
-            }),
-            None,
-        ),
-        HostMessage::MidiControlChange {
-            channel,
-            controller,
-            value,
-            detail,
-        } => (
-            None,
-            Some(MidiControlChange {
-                channel,
-                controller,
-                value,
-                detail,
-            }),
-        ),
-        _ => (None, None),
+/// The MIDI In message being played: what goes to MIDI out for it is passed on, whatever note or
+/// value it became on its way.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum MidiInput {
+    Key { channel: u8, note: u8 },
+    Control,
+}
+
+impl MidiInput {
+    pub(super) fn of(message: &HostMessage) -> Option<Self> {
+        match *message {
+            HostMessage::MidiNote { channel, note, .. } => Some(Self::Key { channel, note }),
+            HostMessage::MidiControlChange { .. } => Some(Self::Control),
+            _ => None,
+        }
     }
 }
 
@@ -146,10 +133,11 @@ fn within_played_window(sent: Option<Instant>, now: Instant) -> bool {
 }
 
 impl SentMidiNotes {
-    /// Keeps `bytes` if it is a note-on, sent at `at`; `relayed` when it passes on a MIDI In
-    /// note. Note-offs are never echoes: one that gets through releases only a key still held and
-    /// cannot loop, while dropping one would hang a note the player really let go of.
-    pub(super) fn remember(&mut self, bytes: &[u8], at: Instant, relayed: bool) {
+    /// Keeps `bytes` if it is a note-on or a control, sent at `at`; `input` is the MIDI In message
+    /// that played it at once, if one did. Note-offs are never echoes: one that gets through
+    /// releases only a key still held and cannot loop, while dropping one would hang a note the
+    /// player really let go of.
+    pub(super) fn remember(&mut self, bytes: &[u8], at: Instant, input: Option<MidiInput>) {
         if let [byte] = bytes {
             if let Some(slot) = transport_slot(*byte) {
                 let sent = &mut self.transport[slot];
@@ -169,7 +157,7 @@ impl SentMidiNotes {
                 sent.values[sent.next] = Some(SentControl {
                     value: control_value(&change),
                     at,
-                    relayed,
+                    relayed: input.is_some(),
                 });
                 sent.next = (sent.next + 1) % depth;
             }
@@ -178,9 +166,13 @@ impl SentMidiNotes {
         let Some(note) = MidiNote::parse(bytes).filter(|note| note.velocity > 0) else {
             return;
         };
-        if relayed {
+        if let Some(input) = input {
             self.relayed[self.next] = Some(Relayed {
                 note,
+                key: match input {
+                    MidiInput::Key { channel, note } => Some((channel, note)),
+                    MidiInput::Control => None,
+                },
                 at,
                 released: false,
             });
@@ -191,19 +183,19 @@ impl SentMidiNotes {
         }
     }
 
-    /// True when `note` is the echo of a note-on sent to MIDI out: any note-on on a channel and
-    /// key this runtime played itself within the played window (one scheduled for later counts
-    /// too), or one identical to a passed-on keyboard note, which it forgets, within the played
-    /// window after the note went out, or only the relayed echo window once the key is up. An
-    /// incoming note-off releases the passed-on note-ons for that key, so the player's next press
-    /// of it plays once that shorter window has passed; a key let up without a note-off (CC 120,
-    /// CC 123, Stop, a patch load) stops counting as an echo after the played window. A note-off
-    /// leaves the runtime's own notes alone, as a device echoes a retrigger's note-off just
-    /// before its note-on.
+    /// True when `note` is the echo of a note-on sent to MIDI out: any note-on on a channel and key
+    /// this runtime played itself within the played window (one scheduled for later counts too), or
+    /// one identical to a note a MIDI In message played, which it forgets, within the played window
+    /// after the note went out, or only the relayed echo window once the key is up. An incoming
+    /// note-off releases the note-ons that key played, so the player's next press of it plays once
+    /// that shorter window has passed; a key let up without a note-off (CC 120, CC 123, Stop, a
+    /// patch load) stops counting as an echo after the played window. A note-off leaves the
+    /// runtime's own notes alone, as a device echoes a retrigger's note-off just before its
+    /// note-on.
     pub(super) fn take_echo(&mut self, note: MidiNote, now: Instant) -> bool {
         if note.velocity == 0 {
             for relayed in self.relayed.iter_mut().flatten() {
-                if (relayed.note.channel, relayed.note.note) == (note.channel, note.note) {
+                if relayed.key == Some((note.channel, note.note)) {
                     relayed.released = true;
                 }
             }
@@ -237,7 +229,7 @@ impl SentMidiNotes {
     /// runtime sent on that channel and controller within the played window (the relayed echo
     /// window for one passed on from MIDI In), which it forgets, so an echoed X/Y lane CC or bend
     /// cannot move a CC In target or bend a slot while a keyboard's own sweep, pedal tap or
-    /// bend return, whose values differ from the echoes in flight, still gets through Notes Thru.
+    /// bend return, whose values differ from the echoes in flight, still gets through.
     pub(super) fn take_cc_echo(&mut self, change: &MidiControlChange, now: Instant) -> bool {
         if change.controller > CHANNEL_PRESSURE {
             return false;
@@ -272,6 +264,12 @@ impl SentMidiNotes {
 mod tests {
     use super::*;
 
+    const KEY: Option<MidiInput> = Some(MidiInput::Key {
+        channel: 0,
+        note: 60,
+    });
+    const CONTROL: Option<MidiInput> = Some(MidiInput::Control);
+
     #[test]
     fn an_unreleased_relayed_note_is_an_echo_only_within_the_played_window() {
         let note = MidiNote {
@@ -289,7 +287,7 @@ mod tests {
             (t0 + one_ms, t0, false),
         ] {
             let mut sent = SentMidiNotes::default();
-            sent.remember(&[0x90, 60, 100], sent_at, true);
+            sent.remember(&[0x90, 60, 100], sent_at, KEY);
             assert_eq!(
                 sent.take_echo(note, heard_at),
                 echoes,
@@ -312,7 +310,7 @@ mod tests {
             &[0xA2, 60, 30],
             &[0xB2, 0, 5],
         ] {
-            sent.remember(bytes, t0, false);
+            sent.remember(bytes, t0, None);
         }
         let heard = t0 + Duration::from_millis(100);
         assert!(
@@ -331,7 +329,7 @@ mod tests {
         assert!(sent.take_cc_echo(&change(&[0xD2, 30]), heard));
         assert!(sent.take_cc_echo(&change(&[0xB2, 0, 5]), heard));
         assert!(!sent.take_cc_echo(&change(&[0xA2, 60, 30]), heard));
-        sent.remember(&[0xB2, 1, 9], t0, false);
+        sent.remember(&[0xB2, 1, 9], t0, None);
         let late = t0 + PLAYED_WINDOW + Duration::from_millis(1);
         assert!(!sent.take_cc_echo(&change(&[0xB2, 1, 9]), late));
     }
@@ -343,17 +341,17 @@ mod tests {
         let mut sent = SentMidiNotes::default();
         let sweep = [[0xE0, 0, 70], [0xE0, 0, 75], [0xE0, 0, 80], [0xE0, 0, 64]];
         for (index, bytes) in sweep.iter().enumerate() {
-            sent.remember(bytes, t0 + ms(index as u64 * 5), true);
+            sent.remember(bytes, t0 + ms(index as u64 * 5), CONTROL);
         }
-        sent.remember(&[0xB0, 64, 127], t0 + ms(20), true);
-        sent.remember(&[0xB0, 64, 0], t0 + ms(30), true);
+        sent.remember(&[0xB0, 64, 127], t0 + ms(20), CONTROL);
+        sent.remember(&[0xB0, 64, 0], t0 + ms(30), CONTROL);
         for (index, bytes) in sweep.iter().enumerate() {
             let heard = t0 + ms(index as u64 * 5 + 8);
             assert!(sent.take_cc_echo(&change(bytes), heard), "echo {index}");
         }
         assert!(sent.take_cc_echo(&change(&[0xB0, 64, 127]), t0 + ms(25)));
         assert!(sent.take_cc_echo(&change(&[0xB0, 64, 0]), t0 + ms(35)));
-        sent.remember(&[0xE0, 0, 90], t0 + ms(40), true);
+        sent.remember(&[0xE0, 0, 90], t0 + ms(40), CONTROL);
         assert!(
             !sent.take_cc_echo(&change(&[0xE0, 0, 90]), t0 + ms(61)),
             "past the relayed echo window the player's own move plays"
@@ -367,7 +365,7 @@ mod tests {
         let ms = Duration::from_millis;
         let mut sent = SentMidiNotes::default();
         for index in 0..12u8 {
-            sent.remember(&[0xE0, index, 70], t0 + ms(u64::from(index)), false);
+            sent.remember(&[0xE0, index, 70], t0 + ms(u64::from(index)), None);
         }
         for index in 0..12u8 {
             let heard = t0 + ms(15);
@@ -375,6 +373,30 @@ mod tests {
                 sent.take_cc_echo(&change(&[0xE0, index, 70]), heard),
                 "bend {index}"
             );
+        }
+    }
+
+    /// A key's note reaches MIDI out as its tile plays it, on another channel, note and velocity:
+    /// its own release shortens the window its echo is taken in, another key's does not.
+    #[test]
+    fn a_note_is_released_by_the_key_that_played_it_whatever_note_it_became() {
+        let up = |note| MidiNote {
+            channel: 0,
+            note,
+            velocity: 0,
+        };
+        let echo = MidiNote {
+            channel: 4,
+            note: 63,
+            velocity: 96,
+        };
+        let t0 = Instant::now();
+        for (released, ms, echoes) in [(61, 100, true), (60, 15, true), (60, 25, false)] {
+            let mut sent = SentMidiNotes::default();
+            sent.remember(&[0x94, 63, 96], t0, KEY);
+            assert!(!sent.take_echo(up(released), t0 + Duration::from_millis(2)));
+            let heard = t0 + Duration::from_millis(ms);
+            assert_eq!(sent.take_echo(echo, heard), echoes, "{released} {ms}");
         }
     }
 
@@ -392,7 +414,7 @@ mod tests {
         let t0 = Instant::now();
         for (ms, echoes) in [(15, true), (25, false)] {
             let mut sent = SentMidiNotes::default();
-            sent.remember(&[0x90, 60, 100], t0, true);
+            sent.remember(&[0x90, 60, 100], t0, KEY);
             assert!(!sent.take_echo(key_up, t0 + Duration::from_millis(2)));
             assert_eq!(sent.take_echo(note, t0 + Duration::from_millis(ms)), echoes);
         }

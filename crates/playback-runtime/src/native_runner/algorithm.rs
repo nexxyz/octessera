@@ -20,14 +20,16 @@ impl NativeRunner {
         &mut self,
         input: DeviceInput,
     ) -> Result<platform_core::NativeInputResult, String> {
-        self.layer_engine_input_result(self.active_layer_index, input)
+        self.layer_engine_input_result(self.active_layer_index, input, None)
     }
 
-    /// Sends `input` to the engine of `layer_index`, active or not, playing or not.
+    /// Sends `input` to the engine of `layer_index`, active or not, playing or not; a press at
+    /// `press_intensity`, None for a finger's.
     pub(super) fn layer_engine_input_result(
         &mut self,
         layer_index: usize,
         input: DeviceInput,
+        press_intensity: Option<u8>,
     ) -> Result<platform_core::NativeInputResult, String> {
         let phase = self.layer_step_phase(layer_index);
         let layer = self
@@ -35,7 +37,7 @@ impl NativeRunner {
             .get_mut(layer_index)
             .ok_or_else(|| format!("layer {} has no engine", layer_index + 1))?;
         layer.engine.set_step_phase(phase);
-        layer.engine.on_input_result(input, None)
+        layer.engine.on_input_result(input, press_intensity)
     }
 
     /// Plays the clock pulse just counted into `current_ppqn_pulse`.

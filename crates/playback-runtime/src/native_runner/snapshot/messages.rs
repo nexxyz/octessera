@@ -351,7 +351,16 @@ impl NativeRunner {
         layer_index: usize,
         result: platform_core::NativeInputResult,
     ) -> Result<Vec<RunnerMessage>, String> {
-        let mut messages = Vec::new();
+        let events = self.input_result_events(layer_index, result)?;
+        Ok(self.input_event_messages(events))
+    }
+
+    /// What an input result of `layer_index` plays through that layer's Link.
+    pub(in crate::native_runner) fn input_result_events(
+        &mut self,
+        layer_index: usize,
+        result: platform_core::NativeInputResult,
+    ) -> Result<RoutedMusicalEvents, String> {
         // The drain's releases end what sounds and leave the pools to the keys it moved, as at a step.
         let mut events = self.take_layer_drain(layer_index);
         events.extend(self.play_through_arp(layer_index, Vec::new(), self.arp_now()));
@@ -364,6 +373,15 @@ impl NativeRunner {
         // for the layer's next step or press and ends the press's notes too.
         self.apply_step_modulation(vec![(layer_index, pressed)]);
         self.sound_keys(&mut events);
+        Ok(events)
+    }
+
+    /// Sends what an input played, as `input_result_events` gave it.
+    pub(in crate::native_runner) fn input_event_messages(
+        &mut self,
+        events: RoutedMusicalEvents,
+    ) -> Vec<RunnerMessage> {
+        let mut messages = Vec::new();
         self.append_music_first_audio_commands(&mut messages);
         // Note-offs an edit or drain queued earlier go out before the press's notes.
         self.append_pending_transpose_note_offs(&mut messages);
@@ -372,7 +390,7 @@ impl NativeRunner {
             self.display.transients.trigger_event_dot(now);
             self.push_event_messages(&mut messages, events);
         }
-        Ok(messages)
+        messages
     }
 
     pub(in crate::native_runner) fn messages_with_routed_events(

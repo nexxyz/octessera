@@ -149,7 +149,7 @@ fn delay_and_retrig_copies_play_under_the_pair_of_their_instrument() {
 }
 
 #[test]
-fn a_notes_thru_key_goes_out_under_the_pair_of_the_midi_slot() {
+fn a_midi_inst_key_goes_out_under_the_pair_of_the_midi_slot() {
     let mut runner = keyboard_runner("keys");
     runner.layers[0].link.activate.slot = MIDI_SLOT;
     runner.refresh_all_layer_links();
@@ -165,13 +165,13 @@ fn a_notes_thru_key_goes_out_under_the_pair_of_the_midi_slot() {
             })
     };
     set_menu(&mut runner, SCALE, json!(50));
-    assert_eq!(sent(&mut runner), Some(80), "another slot's pair");
+    assert_eq!(sent(&mut runner), Some(83), "another slot's pair");
     set_menu(
         &mut runner,
         &format!("instruments.{MIDI_SLOT}.velocityScalePct"),
         json!(50),
     );
-    assert_eq!(sent(&mut runner), Some(40));
+    assert_eq!(sent(&mut runner), Some(42));
 }
 
 #[test]

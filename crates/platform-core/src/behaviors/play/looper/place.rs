@@ -1,7 +1,7 @@
 //! Where the loop stands: started over at its first step, or put at another step of it.
 
 use super::recording::end_presses_played;
-use super::{down_tiles, LooperEventKind, LooperState};
+use super::{LooperEventKind, LooperState};
 use crate::behavior::StepPhase;
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
 
@@ -9,7 +9,7 @@ use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, 
 pub(super) fn start_over(state: &mut LooperState) {
     stand_at(state, 0);
     state.playback_tiles.fill(false);
-    let tiles = down_tiles(state);
+    let tiles = state.held_tiles.clone();
     state.trigger_types = trigger_types_from_tiles(&state.tiles, &tiles);
     state.tiles = tiles;
 }

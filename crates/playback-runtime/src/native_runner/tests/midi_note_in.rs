@@ -8,6 +8,11 @@ pub(super) const NOTES_IN: &str = "midi.notesIn";
 pub(super) const MIDI_SLOT: usize = 2;
 pub(super) const MIDI_OUT_CHANNEL: u8 = 5;
 
+/// The note of tile 0 on `keyboard_runner`'s layers, each next tile a semitone up.
+pub(super) const LOWEST_KEY: u8 = 36;
+
+/// Layer 1 on `behavior` and the others on Keys, each layer on the instrument of its number, with a
+/// tile for every key from C2 up.
 pub(super) fn keyboard_runner(behavior: &str) -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: behavior.into(),
@@ -26,8 +31,34 @@ pub(super) fn keyboard_runner(behavior: &str) -> NativeRunner {
     runner.instruments[MIDI_SLOT].note_behavior = NoteBehavior::Hold;
     runner.instruments[MIDI_SLOT].midi_enabled = true;
     runner.instruments[MIDI_SLOT].midi_channel = MIDI_OUT_CHANNEL + 1;
+    for layer in 0..LAYER_COUNT {
+        if layer > 0 {
+            runner.layers[layer].behavior_id = "keys".into();
+            runner
+                .replace_layer_engine_with_config(layer, NativeBehavior::Keys, json!({}), None)
+                .unwrap();
+        }
+        let link = &mut runner.layers[layer].link;
+        link.scale = "chromatic".into();
+        (link.lowest_note, link.starting_note, link.highest_note) = (0, LOWEST_KEY, 127);
+        (link.x.pitch_steps, link.y.pitch_steps) = (1, GRID_WIDTH as i32);
+    }
+    runner.refresh_all_layer_links();
     runner.rebuild_menu();
     runner
+}
+
+impl NativeRunner {
+    /// The keyboard keys down on a tile, as (channel, note).
+    pub(super) fn keyboard_keys(&self) -> Vec<(u8, u8)> {
+        (0..LAYER_COUNT)
+            .flat_map(|layer| {
+                self.tile_holders
+                    .keys_down(layer)
+                    .map(move |key| (layer as u8, key.0))
+            })
+            .collect()
+    }
 }
 
 pub(super) fn send_note(runner: &mut NativeRunner, bytes: [u8; 3]) -> Vec<RunnerMessage> {
@@ -141,14 +172,15 @@ fn channel_one_plays_slot_one_live_with_its_velocity_and_channel_nine_is_ignored
 }
 
 #[test]
-fn a_midi_instrument_slot_forwards_the_note_to_its_own_channel() {
+fn a_midi_instrument_slot_plays_the_key_on_its_own_channel() {
     let mut runner = keyboard_runner("keys");
 
-    let messages = send_note(&mut runner, [0x92, 62, 90]);
+    let messages = send_note(&mut runner, [0x92, 62, 96]);
     assert!(audio(&messages).is_empty());
     assert_eq!(
         midi(&messages),
-        vec![note_on(MIDI_OUT_CHANNEL, 62, 90, None)]
+        vec![note_on(MIDI_OUT_CHANNEL, 62, 100, None)],
+        "the slot's Velocity, as a finger at the usual 96 plays it"
     );
     let messages = send_note(&mut runner, [0x82, 62, 0]);
     assert_eq!(midi(&messages), vec![note_off(MIDI_OUT_CHANNEL, 62)]);
@@ -167,14 +199,23 @@ fn a_drum_slot_plays_the_voice_with_that_general_midi_note() {
     runner.instruments[3].kind = InstrumentType::Drum;
     let voice = 1;
     let gm_note = drum_config::drum_voice_midi_note(&runner.instruments[3].drum_config, voice);
-
-    let messages = send_note(&mut runner, [0x93, gm_note, 99]);
-    let hits = pad_hits(&messages);
-    assert_eq!(hits.len(), 1);
-    assert_eq!(
-        (hits[0].instrument_slot, hits[0].voice, hits[0].velocity),
-        (3, voice, 99)
+    assign_drum_pads(
+        &mut runner.instruments[3],
+        json!([{ "x": 4, "y": 2, "voice": voice }]),
     );
+
+    let hit = |messages: Vec<RunnerMessage>| {
+        let hits = pad_hits(&messages);
+        assert_eq!(hits.len(), 1);
+        (hits[0].instrument_slot, hits[0].voice, hits[0].velocity)
+    };
+    let key = hit(send_note(&mut runner, [0x93, gm_note, 96]));
+    assert_eq!((key.0, key.1), (3, voice));
+    let louder = hit(send_note(&mut runner, [0x93, gm_note, 127]));
+    assert!(louder.2 > key.2, "{louder:?} over {key:?}");
+    runner.select_active_layer(3).unwrap();
+    let finger = json!({ "type": "grid_press", "x": 4, "y": 2 });
+    assert_eq!(hit(device_input(&mut runner, finger)), key, "as a finger");
 }
 
 /// Stop releases the keyboard's keys still down, forwarded MIDI ones included, and their key-ups

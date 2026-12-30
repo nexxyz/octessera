@@ -110,15 +110,15 @@ fn a_lane_going_dark_leaves_another_lanes_sounds_of_its_note() {
     }
 }
 
-/// The key's sample goes on a lower pad while it is down, so its turns move there.
+/// The key's sample goes on a lower pad while it is down: its turns stay on the pad of its tile.
 #[test]
-fn a_key_let_go_ends_the_pads_its_turns_came_to() {
+fn a_keys_turns_stay_on_its_tiles_pad() {
     let mut runner = live_sampler();
     send_note(&mut runner, [0x90, 36, 100]);
     assert_eq!(pads_heard(&mut runner, 12), [19, 19]);
     runner.handle_sample_assignment_grid_press(0, 0, 1, 2);
-    assert_eq!(pads_heard(&mut runner, 12), [17, 17]);
-    assert_eq!(pads_of(&send_note(&mut runner, [0x80, 36, 0])), [-19, -17]);
+    assert_eq!(pads_heard(&mut runner, 12), [19, 19]);
+    assert_eq!(pads_of(&send_note(&mut runner, [0x80, 36, 0])), [-19]);
 }
 
 /// A finger's turns and a Notes In key's take the pad in turn, the key's last.

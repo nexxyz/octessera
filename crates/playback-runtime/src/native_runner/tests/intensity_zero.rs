@@ -128,9 +128,9 @@ fn note_events(messages: &[RunnerMessage]) -> Vec<MusicalEvent> {
         .collect()
 }
 
-/// A Notes In key at intensity 0 is that key's key-up: it lets up the key's note and plays none.
+/// A Notes In key at intensity 0 lets up the note its tile holds and plays none.
 #[test]
-fn a_notes_in_key_at_intensity_0_lets_up_its_own_note() {
+fn a_notes_in_key_at_intensity_0_lets_up_its_tiles_note() {
     let mut runner = keys_layers(true);
     runner.test_set_midi_enabled(true);
     runner.midi.notes_in = true;
@@ -147,7 +147,7 @@ fn a_notes_in_key_at_intensity_0_lets_up_its_own_note() {
     assert!(
         silenced
             .iter()
-            .any(|event| matches!(event, MusicalEvent::NoteOff { note: 60, .. })),
+            .any(|event| matches!(event, MusicalEvent::NoteOff { .. })),
         "{silenced:?}"
     );
     assert!(note_events(&runner.send_midi_note(key(0)).unwrap()).is_empty());

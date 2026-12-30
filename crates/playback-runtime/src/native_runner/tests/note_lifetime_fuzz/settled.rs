@@ -291,7 +291,7 @@ impl Run {
 
     /// The slot `layer` plays alone as a plain Keys layer: every row on one padless Hold
     /// instrument, On and Off only, every tile firing, no Retrig on its tiles, whose repeats have a
-    /// length, no scan, Arp or X binding, no other layer or Notes In key on the slot, and unmuted.
+    /// length, no scan, Arp or X binding, no other layer on the slot, and unmuted.
     pub(super) fn plays_alone(&self, layer: usize) -> Option<usize> {
         let runner = &self.runner;
         let link = &runner.layers[layer].link;
@@ -319,11 +319,7 @@ impl Run {
             && mods.x.iter().chain(&mods.y).all(Option::is_none);
         let padless_hold =
             instrument.kind.is_pitched_voice() && instrument.note_behavior == NoteBehavior::Hold;
-        let alone = (0..LAYER_COUNT).all(|other| other == layer || !self.plays(other, slot))
-            && !runner
-                .keyboard_sounds()
-                .iter()
-                .any(|(sounding, _)| usize::from(*sounding) == slot);
+        let alone = (0..LAYER_COUNT).all(|other| other == layer || !self.plays(other, slot));
         (plain && padless_hold && alone && !runner.instrument_muted(slot)).then_some(slot)
     }
 

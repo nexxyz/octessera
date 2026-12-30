@@ -318,10 +318,9 @@ fn a_held_press_and_a_turn_of_its_key_at_once_sound_as_the_louder() {
         let press = |x, velocity, length_ms| {
             let (key, _) = crate::native_runner::tests::arp_fixtures::synth_key(0, 60);
             let key = KeyPress {
-                pad: Some(Pad::of_tile(x, 3)),
+                pad: Pad::of_tile(x, 3),
                 velocity,
                 length_ms,
-                holds: false,
                 ..key
             };
             KeyEvent::Press(key, None)

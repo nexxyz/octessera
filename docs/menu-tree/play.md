@@ -370,7 +370,7 @@ The `ms` menu rows use the curved time steps from
 - Grid rows are layers in Fn-navigation orientation: bottom grid row is layer 1.
 - Columns `0..2` set that grid row's layer to `0%` (magenta), `custom` (yellow), or `100%` (green). The
   selected mode is bright, the other two dim. Setting a layer to `0%` releases its held notes like
-  the `Shift+Fn` toggle below; keys held on a MIDI keyboard (Notes In) play on until their key-up. A
+  the `Shift+Fn` toggle below, those a finger or a MIDI key holds too; a new press still plays. A
   press toasts `L3 gate Custom`, as the `Shift+Fn` toggle does. `none` layers are dark and ignore
   presses, as on Rate. Shift + press sets every layer that has a behavior to the pressed tile's mode, as on
   Launch, toasting `All gates Custom`.

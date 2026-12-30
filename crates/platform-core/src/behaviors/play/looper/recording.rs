@@ -2,55 +2,12 @@
 //! already sounded live, and punching in and out.
 
 use super::{
-    combined_tiles, down_tiles, LooperEvent, LooperEventKind, LooperMode, LooperState, SkipOnce,
-    MAX_EVENTS_PER_STEP, SKIP_ONCE_SLOTS,
+    LooperEvent, LooperEventKind, LooperMode, LooperState, SkipOnce, MAX_EVENTS_PER_STEP,
+    SKIP_ONCE_SLOTS,
 };
 use crate::behavior::StepPhase;
 use crate::behavior::DEFAULT_TILE_INTENSITY;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-
-/// Records a press of `tile` at intensity `press`, or with None its release, played somewhere
-/// else, such as on a MIDI keyboard, while overdubbing, at the same step a grid press would land
-/// on. The note already sounded, so the tile is not struck, but it is down, as a held pad is, from
-/// the key's press to its release; with several keys down on the tile, its release is the last key-up. False when it
-/// records nothing.
-pub(crate) fn record_outside_tile(
-    state: &mut LooperState,
-    tile: usize,
-    press: Option<u8>,
-    phase: StepPhase,
-) -> bool {
-    if tile >= TILE_COUNT {
-        return false;
-    }
-    let recording =
-        state.mode == LooperMode::Overdub && (press.is_none() || phase != StepPhase::Paused);
-    let down = &mut state.keyboard_down[tile];
-    match press {
-        None => *down = down.saturating_sub(1),
-        Some(intensity) if recording => {
-            *down = down.saturating_add(1);
-            state.tile_intensities[tile] = intensity;
-        }
-        Some(_) => {}
-    }
-    let still_down = *down > 0;
-    state.tiles = combined_tiles(&down_tiles(state), &state.playback_tiles);
-    if !recording || press.is_none() && still_down {
-        return false;
-    }
-    let event = LooperEvent {
-        tile,
-        kind: if press.is_some() {
-            LooperEventKind::Press
-        } else {
-            LooperEventKind::Release
-        },
-        intensity: press.unwrap_or(DEFAULT_TILE_INTENSITY),
-    };
-    record_event(state, event, phase);
-    true
-}
 
 /// Puts an event played now on the nearest step. While the transport runs that is the step
 /// sounding now in its first half, and the next step in its second half, which then skips the
@@ -159,10 +116,10 @@ fn end_press(state: &mut LooperState, tile: usize, phase: StepPhase) {
     state.recorded_presses[tile] = false;
 }
 
-/// Switches to `mode`; punching out with pads or keyboard keys still down records their
-/// releases now, so no recorded press plays on pass after pass without an end, and forgets every
-/// recorded press, so a key let up after punching back in records no lone release. The keys stay
-/// down until they are let up.
+/// Switches to `mode`; punching out with tiles still down records their releases now, so no
+/// recorded press plays on pass after pass without an end, and forgets every recorded press, so a
+/// tile let up after punching back in records no lone release. The tiles stay down until they are
+/// let up.
 pub(super) fn punch(mut state: LooperState, mode: LooperMode, phase: StepPhase) -> LooperState {
     if state.mode == LooperMode::Overdub && mode == LooperMode::Play {
         for tile in 0..TILE_COUNT {

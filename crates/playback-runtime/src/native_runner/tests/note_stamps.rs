@@ -263,8 +263,8 @@ fn a_mode_switch_or_a_moved_stamp_releases_the_layers_held_keys() {
     assert_eq!(tile(&mut runner, 0, "grid_press", 3, 4), ["-60"]);
 }
 
-/// A Notes In key sounds at its own pitch; an overdubbing Looper records it on the lowest tile
-/// stamped with its note, and does not record a key no tile is stamped with.
+/// A Notes In key plays the lowest tile stamped with its note, where an overdubbing Looper records
+/// it, and a key beyond the stamped notes plays nothing.
 #[test]
 fn a_looper_records_a_notes_in_key_on_the_lowest_tile_stamped_with_it() {
     let mut runner = playing_looper();
@@ -285,7 +285,7 @@ fn a_looper_records_a_notes_in_key_on_the_lowest_tile_stamped_with_it() {
     let mut runner = playing_looper();
     set_stamps(&mut runner, &[(0, 0, 50)]);
     let pressed = send_note(&mut runner, [0x90, 64, 100]);
-    assert!(!audio(&pressed).is_empty(), "the key still sounds");
+    assert!(audio(&pressed).is_empty(), "{pressed:?}");
     assert!(recorded_events(&runner, 0).is_empty());
 }
 

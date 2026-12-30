@@ -120,8 +120,8 @@ pub(in crate::native_runner) struct KeyPress {
     pub(in crate::native_runner) slot: u8,
     /// The note as played, before `transpose`.
     pub(in crate::native_runner) note: u8,
-    /// None for a key that names no pad.
-    pub(in crate::native_runner) pad: Option<Pad>,
+    /// Its tile's pad, which a Sampler, Drum or MIDI Drum plays.
+    pub(in crate::native_runner) pad: Pad,
     pub(in crate::native_runner) velocity: u8,
     /// Play Transpose, in semitones.
     pub(in crate::native_runner) transpose: i8,
@@ -129,30 +129,26 @@ pub(in crate::native_runner) struct KeyPress {
     pub(in crate::native_runner) shift: i8,
     /// An Arp turn's Gate; None for a press as long as its slot plays it.
     pub(in crate::native_runner) length_ms: Option<u32>,
-    /// Down until a release whatever its slot's Note Mode, as a Notes In key on a MIDI Drum.
-    pub(in crate::native_runner) holds: bool,
-    /// A MIDI keyboard's key, which plays as `keyboard_sound` has it.
-    pub(in crate::native_runner) keyboard: bool,
     pub(in crate::native_runner) player: Player,
     /// Whose turn it is, for an Arp's note.
     pub(in crate::native_runner) turn: Option<ArpTurn>,
 }
 
 impl KeyPress {
-    /// Pressed by a finger or a Notes In key itself, not by an Arp turn of it.
+    /// Pressed by a live tile itself, not by an Arp turn of it.
     pub(in crate::native_runner) fn is_live(&self) -> bool {
-        self.length_ms.is_none() && (self.keyboard || self.player.is_live())
+        self.length_ms.is_none() && self.player.is_live()
     }
 }
 
-/// A release of `slot`'s key `note` on `pad`, or with none on every pad.
+/// A release of `slot`'s key `note` on `pad`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::native_runner) struct KeyRelease {
     pub(in crate::native_runner) slot: u8,
     pub(in crate::native_runner) note: u8,
-    pub(in crate::native_runner) pad: Option<Pad>,
-    /// From a finger or a Notes In key, which pressed the same pad; a step's Off may come from
-    /// another pad than the one that struck.
+    pub(in crate::native_runner) pad: Pad,
+    /// From a live tile, which pressed the same pad; a step's Off may come from another pad than
+    /// the one that struck.
     pub(in crate::native_runner) live: bool,
 }
 

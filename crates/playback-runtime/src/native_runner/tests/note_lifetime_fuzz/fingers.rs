@@ -3,14 +3,15 @@
 
 use super::super::*;
 use super::setup::KEYS_LAYERS;
-use super::{sinks, Run};
+use super::{sinks, Run, TILES};
+use platform_core::DeviceInput;
 
 impl Run {
     /// A finger on tile `index` through the real grid input, with `layer` selected as a player
     /// selects it and the run's own selection back after. Once per seed, before a finger-up,
     /// another Keys layer is picked through Fn and its layer tile: the switch lets every finger's
-    /// tile up at once on the layer that took it, so this finger-up and the other fingers' after
-    /// it end nothing.
+    /// tile up at once on the layer that took it, the script's other fingers' included, so this
+    /// finger-up and theirs after it end nothing.
     pub(super) fn finger(&mut self, at: &str, layer: usize, index: usize, down: bool) {
         let switch = (!down && !self.switched)
             .then(|| {
@@ -63,12 +64,29 @@ impl Run {
         if switch.is_some() {
             let at = format!("{at}^");
             for (index, layer) in self.fingers.clone() {
-                if self.lit[layer][index] {
-                    self.set_tile(&at, layer, index, false, self.step);
-                } else {
+                if !self.lit[layer][index] {
                     self.finger(&at, layer, index, false);
                 }
             }
+            for layer in 0..KEYS_LAYERS {
+                for index in (0..TILES)
+                    .filter(|index| self.lit[layer][*index])
+                    .collect::<Vec<_>>()
+                {
+                    self.set_tile(&at, layer, index, false, self.step);
+                }
+            }
+            self.let_go_of_looper(&at);
+        }
+    }
+
+    /// Every finger on Keys `layer` lets go, whose behavior was picked again and starts dark.
+    pub(super) fn lift_from(&mut self, at: &str, layer: usize) {
+        let lit = std::mem::replace(&mut self.lit[layer], [false; TILES]);
+        self.lift_fingers(at);
+        for index in (0..TILES).filter(|index| lit[*index]) {
+            let (x, y) = (index % GRID_WIDTH, index / GRID_WIDTH);
+            self.press(at, layer, DeviceInput::GridRelease { x, y });
         }
     }
 

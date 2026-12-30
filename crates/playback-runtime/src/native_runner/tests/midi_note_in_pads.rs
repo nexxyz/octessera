@@ -67,7 +67,7 @@ fn a_drum_key_plays_its_pad_tuned_and_transposed_once() {
 #[test]
 fn a_key_plays_every_pad_set_to_its_sample_voice_or_note() {
     let pads = |instrument: &NativeInstrumentSlot, note: u8| {
-        let pads = midi_note_sound::pads_for_key(instrument, note);
+        let pads = midi_note_pads::pads_for_key(instrument, note);
         pads.map(Pad::index).collect::<Vec<_>>()
     };
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
@@ -119,4 +119,29 @@ fn a_key_plays_every_pad_set_to_its_sample_voice_or_note() {
         slot.kind = kind;
         assert!((0..=127).all(|note| pads(slot, note).is_empty()));
     }
+}
+
+/// With two pads of one drum the key presses the lower, and in Stamp mode, where a tile with no
+/// note stamped plays nothing, the lower one that plays; with neither stamped the key is silent.
+#[test]
+fn a_drum_key_presses_the_lowest_of_its_pads_that_plays() {
+    let mut runner = keyboard_runner("keys");
+    runner.instruments[0].kind = InstrumentType::Drum;
+    assign_drum_pads(
+        &mut runner.instruments[0],
+        json!([{ "x": 1, "y": 2, "voice": 1 }, { "x": 5, "y": 4, "voice": 1 }]),
+    );
+    let key = drum_config::drum_voice_midi_note(&runner.instruments[0].drum_config, 1);
+    let pads = |runner: &mut NativeRunner| {
+        let hits = pad_hits(&send_note(runner, [0x90, key, 100]));
+        send_note(runner, [0x80, key, 0]);
+        hits.into_iter().map(|hit| hit.pad).collect::<Vec<_>>()
+    };
+    assert_eq!(pads(&mut runner), [17]);
+    runner.layers[0].link.note_stamps.mode = crate::native_runner::note_stamps::NoteMode::Stamp;
+    runner.refresh_all_layer_links();
+    assert!(pads(&mut runner).is_empty());
+    runner.layers[0].link.note_stamps.tiles[37] = Some(60);
+    runner.refresh_all_layer_links();
+    assert_eq!(pads(&mut runner), [37]);
 }

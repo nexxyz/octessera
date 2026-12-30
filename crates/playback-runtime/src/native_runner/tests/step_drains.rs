@@ -58,7 +58,7 @@ fn an_instrument_type_change_mid_run_restrikes_the_run_and_drops_queued_presses(
         &mut runner,
         0,
         vec![LinkEvent::Press(LinkPress {
-            source: tile_source(2, 0),
+            intent: super::drum_routing::intent(2, 0),
             ..arp_key(0, 70)
         })],
     );

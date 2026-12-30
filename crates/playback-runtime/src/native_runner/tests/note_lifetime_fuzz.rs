@@ -1,19 +1,19 @@
 //! Seeded note lifetimes: random tile frames on three Keys layers and a plain one, a Looper, a
 //! paged Sequencer and a Life whose presses play at its next step, with sparse Link, instrument,
-//! stamp, mute, behavior and transport changes made through the menu, bindings, the gate page
-//! and shortcut, Panic and Notes In, with one seed in four, drawn apart from its other options,
-//! paced by an external MIDI clock, and reads on either clock now and then carrying several
-//! pulses, up to two steps of 1/16, plus instrument, Play Transpose, tempo, Step Rate
-//! and patch-load changes, some fingers through the real grid input with one Fn layer switch per
-//! seed that lets them all up at once, a Looper finger held across steps, a fixed schedule of the
-//! rarer events, and a last layer running a self-animating behavior on a slot of its own. While it
-//! plays every held key must have something behind it that can still end it: its own tile or lane
-//! lit, a queued release or a Notes In key; every live key a lit tile, finger or key held down by
-//! the script; every settled tile
-//! of a Keys layer alone on its Hold instrument must hold its key; the plain layer, whose On waits
-//! and repeats on some seeds, must hold exactly the keys of the tiles it lit, at each of its
-//! steps; and no note may be longer than any Gate, Duration or Arp turn allows. At the end every
-//! tile goes dark and the queues run out, every key is released, no Arp pool, live key or Delay
+//! stamp, mute, behavior and transport changes made through the menu, bindings, the gate page and
+//! shortcut, Panic and Notes In, its pedal and All Notes Off included, with one seed in four, drawn
+//! apart from its other options, paced by an external MIDI clock, and reads on either clock now and
+//! then carrying several pulses, up to two steps of 1/16, plus instrument, Play Transpose, tempo,
+//! Step Rate and patch-load changes, some fingers through the real grid input with one Fn layer
+//! switch per seed that lets them all up at once, a Looper finger held across steps, a fixed
+//! schedule of the rarer events, and a last layer running a self-animating behavior on a slot of
+//! its own. While it plays every held key must have something behind it that can still end it: its
+//! own tile or lane lit or held by a Notes In key or pedal, or a queued release; every live key a
+//! lit tile, finger, key or pedal held down by the script; every settled tile of a Keys layer alone
+//! on its Hold instrument must hold its key; the plain layer, whose On waits and repeats on some
+//! seeds, must hold exactly the keys of the tiles it lit, at each of its steps; and no note may be
+//! longer than any Gate, Duration or Arp turn allows. At the end every tile goes dark and the
+//! queues run out, every key is released, nothing holds a tile, no Arp pool, live key or Delay
 //! queue keeps anything, a tail of eight steps sounds nothing, every held note ended once per
 //! start, the phases that may return early got through, none of it depends on which layer is
 //! selected, and the same script with every read carrying one pulse plays each voice's starts and
@@ -23,25 +23,25 @@
 //! product's sender schedule, under the same checks and dark ending: past a beat a read strikes
 //! nothing before its last pulse, a catch-up strikes the One-Shot pressed before it, no One-Shot
 //! MIDI note on the wire is longer or shorter than its Gate, and nothing is left sounding there.
-//! Every run stops, MIDI Stop included, pauses with a change and a Keys tile press at rest, takes
-//! a MIDI Start and a Continue while playing, as a DAW restarting its transport sends them, and
-//! a resync, by Shift + Play on an external clock or one layer's Restart Layer tile, at least once, and presses
-//! the Launch page's tiles at random, playing and paused: right after
-//! an external Start the keys held are exactly those live keys hold; right after Stop and Panic
-//! no key is held, Stop silences the internal audio and sends All Notes Off on each MIDI channel
-//! that sounded, on the wire too, and Panic hands the host its Panic; Stop takes the wanderer's
-//! Bend lane bend back to its slot's own bend but leaves a MIDI Inst. at its lane bend, sending it
-//! no bend; a restart of the Looper lets go, by its next step, every key it held that the
-//! restart leaves dark; Pause keeps exactly the keys a live key down on a
-//! layer without an Arp holds, also while time passes, and a key let up then ends them, and what
-//! goes out agrees: nothing starts while paused, those keys' notes sound on and the others' end. Clear Loop under a keyboard key for the replayed pad ends the Sampler's sample. An
-//! Off row sent nowhere or to another instrument, and Always Note Off off with every
-//! trigger dropped, leave keys sounding by design until the drain that puts them back; otherwise
-//! every layer keeps its Off row on note off, on the instrument its other rows play, and scans in
-//! mono lanes, or on every third seed layer 1 and the Sequencer in poly lanes whose pitch varies
-//! only from lane to lane, so no note hangs by design. As no check expects such a layer's keys to
-//! hold, a phase of its own after the last step presses a tile at intensity 0 beside a held one of
-//! its pitch, with the Off row sent nowhere.
+//! Every run stops, MIDI Stop included, pauses with a change and a Keys tile press at rest, takes a
+//! MIDI Start and a Continue while playing, as a DAW restarting its transport sends them, and a
+//! resync, by Shift + Play on an external clock or one layer's Restart Layer tile, at least once,
+//! and presses the Launch page's tiles at random, playing and paused: right after an external Start
+//! the keys held are exactly those live keys hold; right after Stop and Panic no key is held, Stop
+//! silences the internal audio and sends All Notes Off on each MIDI channel that sounded, on the
+//! wire too, and Panic hands the host its Panic; Stop takes the wanderer's Bend lane bend back to
+//! its slot's own bend but leaves a MIDI Inst. at its lane bend, sending it no bend; a restart of
+//! the Looper lets go, by its next step, every key it held that the restart leaves dark; Pause
+//! keeps exactly the keys a live key down on a layer without an Arp holds, also while time passes,
+//! and a key let up then ends them, and what goes out agrees: nothing starts while paused, those
+//! keys' notes sound on and the others' end. Clear Loop under a keyboard key for the replayed pad
+//! ends the Sampler's sample. An Off row sent nowhere or to another instrument, and Always Note Off
+//! off with every trigger dropped, leave keys sounding by design until the drain that puts them
+//! back; otherwise every layer keeps its Off row on note off, on the instrument its other rows
+//! play, and scans in mono lanes, or on every third seed layer 1 and the Sequencer in poly lanes
+//! whose pitch varies only from lane to lane, so no note hangs by design. As no check expects such
+//! a layer's keys to hold, a phase of its own after the last step presses a tile at intensity 0
+//! beside a held one of its pitch, with the Off row sent nowhere.
 //!
 //! Poly stacking is left out on purpose: a poly scan's Off releases the key of the tile it fires
 //! on, so along a lane whose pitch or pad changes from tile to tile an earlier note keeps sounding
@@ -61,6 +61,7 @@ mod changes;
 mod clear_loop;
 mod clock;
 mod fingers;
+mod keyboard;
 mod launches;
 mod live;
 mod menu_edits;
@@ -121,10 +122,10 @@ struct Run {
     unbacked: BTreeMap<(u8, u8, Option<u8>), (u64, u64)>,
     /// The pulse since which each key in a layer's Arp pool, as (layer, slot, pitch, pad), has
     /// had nothing down behind it.
-    unbacked_arp: BTreeMap<(usize, u8, u8, Option<Pad>), u64>,
+    unbacked_arp: BTreeMap<(usize, u8, u8, Pad), u64>,
     /// The keys, as (layer, slot, pitch, pad), a Reset Instrument dropped from each layer's Arp
     /// pools since each was last seen in its pool.
-    arp_dropped: BTreeSet<(usize, u8, u8, Option<Pad>)>,
+    arp_dropped: BTreeSet<(usize, u8, u8, Pad)>,
     /// The instruments each layer's rows played when the drains were last taken.
     rows: [u16; LAYER_COUNT],
     /// Each layer's pitch table, built at most once per check.
@@ -145,6 +146,8 @@ struct Run {
     looper_held: Option<(usize, usize)>,
     /// The keyboard keys down, as (channel, note).
     keyboard: BTreeSet<(u8, u8)>,
+    /// The layers whose keyboard has its pedal down.
+    pedals: [bool; LAYER_COUNT],
     /// How often the phases the floors count got through.
     counts: Counts,
     clock: std::time::Instant,
@@ -176,6 +179,9 @@ enum Pace {
 #[derive(Default)]
 struct Counts {
     chords: usize,
+    /// Tiles a pedal alone kept down, and keys that joined a finger on its tile.
+    sustained: usize,
+    shared_tiles: usize,
     other_loads: usize,
     arp_turns: usize,
     /// Long reads, of 13 pulses or more, made while playing.
@@ -255,21 +261,35 @@ impl Run {
         self.runner.held_keys.trace.struck.clear();
         let drains = self.runner.test_layer_drains.len();
         let shared = sinks::holders(&self.runner);
-        // A finger-up lets the tile's live keys up on the layer that took the press, as the grid
-        // does, whatever the layer plays now.
-        if let DeviceInput::GridRelease { x, y } = input {
-            self.runner.let_up_live_tile(x, y, &[layer]);
-        }
-        // A behavior action runs as a bound click runs it.
+        let runner = &mut self.runner;
         let result = match input {
-            DeviceInput::BehaviorAction(action) => self
-                .runner
-                .trigger_layer_behavior_action_result(layer, action.action_type),
-            input => self.runner.layer_engine_input_result(layer, input),
+            // The script's finger lets go as the grid's does: only of a tile nothing else holds.
+            DeviceInput::GridRelease { x, y } => {
+                let tile = y * GRID_WIDTH + x;
+                if !runner.tile_holders.finger_up(layer, tile) {
+                    return;
+                }
+                let released = runner.let_tile_go(layer, tile).unwrap();
+                runner.pending_note_offs.extend(released);
+                let messages = runner.messages_with_snapshot().unwrap();
+                self.watch_births(drains, shared);
+                self.hear(at, &messages);
+                return;
+            }
+            // A behavior action runs as a bound click runs it.
+            DeviceInput::BehaviorAction(action) => {
+                runner.trigger_layer_behavior_action_result(layer, action.action_type)
+            }
+            input => {
+                if let DeviceInput::GridPress { x, y } = input {
+                    let tile = y * GRID_WIDTH + x;
+                    runner.tile_holders.finger_down(layer, tile);
+                }
+                runner.layer_engine_input_result(layer, input, None)
+            }
         }
         .unwrap();
-        let messages = self
-            .runner
+        let messages = runner
             .messages_with_layer_input_result(layer, result)
             .unwrap();
         self.watch_births(drains, shared);
@@ -293,8 +313,8 @@ impl Run {
         }
     }
 
-    /// A keyboard key on the instrument its layer's hands play, which releases its pitch on that
-    /// slot for every source.
+    /// A keyboard key, which presses a tile of its layer, on the instrument the layer's hands play;
+    /// its key-up releases the tile's pitch on that slot for every source.
     fn notes_in(&mut self, at: &str, channel: u8, note: u8, velocity: u8) {
         let slot = self
             .runner

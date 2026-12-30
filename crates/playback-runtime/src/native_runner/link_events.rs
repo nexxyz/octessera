@@ -3,8 +3,7 @@
 
 use super::held_keys::{KeyEvent, KeyPress, KeyRelease};
 use super::link_arp_pool::ArpGap;
-use super::live_keys::LiveFinger;
-use super::pad::Pad;
+use super::live_keys::LiveTile;
 use super::slot_control::SlotControl;
 use platform_core::{grid_index, TileTriggerIntent};
 
@@ -19,49 +18,34 @@ pub(super) enum LinkEvent {
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct LinkPress {
     pub(super) key: KeyPress,
-    pub(super) source: PressSource,
-    /// The finger or Notes In key that holds it down; None for a step's press.
-    pub(super) finger: Option<LiveFinger>,
+    /// What its tile says of it, which an Arp turn plays again at the lanes as they are then.
+    pub(super) intent: TileTriggerIntent,
+    /// The tile that holds it down live; None for a step's press.
+    pub(super) live_tile: Option<LiveTile>,
     /// While its layer's Arp is on, its place among its event's Retrig hits: each earlier hit
     /// keeps the key in its Arp pool for the Arp Gate of the gap, the last until its Off. None
     /// for a press with no Retrig copies.
     pub(super) arp_gap: Option<ArpGap>,
 }
 
-/// What an Arp turn plays a key from again, at the lanes as they are then.
-#[derive(Clone, Debug, PartialEq)]
-pub(super) enum PressSource {
-    Tile(TileTriggerIntent),
-    /// A Notes In key, at this velocity.
-    Keyboard(u8),
-}
-
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct LinkRelease {
     pub(super) key: KeyRelease,
-    /// The finger or Notes In key that let go, for an Arp pool to let only its key go; None for
-    /// a step's Off.
-    pub(super) finger: Option<LiveFinger>,
+    /// The live tile that let go, for an Arp pool to let only its key go; None for a step's Off.
+    pub(super) live_tile: Option<LiveTile>,
 }
 
 impl LinkPress {
-    /// The tile its On came from, whose Off drops it while it waits for its Delay or Retrig; None
-    /// for Notes In.
-    pub(super) fn tile(&self) -> Option<usize> {
-        match &self.source {
-            PressSource::Tile(intent) => Some(grid_index(intent.x, intent.y)),
-            PressSource::Keyboard(_) => None,
-        }
+    /// The tile its On came from, whose Off drops it while it waits for its Delay or Retrig.
+    pub(super) fn tile(&self) -> usize {
+        grid_index(self.intent.x, self.intent.y)
     }
 }
 
 impl LinkRelease {
-    /// The tile its Off came from; None for Notes In.
-    pub(super) fn tile(&self) -> Option<usize> {
-        match self.finger {
-            Some(LiveFinger::Note(_)) => None,
-            _ => self.key.pad.map(Pad::index),
-        }
+    /// The tile its Off came from.
+    pub(super) fn tile(&self) -> usize {
+        self.key.pad.index()
     }
 }
 

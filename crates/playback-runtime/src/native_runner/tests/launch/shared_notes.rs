@@ -99,10 +99,10 @@ fn a_one_shot_that_ignores_note_offs_rings_out_through_a_stop() {
     }
 }
 
-/// A Notes In key on a Retrig stamp is out of the Arp between two hits; a gate closing there keeps
-/// it in, as a pause does.
+/// A Notes In key on a Retrig stamp is out of the Arp between two hits; a gate closing there ends
+/// it with the hits still to come.
 #[test]
-fn a_gate_closing_between_two_retrig_hits_keeps_a_notes_in_key_in_the_arp() {
+fn a_gate_closing_between_two_retrig_hits_ends_a_notes_in_key_in_the_arp() {
     let mut runner = band();
     runner.test_set_midi_enabled(true);
     runner.select_layer_behavior(LOOPER, "keys").unwrap();
@@ -137,11 +137,9 @@ fn a_gate_closing_between_two_retrig_hits_keeps_a_notes_in_key_in_the_arp() {
     }
     close_gate(&mut runner, LOOPER);
     let heard = notes_of(&pulse_by_pulse(&mut runner, 288), LOOPER);
-    assert!(heard.len() > 30, "{} notes", heard.len());
-    send_note(&mut runner, [0x82, note, 0]);
-    internal_pulses(&mut runner, 1);
-    let heard = notes_of(&pulse_by_pulse(&mut runner, 96), LOOPER);
     assert!(heard.is_empty(), "{heard:?} hangs");
+    send_note(&mut runner, [0x82, note, 0]);
+    assert!(notes_of(&pulse_by_pulse(&mut runner, 96), LOOPER).is_empty());
 }
 
 /// The band with the live keys of L3, the Looper, on its own instrument, and the note its first
@@ -157,7 +155,7 @@ fn loop_with_live_keys() -> (NativeRunner, u8) {
 }
 
 #[test]
-fn a_gate_closing_leaves_a_notes_in_key_its_layer_struck_too() {
+fn a_gate_closing_ends_a_notes_in_key_its_layer_struck_too() {
     let (mut runner, pitch) = loop_with_live_keys();
     press_play(&mut runner);
     run_to(&mut runner, 86);
@@ -165,9 +163,9 @@ fn a_gate_closing_leaves_a_notes_in_key_its_layer_struck_too() {
     let struck = notes_of(&run_to(&mut runner, 92), LOOPER);
     assert_eq!(struck, [pitch]);
     close_gate(&mut runner, LOOPER);
-    assert_eq!(held_on(&runner, LOOPER), [pitch]);
-    send_note(&mut runner, [0x82, pitch, 0]);
     assert!(held_on(&runner, LOOPER).is_empty());
+    let up = send_note(&mut runner, [0x82, pitch, 0]);
+    assert_eq!(note_offs(&up, false, LOOPER), 0);
 }
 
 /// Under a hard swing one external clock brings the step that strikes the key and the beat the

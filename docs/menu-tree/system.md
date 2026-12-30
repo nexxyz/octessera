@@ -337,75 +337,64 @@ Live Show Mode > End, MIDI port and Bluetooth menu rows run without confirmation
   instrument muted in Play Mix sends no copies, and muting it ends its held copies the same way. It
   is a System setting, not saved with patches.
 - `Notes In` (saved as `runtimeConfig.midi.notesIn`, default on) lets a keyboard on the MIDI input
-  play the layers live: channel 1..8 plays layer L1..L8 on its `Tile On Inst`, channels 9..16 are
-  ignored, and a Tile On that plays no note keeps a channel silent. A key goes through the same live keys as a
-  finger on the grid: it sounds at once with its own note and velocity, not quantized to a step and
-  with no Delay, and is in its layer's Arp pool and plays the Retrig of the Delay Stamp on the tile
-  the layer's mapping plays the note on (the one its Looper records; none for a note off the scale,
-  on no tile) while it is down; its key-up takes it out of the pool and drops the copies still to
-  come. It skips the layer's note mapping and set: the key is the note. Synth, FM,
-  Plucked and Sampler slots get the note itself (a Sampler plays slot 1..8 for notes 36..43 and ignores other notes); a
-  note on a `hold` slot lasts while the key is held: the key's note-off ends it, and the
-  instrument's own decay or sample end can end it sooner. A `oneshot` slot plays the key like any
-  one-shot note, its Gate or the whole sample, and the key-up ends it early only with Note Off `cut`. A Drum slot plays the voice whose Sound has that GM note. A MIDI
-  Inst. or MIDI Drum slot forwards the note to its own MIDI channel while it is enabled and
-  `Notes Thru` is on; with Notes Thru off they ignore the keyboard. An incoming
-  note-on taken as the device echoing back what Octessera put on MIDI out is dropped: no sound, no
-  forward, no recording. The echo guard is armed only while MIDI In and MIDI Out are the same device
-  (same port ID, or the same port name, as most USB gear names its In and Out alike) or
-  `MIDI To` is Computer; with In and Out on different devices every key plays.
-  Armed, it also drops an incoming CC on a channel and controller Octessera sent within 250 ms (an
-  X/Y lane's CC 74/71 coming back cannot move a CC In target). An echoed Start/Continue/Stop is
-  dropped whichever devices In and Out are.
-  That is any note-on on a channel and key Octessera played itself (MIDI
-  Inst. and MIDI Drum parts, Keys presses, Send MIDI `All` copies) within 250 ms before,
-  at any velocity, so a thru faster than that cannot loop them; a key really played on that channel and
-  key within those 250 ms is not heard. For keys forwarded from MIDI In, an identical note-on
-  (channel, note, velocity) arriving within 250 ms of the note going out is the echo, and after the
-  key-up only until 20 ms after, so a short tap through a fast thru does not loop. Note-offs
-  always get through, so a real key-up is never lost, and pressing the key again plays, unless
-  Octessera itself played that channel and key within 250 ms before. Stop,
-  Panic, a patch load, MIDI Active off and Notes In off release every held keyboard note, forwarded
-  ones too, and Pause keeps the keys still down; a keyboard's All Sound Off (CC 120), All Notes Off (CC 123) or channel mode change (CC 124-127) releases the keys still down on its channel. The
-  sustain pedal (CC 64) on a channel holds that layer's keys that come up while it is down (a
-  Drum slot ignores it); they let go together when it comes up, the layer's Looper records their
-  release then, and a key still sounding in the layer's Arp stays in its pool. All Sound Off,
-  All Notes Off, channel mode changes, Reset All Controllers (CC 121), Stop, Panic, a patch load
-  and Notes In off release the sustained keys and clear the pedal. A CC In slot listening to CC 64
-  still hears it. A keyboard's pitch bend on channel n bends the instrument layer Ln's keys play (see
-  [Bend Range](shape.md)); Reset All Controllers, Notes In off and MIDI Active off put it back to center, and Panic and a patch load
-  put every bend at rest (live Bend menu rows, strip and Link Bend lanes too); Stop leaves it, except that an internal slot drops its Link Bend lane's tile bend, back to its own bend on the engine and its Send MIDI copy; a MIDI Inst. keeps its lane bend (unless a Send MIDI copy shares its channel). When the MIDI In port goes away or is
-  replaced (its keyboard unplugged, another port picked, or `MIDI To` switched between the
-  computer and MIDI Gear), the host sends that All Notes Off on all 16 channels, so a key held there is
-  let up as if its finger lifted; the desktop notices an unplugged keyboard within a second, and one
-  plugged back in within that second needs its port picked again. The key's layer, while its Looper overdubs, records the note as a press and release of
-  the lowest-index tile its current Link mapping plays as that note (after Play Transpose), when
-  the key sounds; a Drum, Sampler or MIDI Drum slot uses its lowest-index tile stamped with the voice, sample
-  slot or note the key played. The release is recorded at the key-up, on a Drum too, so the loop
-  holds the tile as long as the key was held; whether that cuts a drum hit is the slot's Note Off.
-  The press lands on the step a grid press would ([build.md](build.md#behavior-notes), looper): the nearest step while playing, the
-  step the loop waits on while stopped, and a release in its press's step moves one step later.
-  A note no tile plays still sounds but is not recorded. The Looper keeps the tile and
-  the key's velocity, as the tile's intensity, not the note: replay plays it through the layer's
-  mapping and [Intensity](link.md#intensity) at that moment, so an Arp on the
-  layer replays one key as its arpeggio, and a later scale or
-  mapping change re-pitches the recording. Off ignores incoming notes. It is a System setting, not saved with patches.
-- `In Transp.` (saved as `runtimeConfig.midi.notesInTranspose`, default off): on, a Notes In
-  key plays through its layer's Play Transpose as a finger on the grid does (the Looper still
-  records the tile that plays what you heard), a Drum or Sampler pad only under its slot's
-  Follow Transp.; off, the key you play is the note you hear. It is
-  a System setting, not saved with patches, and not a binding target.
-- `Notes Thru` (saved as `runtimeConfig.midi.notesThru`, default off) lets `Notes In` forward keys
-  to MIDI Inst. and MIDI Drum slots. Off, Notes In ignores those slots: no forward, no Looper
-  recording. Turning it off in the menu sends a note-off for each forwarded key still held; keys on
-  internal slots keep playing. Octessera takes a keyboard as input and is no MIDI thru box, so
-  forwarding has known limits: identical note-ons less than 20 ms apart lose every other hit; a thru
-  that echoes each note twice loops; with the slot's channel different from the keyboard's, a key-up
-  does not clear the forwarded note's echo entry, so one identical note-on on the slot's channel within 250 ms of the forward
-  can be swallowed; a thru with a round trip longer than 20 ms can loop a short tap; a thru with a round trip longer than 250 ms loops every key, held or not, as each late echo plays, is forwarded again, and has its echoed note-off release the new entry; and under Send
-  MIDI `All` the copies of keys played on internal slots are passed on too, so they carry
-  these limits whatever Notes Thru says. Keep the forwarding device's thru off. It is a System
-  setting, not saved with patches.
+  press the layers' tiles: a key on channel 1..8 presses one tile of layer L1..L8 as a finger on the
+  grid does, with its velocity as the press's [intensity](link.md#intensity), and its key-up lets
+  the tile go. Channels 9..16 are ignored. The tile, not the key, is what plays: its behavior, its
+  layer's mapping, stamps, Arp and lanes and the Tile On Inst decide what you hear, and a Looper
+  that overdubs records it like a finger's press ([build.md](build.md#behavior-notes)). A MIDI Inst.
+  or MIDI Drum plays it on its own MIDI channel.
+  - The key presses the tile whose note is nearest (of two equally near the lower note, of several
+    with it the lowest index); below the layer's lowest note and above its highest it does nothing.
+  - On a Sampler, Drum or MIDI Drum it presses the lowest-index tile that plays a pad set to sample
+    slot 1..8 (notes 36..43), to the voice whose Sound has that GM note, or to that note. A key no
+    such pad is set to does nothing.
+  - Several keys and a finger can hold one tile; it is let go when the last of them lets go.
+  - The sustain pedal (CC 64) on a channel keeps that layer's tiles down, a finger's too and on
+    every instrument, until it comes up; the layer's Looper records the release then. Hold the pedal
+    and let go of the tiles: they stay down until the pedal comes up. Reset All Controllers (CC 121)
+    also brings it up. A CC In slot listening to CC 64 still hears it.
+  - A keyboard's All Sound Off (CC 120), All Notes Off (CC 123) or channel mode change (CC 124-127)
+    lets go of what its keys and pedal hold on its channel, and MIDI Active off and Notes In off of
+    what they hold on every layer; a finger's own tiles stay down. Stop ends the sound and leaves
+    tiles and pedal down, Pause keeps the tiles sounding, Panic lets go of every tile, and after a
+    patch load nothing is held.
+  - When the MIDI In port goes away or is replaced (its keyboard unplugged, another port picked, or
+    `MIDI To` switched between the computer and MIDI Gear), the host sends All Notes Off on all 16
+    channels, so a key held there is let up; the desktop notices an unplugged keyboard within a
+    second, and one plugged back in within that second needs its port picked again.
+  - A keyboard's pitch bend on channel n bends the instrument layer Ln's keys play (see [Bend
+    Range](shape.md)); Reset All Controllers, Notes In off and MIDI Active off put it back to
+    center, and Panic and a patch load put every bend at rest (live Bend menu rows, strip and Link
+    Bend lanes too); Stop leaves it, except that an internal slot drops its Link Bend lane's tile
+    bend, back to its own bend on the engine and its Send MIDI copy; a MIDI Inst. keeps its lane
+    bend (unless a Send MIDI copy shares its channel).
+  - An incoming note-on taken as the device echoing back what Octessera put on MIDI out is dropped
+    and presses nothing. The echo guard is armed only while MIDI In and MIDI Out are the same device
+    (same port ID, or the same port name, as most USB gear names its In and Out alike) or `MIDI To`
+    is Computer; with In and Out on different devices every key plays. Any note-on on a channel and
+    key Octessera played by itself (MIDI Inst. and MIDI Drum parts, grid presses, Send MIDI `All`
+    copies) within 250 ms before counts as an echo, at any velocity; a key really played on that
+    channel and key within those 250 ms is not heard. A note a key played counts as echoed only by
+    an identical note-on (channel, note, velocity), within 250 ms of going out, or, once its key is
+    up, within 20 ms, so a short tap through a fast thru does not loop and pressing the key again
+    plays. Note-offs always get through. Armed, the guard also drops an incoming CC on a channel and
+    controller Octessera sent within 250 ms with that value (an X/Y lane's CC 74/71 coming back
+    cannot move a CC In target). An echoed Start/Continue/Stop is dropped whichever devices In and
+    Out are.
+  - Known limits of the guard, wherever keys play notes on MIDI out: a key repeated faster than
+    every 20 ms at one velocity can lose every other hit; a thru that echoes each note twice loops;
+    one with a round trip longer than 20 ms can loop a short tap, and one longer than 250 ms loops
+    every key. Keep the thru of the gear you play off.
+  - Off ignores incoming notes. It is a System setting, not saved with patches.
+- `In Transp.` (saved as `runtimeConfig.midi.notesInTranspose`, default off) decides which note of a
+  tile a key is matched with. Off, the one you hear, the layer's Play Transpose included, so C on
+  the keyboard stays C. On, the one before Play Transpose, so the keyboard moves with it: at +12 the
+  C key sounds an octave up. Keys on a Sampler, Drum or MIDI Drum pick a pad, so it changes nothing
+  there. It is a System setting, not saved with patches, and not a binding target.
+- `Notes Thru` (saved as `runtimeConfig.midi.notesThru`, default off) passes a keyboard's pitch
+  bend, mod wheel, sustain pedal and pressure on to the MIDI Inst. its layer plays. Notes need no
+  Notes Thru: a key's press plays a MIDI Inst. or MIDI Drum either way, and turning it off lets no
+  key go. It is a System setting, not saved with patches.
 - `MIDI Gear` lists `MIDI Out` then `MIDI In`. Each starts with `Disconnect`, followed by one action
   per detected port; `▸` marks the port picked, as in the other picker lists, and a pick toasts
   it (`MIDI Out: <name>`, `MIDI In off` for Disconnect). When the host cannot connect a pick,

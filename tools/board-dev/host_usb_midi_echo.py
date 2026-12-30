@@ -1,9 +1,9 @@
 """Repeated-pitch echo case against a board running the usb_echo_repeat scenario (run on the host).
 
 usage: host_usb_midi_echo.py <Raspberry|Orange> <midi|synth> <result.json>
-The board's L1 steps C4 on slot 1 every 1/16. midi: slot 1 is a MIDI Inst. on channel 1, so an echoed
-note comes back as a channel 1 key and could be forwarded again; synth: slot 1 is a Synth mirrored by
-Send MIDI all inst.
+The board's L2 steps C4 on slot 1 every 1/16, and L1, a Keys layer, plays channel 1's keys on it. midi:
+slot 1 is a MIDI Inst. on channel 1, so an echoed note comes back as a key that could play it again;
+synth: slot 1 is a Synth mirrored by Send MIDI all inst.
 1. Start and 120 BPM clock for 4 s while every note from the board is echoed back after 3 ms, then
    Stop and 3 s more of echo: one C4 per step (32), none after Stop, and no echoed note-off cutting a
    note short: before Stop every C4 note-off pairs with a C4 note-on, and each lasts NOTE_MIN_MS or more.

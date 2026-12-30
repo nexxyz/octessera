@@ -41,8 +41,7 @@ impl PlaybackRuntime {
             internal_bend: [8192; 16],
             mirrored_bend: [8192; 16],
             active_sensing_at: None,
-            relaying_note: None,
-            relaying_control: None,
+            midi_input: None,
             request_next_snapshot: false,
             audio_misses: 0,
             audio_miss_watch: super::oled::AudioMissWatch::Above(0),
@@ -319,7 +318,7 @@ impl PlaybackRuntime {
         self.scheduled_note_offs_dirty = false;
         let sent_at = host.now();
         for bytes in crate::timed_midi_sender::midi_panic_messages() {
-            self.sent_midi_notes.remember(&bytes, sent_at, false);
+            self.sent_midi_notes.remember(&bytes, sent_at, None);
         }
         host.panic_external_midi()
             .map_err(|error| error.to_string())

@@ -290,9 +290,8 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   Hint for poly lanes: stamp each lane whole with one note (Shift or Shift+Fn on Assign does a
   grid row or column at once); gaps or other notes inside a lane can leave a Hold or MIDI note
   sounding until the lane plays that note again, while mono lanes always end the lane's last
-  note. Live presses play their tile's stamp, and nothing on an unstamped tile. Notes In keys
-  play their own pitch; an overdubbing Looper records one on the lowest tile stamped with its
-  note (under the layer's Play Transpose), and a key with no such tile sounds but is not recorded.
+  note. Live presses play their tile's stamp, and nothing on an unstamped tile. A Notes In key
+  presses the stamped tile whose note is nearest to its own.
   A stamp or clear that changes a tile's note, and a Mode switch, release the keys the layer's
   note-on instruments hold at its next step or press, as a scale change does.
 - `Assign` (`Tile Note` is what it stamps, saved as `layers.N.link.pitch.tileStamp`)
@@ -306,9 +305,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   them or none. Every event a tile plays (On, Hold and Off alike) takes its tile's stamp; an event
   that comes from no tile plays at once. Live play (Keys at immediate Quantize, the Looper, Note
   Preview and MIDI Notes In) never waits for a stamp's Delay: it plays at
-  once and ratchets by its tile's stamp Retrig while the key is down, a MIDI key by the stamp on the
-  tile the layer's mapping plays the note on (the one its Looper records); a MIDI key off the scale,
-  on no tile, plays no copies. On a scan an event takes the stamp of the tile under the line: the
+  once and ratchets by its tile's stamp Retrig while the tile is held. On a scan an event takes the stamp of the tile under the line: the
   lit tile for On and Hold, the dark tile for Off; in mono lanes the lane's note-off waits for the
   dark tile's stamp, and the note-off a new note-on sends waits with that note-on.
 - A patch saved by 0.8.15 loads with its On event's Delay and Retrig as stamp 1, painted on every
@@ -382,7 +379,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   [Overlays and priority](../menu-and-controls-spec.md#overlays-and-priority)).
 - A tile moves them when it starts a note, on a step, a scan and a live press alike: an event that
   starts none, such as one at [Intensity](#intensity) 0 or on a tile unstamped in Stamp mode,
-  leaves them where they are, as does a Notes In key, which has no tile.
+  leaves them where they are.
 - `Slot 1 Invert` and `Slot 2 Invert` are mapping targets for every other source; a mapped Invert
   takes effect at the slot's next tile.
 - Lane behavior (pitch steps, velocity, CC74/CC71, curves, Grid Offs) is defined under
@@ -395,7 +392,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   [gives its tiles none](build.md#tile-intensities) plays them all at 96. A Hold repeat
   reads the tile again at each step, an Arp turn
   and a Delay or Retrig copy keep the intensity of the event they come from, and a Notes In key
-  brings its own velocity as its intensity, which the Looper that records it replays.
+  presses its tile with its own velocity as the intensity, which the Looper that records it replays.
 - `Amount` (`layers.N.link.intensity.amountPct`) and `Offset` (`.offset`) turn it into the
   layer's level, `clamp(round(intensity x Amount / 100) + Offset, 0, 127)`, once, when the layer's
   Note Mapping makes the event, before any lane reads it; the event keeps that level, its Arp
@@ -409,8 +406,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   the same pitch still plays. A live press at 0 holds no key and, on a scanning layer too, plays
   its tile's note-off only while that tile has a note sounding on the Tile On Inst (dropping its
   waiting copies and Arp key there), so it never ends another tile's
-  note or a finger's key of the same pitch, and no later step plays it; a Notes In key at 0 is
-  that key's key-up, so it lets up the key's note if it sounds and plays and records nothing.
+  note or a finger's key of the same pitch, and no later step plays it.
   Note-offs pass as they always do, and every later stage plays at least 1.
 - The `Velocity`, `Filter Cutoff`, `Filter Res` and `Bend` lanes map the level 0..127 onto
   `From`..`To` with a `Curve`, as an X/Y lane maps a tile's position, with no `Grid Offs`. The
@@ -418,15 +414,14 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   note its velocity, so a tile at 96 plays at the base velocity as before; off, every event plays
   at 96. An X/Y Velocity lane is scaled by it (see
   [Trigger types](../menu-and-controls-spec.md#trigger-types)). `Filter Cutoff`, `Filter Res`
-  and `Bend` join the X and Y lanes of their kind: a tile sends the average of the lanes on, a
-  Notes In key its Intensity lane alone, with the note-on only.
+  and `Bend` join the X and Y lanes of their kind: a tile sends the average of the lanes on,
+  with the note-on only.
 - `Slot 1` and `Slot 2` drive any mappable parameter from the level, as the X/Y Slots drive one
   from the tile's position (0 at the bottom of the target's range, 127 at the top, `Invert`
   flips it). Where the X/Y Slots follow the step's last event, the Intensity Slots follow its
   loudest, so an accented step wins; they have no grid overlay. Like the X/Y Slots
-  they move only when a note starts, on a step or a live press. A Notes In key that starts one
-  moves them too, by the level it plays at after `Amount` and `Offset`, and leaves the X/Y Slots,
-  as it has no tile. The keys of a chord come one by one, so its last one sets the Slot.
+  they move only when a note starts, on a step or a live press. The keys of a chord on
+  a MIDI keyboard come one by one, so its last one sets the Slot.
 
 ## LFOs
 
@@ -516,20 +511,19 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   arpeggiator: while Mode is not `none`, the layer's note-ons and note-offs reach its instruments
   through it, and it plays the keys that are down right now one turn at a time, in Mode order,
   every `Speed`. It hears only its own layer: each tile from its On to its Off, as they land after
-  their Delays, each live press while its finger is down and each MIDI Notes In key on the
-  layer's channel while it is held. A key's note-off, from any source, takes it out of its
+  their Delays, each live press while a finger, a MIDI key or the sustain pedal holds
+  its tile. A key's note-off, from any source, takes it out of its
   instrument's pool at once; an Off routed to another instrument leaves this one's pool alone.
   Keys a step presses together join in the order the layer plays them. A pool has no cap: a dense
   world gives a long sweep, so tame it with the Speed or the behavior.
 - A turn belongs to what holds it: a tile, lit or under a finger, or on a scan the lane, as the line
   reads one tile a lane. So every tile down is a turn of its own, on every instrument, also when
   several tiles play one note: with X Steps at 0 a grid row plays one note, so three tiles on C and one on E play `C C C E` in
-  `up`. A Notes In key is a turn of its own too, next to a tile on the same note, unless it plays that
-  tile's pad at that tile's note. Each lets go of its own turn only. The
-  layer's events and a finger on one tile hold one turn together: the last to press plays, and the
-  turn stays until both let go. A `mono` scan lane is one turn, as it plays one note at a time.
+  `up`. Each lets go of its own turn only. The
+  layer's events and whatever holds that tile down, a finger or a MIDI key, hold one turn together:
+  the last to press plays, and the turn stays until both let go. A `mono` scan lane is one turn, as it plays one note at a time.
   Keys go round by the note they were pressed as, whatever Play Transpose did since, those of one
-  note by tile or lane, bottom left first, a Notes In key on no pad before them.
+  note by tile or lane, bottom left first.
 - The Arp never asks what an instrument has on a pad: two pads with one sample are two turns, and a
   pad with nothing on it takes its turn in silence.
 - Off a scan the lit tiles of the layer are in the pool. On a scan the column (or grid row) under the
@@ -618,8 +612,8 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
 - Octaves (`octaveSpread`) adds each key's copies 12, 24 and 36 semitones up, those that stay at
   or below note 127, before the mode orders the pool, as a classic arpeggiator's range: with Octaves 1 `up` plays C E G C+12 E+12
   G+12 and `down` G+12 E+12 C+12 G E C; `octave spread` keeps each key with its octaves (C C+12
-  E E+12 G G+12). Every instrument gets them: a Drum or Sampler pad with `Follow Pitch` on, tile or
-  keyboard note alike, plays its copies that much higher, and any other pad plays each copy as it is,
+  E E+12 G G+12). Every instrument gets them: a Drum or Sampler pad with `Follow Pitch` on
+  plays its copies that much higher, and any other pad plays each copy as it is,
   so the copies are more turns of the same sound. Copies of one pad that come out as one sound at
   one time, as in `direct`, `chord strike` and `strum`, are heard once.
 - Every turn is pressed for `gatePct` percent of one Speed at the tempo, as swing stretches or
@@ -642,16 +636,15 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   filter controls and lane bend going out right before it and before each of its Octaves copies. A pad
   with nothing on it at that turn, such as a MIDI Drum pad cleared, makes no sound, and neither do its
   lanes. A pad that got another sample plays it from the next turn.
-  A MIDI keyboard's key plays its own note and velocity under the Play Transpose (with In Transp.), Vel Curve and Vel Scale as they are at that turn. Every edit that does
+  Every edit that does
   not drain the layer (Speed, Timing, Gate, Octaves, Mode between modes, the lanes, from the menu
   or any binding) plays from the next turn.
 - A pitch move (Root, Scale, 1st Note, Low/High Note, X/Y Steps, Range or a modulation of one,
   from the menu, a CC or any binding) while the Arp is on and the layer maps through its Scale
   keeps it arpeggiating: at the layer's next step or event the notes sounding on its instruments
-  end, but its pools, its fingers on live tiles and its Notes In keys stay down. Each tile's key
+  end, but its pools and the tiles fingers and Notes In keys hold stay down. Each tile's key
   takes the pitch its tile plays now, so from that step the turns play as if the keys had gone
-  down in the new scale, and the tile's Off or finger-up still lets it go; a Notes In key keeps
-  its own note, which Custom counts its Degrees from in the new scale. In Stamp mode, or switching
+  down in the new scale, and the tile's Off, finger-up or key-up still lets it go. In Stamp mode, or switching
   between Scale and Stamp, the move drains the layer as below.
 - Turning the Arp on or off drains the layer, and so does changing an instrument's type or MIDI
   route. Panic, a patch load, a drain of the layer (its trigger gate closing, a behavior change,

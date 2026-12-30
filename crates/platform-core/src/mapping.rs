@@ -156,7 +156,7 @@ pub fn map_intents_to_musical_events(
                 .copied()
                 .flatten()
             {
-                Some(note) => i32::from(note.min(127)),
+                Some(note) => note.min(127),
                 None => {
                     if target.action == TriggerAction::NoteOff {
                         unstamped_offs.push(intent.clone());
@@ -165,12 +165,8 @@ pub fn map_intents_to_musical_events(
                 }
             },
             None => {
-                let (safe, notes) = scale.get_or_insert_with(|| {
-                    let safe = validate_config(config);
-                    let notes = scale_notes_in_range(&safe);
-                    (safe, notes)
-                });
-                note_from_degree(intent.degree, notes, safe)
+                let notes = scale.get_or_insert_with(|| ScaleNotes::of(config));
+                notes.note_of(intent.degree)
             }
         };
         match target.action {
@@ -178,7 +174,7 @@ pub fn map_intents_to_musical_events(
             TriggerAction::NoteOff => {
                 events.push(MusicalEvent::NoteOff {
                     channel: target.channel,
-                    note: note as u8,
+                    note,
                 });
                 event_intents.push(intent.clone());
             }
@@ -187,14 +183,14 @@ pub fn map_intents_to_musical_events(
             TriggerAction::NoteOn if intent.intensity == 0 => {
                 events.push(MusicalEvent::NoteOff {
                     channel: target.channel,
-                    note: note as u8,
+                    note,
                 });
                 event_intents.push(intent.clone());
             }
             TriggerAction::NoteOn => {
                 events.push(MusicalEvent::NoteOn {
                     channel: target.channel,
-                    note: note as u8,
+                    note,
                     velocity: target.velocity,
                     duration_ms: None,
                 });
@@ -227,6 +223,15 @@ pub(crate) fn nearest_tile_for_note(
     played().min_by_key(|(tile, played)| (played.abs_diff(note), *played, *tile))
 }
 
+/// Whether `config` plays a press of tile `index` at all: not on an unstamped tile in Stamp mode.
+pub(crate) fn plays_tile(
+    profile: &InterpretationProfile,
+    config: &MappingConfig,
+    index: usize,
+) -> bool {
+    config.note_stamps.is_none() || tile_notes(profile, config)[index].is_some()
+}
+
 /// The note `config` plays each tile's press as, by tile index; None on an unstamped tile in Stamp
 /// mode.
 fn tile_notes(
@@ -240,12 +245,11 @@ fn tile_notes(
             stamps.get(y * GRID_WIDTH + x).copied().flatten()
         });
     }
-    let safe = validate_config(config);
-    let scale_notes = scale_notes_in_range(&safe);
+    let notes = ScaleNotes::of(config);
     std::array::from_fn(|index| {
         let (x, y) = (index % GRID_WIDTH, index / GRID_WIDTH);
         let degree = compute_degree(GRID_WIDTH, GRID_HEIGHT, x, y, profile);
-        Some(note_from_degree(degree, &scale_notes, &safe) as u8)
+        Some(notes.note_of(degree))
     })
 }
 
@@ -257,46 +261,55 @@ pub(crate) fn target_for_kind(kind: TileTriggerKind, config: &MappingConfig) -> 
     }
 }
 
-fn note_from_degree(degree: i32, scale_notes: &[i32], config: &MappingConfig) -> i32 {
-    if scale_notes.is_empty() {
-        return clamp(
-            config.base_midi_note,
-            config.base_midi_note,
-            config.max_midi_note,
-        );
-    }
-    let start_index = nearest_scale_index(scale_notes, config.starting_midi_note);
-    let target_index = start_index as i32 + degree;
-    match config.range_mode {
-        RangeMode::Wrap => scale_notes[modulo(target_index, scale_notes.len() as i32) as usize],
-        RangeMode::Clamp => {
-            scale_notes[clamp(target_index, 0, scale_notes.len() as i32 - 1) as usize]
-        }
-    }
+/// The notes of a mapping's scale inside its range, from the lowest up, and the one its degree 0
+/// plays.
+struct ScaleNotes {
+    notes: [u8; 128],
+    count: usize,
+    start: usize,
+    range_mode: RangeMode,
+    base: u8,
 }
 
-fn validate_config(config: &MappingConfig) -> MappingConfig {
-    let scale = if config.scale.is_empty() {
-        vec![0]
-    } else {
-        config.scale.clone()
-    };
-    let base_midi_note = clamp(config.base_midi_note, 0, 127);
-    let starting_midi_note = clamp(config.starting_midi_note, base_midi_note, 127);
-    let max_midi_note = clamp(config.max_midi_note, base_midi_note, 127);
-    MappingConfig {
-        base_midi_note,
-        starting_midi_note: clamp(starting_midi_note, base_midi_note, max_midi_note),
-        max_midi_note,
-        range_mode: config.range_mode,
-        scale: scale.into_iter().map(|step| clamp(step, 0, 11)).collect(),
-        row_step_degrees: config.row_step_degrees,
-        column_step_degrees: config.column_step_degrees,
-        activate: sanitize_target(&config.activate),
-        deactivate: sanitize_target(&config.deactivate),
-        stable: sanitize_target(&config.stable),
-        note_stamps: None,
-        intensity: config.intensity,
+impl ScaleNotes {
+    /// The notes of `config`, with its range kept to MIDI notes and its scale to pitch classes; an
+    /// empty scale is its root alone.
+    fn of(config: &MappingConfig) -> Self {
+        let base = clamp(config.base_midi_note, 0, 127);
+        let highest = clamp(config.max_midi_note, base, 127);
+        let starting = clamp(config.starting_midi_note, base, highest);
+        let classes = match &config.scale[..] {
+            [] => 1,
+            scale => (scale.iter()).fold(0_u16, |classes, step| classes | 1 << clamp(*step, 0, 11)),
+        };
+        let mut notes = [0; 128];
+        let mut count = 0;
+        for note in (base..=highest).filter(|note| classes >> (note % 12) & 1 == 1) {
+            notes[count] = note as u8;
+            count += 1;
+        }
+        let distance = |index: &usize| (i32::from(notes[*index]) - starting).abs();
+        Self {
+            start: (0..count).min_by_key(distance).unwrap_or(0),
+            notes,
+            count,
+            range_mode: config.range_mode,
+            base: base as u8,
+        }
+    }
+
+    /// The note `degree` steps of the scale from its start; the lowest note of a range that holds
+    /// none of the scale.
+    fn note_of(&self, degree: i32) -> u8 {
+        if self.count == 0 {
+            return self.base;
+        }
+        let count = self.count as i32;
+        let index = self.start as i32 + degree;
+        self.notes[match self.range_mode {
+            RangeMode::Wrap => index.rem_euclid(count),
+            RangeMode::Clamp => clamp(index, 0, count - 1),
+        } as usize]
     }
 }
 
@@ -308,39 +321,8 @@ fn sanitize_target(target: &TriggerTarget) -> TriggerTarget {
     }
 }
 
-fn scale_notes_in_range(config: &MappingConfig) -> Vec<i32> {
-    (config.base_midi_note..=config.max_midi_note)
-        .filter(|note| {
-            let pitch_class = note.rem_euclid(12);
-            config.scale.contains(&pitch_class)
-        })
-        .collect()
-}
-
-fn nearest_scale_index(scale_notes: &[i32], note: i32) -> usize {
-    scale_notes
-        .iter()
-        .enumerate()
-        .min_by_key(|(_, candidate)| {
-            let distance = (*candidate - note).abs();
-            (distance, **candidate)
-        })
-        .map(|(index, _)| index)
-        .unwrap_or(0)
-}
-
-#[cfg(test)]
-fn note_matches_scale(note: u8, config: &MappingConfig) -> bool {
-    let pitch_class = i32::from(note % 12);
-    config.scale.contains(&pitch_class)
-}
-
 fn clamp(value: i32, min: i32, max: i32) -> i32 {
     value.max(min).min(max)
-}
-
-fn modulo(value: i32, base: i32) -> i32 {
-    value.rem_euclid(base)
 }
 
 #[cfg(test)]

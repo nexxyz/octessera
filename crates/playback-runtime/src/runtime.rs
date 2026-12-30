@@ -271,11 +271,8 @@ pub struct PlaybackRuntime {
     /// When MIDI In last sent Active Sensing (`0xFE`); `None` until it does and after its keys
     /// were let up for its silence.
     active_sensing_at: Option<Instant>,
-    /// The MIDI In note whose reply is being sent; what passes it on to MIDI out has its key and
-    /// velocity.
-    relaying_note: Option<MidiNote>,
-    /// The keyboard control (bend, pressure, CC) being passed on, as for `relaying_note`.
-    relaying_control: Option<MidiControlChange>,
+    /// The MIDI In message whose reply is being sent: what goes to MIDI out meanwhile it played.
+    midi_input: Option<midi_echo::MidiInput>,
     request_next_snapshot: bool,
     next_request_id: u64,
     oled: oled::RuntimeOled,

@@ -153,7 +153,7 @@ fn selecting_an_input_with_none_connected_sends_nothing() {
     assert!(received.lock().unwrap().is_empty());
 }
 
-/// A key held on a Hold synth when its keyboard is unplugged ends through Notes In's own key-up.
+/// A key held on a Hold synth when its keyboard is unplugged ends through its tile's own release.
 #[test]
 fn a_key_held_on_an_unplugged_keyboard_is_let_up_in_the_runtime() {
     let (handler, midi_rx) = crate::input::midi_input_channel();
@@ -164,13 +164,13 @@ fn a_key_held_on_an_unplugged_keyboard_is_let_up_in_the_runtime() {
     let mut playback = PlaybackRuntime::new(RuntimeConfig::default());
     let mut runner = hold_runner();
     let mut adapter = super::drain_tests::TestHost::default();
-    handler(vec![0x90, 60, 100]);
+    handler(vec![0x90, 62, 100]);
     super::drain_midi_messages(&midi_rx, &mut playback, &mut runner, &mut adapter);
     assert!(matches!(
         adapter.events.as_slice(),
         [MusicalEvent::NoteOn {
             channel: 0,
-            note: 60,
+            note: 62,
             duration_ms: None,
             ..
         }]
@@ -183,14 +183,19 @@ fn a_key_held_on_an_unplugged_keyboard_is_let_up_in_the_runtime() {
         adapter.events[1..],
         [MusicalEvent::NoteOff {
             channel: 0,
-            note: 60
+            note: 62
         }]
     );
 }
 
-/// A runner whose I1 holds a Notes In key until its key-up.
+/// A Keys layer on I1, which holds a key's note until its key-up; its default scale has the D4 of
+/// note 62.
 fn hold_runner() -> NativeRunner {
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let mut runner = NativeRunner::new(NativeRunnerConfig {
+        behavior_id: "keys".into(),
+        ..NativeRunnerConfig::default()
+    })
+    .unwrap();
     let mut payload = runner.test_config_payload();
     payload["runtimeConfig"]["instruments"][0]["noteBehavior"] = "hold".into();
     runner.apply_config_payload(payload).unwrap();

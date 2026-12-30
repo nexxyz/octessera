@@ -46,6 +46,7 @@ fn play(seed: u64, selected: usize, pace: Pace) -> (Sinks, usize) {
         switched: false,
         looper_held: None,
         keyboard: BTreeSet::new(),
+        pedals: [false; LAYER_COUNT],
         counts: Default::default(),
         clock: origin,
         pulse: super::setup::pulse_length(seed),
@@ -88,6 +89,11 @@ fn play(seed: u64, selected: usize, pace: Pace) -> (Sinks, usize) {
         if run.rng.chance(8) {
             let before = run.fingerprints();
             run.transport_or_midi(step);
+            run.unsettle_changed(&before);
+        }
+        if run.rng.chance(35) {
+            let before = run.fingerprints();
+            run.hands_on_keyboard(&format!("{step}k"));
             run.unsettle_changed(&before);
         }
         if run.stalls_at(step) {
@@ -182,14 +188,22 @@ fn play(seed: u64, selected: usize, pace: Pace) -> (Sinks, usize) {
     if run.checks {
         let Counts {
             chords,
+            sustained,
+            shared_tiles,
             other_loads,
             arp_turns,
             ..
         } = run.counts;
         let midi_drums = run.sinks.starts.get("MidiDrum").copied().unwrap_or(0);
         assert!(
-            chords > 0 && other_loads > 0 && arp_turns > turns && midi_drums > 0,
-            "seed {seed}: {chords} full chords, {other_loads} loads of another patch, {} Arp \
+            chords > 0
+                && sustained > 0
+                && shared_tiles > 0
+                && other_loads > 0
+                && arp_turns > turns
+                && midi_drums > 0,
+            "seed {seed}: {chords} full chords, {sustained} tiles kept by a pedal, \
+             {shared_tiles} keys on a held tile, {other_loads} loads of another patch, {} Arp \
              turns in the Arp phase, {midi_drums} MIDI Drum starts",
             arp_turns - turns
         );
@@ -219,6 +233,12 @@ fn play(seed: u64, selected: usize, pace: Pace) -> (Sinks, usize) {
 
 /// Every key is released, and no Arp pool, live key or Delay queue keeps anything.
 fn assert_dark(run: &Run) {
+    let held =
+        (0..LAYER_COUNT * super::TILES).map(|index| (index / super::TILES, index % super::TILES));
+    let held = held.filter(|(layer, tile)| run.runner.tile_holders.holds(*layer, *tile));
+    let held = held.collect::<Vec<_>>();
+    assert!(held.is_empty(), "layers and tiles still held: {held:?}");
+    assert_eq!(run.pedals, [false; LAYER_COUNT]);
     let mut left = Vec::new();
     for slot in 0..INSTRUMENT_COUNT as u8 {
         for (pitch, _, holds, ..) in run.runner.held_keys.keys_of(slot) {
@@ -273,9 +293,7 @@ fn finish(run: &mut Run) {
         }
     }
     run.lift_fingers("dark");
-    for (channel, note) in run.runner.keyboard_keys() {
-        run.midi_note("dark", channel, note, 0);
-    }
+    run.lift_keyboard("dark");
     if run.runner.transport.transport != RuntimeTransportState::Playing {
         run.input("dark", json!({ "type": "button_s", "pressed": true }));
     }
@@ -287,6 +305,7 @@ fn finish(run: &mut Run) {
     for index in (0..cells.len()).filter(|index| cells[*index]) {
         let (x, y) = (index % GRID_WIDTH, index / GRID_WIDTH);
         run.press("dark", LIFE, DeviceInput::GridPress { x, y });
+        run.press("dark", LIFE, DeviceInput::GridRelease { x, y });
     }
     run.let_pages_turn();
     // Each Sequencer page goes dark as it comes into view, until both pages have shown dark: a

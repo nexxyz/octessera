@@ -1,7 +1,7 @@
 //! A MIDI slot's velocity runs the chain internal instruments do: its Velocity (a MIDI Inst.'s
 //! row, a MIDI Drum tile's stamp) is what the base velocity sends, the tile's intensity or X/Y
 //! Velocity moves it in proportion, and Vel Curve and Vel Scale shape it last; a Notes In key's own
-//! velocity takes the base's place. With none of these set, every note goes out as before.
+//! velocity is its tile's intensity. With none of these set, every note goes out as before.
 
 use super::super::midi_note_in::{keyboard_runner, midi, send_note, MIDI_SLOT};
 use super::*;
@@ -78,7 +78,7 @@ fn a_midi_drum_sends_its_tile_velocity_moved_by_intensity_and_vel_scale() {
 }
 
 #[test]
-fn a_notes_in_key_plays_its_own_velocity_under_vel_scale_on_every_slot() {
+fn a_notes_in_key_plays_as_its_tiles_intensity_under_vel_scale_on_every_slot() {
     for (slot, midi_out) in [(0, false), (MIDI_SLOT, true)] {
         let mut runner = keyboard_runner("keys");
         runner.layers[0].link.activate.slot = slot;
@@ -93,7 +93,8 @@ fn a_notes_in_key_plays_its_own_velocity_under_vel_scale_on_every_slot() {
                 })
                 .collect()
         };
-        assert_eq!(played(&send_note(&mut runner, [0x90, 60, 80])), [80]);
+        let plain = if midi_out { 83 } else { 80 };
+        assert_eq!(played(&send_note(&mut runner, [0x90, 60, 80])), [plain]);
         send_note(&mut runner, [0x80, 60, 0]);
         set_menu(
             &mut runner,
@@ -102,7 +103,7 @@ fn a_notes_in_key_plays_its_own_velocity_under_vel_scale_on_every_slot() {
         );
         assert_eq!(
             played(&send_note(&mut runner, [0x90, 60, 80])),
-            [40],
+            [plain.div_ceil(2)],
             "slot {slot}"
         );
     }

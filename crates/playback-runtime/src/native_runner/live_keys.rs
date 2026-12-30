@@ -1,13 +1,12 @@
-//! The live avenue: a tile a behavior plays at once, or a key on a MIDI keyboard, puts a key down
-//! on its layer's Tile On instrument while Tile On plays a note, and the tile played up, the finger
-//! let go or the keyboard's key-up lets it up. A live key plays the layer's Arp, and the Retrig of
-//! the Delay Stamp on its tile, as key expression while it is down; it skips Trigger Prob and the
-//! stamp's Delay, a closed trigger gate included, so it never waits. Its Retrig splits the rest of
-//! the layer's step after the press into even hits, while the transport plays; with the Arp on each
-//! hit keeps the key in its pool for the Arp Gate of the time to the next one. Its key-up drops the
-//! copies still to come and lets the key go from its Arp pool. A key on no tile plays no copies. A
-//! tile also keeps the layer's pitch mapping, Play Transpose, velocity and modulation; a keyboard
-//! key plays its own note and velocity.
+//! The live avenue: a tile a behavior plays at once puts a key down on its layer's Tile On
+//! instrument while Tile On plays a note, and the tile played up or let go lets it up, whatever
+//! holds the tile, a finger, a MIDI keyboard's key or its pedal. A live key plays the layer's Arp,
+//! and the Retrig of the Delay Stamp on its tile, as key expression while it is down; it skips
+//! Trigger Prob and the stamp's Delay, a closed trigger gate included, so it never waits. Its
+//! Retrig splits the rest of the layer's step after the press into even hits, while the transport
+//! plays; with the Arp on each hit keeps the key in its pool for the Arp Gate of the time to the
+//! next one. Its release drops the copies still to come and lets the key go from its Arp pool. It
+//! keeps the layer's pitch mapping, Play Transpose, velocity and modulation.
 
 use super::held_keys::KeyRelease;
 use super::instrument_runtime::trigger_target;
@@ -27,22 +26,25 @@ use platform_core::{
     map_intents_to_musical_events, TileTriggerIntent, TileTriggerKind, TriggerAction,
 };
 
-/// What holds a live key down: a tile, or a note of a MIDI keyboard.
+/// The tile that holds a live key down, by index.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) enum LiveFinger {
-    Tile(u8),
-    Note(u8),
+pub(super) struct LiveTile(pub(super) u8);
+
+impl LiveTile {
+    fn at(x: usize, y: usize) -> Self {
+        Self((y * GRID_WIDTH + x) as u8)
+    }
 }
 
-/// A live key down: the layer and finger that pressed it, and the release that lets it up.
+/// A live key down: the layer and tile that pressed it, and the release that lets it up.
 #[derive(Clone, Debug)]
 pub(super) struct LiveKey {
     pub(super) layer: usize,
-    finger: LiveFinger,
+    tile: LiveTile,
     release: Option<LinkRelease>,
     /// The keys its press played, as (slot, pitch, pad), for the fuzz.
     #[cfg(test)]
-    sounded: Vec<(u8, u8, Option<Pad>)>,
+    sounded: Vec<(u8, u8, Pad)>,
 }
 
 #[cfg(test)]
@@ -59,7 +61,7 @@ impl LiveKey {
 /// Whether one of `live_keys` pressed the key `press` puts into the Arp pool of `layer`.
 pub(super) fn hold_arp_key(live_keys: &[LiveKey], layer: usize, press: &LinkPress) -> bool {
     let mut held = live_keys.iter().filter(|key| key.layer == layer);
-    held.any(|key| press.finger == Some(key.finger))
+    held.any(|key| press.live_tile == Some(key.tile))
 }
 
 impl NativeLinkLayer {
@@ -83,12 +85,12 @@ impl NativeRunner {
         let mut out = RoutedMusicalEvents::default();
         let mut started = Vec::new();
         for intent in tiles {
-            let finger = LiveFinger::Tile((intent.y * GRID_WIDTH + intent.x) as u8);
-            out.extend(self.let_up_live_key(layer_index, finger));
+            let tile = LiveTile::at(intent.x, intent.y);
+            out.extend(self.let_up_live_key(layer_index, tile));
             if intent.kind == TileTriggerKind::Activate {
                 let engine = &self.layers[layer_index].engine;
                 let intent = engine.with_mapping_tile(intent.clone());
-                let (down, starts) = self.put_live_tile_down(layer_index, finger, &intent, span);
+                let (down, starts) = self.put_live_tile_down(layer_index, tile, &intent, span);
                 out.extend(down);
                 started.extend(starts);
             }
@@ -96,46 +98,40 @@ impl NativeRunner {
         (out, started)
     }
 
-    /// Lets up the live keys tile `x`, `y` holds on `layers`, the layers that took its press, as
-    /// its finger lets go; their releases go out with the next messages.
-    pub(super) fn let_up_live_tile(&mut self, x: usize, y: usize, layers: &[usize]) {
-        let finger = LiveFinger::Tile((y * GRID_WIDTH + x) as u8);
-        let mut released = RoutedMusicalEvents::default();
-        for layer_index in layers {
-            released.extend(self.let_up_live_key(*layer_index, finger));
-        }
+    /// Lets up the live key tile `x`, `y` holds on `layer_index`, as the tile is let go; its
+    /// release goes out with the next messages.
+    pub(super) fn let_up_live_tile(&mut self, layer_index: usize, x: usize, y: usize) {
+        let mut released = self.let_up_live_key(layer_index, LiveTile::at(x, y));
         self.sound_keys(&mut released);
         self.pending_note_offs.extend(released);
     }
 
     /// Forgets `layer_index`'s live keys and every other layer's on a slot in the `slots` bit
-    /// mask, as a drain that released their sound does, so a late finger-up ends nothing struck
-    /// since.
-    /// Another layer's key forgotten also drops its Retrig copies still waiting in its queue and
-    /// leaves that layer's Arp pool, as its finger-up would have.
+    /// mask, as a drain that released their sound does, so a late release ends nothing struck
+    /// since; with `spares` at `Live` none. Another layer's key forgotten also drops its Retrig
+    /// copies still waiting in its queue and leaves that layer's Arp pool, as its release would
+    /// have.
     pub(super) fn forget_live_keys(&mut self, layer_index: usize, slots: u16, spares: Spares) {
+        if spares == Spares::Live {
+            return;
+        }
         let (forgotten, kept) = std::mem::take(&mut self.live_keys)
             .into_iter()
             .partition::<Vec<_>, _>(|key| {
-                let spared_from = match key.finger {
-                    LiveFinger::Note(_) => Spares::Keyboard,
-                    LiveFinger::Tile(_) => Spares::Live,
-                };
-                spares < spared_from
-                    && (key.layer == layer_index
-                        || (key.release).is_some_and(|release| slots >> release.key.slot & 1 == 1))
+                key.layer == layer_index
+                    || (key.release).is_some_and(|release| slots >> release.key.slot & 1 == 1)
             });
         self.live_keys = kept;
         for key in forgotten.iter().filter(|key| key.layer != layer_index) {
             if let Some(queue) = self.delayed_link_events.get_mut(key.layer) {
-                queue.retain(|entry| entry.live_finger != Some(key.finger));
+                queue.retain(|entry| entry.live_tile != Some(key.tile));
             }
             self.let_go_of_arp_keys(key.layer, key.release.as_slice());
         }
     }
 
     /// Moves the releases of `layer_index`'s live tile keys to the keys `renamed` gives, as a
-    /// pitch move moved those keys in its Arp pools, so a finger-up still lets them go.
+    /// pitch move moved those keys in its Arp pools, so letting the tile go still lets them go.
     pub(super) fn repitch_live_tile_keys(
         &mut self,
         layer_index: usize,
@@ -143,13 +139,10 @@ impl NativeRunner {
     ) {
         let engine = &self.layers[layer_index].engine;
         for key in self.live_keys.iter_mut() {
-            let LiveFinger::Tile(tile) = key.finger else {
-                continue;
-            };
             if key.layer != layer_index {
                 continue;
             }
-            let tile = engine.mapping_tile_index(usize::from(tile));
+            let tile = engine.mapping_tile_index(usize::from(key.tile.0));
             if let Some(release) = &mut key.release {
                 let key = &mut release.key;
                 key.note = renamed(key.slot, tile, key.note).unwrap_or(key.note);
@@ -164,7 +157,7 @@ impl NativeRunner {
     fn put_live_tile_down(
         &mut self,
         layer_index: usize,
-        finger: LiveFinger,
+        tile: LiveTile,
         intent: &TileTriggerIntent,
         span: Option<StepSpan>,
     ) -> (RoutedMusicalEvents, Vec<TileTriggerIntent>) {
@@ -193,13 +186,13 @@ impl NativeRunner {
             tag_layer(&mut routed, layer_index);
             (routed, mapped.intents)
         };
-        // A finger whose mapping starts no note, as at intensity 0, holds no key: it plays the
+        // A press whose mapping starts no note, as at intensity 0, holds no key: it plays the
         // tile's note-off, which as a step's drops the tile's waiting copies and its Arp key.
         let (mut down, started) = route(intent.clone());
         for event in &mut down {
             if let LinkEvent::Press(press) = event {
                 press.key.player = press.key.player.live();
-                press.finger = Some(finger);
+                press.live_tile = Some(tile);
             }
         }
         if started.is_empty() {
@@ -214,7 +207,7 @@ impl NativeRunner {
         let release = route(up).0.into_iter().find_map(|event| match event {
             LinkEvent::Release(LinkRelease { key, .. }) => Some(LinkRelease {
                 key: KeyRelease { live: true, ..key },
-                finger: Some(finger),
+                live_tile: Some(tile),
             }),
             _ => None,
         });
@@ -222,16 +215,16 @@ impl NativeRunner {
             .layers
             .get(layer_index)
             .map_or(0, |layer| layer.link.tile_delay_stamp(intent.x, intent.y));
-        let played = self.hold_live_key(layer_index, (finger, stamp), down, release, span);
+        let played = self.hold_live_key(layer_index, (tile, stamp), down, release, span);
         (played, started)
     }
 
     /// Holds a live key down: `down` plays now through the layer's Arp, its Retrig copies by Delay
     /// Stamp `stamp` (0 for none) split `span`, and `release` lets it up.
-    pub(super) fn hold_live_key(
+    fn hold_live_key(
         &mut self,
         layer_index: usize,
-        (finger, stamp): (LiveFinger, u8),
+        (tile, stamp): (LiveTile, u8),
         mut down: Vec<LinkEvent>,
         release: Option<LinkRelease>,
         span: Option<StepSpan>,
@@ -255,7 +248,7 @@ impl NativeRunner {
                 };
                 super::link_routing::mark_arp_gaps(&mut down, sense, span, timing, last);
             }
-            self.queue_link_events(layer_index, copies, &down, Some(finger));
+            self.queue_link_events(layer_index, copies, &down, Some(tile));
         }
         #[cfg(test)]
         let sounded = down
@@ -265,7 +258,7 @@ impl NativeRunner {
             .collect();
         self.live_keys.push(LiveKey {
             layer: layer_index,
-            finger,
+            tile,
             release,
             #[cfg(test)]
             sounded,
@@ -273,17 +266,13 @@ impl NativeRunner {
         self.play_through_arp(layer_index, down, self.arp_now())
     }
 
-    /// Lets up `layer_index`'s live key `finger` holds, if it is down: its Retrig copies still
+    /// Lets up `layer_index`'s live key `tile` holds, if it is down: its Retrig copies still
     /// to come go, and its releases play through the layer's Arp, which lets the key go.
-    pub(super) fn let_up_live_key(
-        &mut self,
-        layer_index: usize,
-        finger: LiveFinger,
-    ) -> RoutedMusicalEvents {
+    fn let_up_live_key(&mut self, layer_index: usize, tile: LiveTile) -> RoutedMusicalEvents {
         let mut releases = Vec::new();
         let mut was_down = false;
         self.live_keys.retain(|key| {
-            if (key.layer, key.finger) != (layer_index, finger) {
+            if (key.layer, key.tile) != (layer_index, tile) {
                 return true;
             }
             was_down = true;
@@ -294,26 +283,24 @@ impl NativeRunner {
             return RoutedMusicalEvents::default();
         }
         if let Some(queue) = self.delayed_link_events.get_mut(layer_index) {
-            queue.retain(|entry| entry.live_finger != Some(finger));
+            queue.retain(|entry| entry.live_tile != Some(tile));
         }
         self.play_through_arp(layer_index, releases, self.arp_now())
     }
 
-    /// Whether `finger`'s live key on `layer_index` pressed `slot`'s key `pitch` on `pad` when it
+    /// Whether `tile`'s live key on `layer_index` pressed `slot`'s key `pitch` on `pad` when it
     /// went down.
     #[cfg(test)]
     pub(super) fn live_key_sounded(
         &self,
-        (layer_index, finger): (usize, LiveFinger),
+        (layer_index, tile): (usize, LiveTile),
         slot: u8,
         pitch: u8,
-        pad: Option<Pad>,
+        pad: Pad,
     ) -> bool {
         self.live_keys.iter().any(|key| {
-            (key.layer, key.finger) == (layer_index, finger)
-                && key.sounded.iter().any(|(s, p, on)| {
-                    (*s, *p) == (slot, pitch) && pad.is_none_or(|pad| *on == Some(pad))
-                })
+            (key.layer, key.tile) == (layer_index, tile)
+                && key.sounded.contains(&(slot, pitch, pad))
         })
     }
 
@@ -325,10 +312,10 @@ impl NativeRunner {
             .map(|key| (key.layer, key.release.as_slice()))
     }
 
-    /// The live keys down, as their layer and the finger that holds them.
+    /// The live keys down, as their layer and the tile that holds them.
     #[cfg(test)]
-    pub(super) fn live_key_fingers(&self) -> impl Iterator<Item = (usize, LiveFinger)> + '_ {
-        self.live_keys.iter().map(|key| (key.layer, key.finger))
+    pub(super) fn live_key_tiles(&self) -> impl Iterator<Item = (usize, LiveTile)> + '_ {
+        self.live_keys.iter().map(|key| (key.layer, key.tile))
     }
 
     /// The keys the live keys hold down themselves, as the releases that would let them up: on an

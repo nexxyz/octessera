@@ -164,15 +164,15 @@ impl NativeRunner {
         }
         if change.controller == RESET_ALL_CONTROLLERS {
             self.reset_keyboard_bend(Some(change.channel));
-            self.release_sustained_keys(Some(change.channel));
+            self.lift_sustain_pedal(change.channel)?;
             self.reset_midi_cc_sources(&change);
             return self.messages_without_snapshot();
         }
         if change.lets_keys_up() {
             return self.send_all_notes_off(change.channel);
         }
-        if change.controller == super::keyboard_sustain::SUSTAIN_PEDAL {
-            self.move_sustain_pedal(&change);
+        if change.controller == super::midi_note_in::SUSTAIN_PEDAL {
+            self.move_sustain_pedal(&change)?;
         }
         if let Some(learn) = self.midi_cc_learn.take() {
             self.learn_midi_cc(learn.slot, change);

@@ -11,6 +11,7 @@ use super::setup::{
     instrument, pinned, random_note_stamp, LOOPER, PLAIN_SLOT, SEQUENCER, WANDERER,
 };
 use super::{Run, STEP};
+use crate::native_runner::midi_note_pads::pads_for_key;
 
 impl Run {
     /// Every seed meets the rarer events at fixed steps: a Notes In key on each slot, Notes Thru
@@ -77,14 +78,17 @@ impl Run {
                 menu_pick_value(&mut self.runner, "instruments.5.noteOff", "cut");
                 self.restore_offs(&at);
                 // A channel is its layer; the plain layer's stays its own. The Looper's plays the
-                // Drum, a kick among its keys.
+                // Drum, a drum on one of its pads among its keys.
                 place_layer(&mut self.runner, LOOPER, 4);
                 for channel in CHANGED.map(|layer| layer as u8) {
                     self.notes_in(&at, channel, 36 + channel, 100);
                 }
-                self.notes_in(&at, LOOPER as u8, 36, 100);
+                let drum = &self.runner.instruments[3];
+                let placed = |note: &u8| pads_for_key(drum, *note).next().is_some();
+                let note = (0..128).find(placed).expect("a drum on a pad");
+                self.notes_in(&at, LOOPER as u8, note, 100);
             }
-            // Notes Thru off ends only the keys it forwarded, as the menu turns it off.
+            // Notes Thru off lets go of no key, as the menu turns it off.
             4 => {
                 for on in [false, true] {
                     menu_bool(&mut self.runner, "midi.notesThru", on);
@@ -93,9 +97,7 @@ impl Run {
                 }
             }
             5 => {
-                for (channel, note) in self.runner.keyboard_keys() {
-                    self.notes_in(&at, channel, note, 0);
-                }
+                self.lift_keyboard(&at);
             }
             8 => self.alone_on_a_hold_synth(&at, step),
             10 if !pinned(self.seed, layer) => {
@@ -226,6 +228,7 @@ impl Run {
         if self.runner.transport.transport != RuntimeTransportState::Playing {
             self.input(at, json!({ "type": "button_s", "pressed": true }));
         }
+        self.lift_keyboard(at);
         // Its Off ends its keys.
         self.restore_offs(at);
         let runner = &mut self.runner;
@@ -274,7 +277,7 @@ impl Run {
                 .flat_map(|pool| &pool.keys)
                 .filter(|key| key.press.key.player.layer() == Some(2))
                 .filter_map(|key| {
-                    let origin = key.press.tile()?;
+                    let origin = key.press.tile();
                     tiles
                         .contains(&origin)
                         .then_some((origin, key.press.key.note))
@@ -472,13 +475,13 @@ impl Run {
         for offset in 0..STEP {
             self.pulse(&format!("{at}{offset}"));
         }
-        for layer in (0..3).filter(|layer| !pinned(self.seed, *layer)) {
+        let seed = self.seed;
+        for layer in (0..3).filter(|layer| !pinned(seed, *layer)) {
             let runner = &mut self.runner;
             runner.catch_up_menu();
             runner.select_layer_behavior(layer, "sequencer").unwrap();
             runner.select_layer_behavior(layer, "keys").unwrap();
-            self.lit[layer] = [false; GRID_WIDTH * GRID_HEIGHT];
+            self.lift_from(at, layer);
         }
-        self.lift_fingers(at);
     }
 }

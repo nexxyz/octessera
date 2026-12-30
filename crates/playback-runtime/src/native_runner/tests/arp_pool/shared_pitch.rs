@@ -1,5 +1,5 @@
-//! Tiles and Notes In keys on one pitch are each down in the Arp until their own release, and each
-//! has its own turn; a pitch move takes the tile along while the Notes In key keeps its note.
+//! A tile is down in the Arp until the last finger or Notes In key on it lets go, with one turn of
+//! its own; a pitch move takes it along whoever holds it.
 
 use super::super::midi_note_in::{keyboard_runner, send_note};
 use super::super::tempo_modulation::set_menu_enum;
@@ -87,7 +87,7 @@ fn tile_notes() -> (u8, u8) {
 }
 
 #[test]
-fn a_notes_in_key_stays_in_the_arp_as_a_root_move_takes_a_tile_off_its_pitch() {
+fn a_tile_a_finger_and_a_notes_in_key_hold_follows_a_root_move_until_both_let_go() {
     let (pitch, moved) = tile_notes();
     for tile in [Tile::Stepped, Tile::Live] {
         for presses in ORDERS {
@@ -97,17 +97,11 @@ fn a_notes_in_key_stays_in_the_arp_as_a_root_move_takes_a_tile_off_its_pitch() {
                 for holder in presses {
                     move_holder(&mut runner, holder, pitch, true);
                 }
-                assert_eq!(pooled(&mut runner), [pitch, pitch], "{case}");
+                assert_eq!(pooled(&mut runner), [pitch], "{case}");
                 set_menu_enum(&mut runner, "layers.0.link.pitch.root", "D");
-                let mut both = [pitch, moved];
-                both.sort_unstable();
-                assert_eq!(pooled(&mut runner), both, "{case}");
+                assert_eq!(pooled(&mut runner), [moved], "{case}");
                 move_holder(&mut runner, releases[0], pitch, false);
-                let left = match releases[0] {
-                    Holder::Tile => pitch,
-                    Holder::Key => moved,
-                };
-                assert_eq!(pooled(&mut runner), [left], "{case}");
+                assert_eq!(pooled(&mut runner), [moved], "{case}");
                 move_holder(&mut runner, releases[1], pitch, false);
                 assert_eq!(pooled(&mut runner), [0_u8; 0], "{case}");
             }

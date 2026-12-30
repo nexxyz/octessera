@@ -1,10 +1,11 @@
-//! A MIDI keyboard on channel n (1-8) plays layer Ln live: its Tile On instrument, its Arp and the
-//! Retrig of the Delay Stamp on the tile its Looper records the key on while a key is down, at the
-//! key's own note and velocity, transposed only with Notes In Transpose on; channels 9-16 play
-//! nothing. Recording is in `midi_note_in_looper`.
+//! A MIDI keyboard on channel n (1-8) presses layer Ln's tiles, each the one that plays the key's
+//! note: they play the layer's Tile On instrument, its Arp and their stamp's Retrig while the key is
+//! down, transposed only with Notes In Transpose on; channels 9-16 play nothing. Recording is in
+//! `midi_note_in_looper`.
 
 use super::midi_note_in::{audio, keyboard_runner, midi, send_note, MIDI_SLOT};
 use super::*;
+use crate::native_runner::midi_drum::NativeMidiDrumPad;
 
 fn ons(messages: &[RunnerMessage]) -> Vec<(u8, u8, u8)> {
     audio(messages)
@@ -74,9 +75,8 @@ fn a_held_key_plays_its_layers_arp_until_its_key_up() {
     assert!(after.is_empty(), "{after:?}");
 }
 
-/// A key ratchets by the Retrig of the stamp on the tile its layer's Looper records it on, the
-/// tile its mapping plays the note on, never waiting for the stamp's Delay, through the rest of
-/// the step until its key-up; a key off the scale, on no tile, repeats never.
+/// A key ratchets by the Retrig of the stamp on its tile, never waiting for the stamp's Delay,
+/// through the rest of the step until its key-up.
 #[test]
 fn a_held_key_retriggers_by_the_stamp_of_its_notes_tile_until_its_key_up() {
     let mut runner = keyboard_runner("keys");
@@ -98,18 +98,11 @@ fn a_held_key_retriggers_by_the_stamp_of_its_notes_tile_until_its_key_up() {
         "both copies of a key held all step"
     );
     assert!(rest.is_empty(), "{rest:?}");
-
-    runner.layers[0].link.stamp_every_tile("0", 2);
-    assert_eq!(runner.layers[0].engine.tile_for_note(61), None);
-    let off_scale = ons(&send_note(&mut runner, [0x90, 61, 90]));
-    let copies = ons(&step(&mut runner));
-    assert_eq!(off_scale, [(0, 61, 90)]);
-    assert!(copies.is_empty(), "{copies:?}");
 }
 
-/// A Drum key takes the stamp of the tile the Looper records it on, the lowest tile stamped with
-/// its voice: Retrig 2 painted there ratchets the hit through the rest of the step, painted on the
-/// voice's other tile it plays no copies.
+/// A Drum key takes the stamp of its tile, the lowest whose pad plays its voice: Retrig 2 painted
+/// there ratchets the hit through the rest of the step, painted on the voice's other tile it plays
+/// no copies.
 #[test]
 fn a_drum_key_retriggers_by_the_stamp_of_its_voices_lowest_tile() {
     for (x, y, copies) in [(6, 0, 2), (4, 2, 0)] {
@@ -163,6 +156,11 @@ fn a_key_on_a_midi_drum_with_the_arp_on_strikes_for_its_duration() {
     runner.instruments[MIDI_SLOT].kind = InstrumentType::MidiDrum;
     runner.instruments[MIDI_SLOT].midi_drum.settings.enabled = true;
     runner.instruments[MIDI_SLOT].midi_drum.settings.channel = 10;
+    runner.instruments[MIDI_SLOT].midi_drum.assignments = vec![NativeMidiDrumPad {
+        pad: Pad::of_tile(2, 3),
+        note: 38,
+        velocity: 100,
+    }];
     runner.layers[0].link.activate.slot = MIDI_SLOT;
     runner.refresh_all_layer_links();
     runner.layers[0].link.arp.mode = ArpMode::Up;
@@ -195,15 +193,16 @@ fn the_arp_plays_a_sampler_key_on_its_own_sample_whatever_the_octaves() {
     runner.refresh_all_layer_links();
     runner.layers[0].link.arp.mode = ArpMode::Up;
     runner.layers[0].link.arp.octave_spread = 1;
-    let mut played = ons(&send_note(&mut runner, [0x90, 36, 90]));
+    runner.handle_sample_assignment_grid_press(3, 0, 2, 2);
+    let mut played = pad_hits(&send_note(&mut runner, [0x90, 36, 90]));
     for _ in 0..3 {
-        played.extend(ons(&step(&mut runner)));
+        played.extend(pad_hits(&step(&mut runner)));
     }
-    assert!(!played.is_empty());
+    assert!(played.len() > 1, "{played:?}");
     assert!(
         played
             .iter()
-            .all(|&(channel, note, _)| (channel, note) == (3, 36)),
+            .all(|hit| (hit.voice, hit.pad, hit.pitch_cents) == (0, 18, 0)),
         "{played:?}"
     );
 }

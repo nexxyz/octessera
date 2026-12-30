@@ -9,101 +9,68 @@ fn presses_while_stopped_land_on_the_step_the_playhead_waits_on() {
     state = LooperState::on_tick(state, &mut context);
     let (key, grid) = (grid_index(3, 4), grid_index(2, 2));
 
-    assert!(record_outside_tile(
-        &mut state,
-        key,
-        Some(DEFAULT_TILE_INTENSITY),
-        StepPhase::Stopped
-    ));
+    play(&mut state, key, Some(100), StepPhase::Stopped);
     state = LooperState::on_input(state, DeviceInput::GridPress { x: 2, y: 2 }, &mut context);
 
-    assert_eq!(state.steps[2], vec![press(key), press(grid)]);
+    assert_eq!(
+        state.steps[2],
+        vec![
+            LooperEvent {
+                intensity: 100,
+                ..press(key)
+            },
+            press(grid)
+        ]
+    );
     state = LooperState::on_tick(state, &mut context);
     assert!(state.tiles[key], "the next step plays it");
 }
 
 #[test]
 fn a_press_in_the_first_half_of_a_step_lands_on_that_step() {
-    for keyboard in [false, true] {
-        let mut context = phase_context(StepPhase::FirstHalf);
-        let mut state =
-            LooperState::init(serde_json::json!({ "mode": "overdub", "lengthSteps": 4 })).unwrap();
-        state = LooperState::on_tick(state, &mut context);
-        let tile = grid_index(2, 2);
-        state = if keyboard {
-            record_outside_tile(
-                &mut state,
-                tile,
-                Some(DEFAULT_TILE_INTENSITY),
-                StepPhase::FirstHalf,
-            );
-            record_outside_tile(&mut state, tile, None, StepPhase::FirstHalf);
-            state
-        } else {
-            let state =
-                LooperState::on_input(state, DeviceInput::GridPress { x: 2, y: 2 }, &mut context);
-            LooperState::on_input(state, DeviceInput::GridRelease { x: 2, y: 2 }, &mut context)
-        };
+    let mut context = phase_context(StepPhase::FirstHalf);
+    let mut state =
+        LooperState::init(serde_json::json!({ "mode": "overdub", "lengthSteps": 4 })).unwrap();
+    state = LooperState::on_tick(state, &mut context);
+    let tile = grid_index(2, 2);
+    state = LooperState::on_input(state, DeviceInput::GridPress { x: 2, y: 2 }, &mut context);
+    state = LooperState::on_input(state, DeviceInput::GridRelease { x: 2, y: 2 }, &mut context);
 
-        assert_eq!(state.steps[0], vec![press(tile)], "keyboard {keyboard}");
-        assert_eq!(state.steps[1], vec![release(tile)], "keyboard {keyboard}");
-        for _ in 0..3 {
-            state = LooperState::on_tick(state, &mut context);
-            assert!(
-                !state.tiles[tile],
-                "keyboard {keyboard}: not replayed this pass"
-            );
-        }
+    assert_eq!(state.steps[0], vec![press(tile)]);
+    assert_eq!(state.steps[1], vec![release(tile)]);
+    for _ in 0..3 {
         state = LooperState::on_tick(state, &mut context);
-        assert!(
-            state.tiles[tile],
-            "keyboard {keyboard}: the next pass plays it"
-        );
+        assert!(!state.tiles[tile], "not replayed this pass");
     }
+    state = LooperState::on_tick(state, &mut context);
+    assert!(state.tiles[tile], "the next pass plays it");
 }
 
 #[test]
 fn a_press_in_the_second_half_lands_on_the_next_step_and_skips_it_once() {
-    for keyboard in [false, true] {
-        let mut context = phase_context(StepPhase::SecondHalf);
-        let mut state =
-            LooperState::init(serde_json::json!({ "mode": "overdub", "lengthSteps": 4 })).unwrap();
-        state = LooperState::on_tick(state, &mut context);
-        let tile = grid_index(2, 2);
-        state = if keyboard {
-            record_outside_tile(
-                &mut state,
-                tile,
-                Some(DEFAULT_TILE_INTENSITY),
-                StepPhase::SecondHalf,
-            );
-            record_outside_tile(&mut state, tile, None, StepPhase::SecondHalf);
-            state
-        } else {
-            let state =
-                LooperState::on_input(state, DeviceInput::GridPress { x: 2, y: 2 }, &mut context);
-            LooperState::on_input(state, DeviceInput::GridRelease { x: 2, y: 2 }, &mut context)
-        };
+    let mut context = phase_context(StepPhase::SecondHalf);
+    let mut state =
+        LooperState::init(serde_json::json!({ "mode": "overdub", "lengthSteps": 4 })).unwrap();
+    state = LooperState::on_tick(state, &mut context);
+    let tile = grid_index(2, 2);
+    state = LooperState::on_input(state, DeviceInput::GridPress { x: 2, y: 2 }, &mut context);
+    state = LooperState::on_input(state, DeviceInput::GridRelease { x: 2, y: 2 }, &mut context);
 
-        assert_eq!(state.steps[1], vec![press(tile)], "keyboard {keyboard}");
-        assert_eq!(
-            state.steps[2],
-            vec![release(tile)],
-            "keyboard {keyboard}: the release stays after its press"
-        );
-        for _ in 0..4 {
-            state = LooperState::on_tick(state, &mut context);
-            assert!(!state.tiles[tile], "keyboard {keyboard}: no double hit");
-        }
+    assert_eq!(state.steps[1], vec![press(tile)]);
+    assert_eq!(
+        state.steps[2],
+        vec![release(tile)],
+        "the release stays after its press"
+    );
+    for _ in 0..4 {
         state = LooperState::on_tick(state, &mut context);
-        assert!(
-            state.tiles[tile],
-            "keyboard {keyboard}: the next pass plays it"
-        );
-        assert_eq!(state.trigger_types[tile], TileTriggerType::Activate);
-        state = LooperState::on_tick(state, &mut context);
-        assert!(!state.tiles[tile], "keyboard {keyboard}: and releases it");
+        assert!(!state.tiles[tile], "no double hit");
     }
+    state = LooperState::on_tick(state, &mut context);
+    assert!(state.tiles[tile], "the next pass plays it");
+    assert_eq!(state.trigger_types[tile], TileTriggerType::Activate);
+    state = LooperState::on_tick(state, &mut context);
+    assert!(!state.tiles[tile], "and releases it");
 }
 
 /// A pad held longer than a pass and let up during its press's step, as the loop plays that press
@@ -132,37 +99,26 @@ fn a_pad_held_over_a_pass_and_let_up_on_its_press_step_goes_dark_on_the_next_ste
     }
 }
 
-/// A keyboard key held past the loop's wrap, as a pad held down: the loop's replay of its press
-/// neither strikes it again nor ends it a step later; its release ends it then and there.
+/// A tile held past the loop's wrap: the loop's replay of its press neither strikes it again nor
+/// ends it a step later; its release ends it then and there.
 #[test]
-fn a_keyboard_key_held_past_the_wrap_plays_on_until_its_release() {
+fn a_tile_held_past_the_wrap_plays_on_until_its_release() {
     let mut context = phase_context(StepPhase::FirstHalf);
     let mut state =
         LooperState::init(serde_json::json!({ "mode": "overdub", "lengthSteps": 4 })).unwrap();
     state = LooperState::on_tick(state, &mut context);
     let tile = grid_index(2, 2);
-    assert!(record_outside_tile(
-        &mut state,
-        tile,
-        Some(DEFAULT_TILE_INTENSITY),
-        StepPhase::FirstHalf
-    ));
-    let mut triggers = Vec::new();
+    play(&mut state, tile, Some(100), StepPhase::FirstHalf);
     for _ in 0..6 {
         state = LooperState::on_tick(state, &mut context);
-        triggers.push(state.trigger_types[tile]);
+        let trigger = state.trigger_types[tile];
+        let plays = [TileTriggerType::Activate, TileTriggerType::Deactivate];
+        assert!(
+            state.tiles[tile] && !plays.contains(&trigger),
+            "{trigger:?}"
+        );
     }
-    assert!(
-        !triggers.contains(&TileTriggerType::Activate)
-            && !triggers.contains(&TileTriggerType::Deactivate),
-        "{triggers:?}"
-    );
-    assert!(record_outside_tile(
-        &mut state,
-        tile,
-        None,
-        StepPhase::FirstHalf
-    ));
+    play(&mut state, tile, None, StepPhase::FirstHalf);
     assert!(!state.tiles[tile]);
     state = LooperState::on_tick(state, &mut context);
     assert!(!state.tiles[tile]);

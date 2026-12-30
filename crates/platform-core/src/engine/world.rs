@@ -135,19 +135,6 @@ impl LayerWorld {
         })
     }
 
-    /// Whether it recorded the press or release, and what that did to the tiles.
-    pub(super) fn record_outside_tile(
-        &mut self,
-        tile: usize,
-        press: Option<u8>,
-        phase: StepPhase,
-    ) -> Result<(bool, TileChange), String> {
-        let before = self.model()?;
-        let recorded = self.state.record_outside_tile(tile, press, phase);
-        let after = self.model()?;
-        Ok((recorded, self.change(before, after)))
-    }
-
     /// See `NativeBehaviorState::set_setting`. Also returns what another page changed.
     pub(super) fn set_setting(&mut self, key: &str, value: &Value) -> (bool, Option<TileChange>) {
         self.set(|state| state.set_setting(key, value))

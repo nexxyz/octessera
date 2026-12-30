@@ -198,7 +198,6 @@ impl NativeRunner {
 
     fn copy_non_config_state_from(&mut self, source: &NativeRunner) {
         self.display = source.display.clone();
-        self.tile_holders = source.tile_holders;
         self.pending = source.pending.clone();
         self.restart_settings = source.restart_settings.clone();
         self.outbox = source.outbox.clone();
@@ -221,9 +220,10 @@ impl NativeRunner {
         self.play_live.external_clock = source.play_live.external_clock.clone();
     }
 
-    /// What a full-config apply keeps and a patch load ends: held gestures and Play FX, Transpose,
-    /// the menu's assign mode, and the notes still to end.
+    /// What a full-config apply keeps and a patch load ends: held tiles, gestures and Play FX,
+    /// Transpose, the menu's assign mode, and the notes still to end.
     fn copy_live_runtime_state_from(&mut self, source: &NativeRunner) {
+        self.tile_holders = source.tile_holders;
         self.grid_assign = source.grid_assign.clone();
         self.xy.touch = source.xy.touch.clone();
         self.xy.x_glide = source.xy.x_glide.clone();

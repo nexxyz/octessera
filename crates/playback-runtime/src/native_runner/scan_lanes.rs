@@ -7,7 +7,7 @@
 
 use super::link_arp_pool::TurnHolder;
 use super::link_events::LinkRelease;
-use super::live_keys::LiveFinger;
+use super::live_keys::LiveTile;
 use super::pad::Pad;
 use super::player::ArpTurn;
 use super::{
@@ -83,13 +83,10 @@ impl ScanLine {
     }
 
     /// What holds the turn of a key on `pad`: its lane when the line reads it, its tile off a scan
-    /// and under a finger.
-    pub(super) fn holder(&self, pad: Option<Pad>, finger: Option<LiveFinger>) -> TurnHolder {
-        let Some(pad) = pad else {
-            return TurnHolder::Key;
-        };
+    /// and when it is held live.
+    pub(super) fn holder(&self, pad: Pad, live_tile: Option<LiveTile>) -> TurnHolder {
         match &self.0 {
-            Some(strategy) if finger.is_none() => {
+            Some(strategy) if live_tile.is_none() => {
                 let (x, y) = pad.tile();
                 let lane =
                     platform_core::scan_line_position(GRID_WIDTH, GRID_HEIGHT, x, y, strategy);
@@ -103,8 +100,8 @@ impl ScanLine {
     pub(super) fn turn(&self, layer: usize, release: &LinkRelease) -> ArpTurn {
         ArpTurn {
             layer: layer as u8,
-            holder: self.holder(release.key.pad, release.finger),
-            finger: release.finger,
+            holder: self.holder(release.key.pad, release.live_tile),
+            live_tile: release.live_tile,
         }
     }
 }

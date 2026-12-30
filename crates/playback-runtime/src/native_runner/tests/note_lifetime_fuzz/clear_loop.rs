@@ -74,6 +74,7 @@ impl Run {
         if self.runner.transport.transport != RuntimeTransportState::Playing {
             self.input(at, json!({ "type": "button_s", "pressed": true }));
         }
+        self.lift_keyboard(at);
         let setup = self.loop_on_the_sampler(at);
         let tile = self.pad_tile();
         self.press(at, LOOPER, looper_action("setMode:overdub"));

@@ -1,4 +1,5 @@
 use super::dispatch_profile::Stage;
+use super::midi_echo::MidiInput;
 use super::{CoreRunner, HostAdapter, PlaybackRuntime, RuntimeDispatchInput, RuntimeIngest};
 use crate::protocol::{
     HostMessage, RunnerMessage, RuntimeErrorDomain, RuntimeErrorMetadata, RuntimeOperation,
@@ -103,7 +104,7 @@ impl PlaybackRuntime {
             }
         };
         while let Some(next) = queue.pop_front() {
-            let (relaying, relaying_control) = super::midi_echo::relayed_input(&next);
+            let midi_input = MidiInput::of(&next);
             let gated_error = match &next {
                 HostMessage::DeviceInput { input, .. } => self
                     .latched_errors
@@ -191,11 +192,9 @@ impl PlaybackRuntime {
                 .dispatch_profile
                 .as_ref()
                 .and_then(|profile| profile.start());
-            self.relaying_note = relaying;
-            self.relaying_control = relaying_control;
+            self.midi_input = midi_input;
             let ingest = self.ingest_core_messages(responses, runner, host);
-            self.relaying_note = None;
-            self.relaying_control = None;
+            self.midi_input = None;
             let ingest = ingest?;
             if let Some(profile) = self.dispatch_profile.as_mut() {
                 profile.record(Stage::Ingest, ingest_started);

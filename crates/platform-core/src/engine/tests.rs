@@ -1,5 +1,5 @@
 use super::*;
-use crate::grid::GRID_HEIGHT;
+use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
 use crate::interpretation::{
     AxisStrategy, InterpretationEventProfile, InterpretationStateProfile, TickStrategy,
     TileTriggerIntent, TileTriggerKind,

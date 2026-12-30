@@ -120,16 +120,20 @@ fn a_notes_in_pad_key_plays_the_lowest_tile_that_plays_its_own_pad() {
     }
 }
 
-/// With its voice only on a later section's tile the key still sounds as that pad, but no tile
-/// plays it, so the Looper records none.
+/// With its voice only on a later section's tile no tile plays the key's pad: it is silent, and the
+/// Looper records nothing.
 #[test]
-fn a_notes_in_pad_key_no_tile_plays_sounds_and_is_not_recorded() {
-    for kind in [InstrumentType::Drum, InstrumentType::Sampler] {
+fn a_notes_in_pad_key_no_tile_plays_is_silent_and_not_recorded() {
+    for kind in [
+        InstrumentType::Drum,
+        InstrumentType::Sampler,
+        InstrumentType::MidiDrum,
+    ] {
         let mut runner = repeating_looper();
         let key = assign_one_voice(&mut runner, kind, &[(5, 1)]);
-        let hits = pad_hits(&send_note(&mut runner, [0x90, key, 100]));
-        assert_eq!(hits.len(), 1, "{kind:?}");
-        assert_eq!((hits[0].pad, hits[0].pitch_cents), (13, 500), "{kind:?}");
+        let messages = send_note(&mut runner, [0x90, key, 100]);
+        assert!(pad_hits(&messages).is_empty(), "{kind:?}");
+        assert!(routed_events(&messages, true).is_empty(), "{kind:?}");
         assert!(recorded_events(&runner, 0).is_empty(), "{kind:?}");
     }
 }
@@ -148,12 +152,11 @@ fn a_notes_in_pad_key_lets_go_after_its_tile_was_remapped() {
             let mut runner = repeating_looper();
             let key = assign_one_voice(&mut runner, kind, &[(5, 1), (1, 3)]);
             runner.rebuild_menu();
-            let held = runner.held_keys.held_count();
             let down = send_note(&mut runner, [0x90, key, 100]);
-            if kind == InstrumentType::Drum {
-                assert_eq!(pad_hits(&down).len(), 1, "{case}");
+            if kind == InstrumentType::MidiDrum {
+                assert_eq!(routed_events(&down, true).len(), 1, "{case}");
             } else {
-                assert_eq!(runner.held_keys.held_count(), held + 1, "{case}");
+                assert_eq!(pad_hits(&down).len(), 1, "{case}");
             }
             if restamp {
                 assert!(runner.menu.focus_item_key(assign), "{case}");

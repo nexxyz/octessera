@@ -144,9 +144,8 @@ pub(super) fn rank(mode: ArpMode, id: KeyId, shift: i8) -> Rank {
     let (note, holder) = id;
     let copy = shift.unsigned_abs();
     let holder = match holder {
-        TurnHolder::Key => 0,
-        TurnHolder::Tile(pad) => pad.index() as u8 + 1,
-        TurnHolder::Lane(lane) => lane + 1,
+        TurnHolder::Tile(pad) => pad.index() as u8,
+        TurnHolder::Lane(lane) => lane,
     };
     match mode {
         ArpMode::OctaveSpread => (i32::from(note), holder, copy),

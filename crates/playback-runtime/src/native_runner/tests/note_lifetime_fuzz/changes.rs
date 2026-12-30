@@ -266,8 +266,7 @@ impl Run {
             14 if layer < KEYS_LAYERS => {
                 runner.select_layer_behavior(layer, "sequencer").unwrap();
                 runner.select_layer_behavior(layer, "keys").unwrap();
-                self.lit[layer] = [false; GRID_WIDTH * GRID_HEIGHT];
-                self.lift_fingers(&format!("{}*", self.step));
+                self.lift_from(&format!("{}*", self.step), layer);
             }
             // An X binding moving the layer's Root, Arp Mode or, on a poly layer, Lanes with
             // each step's tiles, or none.

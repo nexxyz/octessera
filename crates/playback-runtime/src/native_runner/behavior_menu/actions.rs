@@ -35,6 +35,7 @@ impl NativeRunner {
             DeviceInput::BehaviorAction(BehaviorActionInput {
                 action_type: action_type.clone(),
             }),
+            None,
         )?;
         self.keep_behavior_action_settings(layer_index, &before, &behavior_id);
         if let Some(answer) = self.behavior_action_answer(layer_index, &action_type) {

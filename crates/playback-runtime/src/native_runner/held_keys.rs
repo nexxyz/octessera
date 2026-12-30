@@ -124,8 +124,8 @@ impl HeldKeys {
             sound.start_into(landed.length_ms, out);
             return;
         }
-        if let Some(pad) = press.pad.filter(|_| press.is_live()) {
-            self.reassigned[slot] &= !(1 << pad.index());
+        if press.is_live() {
+            self.reassigned[slot] &= !(1 << press.pad.index());
         }
         let voice = sound.voice();
         let pad_voice = sound.pad_voice();
@@ -366,8 +366,7 @@ impl HeldKeys {
     /// Whether the press `release` lets go of was forgotten.
     pub(in crate::native_runner) fn has_forgotten(&self, release: &KeyRelease) -> bool {
         let pads = self.reassigned.get(usize::from(release.slot));
-        release.live
-            && (release.pad.zip(pads)).is_some_and(|(pad, pads)| pads >> pad.index() & 1 == 1)
+        release.live && pads.is_some_and(|pads| pads >> release.pad.index() & 1 == 1)
     }
 
     /// Releases the keys `slot` holds on its Sampler sample slot or Drum kit voice `pad_voice`.

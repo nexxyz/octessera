@@ -11,7 +11,7 @@ fn looper(length_steps: usize) -> LooperState {
 }
 
 fn key(state: &mut LooperState, press: Option<u8>, phase: StepPhase) {
-    record_outside_tile(state, TILE, press, phase);
+    play(state, TILE, press, phase);
 }
 
 /// The intensities the next `steps` steps strike `TILE` at, None where they do not.

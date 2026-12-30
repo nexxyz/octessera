@@ -1,17 +1,17 @@
-//! Who plays a key, a layer's step, a finger or a MIDI keyboard, and which of those a drain
-//! leaves down. A key carries its `Player`, and an Arp's note its `ArpTurn`, for as long as it sounds
-//! without looking inside them.
+//! Who plays a key, a layer's step or a live tile, and which of those a drain leaves down. A key
+//! carries its `Player`, and an Arp's note its `ArpTurn`, for as long as it sounds without looking
+//! inside them.
 
 use super::link_arp_pool::TurnHolder;
-use super::live_keys::LiveFinger;
+use super::live_keys::LiveTile;
 
 /// Who plays a key, for a drain to tell.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) struct Player {
-    /// The layer whose Link plays it; None for a Notes In key.
+    /// The layer whose Link plays it; None until that names itself.
     layer: Option<u8>,
-    /// The smallest drain setting that leaves it down on any layer; None for a step's key.
-    spared_from: Option<Spares>,
+    /// Pressed by a live tile, not by a step.
+    live: bool,
 }
 
 /// Whose turn an Arp's note is, for that one's release to end it and nothing another struck.
@@ -19,7 +19,7 @@ pub(super) struct Player {
 pub(super) struct ArpTurn {
     pub(super) layer: u8,
     pub(super) holder: TurnHolder,
-    pub(super) finger: Option<LiveFinger>,
+    pub(super) live_tile: Option<LiveTile>,
 }
 
 /// The keys a drain leaves down.
@@ -29,9 +29,10 @@ pub(super) enum Spares {
     Nothing,
     /// The live keys of layers without an Arp, as a pitch move that keeps an Arp's pools does.
     HeldLive,
-    /// The Notes In keys, as a closing Trigger Gate does.
-    Keyboard,
-    /// Those, the fingers' keys and every other layer's own, as a pausing layer does.
+    /// Nothing, and the sounds of instruments that ignore note-offs end too, as a closing Trigger
+    /// Gate does.
+    ClosedGate,
+    /// The live keys and every other layer's own, as a pausing layer does.
     Live,
 }
 
@@ -43,14 +44,6 @@ pub(super) struct Drain {
 }
 
 impl Player {
-    /// A MIDI keyboard's key.
-    pub(super) fn keyboard() -> Self {
-        Self {
-            spared_from: Some(Spares::Keyboard),
-            ..Self::default()
-        }
-    }
-
     pub(super) fn on_layer(self, layer: usize) -> Self {
         Self {
             layer: Some(layer as u8),
@@ -58,19 +51,16 @@ impl Player {
         }
     }
 
-    /// Pressed by a finger or a step's live tile, so its layer pausing leaves it down.
+    /// Pressed by a live tile, so its layer pausing leaves it down.
     pub(super) fn live(self) -> Self {
-        Self {
-            spared_from: Some(Spares::Live),
-            ..self
-        }
+        Self { live: true, ..self }
     }
 
-    /// Who plays the turns an Arp strikes of this one's key: a finger's own key is not among
+    /// Who plays the turns an Arp strikes of this one's key: a live tile's own key is not among
     /// them, so its layer pausing ends them.
     pub(super) fn arp_turn(self) -> Self {
         Self {
-            spared_from: self.spared_from.filter(|from| *from != Spares::Live),
+            live: false,
             ..self
         }
     }
@@ -81,15 +71,15 @@ impl Player {
     }
 
     pub(super) fn is_live(self) -> bool {
-        self.spared_from == Some(Spares::Live)
+        self.live
     }
 }
 
 impl Drain {
     /// Whether it leaves down a key `player` plays.
     pub(super) fn leaves(self, player: Player) -> bool {
-        player.spared_from.is_some_and(|from| self.spares >= from)
-            || self.spares == Spares::Live && player.layer.is_some_and(|by| by != self.layer)
+        self.spares == Spares::Live
+            && (player.live || player.layer.is_some_and(|by| by != self.layer))
     }
 
     pub(super) fn leaves_nothing(self) -> bool {
@@ -98,6 +88,6 @@ impl Drain {
 
     /// Whether it also ends the sounds of instruments that ignore note-offs.
     pub(super) fn cuts_all(self) -> bool {
-        self.spares == Spares::Keyboard
+        self.spares == Spares::ClosedGate
     }
 }

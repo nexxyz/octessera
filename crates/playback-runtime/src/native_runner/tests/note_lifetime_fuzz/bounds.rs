@@ -5,12 +5,11 @@ use super::setup::{KEYS_LAYERS, LOOPER};
 use super::{remembered_voices, Pitches, Run, CHECK_PULSES, TILES};
 use crate::native_runner::key_sound::released_voice;
 use crate::native_runner::link_events::{LinkEvent, LinkRelease};
-use crate::native_runner::live_keys::LiveFinger;
 use platform_core::{TileTriggerIntent, TileTriggerKind};
 use std::collections::BTreeSet;
 
 /// What a held key's origin layer shows at one check; on a Keys layer only the tiles the script
-/// holds, since one it let go stays lit only up to the next step.
+/// and its keyboard hold, since one it let go stays lit only up to the next step.
 pub(super) struct Shown {
     tiles: [bool; TILES],
     scans: bool,
@@ -22,16 +21,16 @@ pub(super) struct Shown {
 }
 
 impl Run {
-    /// Fails once a held key has had nothing behind it for longer than its grace. A key is
-    /// backed by its own layer, when that layer still plays its slot: the tile that pressed it
-    /// lit at the key's pitch or, on a scan, the key's lane lit under the bar or, on Keys, a
-    /// finger down in that lane; by any lit tile of a direct layer on its slot whose release
-    /// names it; by a queued release that names it; by its Notes In key or a live key down that
-    /// holds it, whose key-up ends it, and a live key left down fails the dark ending; or by its
-    /// own layer's Off not reaching it, which leaves it sounding by design until the drain that
-    /// puts the Off back. Each key in an Arp pool needs the same behind it. Runs every 1/16 step
-    /// and, `strict`, just before anything that drains, where a key unbacked for more than one
-    /// step of its own layer already counts as hung, so a drain cannot hide it.
+    /// Fails once a held key has had nothing behind it for longer than its grace. A key is backed
+    /// by its own layer, when that layer still plays its slot: the tile that pressed it lit at the
+    /// key's pitch or, on a scan, the key's lane lit under the bar or, on Keys, a finger down in
+    /// that lane; by any lit tile of a direct layer on its slot whose release names it; by a queued
+    /// release that names it; by a live key down that holds it, whose release ends it, and a live
+    /// key left down fails the dark ending; or by its own layer's Off not reaching it, which leaves
+    /// it sounding by design until the drain that puts the Off back. Each key in an Arp pool needs
+    /// the same behind it. Runs every 1/16 step and, `strict`, just before anything that drains,
+    /// where a key unbacked for more than one step of its own layer already counts as hung, so a
+    /// drain cannot hide it.
     pub(super) fn check_keys(&mut self, at: &str, strict: bool) {
         self.forget_pitches();
         self.take_drains();
@@ -47,7 +46,6 @@ impl Run {
         let shown = (0..LAYER_COUNT)
             .map(|layer| self.shown(layer))
             .collect::<Vec<_>>();
-        let keyboard = self.runner.keyboard_sounds();
         let mut still = BTreeSet::new();
         for slot in 0..INSTRUMENT_COUNT as u8 {
             for (pitch, sound, holds, origin, pressed, live) in self.runner.held_keys.keys_of(slot)
@@ -56,7 +54,7 @@ impl Run {
                     continue;
                 }
                 let key = (slot, pitch, sound.pad_voice());
-                if self.backs(key, origin, live, &shown, &keyboard) {
+                if self.backs(key, origin, live, &shown) {
                     continue;
                 }
                 still.insert(key);
@@ -85,30 +83,28 @@ impl Run {
             }
         }
         self.unbacked.retain(|key, _| still.contains(key));
-        self.check_arp_pools(at, strict, &shown, &keyboard);
+        self.check_arp_pools(at, strict, &shown);
+        self.check_keyboard_holds(at);
         self.check_live_keys_pooled(at);
         self.check_live_keys_held(at);
     }
 
     /// Every live key down has something the script holds down behind it: a lit tile of its
-    /// Keys layer, a finger on the real grid input, the Looper's held finger, or a keyboard key.
+    /// Keys layer, a finger on the real grid input, the Looper's held finger, or a key or pedal of
+    /// its keyboard.
     fn check_live_keys_held(&self, at: &str) {
-        for (layer, finger) in self.runner.live_key_fingers() {
-            let held = match finger {
-                LiveFinger::Tile(tile) => {
-                    let tile = usize::from(tile);
-                    layer < KEYS_LAYERS && self.lit[layer][tile]
-                        || self.fingers.get(&tile) == Some(&layer)
-                        || layer == LOOPER
-                            && self
-                                .looper_held
-                                .is_some_and(|(x, y)| y * GRID_WIDTH + x == tile)
-                }
-                LiveFinger::Note(note) => self.keyboard.contains(&(layer as u8, note)),
-            };
+        for (layer, live) in self.runner.live_key_tiles() {
+            let tile = usize::from(live.0);
+            let held = layer < KEYS_LAYERS && self.lit[layer][tile]
+                || self.fingers.get(&tile) == Some(&layer)
+                || layer == LOOPER
+                    && self
+                        .looper_held
+                        .is_some_and(|(x, y)| y * GRID_WIDTH + x == tile)
+                || self.keyboard_holds(layer, tile);
             assert!(
                 held,
-                "{at}: layer {layer}'s live key {finger:?} has nothing held behind it"
+                "{at}: layer {layer}'s live key on tile {tile} has nothing held behind it"
             );
         }
     }
@@ -119,7 +115,9 @@ impl Run {
         let mut tiles: [bool; TILES] = engine.model().unwrap().tiles.try_into().unwrap();
         if keys && layer < KEYS_LAYERS {
             for (index, tile) in tiles.iter_mut().enumerate() {
-                *tile &= self.lit[layer][index] || self.fingers.get(&index) == Some(&layer);
+                *tile &= self.lit[layer][index]
+                    || self.fingers.get(&index) == Some(&layer)
+                    || self.keyboard_holds(layer, index);
             }
         }
         Shown {
@@ -143,7 +141,6 @@ impl Run {
         (layer, origin): (Option<usize>, Option<u8>),
         pressed_live: bool,
         shown: &[Shown],
-        keyboard: &[(u8, u8)],
     ) -> bool {
         let runner = &self.runner;
         let names = |event: &LinkEvent| match event {
@@ -160,13 +157,12 @@ impl Run {
             .flatten()
             .flat_map(|entry| &entry.events)
             .any(names);
-        let keyboard = layer.is_none() && keyboard.contains(&(slot, pitch));
         let live = runner
             .live_keys
             .iter()
             .any(|key| key.holds(runner, (slot, pitch, pad_voice)));
         // An Off row sent elsewhere leaves a layer's own notes sounding by design, but a key
-        // pressed live ends at its finger-up whatever that row plays.
+        // pressed live ends at its release whatever that row plays.
         let off_left = !live
             && !pressed_live
             && layer.is_some_and(|layer| !self.offs_reach(layer, usize::from(slot)));
@@ -188,7 +184,7 @@ impl Run {
                         && self.pitch_of(layer, tile) == Some(pitch)
                 })
             });
-        queued || keyboard || live || own || named || off_left
+        queued || live || own || named || off_left
     }
 
     /// Whether `layer`'s Off ends its keys on `slot`: its Off row plays a note-off there and

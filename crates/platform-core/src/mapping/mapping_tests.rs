@@ -149,7 +149,7 @@ fn every_registered_set_and_root_maps_into_its_concrete_pitch_classes() {
                 let MusicalEvent::NoteOn { note, .. } = result.events[0] else {
                     panic!("expected note on");
                 };
-                assert!(note_matches_scale(note, &validate_config(&config)));
+                assert!(plays_note(&config, note));
             }
         }
     }
@@ -203,7 +203,7 @@ fn wrapped_notes_stay_on_scale_when_starting_note_is_off_scale() {
     let MusicalEvent::NoteOn { note, .. } = result.events[0] else {
         panic!("expected note on");
     };
-    assert!(note_matches_scale(note, &validate_config(&config)));
+    assert!(plays_note(&config, note));
     assert_ne!(note, 61);
 }
 
@@ -230,7 +230,7 @@ fn negative_wrapped_notes_stay_on_selected_scale() {
     let MusicalEvent::NoteOn { note, .. } = result.events[0] else {
         panic!("expected note on");
     };
-    assert!(note_matches_scale(note, &validate_config(&config)));
+    assert!(plays_note(&config, note));
 }
 
 #[test]
@@ -384,7 +384,7 @@ fn life_sized_degree_sweep_stays_inside_mapping_range_and_scale() {
             panic!("expected note on");
         };
         assert!((50..=74).contains(&i32::from(note)));
-        assert!(note_matches_scale(note, &validate_config(&config)));
+        assert!(plays_note(&config, note));
     }
 }
 
@@ -437,4 +437,10 @@ fn the_default_intensity_scale_keeps_every_intensity() {
     };
     assert_eq!(doubled.level(64), 127);
     assert_eq!(doubled.level(40), 80);
+}
+
+/// Whether `note` is one of `config`'s scale inside its range.
+fn plays_note(config: &MappingConfig, note: u8) -> bool {
+    let notes = ScaleNotes::of(config);
+    notes.notes[..notes.count].contains(&note)
 }

@@ -21,11 +21,6 @@ impl LaneInput {
         ])
     }
 
-    /// The input of a key from no tile at `level`.
-    pub(in crate::native_runner) fn of_level(level: u8) -> Self {
-        Self([None, None, Some(level.max(1))])
-    }
-
     /// `lane`'s value where this stands on its `source`.
     fn value(&self, source: ModulationAxis, lane: &NativeValueLane) -> Option<u8> {
         let position = self.0[source as usize]?;
@@ -40,19 +35,6 @@ impl NativeLinkIntensity {
             amount_pct: self.amount_pct,
             offset: self.offset,
         }
-    }
-
-    /// `intensity` scaled by Amount and moved by Offset, inside 0..127.
-    pub(in crate::native_runner) fn level(&self, intensity: u8) -> u8 {
-        self.scale().level(intensity)
-    }
-
-    /// The level a key pressed at `velocity` plays at, its velocity being its intensity; None
-    /// when it plays nothing: a key-up (velocity 0), or a key Amount and Offset take to 0.
-    pub(in crate::native_runner) fn key_level(&self, velocity: u8) -> Option<u8> {
-        (velocity > 0)
-            .then(|| self.level(velocity))
-            .filter(|level| *level > 0)
     }
 
     /// The velocity an intensity `level` plays at: its Velocity lane's value, or the base

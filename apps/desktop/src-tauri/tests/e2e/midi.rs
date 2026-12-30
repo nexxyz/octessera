@@ -2,7 +2,7 @@
 //! made a Drum), their end on a Mix mute and on the switch back to `MIDI inst.`, a MIDI Drum's
 //! stamped notes, a MIDI CC In mapping swept from an input port, kept across Save Default and a
 //! restart, a CC Learn from the input port kept by Auto Save, and keyboard notes from the input
-//! port playing their slot.
+//! port pressing their layer's tiles.
 use crate::device_menu::{confirm, open, press_back, select, set_number, set_until, tap};
 use crate::support::{reload_differences, seed_scenario_store, session_root};
 use octessera_desktop_lib::headless::{HeadlessSession, PlayedMidi};
@@ -443,7 +443,7 @@ fn cc_learn_from_the_input_port_auto_saves() {
 }
 
 #[test]
-fn keyboard_notes_from_the_input_port_play_their_slot_live() {
+fn keyboard_notes_from_the_input_port_press_their_layers_tiles_live() {
     let root = session_root("midi-keyboard");
     let _ = std::fs::remove_dir_all(&root);
     seed_scenario_store(&root);
@@ -466,7 +466,8 @@ fn keyboard_notes_from_the_input_port_play_their_slot_live() {
         .collect::<Vec<_>>();
     assert_eq!(
         notes,
-        vec![(true, 1, 60, 99), (false, 1, 60, 64)],
-        "channel 1 plays the I1 synth (copied by Send MIDI), channel 9 is ignored"
+        vec![(true, 1, 59, 99), (false, 1, 59, 64)],
+        "channel 1 plays the I1 synth (copied by Send MIDI) on the note of L1's scale nearest to \
+         the key, channel 9 is ignored"
     );
 }

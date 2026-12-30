@@ -182,28 +182,6 @@ macro_rules! native_behaviors {
                 }
             }
 
-            /// Whether a note played elsewhere than on the grid would be recorded now.
-            pub fn records_outside_tiles(&self) -> bool {
-                match self {
-                    $(Self::$world(state) => <$state>::records_outside_tiles(state),)*
-                    Self::Pattern(_) => false,
-                }
-            }
-
-            pub(crate) fn record_outside_tile(
-                &mut self,
-                tile: usize,
-                press: Option<u8>,
-                phase: StepPhase,
-            ) -> bool {
-                match self {
-                    $(Self::$world(state) => {
-                        <$state>::record_outside_tile(state, tile, press, phase)
-                    })*
-                    Self::Pattern(_) => false,
-                }
-            }
-
             fn serialize(&self) -> Result<Value, String> {
                 match self {
                     $(Self::$world(state) => <$state>::save(state),)*

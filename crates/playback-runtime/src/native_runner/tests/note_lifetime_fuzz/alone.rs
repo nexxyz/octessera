@@ -125,16 +125,12 @@ impl Run {
                 }
             }
         }
-        // Their Notes In keys let up and their waiting events played out first, and every press
+        // The Notes In keys let up and their waiting events played out first, and every press
         // and release their steps still quantize landed, so both play alone with nothing of
         // theirs still waiting that may end a key the row shares. A tap let go before its step
         // lights its tile for that step and lets its pitch go at the next, so each waits two
         // of its own steps.
-        for (channel, note) in self.runner.keyboard_keys() {
-            if [1, 3].contains(&channel) {
-                self.notes_in(at, channel, note, 0);
-            }
-        }
+        self.lift_keyboard(at);
         let ticks = self.runner.note_steps();
         for offset in 0..32 * STEP {
             if [1, 2].iter().all(|layer| {

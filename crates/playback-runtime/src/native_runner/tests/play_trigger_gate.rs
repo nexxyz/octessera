@@ -177,78 +177,43 @@ fn close_by_menu(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
     runner.messages_without_snapshot().unwrap()
 }
 
-/// A closing Trigger Gate never touches Notes In keys: a key held down keeps sounding until its own
-/// key-up, on Shift+Fn and the Mode row alike, and a new key plays while the gate is shut.
+/// A closing Trigger Gate ends a live key's note, a finger's and a Notes In key's alike, on
+/// Shift+Fn and the Mode row alike; its key-up then ends nothing, and a new key plays while the
+/// gate is shut.
 #[test]
-fn a_held_notes_in_key_outlasts_a_closing_gate_until_its_key_up() {
+fn a_closing_gate_ends_live_keys_and_new_ones_play_while_it_is_shut() {
     for close in [close_by_shift_fn, close_by_menu] {
         let mut runner = keyboard_runner("keys");
         runner.transport.transport = RuntimeTransportState::Playing;
         assert_eq!(note_ons(&send_note(&mut runner, [0x90, 60, 100])), [60]);
+        let down = device_input(&mut runner, json!({ "type": "grid_press", "x": 3, "y": 4 }));
+        let finger = note_ons(&down);
+        assert_eq!(finger.len(), 1, "{down:?}");
         let closed = close(&mut runner);
         assert_eq!(
             runner.layers[0].link.trigger_probability_mode,
             TriggerProbabilityMode::Zero
         );
-        assert!(note_offs(&closed).is_empty(), "{closed:?}");
+        let mut ended = note_offs(&closed);
+        ended.sort_unstable();
+        assert_eq!(ended, [60, finger[0]], "{closed:?}");
         assert_eq!(note_ons(&send_note(&mut runner, [0x90, 64, 100])), [64]);
-        assert_eq!(note_offs(&send_note(&mut runner, [0x80, 60, 0])), [60]);
+        assert!(note_offs(&send_note(&mut runner, [0x80, 60, 0])).is_empty());
         assert_eq!(note_offs(&send_note(&mut runner, [0x80, 64, 0])), [64]);
     }
 }
 
+/// A closing gate stops the Arp of a Notes In key still down.
 #[test]
-fn a_finger_key_still_ends_when_the_gate_closes() {
-    let mut runner = keyboard_runner("keys");
-    runner.transport.transport = RuntimeTransportState::Playing;
-    send_note(&mut runner, [0x90, 60, 100]);
-    let down = device_input(&mut runner, json!({ "type": "grid_press", "x": 3, "y": 3 }));
-    let finger = note_ons(&down);
-    assert_eq!(finger.len(), 1, "{down:?}");
-    let closed = close_by_menu(&mut runner);
-    assert_eq!(note_offs(&closed), finger, "only the finger's key ends");
-}
-
-/// The gate spares what a keyboard key holds, not what struck it last: the very note a finger
-/// struck again sounds on until the key-up.
-#[test]
-fn a_keyboard_keys_note_a_finger_struck_again_outlasts_a_closing_gate() {
-    let mut runner = keyboard_runner("keys");
-    runner.transport.transport = RuntimeTransportState::Playing;
-    let tile = json!({ "type": "grid_press", "x": 3, "y": 3 });
-    let [pitch] = note_ons(&device_input(&mut runner, tile.clone()))[..] else {
-        panic!("the tile plays one note");
-    };
-    device_input(
-        &mut runner,
-        json!({ "type": "grid_release", "x": 3, "y": 3 }),
-    );
-    send_note(&mut runner, [0x90, pitch, 100]);
-    device_input(&mut runner, tile);
-    let closed = close_by_menu(&mut runner);
-    assert!(note_offs(&closed).is_empty(), "{closed:?}");
-    assert_eq!(
-        note_offs(&send_note(&mut runner, [0x80, pitch, 0])),
-        [pitch]
-    );
-}
-
-/// A Notes In key held through a closing gate keeps arpeggiating until its key-up.
-#[test]
-fn a_held_notes_in_key_keeps_arpeggiating_through_a_closing_gate() {
+fn a_held_notes_in_key_stops_arpeggiating_as_its_gate_closes() {
     let mut runner = keyboard_runner("keys");
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.layers[0].link.arp.mode = ArpMode::Up;
     send_note(&mut runner, [0x90, 60, 100]);
     internal_pulses(&mut runner, 24);
     close_by_menu(&mut runner);
-    let turns = note_ons(&internal_pulses(&mut runner, 48));
-    assert!(
-        !turns.is_empty() && turns.iter().all(|note| *note == 60),
-        "{turns:?}"
-    );
+    assert!(note_ons(&internal_pulses(&mut runner, 48)).is_empty());
     send_note(&mut runner, [0x80, 60, 0]);
-    internal_pulses(&mut runner, 24);
     assert!(note_ons(&internal_pulses(&mut runner, 48)).is_empty());
 }
 

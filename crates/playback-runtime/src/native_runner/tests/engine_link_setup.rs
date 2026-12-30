@@ -188,7 +188,19 @@ const BINDINGS: [(&str, Move); 8] = [
     ("param:0:x:0", tap_live),
     ("param:0:y:0", tap_live),
     ("param:0:intensity:0", |runner, place| {
-        assert!(runner.apply_key_intensity(0, place as u8 * 18));
+        let intensity = Some(place as u8 * 18);
+        for (input, intensity) in [
+            (
+                platform_core::DeviceInput::GridPress { x: 5, y: 5 },
+                intensity,
+            ),
+            (platform_core::DeviceInput::GridRelease { x: 5, y: 5 }, None),
+        ] {
+            let result = runner.layer_engine_input_result(0, input, intensity);
+            runner
+                .layer_input_result_messages(0, result.unwrap())
+                .unwrap();
+        }
     }),
 ];
 
@@ -350,13 +362,12 @@ fn a_step_hands_a_moved_link_over_once_and_steps_presses_and_keys_none() {
     assert_eq!(runner.layer_link_refreshes, 0);
 }
 
-/// A Root that moves the pitches of a `none` layer ends the key held on it at the layer's next
-/// step, whether the layer is selected or not.
+/// A Root that moves the pitches of a layer ends the key held on it at the layer's next step,
+/// whether the layer is selected or not.
 #[test]
-fn a_root_moved_on_a_none_layer_ends_its_held_key_at_its_next_step() {
+fn a_root_moved_ends_a_held_key_at_its_layers_next_step() {
     for selected in [2, 0] {
         let mut runner = keyboard_runner("keys");
-        runner.select_layer_behavior(2, "none").unwrap();
         runner.select_active_layer(selected).unwrap();
         runner.instruments[2].kind = InstrumentType::Synth;
         runner.instruments[2].midi_enabled = false;
@@ -367,7 +378,8 @@ fn a_root_moved_on_a_none_layer_ends_its_held_key_at_its_next_step() {
         let step = runner.step_pulses_for_layer(2);
         internal_pulses(&mut runner, 2 * step + 1);
         send_note(&mut runner, [0x92, 60, 100]);
-        assert_eq!(runner.held_keys.held(2), [60]);
+        let held = runner.held_keys.held(2);
+        assert_eq!(held.len(), 1);
 
         send_cc(&mut runner, 1, 40);
         assert_ne!(runner.layers[2].link.root, "C");
@@ -380,7 +392,7 @@ fn a_root_moved_on_a_none_layer_ends_its_held_key_at_its_next_step() {
         }
         let off = MusicalEvent::NoteOff {
             channel: 2,
-            note: 60,
+            note: held[0],
         };
         assert_eq!(played, [off], "L{} selected", selected + 1);
         assert!(pulses > 1);

@@ -87,9 +87,7 @@ impl Run {
             );
             self.counts.wired_stops += usize::from(sounded != 0);
         }
-        for (channel, note) in self.keyboard.clone() {
-            self.notes_in(at, channel, note, 0);
-        }
+        self.lift_keyboard(at);
         let held = self.holding_keys();
         assert!(
             held.is_empty(),
@@ -275,14 +273,17 @@ impl Run {
             .collect()
     }
 
-    /// The held keys the keyboard key `note` on `channel` holds and no other live key does.
+    /// The held keys a live key on the tile that only the keyboard key `note` on `channel` holds,
+    /// holds and no other live key does.
     fn keys_only_held_by(&self, channel: u8, note: u8) -> Vec<(u8, u8, Option<u8>)> {
         let runner = &self.runner;
-        let keyboard = crate::native_runner::live_keys::LiveFinger::Note(note);
-        let mut keys = runner.live_keys.iter().zip(runner.live_key_fingers());
-        let Some((own, _)) =
-            keys.find(|(_, (layer, finger))| *layer == usize::from(channel) && *finger == keyboard)
-        else {
+        let layer = usize::from(channel);
+        let mut holders = runner.tile_holders;
+        let tile = holders.key(layer, note, None);
+        let mut keys = runner.live_keys.iter().zip(runner.live_key_tiles());
+        let Some((own, _)) = keys.find(|(_, (on, live))| {
+            *on == layer && tile.is_some_and(|tile| usize::from(live.0) == tile)
+        }) else {
             return Vec::new();
         };
         self.holding_keys()
@@ -334,7 +335,7 @@ impl Run {
     fn arp_voices(&self) -> Vec<String> {
         let runner = &self.runner;
         let mut lanes = Vec::new();
-        for (layer, _) in runner.live_key_fingers() {
+        for (layer, _) in runner.live_key_tiles() {
             let link = &runner.layers[layer].link;
             if link.arp.mode == ArpMode::None {
                 continue;
@@ -381,12 +382,11 @@ impl Run {
         );
     }
 
-    /// Stop cuts: no key stays held, nor any live key down, a finger's or a keyboard's; and
-    /// what it sends at that instant silences the internal audio and sends All Notes Off on
-    /// every channel in `sounded`.
+    /// Stop cuts: no key stays held, nor any live key down; and what it sends at that instant
+    /// silences the internal audio and sends All Notes Off on every channel in `sounded`.
     fn assert_after_stop(&self, at: &str, messages: &[RunnerMessage], sounded: u16) {
         let held = self.holding_keys();
-        let live = self.runner.live_key_fingers().collect::<Vec<_>>();
+        let live = self.runner.live_key_tiles().collect::<Vec<_>>();
         assert!(
             held.is_empty() && live.is_empty(),
             "{at}: Stop leaves {held:?} held and live keys {live:?} down"

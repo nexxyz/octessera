@@ -57,6 +57,7 @@ impl NativeRunner {
             PlatformAction::MidiPanic => {
                 // Every key goes, and so do the Arp's and the Delay queues' notes still to come.
                 self.drain_all_layer_notes();
+                self.let_every_tile_go();
                 self.show_toast("MIDI panic sent");
                 self.platform_effect_for_action(&action)
             }
@@ -80,7 +81,7 @@ impl NativeRunner {
                     id.as_deref(),
                 ));
                 // The keys the old port's keyboard holds have no key-up coming.
-                self.release_keyboard_notes(false);
+                self.let_keyboard_go();
                 self.platform_effect_for_action(&action)
             }
             PlatformAction::MidiCcLearn(slot) => {
@@ -305,6 +306,7 @@ impl NativeRunner {
             self.mark_system_dirty();
             self.save_system_change();
         }
+        self.let_every_tile_go();
         let panic = self.midi_panic_effect();
         self.outbox.push_platform_effect(panic);
         self.outbox

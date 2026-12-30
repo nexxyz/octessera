@@ -126,9 +126,9 @@ fn punch_out_and_stop_end_a_held_drum_keys_recording() {
     assert_eq!(stopped, recorded_until(stop, false, InstrumentType::Synth));
 }
 
-/// A Drum ignores the sustain pedal, so the recorded release is the key-up, not the pedal's.
+/// The pedal keeps a Drum key's tile down like any other, so the recorded release is the pedal's.
 #[test]
-fn a_drum_key_let_up_under_the_pedal_records_its_key_up() {
+fn a_drum_key_let_up_under_the_pedal_records_its_release_as_the_pedal_comes_up() {
     let mut runner = drum_looper(true);
     pedal(&mut runner, 127);
     internal_pulses(&mut runner, 12);
@@ -137,11 +137,11 @@ fn a_drum_key_let_up_under_the_pedal_records_its_key_up() {
     play(&mut runner, false, false);
     internal_pulses(&mut runner, 12);
     pedal(&mut runner, 0);
-    assert_eq!(recorded(&runner), ["1:press", "3:release"]);
+    assert_eq!(recorded(&runner), ["1:press", "4:release"]);
 }
 
-/// Another layer selected leaves the key down until its key-up; another Tile On instrument or
-/// a type change lets it up at the change. Each way its press gets one release.
+/// Another layer selected, another Tile On instrument and a type change all leave the key's tile
+/// down until its key-up, as a finger's: its press gets one release.
 #[test]
 fn a_drum_key_released_after_a_change_records_one_release() {
     for change in ["layer", "tile on inst", "type"] {
@@ -157,7 +157,7 @@ fn a_drum_key_released_after_a_change_records_one_release() {
                 .unwrap(),
             _ => runner.edit_menu_key("instruments.0.type", 1).unwrap(),
         };
-        assert_eq!(recorded(&runner).len(), 1 + usize::from(change != "layer"));
+        assert_eq!(recorded(&runner), ["1:press"], "{change}");
         send_note(&mut runner, [0x80, note, 0]);
         assert_eq!(recorded(&runner), ["1:press", "3:release"], "{change}");
         internal_pulses(&mut runner, 12);

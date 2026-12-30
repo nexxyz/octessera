@@ -110,7 +110,6 @@ mod instrument_runtime;
 mod instrument_type;
 mod json_path;
 pub(crate) mod json_voice_fields;
-mod keyboard_sustain;
 pub(crate) mod launch;
 mod layer_behavior_config;
 mod layer_replacement;
@@ -140,7 +139,7 @@ mod message_dispatch;
 mod midi_cc_in;
 mod midi_drum;
 mod midi_note_in;
-mod midi_note_sound;
+mod midi_note_pads;
 mod mix_mutes;
 mod modal_popups;
 mod modulation;
@@ -411,11 +410,8 @@ pub struct NativeRunner {
     link_lfos: [NativeLinkLfo; GLOBAL_LFO_COUNT],
     midi_cc_mappings: [midi_cc_in::NativeMidiCcMapping; midi_cc_in::MIDI_CC_SLOT_COUNT],
     midi_cc_learn: Option<midi_cc_in::MidiCcLearn>,
-    keyboard_notes: Vec<midi_note_in::HeldKeyboardNote>,
     slot_bends: slot_bend::SlotBends,
     played_bends: played_bends::PlayedBends,
-    /// Whether the sustain pedal is down on each keyboard channel.
-    sustain_down: [bool; LAYER_COUNT],
     /// The mod wheel, sustain pedal and channel pressure Notes Thru last passed on, per MIDI out
     /// channel, so turning Notes Thru off can put the ones not at rest back to 0.
     thru_controls: [notes_thru::ThruControls; 16],

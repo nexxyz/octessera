@@ -112,9 +112,8 @@ impl NativeRunner {
 
     /// Starts layer `layer_index`'s world over with the settings the menu shows, keeping what the
     /// player made: a hand-made world its steps or recording, a pattern its pressed edits. The keys
-    /// down under a finger or on a Notes In keyboard sound on. So does all a scan line plays, which goes
-    /// on over the new world; without one the old world's notes end. The layer goes on at its step, or
-    /// where `stand` puts it.
+    /// down live sound on. So does all a scan line plays, which goes on over the new world; without
+    /// one the old world's notes end. The layer goes on at its step, or where `stand` puts it.
     pub(super) fn restart_layer_world(
         &mut self,
         layer_index: usize,

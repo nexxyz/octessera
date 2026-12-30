@@ -18,14 +18,17 @@ fn finger(runner: &mut NativeRunner, down: bool) -> Vec<RunnerMessage> {
     device_input(runner, json!({ "type": kind, "x": 6, "y": 5 }))
 }
 
-fn hold_both(runner: &mut NativeRunner) {
+/// Presses a tile with a finger and another with a key, whose note it returns.
+fn hold_both(runner: &mut NativeRunner) -> u8 {
     finger(runner, true);
-    send_note(runner, [0x92, 30, 90]);
+    let key = key_beside_the_finger(runner, LOOPER);
+    send_note(runner, [0x92, key, 90]);
+    key
 }
 
-fn let_go_of_both(runner: &mut NativeRunner) {
+fn let_go_of_both(runner: &mut NativeRunner, key: u8) {
     finger(runner, false);
-    send_note(runner, [0x82, 30, 0]);
+    send_note(runner, [0x82, key, 0]);
 }
 
 #[test]
@@ -36,7 +39,7 @@ fn fingers_and_notes_in_keys_sound_through_a_pause() {
         press_play(&mut runner);
         run_to(&mut runner, 24);
         let before = held_on(&runner, LOOPER);
-        hold_both(&mut runner);
+        let key = hold_both(&mut runner);
         let both = held_on(&runner, LOOPER);
         assert_eq!(both.len(), before.len() + 2, "{before:?}, {both:?}");
         // The loop's own keys, as the live ones change as nothing but fingers do.
@@ -52,14 +55,14 @@ fn fingers_and_notes_in_keys_sound_through_a_pause() {
         let heard = pulse_by_pulse(&mut runner, 200);
         assert!(notes_of(&heard, LOOPER).is_empty());
         assert_eq!(held_on(&runner, LOOPER), live, "{at:?}");
-        let_go_of_both(&mut runner);
+        let_go_of_both(&mut runner, key);
         assert_eq!(held_on(&runner, LOOPER), Vec::<u8>::new(), "{at:?}");
 
-        hold_both(&mut runner);
+        let key = hold_both(&mut runner);
         assert_eq!(held_on(&runner, LOOPER).len(), 2, "pressed while paused");
         tap(&mut runner, PauseLayer, LOOPER);
         internal_pulses(&mut runner, 200);
-        let_go_of_both(&mut runner);
+        let_go_of_both(&mut runner, key);
         assert!(!paused(&runner, LOOPER));
     }
 }
@@ -73,7 +76,7 @@ fn the_arp_goes_on_with_the_live_keys_alone() {
         arp.octave_spread = 1;
         press_play(&mut runner);
         run_to(&mut runner, 24);
-        hold_both(&mut runner);
+        let key = hold_both(&mut runner);
         run_to(&mut runner, 60);
         tap(&mut runner, PauseLayer, LOOPER);
         run_to(&mut runner, 96);
@@ -82,8 +85,8 @@ fn the_arp_goes_on_with_the_live_keys_alone() {
         pitches.sort_unstable();
         pitches.dedup();
         assert!(heard.len() >= 8, "{heard:?}");
-        assert!(pitches.contains(&30) && pitches.len() <= 4, "{pitches:?}");
-        let_go_of_both(&mut runner);
+        assert!(pitches.len() == 4, "{pitches:?}");
+        let_go_of_both(&mut runner, key);
         let heard = pulse_by_pulse(&mut runner, 100);
         assert_eq!(notes_of(&heard, LOOPER), Vec::<u8>::new());
         assert_eq!(held_on(&runner, LOOPER), Vec::<u8>::new());

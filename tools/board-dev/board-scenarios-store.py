@@ -15,8 +15,9 @@ setups:
   keymap          Auto Save on, L1 a sequencer with an empty grid, keyboard capture allowed
   usb_looper      the usb_midi rig with Auto Save, Notes In on and Notes Thru off; L1 an empty 8-step 1/8
                   Looper on a Synth with Hold, tile (x, y) playing note 60 + x + 8y
-  usb_notes_in    the usb_midi rig with Notes In on and Notes Thru off; slot 1 a Synth with Hold that L1's
-                  keys play, L2 steps slot 5, a MIDI Inst. on channel 1, on tile (0, 0), which plays note 60
+  usb_notes_in    the usb_midi rig with Notes In on and Notes Thru off; slot 1 a Synth with Hold that L1, a
+                  Keys layer with a tile for every note from 60 to 123, plays; L2 steps slot 5, a MIDI
+                  Inst. on channel 1, on tile (0, 0), which plays note 60
   resets          Auto Save on, View on Back off, keyboard capture allowed, USB and audio outputs at
                   their factory values (so Factory System changes no device setting)
   unknown_key     System with an unknown top-level key
@@ -27,8 +28,9 @@ setups:
                   Note Preview on, On none, Hold = note on and Off = note off for slot 1, a Synth with Hold,
                   seeded with a diagonal of three cells whose middle one stays lit for one step and then
                   dies with the rest
-  usb_echo_midi   the usb_midi rig; slot 1 a MIDI Inst. on channel 1, Notes In and Notes Thru on; L1 steps C4 on slot 1
-                  every 1/16 (all of row 0 plays note 60) with slot 1's Gate at 150 ms
+  usb_echo_midi   the usb_midi rig; slot 1 a MIDI Inst. on channel 1 with its Gate at 150 ms, Notes In on; L2 steps
+                  C4 on it every 1/16 (all of row 0 plays note 60), and L1, a Keys layer, plays it too, so an
+                  echo that gets through sounds again
   usb_echo_synth  usb_echo_midi with slot 1 a Synth instead, mirrored by Send MIDI all inst.
   usb_two_layers_l1  the usb_midi rig; slot 1 a Synth with Hold, mirrored by Send MIDI all inst.; L1 scans
                   row 0 columns 0-3 and L2 columns 2-5 on slot 1, every tile playing note 60; L1 selected
@@ -84,6 +86,17 @@ def chromatic(layer):
     link = layer["link"]
     link["pitch"].update(root="C", scale="chromatic", startingNote=60, lowestNote=0, highestNote=127)
     link["pitch"].update(xSteps=1, ySteps=8)
+
+
+def keys(layer, slot):
+    """Every key of channel 1's keyboard strikes its tile at once."""
+    sequencer(layer, slot, set())
+    del layer["build"]["sequencer"], layer["build"]["savedState"]
+    layer["build"].update(behaviorId="keys", keys={"quantize": "immediate"})
+    layer["link"].update(scanMode="none")
+    layer["link"]["mapping"]["stable"]["action"] = "none"
+    chromatic(layer)
+    layer["name"] = "keys"
 
 
 def looper(layer, slot, length):
@@ -197,13 +210,15 @@ def main():
             config["autoSaveDefault"] = True
             patch_layers(music, {})
             looper(music["layers"][0], 0, 8)
+            chromatic(music["layers"][0])
             music["activeBehavior"] = "looper"
         else:
             # Channel 1 is L1's: its keys play the Synth while L2 steps the MIDI Inst.
-            patch_layers(music, {0: (0, set()), 1: (4, {(0, 0)})})
+            patch_layers(music, {1: (4, {(0, 0)})})
+            keys(music["layers"][0], 0)
+            music["activeBehavior"] = "keys"
             chromatic(music["layers"][1])
             midi_inst(instruments[4])
-        chromatic(music["layers"][0])
     elif setup == "usb_hold_trig":
         midi_rig(config)
         life = json.loads(json.dumps(music["layers"][0]))
@@ -229,8 +244,10 @@ def main():
         midi_rig(config)
         config["midi"]["notesIn"] = True
         config["midi"]["notesThru"] = setup == "usb_echo_midi"
-        patch_layers(music, {0: (0, {(x, 0) for x in range(8)})})
-        layer = music["layers"][0]
+        patch_layers(music, {1: (0, {(x, 0) for x in range(8)})})
+        keys(music["layers"][0], 0)
+        music["activeBehavior"] = "keys"
+        layer = music["layers"][1]
         layer["build"]["stepRate"] = "1/16"
         chromatic(layer)
         layer["link"].update(scanUnit="1/16")

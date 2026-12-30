@@ -3,7 +3,6 @@
 //! instrument's Note Off cuts. Off gives the note no release of its own.
 
 use super::held_keys::{KeyPress, Landed};
-use super::pad::Pad;
 use super::{InstrumentType, NativeInstrumentSlot, NativeRunner};
 use crate::delay_timing::clamp_visible_bpm;
 use crate::native_menu::{NativeMenuNoteGate, NOTE_GATE_MS};
@@ -92,13 +91,13 @@ pub(super) fn land_press(
     let Some(instrument) = instruments.get(usize::from(press.slot)) else {
         return Landed {
             length_ms: press.length_ms,
-            holds: press.holds,
+            holds: false,
             cuts: true,
             gated: press.length_ms.is_some(),
         };
     };
-    let holds = press.holds || holds_keys(instrument);
-    let gated = press.length_ms.is_some() && gates_turns(instrument, press.pad);
+    let holds = holds_keys(instrument);
+    let gated = press.length_ms.is_some() && gates_turns(instrument);
     let length_ms = match instrument.kind {
         InstrumentType::Drum | InstrumentType::Sampler => press.length_ms.filter(|_| gated),
         InstrumentType::MidiDrum if !holds => {
@@ -116,11 +115,11 @@ pub(super) fn land_press(
     }
 }
 
-/// Whether an Arp turn of a key on `pad` ends by the turn's Gate on `instrument`, not by its key's
-/// release: a pitched note, or a pad of a Hold Sampler.
-fn gates_turns(instrument: &NativeInstrumentSlot, pad: Option<Pad>) -> bool {
+/// Whether an Arp turn ends by its own Gate on `instrument`, not by its key's release: a pitched
+/// note, or a pad of a Hold Sampler.
+fn gates_turns(instrument: &NativeInstrumentSlot) -> bool {
     match instrument.kind {
-        InstrumentType::Sampler => holds_keys(instrument) && pad.is_some(),
+        InstrumentType::Sampler => holds_keys(instrument),
         kind => !kind.plays_pads(),
     }
 }

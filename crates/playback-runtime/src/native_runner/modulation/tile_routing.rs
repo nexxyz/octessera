@@ -79,7 +79,7 @@ pub(in crate::native_runner) fn route_tile_events(
                 channel: slot,
                 note,
             } => {
-                let pad = Some(Pad::of_tile(intent.x, intent.y));
+                let pad = Pad::of_tile(intent.x, intent.y);
                 routed.push(LinkEvent::Release(LinkRelease {
                     key: KeyRelease {
                         slot,
@@ -87,7 +87,7 @@ pub(in crate::native_runner) fn route_tile_events(
                         pad,
                         live: false,
                     },
-                    finger: None,
+                    live_tile: None,
                 }));
             }
             MusicalEvent::Cc { .. } => {}

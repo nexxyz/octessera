@@ -1,393 +1,144 @@
-//! Notes from a MIDI keyboard on channel n (1-8) play layer Ln live, through the same live keys a
-//! finger presses: on its Tile On instrument, with its Arp and the Retrig of the Delay Stamp on the
-//! tile the layer's mapping plays the note on (the one its Looper records) while the key is down,
-//! at the key's own note, with its velocity as the intensity the layer's Intensity Amount, Offset
-//! and lanes play, and through the layer's Play Transpose only with Notes In Transpose on. The
-//! layer's Looper, while overdubbing, records them as tile presses. Channels 9-16 play nothing.
+//! Notes from a MIDI keyboard on channel n (1-8) press layer Ln's tiles as a finger does, with the
+//! key's velocity as the press's intensity, and its sustain pedal (CC 64) keeps tiles down. Link
+//! chooses the tile: the one whose note is nearest to the key's, or on a Sampler, Drum or MIDI Drum
+//! the one whose pad plays the key. The tile stays the key's until its key-up, whatever changes in
+//! between. A key no tile answers to does nothing, and so do channels 9-16.
 
-use super::held_keys::{KeyPress, KeyRelease};
-use super::link_events::{LinkEvent, LinkPress, LinkRelease, PressSource};
-use super::live_keys::LiveFinger;
-use super::midi_note_sound::keyboard_pad;
-use super::modulation::tile_routing::lane_controls;
-use super::modulation::RoutedMusicalEvents;
+use super::midi_note_pads::pads_for_key;
+use super::native_layer::NativeLayer;
 use super::pad::Pad;
-use super::player::Player;
-use super::LAYER_COUNT;
-use super::{ArpMode, InstrumentType, NativeLinkIntensity, NativeLinkLayer, NativeRunner};
+use super::tile_holders::TileSet;
+use super::{NativeRunner, GRID_WIDTH, LAYER_COUNT};
 use crate::protocol::RunnerMessage;
-use crate::runtime::MidiNote;
-use platform_core::{grid_index, WaitingOffs};
+use crate::runtime::{MidiControlChange, MidiNote};
+use platform_core::DeviceInput;
 
-/// A keyboard key down that sounds, until its note-off, Notes In turning off, a drain of its
-/// layer, Stop, Panic or a patch load lets it up.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) struct HeldKeyboardNote {
-    /// The channel it came on, which is its layer.
-    layer: u8,
-    note: u8,
-    /// The slot it sounds on.
-    slot: u8,
-    /// The tile the layer's Looper recorded the press on.
-    recorded_tile: Option<u8>,
-    /// Its key is up but the sustain pedal on its channel holds it.
-    pub(super) sustained: bool,
-}
-
-impl HeldKeyboardNote {
-    pub(super) fn layer(&self) -> u8 {
-        self.layer
-    }
-
-    pub(super) fn note(&self) -> u8 {
-        self.note
-    }
-
-    pub(super) fn slot(&self) -> u8 {
-        self.slot
-    }
-}
+pub(super) const SUSTAIN_PEDAL: u8 = 64;
 
 impl NativeRunner {
     /// A note `PlaybackRuntime` recognized as the echo of one it sent never reaches here.
     pub(super) fn send_midi_note(&mut self, note: MidiNote) -> Result<Vec<RunnerMessage>, String> {
         let layer = usize::from(note.channel);
-        let plays = self.midi.enabled && self.midi.notes_in && layer < LAYER_COUNT;
-        // A key pressed while Notes In played still lets up after Notes In stops; a key-up of a
-        // key Notes In never pressed, such as the echo of a note-off this runtime sent, releases
-        // nothing.
-        let sustained = self
-            .sustain_down
-            .get(usize::from(note.channel))
-            .copied()
-            .unwrap_or(false);
-        // As a key-up, a key its layer's Intensity plays at 0 lets up its own note and plays none.
-        let level = self
-            .layers
-            .get(layer)
-            .map_or((note.velocity > 0).then_some(note.velocity), |layer| {
-                layer.link.intensity.key_level(note.velocity)
-            });
-        let mut routed = if level.is_none() && sustained {
-            self.sustain_keyboard_note(note.channel, note.note)
-        } else {
-            self.let_up_keyboard_note(note.channel, note.note)
-        };
-        let mut messages = Vec::with_capacity(4);
-        let mut moved_slots = false;
-        if let Some(level) = level.filter(|_| plays) {
-            match self.play_keyboard_note(note) {
-                Ok(Some(played)) => {
-                    routed.extend(played);
-                    // As at a live press, the key's modulation lands after its notes.
-                    moved_slots = self.apply_key_intensity(layer, level);
-                }
-                Ok(None) => {}
-                Err(error) => {
-                    self.sound_keys(&mut routed);
-                    self.pending_note_offs.extend(routed);
-                    return Err(error);
-                }
-            }
+        if layer >= LAYER_COUNT {
+            return self.messages_without_snapshot();
         }
-        self.sound_keys(&mut routed);
-        if moved_slots {
-            self.append_music_first_audio_commands(&mut messages);
-            self.append_pending_transpose_note_offs(&mut messages);
+        let plays = self.midi.enabled && self.midi.notes_in && note.velocity > 0;
+        let tile = plays.then(|| self.tile_for_key(layer, note.note)).flatten();
+        if let Some(left) = self.tile_holders.key(layer, note.note, tile) {
+            self.let_tile_go_silently(layer, left)?;
         }
-        if !routed.is_empty() {
-            let now = self.display.transients.now();
-            self.display.transients.trigger_event_dot(now);
-            self.push_event_messages(&mut messages, routed);
-        }
-        messages.extend(self.messages_without_snapshot()?);
-        Ok(messages)
-    }
-
-    /// A keyboard's All Notes Off on `channel` lets up every key still down on that channel.
-    pub(super) fn send_all_notes_off(&mut self, channel: u8) -> Result<Vec<RunnerMessage>, String> {
-        if let Some(down) = self.sustain_down.get_mut(usize::from(channel)) {
-            *down = false;
-        }
-        let notes = self
-            .keyboard_notes
-            .iter()
-            .filter(|held| held.layer == channel)
-            .map(|held| held.note)
-            .collect::<Vec<_>>();
-        let mut routed = RoutedMusicalEvents::default();
-        for note in notes {
-            routed.extend(self.let_up_keyboard_note(channel, note));
-        }
-        self.sound_keys(&mut routed);
         let mut messages = Vec::new();
-        self.push_event_messages(&mut messages, routed);
+        if let Some(tile) = tile {
+            self.mark_fast_autosave_dirty();
+            self.show_keyed_tiles(layer);
+            let (x, y) = (tile % GRID_WIDTH, tile / GRID_WIDTH);
+            let press = DeviceInput::GridPress { x, y };
+            let result = self.layer_engine_input_result(layer, press, Some(note.velocity))?;
+            messages = self.layer_input_result_messages(layer, result)?;
+        }
         messages.extend(self.messages_without_snapshot()?);
         Ok(messages)
     }
 
-    /// Puts the key down on the instrument its layer's hands play: held until its key-up on a Hold
-    /// slot or a MIDI Drum, otherwise played like a One-Shot Link note (its Gate, or the whole
-    /// sample). None when its layer plays nothing for the key.
-    fn play_keyboard_note(
-        &mut self,
-        note: MidiNote,
-    ) -> Result<Option<RoutedMusicalEvents>, String> {
-        let layer = usize::from(note.channel);
-        let offset = if self.midi.notes_in_transpose {
-            self.play_transpose_offset_for_layer(layer)
-        } else {
-            0
-        };
-        let heard = (i16::from(note.note) + i16::from(offset)).clamp(0, 127) as u8;
-        let link = &self.layers[layer].link;
-        let velocity = key_velocity(&link.intensity, note.velocity);
-        let sounding = link.live_target().and_then(|slot| {
-            let instrument = self.instruments.get(slot)?;
-            let pad = keyboard_pad(instrument, note.note, self.midi.notes_thru, link)?;
-            Some((slot as u8, instrument.kind, pad))
-        });
-        // A key its layer plays nothing for is not recorded either.
-        let Some((slot, kind, pad)) = sounding else {
-            return Ok(None);
-        };
-        // A drain waiting for the layer's step lands first, as at a grid press, so it ends the keys
-        // before this one instead of this one at the step.
-        let tile = self.keyboard_tile(layer, heard, pad);
-        let (recorded_tile, waiting) = self.record_keyboard_press(layer, tile, note.velocity)?;
-        let mut played = self.take_layer_drain(layer);
-        let finger = LiveFinger::Note(note.note);
-        let release = LinkRelease {
-            key: KeyRelease {
-                slot,
-                note: note.note,
-                pad: pad.flatten(),
-                live: true,
-            },
-            finger: Some(finger),
-        };
-        self.keyboard_notes.push(HeldKeyboardNote {
-            layer: note.channel,
-            note: note.note,
-            slot,
-            recorded_tile,
-            sustained: false,
-        });
-        match self.end_waiting_link_offs(layer, waiting) {
-            Ok(ended) => played.extend(ended),
-            Err(error) => {
-                self.sound_keys(&mut played);
-                self.pending_note_offs.extend(played);
-                return Err(error);
-            }
+    /// The tile the key `note` presses on `layer`: on a Tile On instrument that plays pads the
+    /// lowest whose own pad plays the key when pressed, else the one whose note is nearest to it,
+    /// as it sounds under the layer's Play Transpose or with In Transp. on as it is mapped.
+    fn tile_for_key(&self, layer: usize, note: u8) -> Option<usize> {
+        let NativeLayer { link, engine, .. } = &self.layers[layer];
+        let instrument = self.instruments.get(link.activate.slot);
+        if let Some(instrument) = instrument.filter(|instrument| instrument.kind.plays_pads()) {
+            return pads_for_key(instrument, note)
+                .filter(|pad| link.mapping_tile(pad.tile()) == pad.tile())
+                .filter(|pad| engine.plays_tile(pad.index()))
+                .min()
+                .map(Pad::index);
         }
-        let press = LinkPress {
-            key: KeyPress {
-                slot,
-                note: note.note,
-                pad: pad.flatten(),
-                velocity,
-                transpose: offset,
-                shift: 0,
-                length_ms: None,
-                // A MIDI Drum forwards the key as played; every other slot plays it as a Link note.
-                holds: kind == InstrumentType::MidiDrum,
-                keyboard: true,
-                player: Player::keyboard(),
-                turn: None,
-            },
-            source: PressSource::Keyboard(note.velocity),
-            finger: Some(finger),
-            arp_gap: None,
+        let offset = match self.midi.notes_in_transpose {
+            true => 0,
+            false => self.play_transpose_offset_for_layer(layer),
         };
-        let link = &self.layers[layer].link;
-        // The lane values ride with the press; the Arp sends them with each of its turns instead.
-        let mut down = match link.arp.mode {
-            ArpMode::None => lane_controls(&press, link).collect(),
-            _ => Vec::new(),
-        };
-        down.push(LinkEvent::Press(press));
-        let span = self.layer_rest_of_step(layer);
-        let link = &self.layers[layer].link;
-        let stamp = tile.and_then(|tile| link.delay_stamp_tiles.get(tile).copied());
-        let finger = (finger, stamp.unwrap_or(0));
-        played.extend(self.hold_live_key(layer, finger, down, Some(release), span));
-        Ok(Some(played))
+        let mapped = u8::try_from(i16::from(note) - i16::from(offset)).ok()?;
+        engine.tile_for_note(mapped)
     }
 
-    /// A Notes In key's `press`, played at `velocity`, struck again at an Arp turn: under
-    /// `transpose_offset`, the layer's Play Transpose, with In Transp. on, and its `link` as they
-    /// are now; None when its slot plays nothing for it now, or no pad where it was pressed on one.
-    pub(super) fn keyboard_press_now(
-        &self,
-        press: &KeyPress,
-        velocity: u8,
-        transpose_offset: i8,
-        link: &NativeLinkLayer,
-    ) -> Option<KeyPress> {
-        let offset = if self.midi.notes_in_transpose {
-            transpose_offset
-        } else {
-            0
-        };
-        let instrument = self.instruments.get(usize::from(press.slot))?;
-        let pad = keyboard_pad(instrument, press.note, self.midi.notes_thru, link)?.flatten();
-        if press.pad.is_some() && pad.is_none() {
-            return None;
+    /// A pedal move on its channel: down keeps the layer's tiles that are let go down, up lets
+    /// them go.
+    pub(super) fn move_sustain_pedal(&mut self, change: &MidiControlChange) -> Result<(), String> {
+        let layer = usize::from(change.channel);
+        if !self.midi.notes_in || layer >= LAYER_COUNT {
+            return Ok(());
         }
-        Some(KeyPress {
-            pad,
-            velocity: key_velocity(&link.intensity, velocity),
-            transpose: offset,
-            ..*press
-        })
+        if change.value >= 64 {
+            self.tile_holders.pedal_down(layer);
+            return Ok(());
+        }
+        self.lift_sustain_pedal(change.channel)
     }
 
-    /// The keyboard keys down, as (channel, note).
-    #[cfg(test)]
-    pub(super) fn keyboard_keys(&self) -> Vec<(u8, u8)> {
-        self.keyboard_notes
-            .iter()
-            .map(|held| (held.layer, held.note))
-            .collect()
+    /// Reset All Controllers, or its own move, brings the pedal on `channel` up.
+    pub(super) fn lift_sustain_pedal(&mut self, channel: u8) -> Result<(), String> {
+        let layer = usize::from(channel);
+        if layer >= LAYER_COUNT {
+            return Ok(());
+        }
+        let left = self.tile_holders.pedal_up(layer);
+        self.let_tiles_go(layer, &left)
     }
 
-    /// The keyboard keys sounding, as (slot, note).
-    #[cfg(test)]
-    pub(super) fn keyboard_sounds(&self) -> Vec<(u8, u8)> {
-        self.keyboard_notes
-            .iter()
-            .map(|held| (held.slot, held.note))
-            .collect()
+    /// A keyboard's All Notes Off on `channel` lets go of what its keys and pedal hold there.
+    pub(super) fn send_all_notes_off(&mut self, channel: u8) -> Result<Vec<RunnerMessage>, String> {
+        let layer = usize::from(channel);
+        if layer < LAYER_COUNT {
+            let left = self.tile_holders.keyboard_up(layer);
+            self.let_tiles_go(layer, &left)?;
+        }
+        self.messages_without_snapshot()
     }
 
-    /// Lets up the keyboard key on `channel` and `note` if it is down: its layer's Looper records
-    /// the release, and its live key lets go.
-    pub(super) fn let_up_keyboard_note(&mut self, channel: u8, note: u8) -> RoutedMusicalEvents {
-        let Some(index) = self
-            .keyboard_notes
-            .iter()
-            .position(|held| (held.layer, held.note) == (channel, note))
-        else {
-            return RoutedMusicalEvents::default();
-        };
-        let held = self.keyboard_notes.swap_remove(index);
-        self.let_go_of_keyboard_note(held)
-    }
-
-    pub(super) fn let_go_of_keyboard_note(
-        &mut self,
-        held: HeldKeyboardNote,
-    ) -> RoutedMusicalEvents {
-        let layer = usize::from(held.layer);
-        self.record_keyboard_release(layer, held.recorded_tile);
-        self.let_up_live_key(layer, LiveFinger::Note(held.note))
-    }
-
-    /// Releases every keyboard key still down, as Notes In turning off does, or with
-    /// `forwarded_only` just the keys forwarded to a MIDI slot, as Notes Thru turning off does.
-    pub(super) fn release_keyboard_notes(&mut self, forwarded_only: bool) {
+    /// The keyboard is gone, as when Notes In turns off or MIDI In moves to another port: what its
+    /// keys and pedals hold is let go on every layer.
+    pub(super) fn let_keyboard_go(&mut self) {
         self.release_thru_controls();
-        if !forwarded_only {
-            self.reset_keyboard_bend(None);
-            self.sustain_down = [false; LAYER_COUNT];
+        self.reset_keyboard_bend(None);
+        for layer in 0..LAYER_COUNT {
+            let left = self.tile_holders.keyboard_up(layer);
+            self.let_tiles_go_or_say(layer, &left);
         }
-        let (letting_up, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut self.keyboard_notes)
-            .into_iter()
-            .partition(|held| {
-                !forwarded_only
-                    || self
-                        .instruments
-                        .get(usize::from(held.slot))
-                        .is_some_and(|instrument| instrument.kind.is_midi())
-            });
-        self.keyboard_notes = kept;
-        let mut released = RoutedMusicalEvents::default();
-        for held in letting_up {
-            released.extend(self.let_go_of_keyboard_note(held));
+    }
+
+    /// Panic lets go of every tile, whatever holds it, as the way out of a key-up that never came.
+    pub(super) fn let_every_tile_go(&mut self) {
+        for layer in 0..LAYER_COUNT {
+            let left = self.tile_holders.all_up(layer);
+            self.let_tiles_go_or_say(layer, &left);
         }
-        self.sound_keys(&mut released);
+    }
+
+    fn let_tiles_go_or_say(&mut self, layer: usize, tiles: &TileSet) {
+        if let Err(error) = self.let_tiles_go(layer, tiles) {
+            self.show_toast(error);
+        }
+    }
+
+    fn let_tiles_go(&mut self, layer: usize, tiles: &TileSet) -> Result<(), String> {
+        for tile in (0..tiles.len()).filter(|tile| tiles[*tile]) {
+            self.let_tile_go_silently(layer, tile)?;
+        }
+        Ok(())
+    }
+
+    /// Lets `tile` of `layer` go; what that plays goes out with the next messages.
+    fn let_tile_go_silently(&mut self, layer: usize, tile: usize) -> Result<(), String> {
+        let released = self.let_tile_go(layer, tile)?;
         self.pending_note_offs.extend(released);
+        self.show_keyed_tiles(layer);
+        Ok(())
     }
 
-    /// Lets every keyboard key of `layer`, or of every layer, and every key sounding on a slot in
-    /// the `slots` bit mask up without a release of its own, after a drain released their keys,
-    /// so a later key-up ends nothing.
-    pub(super) fn forget_keyboard_notes(&mut self, layer: Option<usize>, slots: u16) {
-        let (forgotten, kept) = std::mem::take(&mut self.keyboard_notes)
-            .into_iter()
-            .partition(|held| {
-                layer.is_none_or(|layer| usize::from(held.layer) == layer)
-                    || slots >> held.slot & 1 == 1
-            });
-        self.keyboard_notes = kept;
-        for held in forgotten {
-            self.record_keyboard_release(usize::from(held.layer), held.recorded_tile);
+    /// The grid shows `layer`'s tiles, which a key moved without a snapshot of its own.
+    fn show_keyed_tiles(&mut self, layer: usize) {
+        if layer == self.active_layer_index {
+            self.display.transients.mark_presentation_due();
         }
     }
-
-    /// The tile a key plays as on its layer: the tile of the `pad` a Drum,
-    /// Sampler or MIDI Drum key played, on the other slots the tile the layer's mapping plays as
-    /// the note `heard` under the Play Transpose its Looper replays with.
-    fn keyboard_tile(
-        &mut self,
-        layer: usize,
-        heard: u8,
-        pad: Option<Option<Pad>>,
-    ) -> Option<usize> {
-        if let Some(pad) = pad {
-            let (x, y) = pad?.tile();
-            let tile = grid_index(x, y);
-            // A tile that repeats another's mapping does not play its own pad.
-            let plays_pad = self.layers[layer].engine.mapping_tile_index(tile) == tile;
-            return plays_pad.then_some(tile);
-        }
-        let offset = self.play_transpose_offset_for_layer(layer);
-        let mapped = u8::try_from(i16::from(heard) - i16::from(offset)).ok()?;
-        self.layers[layer].engine.tile_for_note(mapped)
-    }
-
-    /// The layer's overdubbing Looper records the key on its `tile`, with its `velocity` as the
-    /// intensity the loop plays it at. Returns the tile with the
-    /// Link Offs still waiting on it, which the press ends first.
-    fn record_keyboard_press(
-        &mut self,
-        layer: usize,
-        tile: Option<usize>,
-        velocity: u8,
-    ) -> Result<(Option<u8>, WaitingOffs), String> {
-        let phase = self.layer_step_phase(layer);
-        let engine = &mut self.layers[layer].engine;
-        if !engine.records_outside_notes() {
-            return Ok(Default::default());
-        }
-        let Some(tile) = tile else {
-            return Ok(Default::default());
-        };
-        let Some(waiting) = engine.record_outside_tile(tile, Some(velocity), phase)? else {
-            return Ok(Default::default());
-        };
-        self.mark_fast_autosave_dirty();
-        Ok((u8::try_from(tile).ok(), waiting))
-    }
-
-    fn record_keyboard_release(&mut self, layer: usize, recorded_tile: Option<u8>) {
-        let Some(tile) = recorded_tile else {
-            return;
-        };
-        let phase = self.layer_step_phase(layer);
-        let recorded =
-            self.layers[layer]
-                .engine
-                .record_outside_tile(usize::from(tile), None, phase);
-        if !matches!(recorded, Ok(None)) {
-            self.mark_fast_autosave_dirty();
-        }
-    }
-}
-
-/// The velocity a Notes In key at `velocity` plays at through its layer's `intensity`, from a
-/// level of at least 1: a key at 0 never gets this far.
-fn key_velocity(intensity: &NativeLinkIntensity, velocity: u8) -> u8 {
-    intensity.velocity(intensity.level(velocity).max(1))
 }

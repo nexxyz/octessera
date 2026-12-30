@@ -80,16 +80,41 @@ fn a_looper_that_is_not_selected_records_its_channels_keys() {
     );
 }
 
+/// A key between two tiles' notes sounds as the nearest one's and records on it.
 #[test]
-fn a_note_no_tile_plays_still_sounds_but_is_not_recorded() {
-    let notes = tile_notes();
-    let unmapped = (0..=127).find(|note| !notes.contains(note)).unwrap();
+fn a_note_no_tile_plays_sounds_and_records_as_the_nearest() {
     let mut runner = playing_looper();
+    let link = &mut runner.layers[0].link;
+    (link.scale, link.root) = ("major".into(), "C".into());
+    runner.refresh_all_layer_links();
+    let messages = send_note(&mut runner, [0x90, 61, 100]);
+    assert_eq!(audio(&messages), vec![note_on(0, 60, 100, None)]);
+    let tile = runner.layers[0].engine.tile_for_note(60).unwrap();
+    assert_eq!(recorded_events(&runner, 0)[0]["tile"], json!(tile));
+}
 
-    let messages = send_note(&mut runner, [0x90, unmapped, 100]);
-
-    assert_eq!(audio(&messages), vec![note_on(0, unmapped, 100, None)]);
-    assert!(recorded_events(&runner, 0).is_empty());
+#[test]
+fn a_note_beyond_the_layers_range_is_silent_and_not_recorded() {
+    let mut runner = playing_looper();
+    (
+        runner.layers[0].link.lowest_note,
+        runner.layers[0].link.highest_note,
+    ) = (48, 72);
+    runner.refresh_all_layer_links();
+    for note in [47, 73] {
+        assert!(
+            audio(&send_note(&mut runner, [0x90, note, 100])).is_empty(),
+            "{note}"
+        );
+        assert!(recorded_events(&runner, 0).is_empty(), "{note}");
+    }
+    for note in [48, 72] {
+        assert_eq!(
+            audio(&send_note(&mut runner, [0x90, note, 100])).len(),
+            1,
+            "{note}"
+        );
+    }
 }
 
 #[test]
@@ -118,8 +143,8 @@ fn a_drum_slot_records_its_lowest_tile_stamped_with_the_voice() {
     );
 }
 
-/// A key down while its layer's Tile On instrument changes lets up at the change, where the Looper
-/// records its release; the key-up after records nothing more.
+/// A key down while its layer's Tile On instrument changes keeps its tile down, as a finger does:
+/// the Looper records one release, at its key-up.
 #[test]
 fn a_key_held_across_a_tile_on_inst_change_records_its_release_once() {
     let note = tile_notes()[0];

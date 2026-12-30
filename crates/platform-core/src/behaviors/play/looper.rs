@@ -11,7 +11,6 @@ use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-pub(crate) use recording::record_outside_tile;
 use recording::{end_presses_played, punch, record_event, take_skip_once};
 use saved::{normalize_length, normalize_mode, resize_steps};
 
@@ -49,9 +48,6 @@ pub struct LooperState {
     /// The tiles a step pressed and then released, which go dark at the next step.
     #[serde(skip, default = "no_tiles")]
     released_after_press: Vec<bool>,
-    /// How many keys recorded from outside the grid are still down on each tile.
-    #[serde(skip, default = "zero_per_tile")]
-    keyboard_down: [u8; TILE_COUNT],
     /// How hard the last press of each tile, live or replayed, played.
     #[serde(skip, default = "default_intensities")]
     tile_intensities: [u8; TILE_COUNT],
@@ -202,14 +198,11 @@ impl BehaviorWorld for LooperState {
         state.skip_once.retain(|&(marked, _)| {
             usize::from(marked) != step && usize::from(marked) < state.length_steps
         });
-        // A key recorded from outside the grid, such as on a MIDI keyboard, stays down as a pad held
-        // down does until its release, without striking: it sounded where it was played.
-        let down = down_tiles(&state);
-        let tiles = combined_tiles(&down, &playback_tiles);
+        let tiles = combined_tiles(&state.held_tiles, &playback_tiles);
         let mut trigger_types = trigger_types_from_tiles(&state.tiles, &tiles);
         // A press on a tile still lit from the step before strikes it again.
         for (tile, trigger) in trigger_types.iter_mut().enumerate() {
-            if pressed[tile] && !down[tile] {
+            if pressed[tile] && !state.held_tiles[tile] {
                 *trigger = TileTriggerType::Activate;
             }
         }
@@ -243,8 +236,7 @@ impl BehaviorWorld for LooperState {
         state.steps = before.steps;
         resize_steps(&mut state.steps, state.length_steps);
         state.held_tiles = before.held_tiles;
-        state.keyboard_down = before.keyboard_down;
-        state.tiles = combined_tiles(&down_tiles(state), &state.playback_tiles);
+        state.tiles = combined_tiles(&state.held_tiles, &state.playback_tiles);
         state.skip_once = before.skip_once;
         state.recorded_presses = before.recorded_presses;
         state.recorded_press_steps = before.recorded_press_steps;
@@ -280,19 +272,6 @@ impl BehaviorWorld for LooperState {
         }
         set_length(state, value.as_u64().unwrap_or(0) as usize);
         true
-    }
-
-    fn records_outside_tiles(state: &LooperState) -> bool {
-        state.mode == LooperMode::Overdub
-    }
-
-    fn record_outside_tile(
-        state: &mut LooperState,
-        tile: usize,
-        press: Option<u8>,
-        phase: StepPhase,
-    ) -> bool {
-        record_outside_tile(state, tile, press, phase)
     }
 
     fn config_menu() -> Vec<BehaviorConfigItem> {
@@ -381,7 +360,7 @@ fn apply_grid_input(
         };
         record_event(&mut state, event, phase);
     }
-    let tiles = combined_tiles(&down_tiles(&state), &state.playback_tiles);
+    let tiles = combined_tiles(&state.held_tiles, &state.playback_tiles);
     let trigger_types = trigger_types_from_tiles(&state.tiles, &tiles);
     LooperState {
         tiles,
@@ -404,7 +383,7 @@ fn releases_in_loop(state: &LooperState, tile: usize) -> bool {
 
 fn clear_loop(state: LooperState) -> LooperState {
     let playback_tiles = vec![false; TILE_COUNT];
-    let tiles = combined_tiles(&down_tiles(&state), &playback_tiles);
+    let tiles = combined_tiles(&state.held_tiles, &playback_tiles);
     let trigger_types = trigger_types_from_tiles(&state.tiles, &tiles);
     LooperState {
         tiles,
@@ -415,13 +394,6 @@ fn clear_loop(state: LooperState) -> LooperState {
         recorded_presses: no_tiles(),
         ..state
     }
-}
-
-/// The tiles down: pads held and keys recorded from outside the grid still down.
-fn down_tiles(state: &LooperState) -> Vec<bool> {
-    (0..TILE_COUNT)
-        .map(|tile| state.held_tiles[tile] || state.keyboard_down[tile] > 0)
-        .collect()
 }
 
 fn combined_tiles(held_tiles: &[bool], playback_tiles: &[bool]) -> Vec<bool> {

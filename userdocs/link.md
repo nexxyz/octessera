@@ -62,7 +62,8 @@ to the layer's **Tile On Inst** (under Events), the moment you touch them, even
 while everything is stopped. It starts out as the layer's own instrument: Layer
 1 plays Instrument 1, and so on. Your hands and the world always share it, and
 while **Tile On** sends anything but `note on`, your presses stay silent and
-only change the grid.
+only change the grid. The layer plays that change at its next step, so in `keys`
+a silent tap you let go of before then changes nothing you hear.
 
 Whether a press sounds right away depends on the behavior:
 
@@ -242,8 +243,7 @@ There are four ways to get there:
   pages](behaviors.md#sequencer-accents-and-pages).
 - **The world decides.** A fast ball or a big splash hits harder. See
   [What makes a world play louder](behaviors.md#what-makes-a-world-play-louder).
-- **Your keyboard decides.** A MIDI keyboard on Notes In plays as hard as you
-  do.
+- **Your keyboard decides.** A MIDI keyboard's keys play as hard as you do.
 - **You push the whole layer.** Put its Intensity **Amount** or **Offset** on an
   Aux encoder and lean on it when the chorus comes.
 

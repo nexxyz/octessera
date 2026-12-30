@@ -124,7 +124,6 @@ fn a_midi_drum_hit_takes_the_duration_its_slot_has_when_it_lands() {
     let (press, _) = super::arp_fixtures::synth_key(0, 38);
     let press = crate::native_runner::held_keys::KeyPress {
         length_ms: Some(100),
-        holds: false,
         ..press
     };
     let landed = crate::native_runner::note_gate::land_press(&press, &runner.instruments, 120.0);
@@ -328,23 +327,23 @@ fn a_notes_in_key_on_a_one_shot_pitched_slot_plays_its_gate() {
     let synth = send_note(&mut runner, [0x90, 60, 100]);
     assert_eq!(audio(&synth), vec![note_on(0, 60, 100, Some(150))]);
     assert!(audio(&send_note(&mut runner, [0x80, 60, 0])).is_empty());
-    assert!(runner.keyboard_notes.is_empty(), "the key is up");
+    assert!(runner.keyboard_keys().is_empty(), "the key is up");
 
-    let forwarded = send_note(&mut runner, [0x92, 62, 90]);
+    let forwarded = send_note(&mut runner, [0x92, 62, 96]);
     assert_eq!(
         midi(&forwarded),
-        vec![note_on(MIDI_OUT_CHANNEL, 62, 90, Some(300))]
+        vec![note_on(MIDI_OUT_CHANNEL, 62, 100, Some(300))]
     );
     assert!(midi(&send_note(&mut runner, [0x82, 62, 0])).is_empty());
 
     runner.instruments[MIDI_SLOT].note_off_cuts = true;
-    send_note(&mut runner, [0x92, 62, 90]);
+    send_note(&mut runner, [0x92, 62, 96]);
     assert_eq!(
         midi(&send_note(&mut runner, [0x82, 62, 0])),
         vec![note_off(MIDI_OUT_CHANNEL, 62)],
         "with Note Off at cut the key-up ends the note early"
     );
-    assert!(runner.keyboard_notes.is_empty());
+    assert!(runner.keyboard_keys().is_empty());
 }
 
 /// A bound edit the apply quietly puts back, without a toast saying why, shows the value that

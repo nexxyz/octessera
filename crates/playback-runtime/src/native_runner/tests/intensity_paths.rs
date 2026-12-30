@@ -199,8 +199,9 @@ fn every_path_of_a_tile_plays_its_intensity_through_amount_and_offset() {
     }
 }
 
-/// A Notes In key, whose velocity 0 is its key-up, live and in its layer's Arp, on Keys and on a
-/// Sequencer alike; it has no tile, so it moves no X or Y Slot.
+/// A Notes In key, whose velocity 0 is its key-up, live and in its layer's Arp, on Keys and as a
+/// Sequencer's Note Preview alike; its tile, the bottom left one, moves the X and Y Slots as a
+/// finger there does.
 #[test]
 fn a_notes_in_key_plays_its_velocity_through_amount_and_offset() {
     for (key, amount, offset, velocity) in CASES.into_iter().filter(|case| case.0 > 0) {
@@ -216,6 +217,7 @@ fn a_notes_in_key_plays_its_velocity_through_amount_and_offset() {
             };
             runner.test_set_midi_enabled(true);
             runner.midi.notes_in = true;
+            runner.layers[0].link.note_preview = true;
             runner.layers[0].link.arp.mode = arp;
             scale(&mut runner, amount, offset);
             bind_slot(&mut runner);
@@ -228,11 +230,14 @@ fn a_notes_in_key_plays_its_velocity_through_amount_and_offset() {
             runner.instruments[1].volume = UNMOVED;
             runner.instruments[2].volume = UNMOVED;
             let mut notes = played(&send_note(&mut runner, [0x90, 60, key]));
-            notes.extend(steps(&mut runner, 8));
+            if keys {
+                notes.extend(steps(&mut runner, 8));
+            }
             let what = format!("{name} at {key}, {amount} %, {offset}");
             assert_plays(&notes, least, velocity, &what);
             let volumes = [0, 1, 2].map(|slot| runner.instruments[slot].volume);
-            let moved = [slot_volume(velocity), UNMOVED, UNMOVED];
+            let on_tile = velocity.map_or(UNMOVED, |_| 0);
+            let moved = [slot_volume(velocity), on_tile, on_tile];
             assert_eq!(volumes, moved, "{what}: the Slots");
         }
     }
@@ -255,7 +260,8 @@ fn the_last_key_down_that_plays_sets_the_intensity_slot() {
     }
     send_note(&mut runner, [0x80, 67, 0]);
     assert_eq!(runner.instruments[0].volume, slot_volume(Some(80)));
-    runner.instruments[0].kind = InstrumentType::None;
+    runner.layers[0].link.activate.slot = usize::MAX;
+    runner.refresh_all_layer_links();
     assert!(played(&send_note(&mut runner, [0x90, 62, 20])).is_empty());
     assert_eq!(runner.instruments[0].volume, slot_volume(Some(80)));
 }

@@ -142,6 +142,15 @@ fn a_stamped_grid_goes_by_its_stamps_alone() {
     assert_eq!(nearest_tile_for_note(&profile, &stamped(&[]), 60), None);
 }
 
+#[test]
+fn a_tile_plays_unless_the_layer_plays_stamps_and_it_has_none() {
+    let profile = whole_grid();
+    assert!((0..GRID_WIDTH * GRID_HEIGHT).all(|tile| plays_tile(&profile, &major(), tile)));
+    let config = stamped(&[(9, 40)]);
+    assert!(plays_tile(&profile, &config, 9));
+    assert!(!plays_tile(&profile, &config, 10));
+}
+
 /// Under Mapping Repeat every section plays the first one's notes, so a note lies in the first
 /// section, and the notes only the other sections would have are out of reach.
 #[test]

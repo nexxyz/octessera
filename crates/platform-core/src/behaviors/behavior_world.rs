@@ -81,22 +81,6 @@ pub(crate) trait BehaviorWorld: Sized + Serialize + DeserializeOwned {
         Self::render_model(state)
     }
 
-    /// Whether a note played elsewhere than on the grid, such as on a MIDI keyboard, would be recorded now.
-    fn records_outside_tiles(_state: &Self) -> bool {
-        false
-    }
-
-    /// Records a tile pressed, at an intensity, or let go elsewhere than on the grid; false when it
-    /// records nothing.
-    fn record_outside_tile(
-        _state: &mut Self,
-        _tile: usize,
-        _press: Option<u8>,
-        _phase: StepPhase,
-    ) -> bool {
-        false
-    }
-
     /// The behavior's settings rows. An empty list means the behavior has no Settings entry at
     /// all, so a behavior whose actions turn saved settings (`action_setting_keys`) must list rows.
     fn config_menu() -> Vec<BehaviorConfigItem> {

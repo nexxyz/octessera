@@ -343,7 +343,7 @@ fn a_quantized_keys_preview_on_a_scan_ends_on_its_finger_up() {
                 platform_core::DeviceInput::GridPress { x: 5, y: 6 },
                 platform_core::DeviceInput::GridRelease { x: 5, y: 6 },
             ] {
-                let result = runner.layer_engine_input_result(0, input).unwrap();
+                let result = runner.layer_engine_input_result(0, input, None).unwrap();
                 runner.messages_with_layer_input_result(0, result).unwrap();
             }
         };
@@ -389,7 +389,7 @@ fn a_preview_pressed_as_its_layer_drains_ends_on_its_finger_up() {
             platform_core::DeviceInput::GridPress { x: 2, y: 5 },
             platform_core::DeviceInput::GridRelease { x: 2, y: 5 },
         ] {
-            let result = runner.layer_engine_input_result(0, input).unwrap();
+            let result = runner.layer_engine_input_result(0, input, None).unwrap();
             runner.messages_with_layer_input_result(0, result).unwrap();
         }
     };
