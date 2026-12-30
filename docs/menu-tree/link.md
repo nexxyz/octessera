@@ -541,7 +541,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   line is the pool for as long as its tiles are down, so a Speed faster than the Scan Unit
   arpeggiates the column inside its step, and the line moving on empties it. A run of lit tiles of
   one note along a lane is one turn the whole way, in `poly` as in `mono`; two lanes on one note
-  are two turns, and an Off in one lane lets go of that lane's only.
+  are two turns, and the Off that ends one lane's run lets go of that lane's only.
 - A note that goes from one tile to another at one instant, one tile's Off and the other's On landing
   together, keeps its place: the new tile's key takes over the old one's, so with Octaves 1 `up` still
   plays C C+12 C C+12 as a scan line, or a ball, moves along a grid row of C.

@@ -251,8 +251,8 @@ impl ArpPool {
 
     /// Takes out the key `release` names that `finger` holds, or with none the layer's steps, and
     /// sends the release of its turns into `out` unless someone else still holds it. A release on
-    /// no pad, or from a tile that holds no key itself, as a scan's Off from the next tile of its
-    /// lane, names every key of its note, on a scan those of its lane.
+    /// no pad names every key of its note, and so does one from a tile that holds no key itself, but
+    /// on a scan, whose Off comes from the next tile of a lane, only that lane's if it holds any.
     pub(super) fn let_go(
         &mut self,
         release: &KeyRelease,
@@ -261,15 +261,19 @@ impl ArpPool {
         out: &mut Vec<KeyEvent>,
     ) {
         let id = key_id(release.note, release.pad);
-        let held = |key: &PoolKey| {
-            (key.press.key.note, key.press.finger) == (release.note, finger)
-                && line.one_lane(key.press.key.pad, release.pad) != Some(false)
-        };
-        let own = release.pad.is_some()
-            && (self.keys.iter().chain(&self.covered)).any(|key| held(key) && key.id() == id);
+        let held = |key: &PoolKey| (key.press.key.note, key.press.finger) == (release.note, finger);
+        let one_lane = |key: &PoolKey| line.one_lane(key.press.key.pad, release.pad) == Some(true);
+        let down = || (self.keys.iter().chain(&self.covered)).filter(|key| held(key));
+        let own = release.pad.is_some() && down().any(|key| key.id() == id);
+        let lane = down().any(one_lane);
         let from = out.len();
         self.retain(|key| {
-            let stays = !held(key) || own && key.id() != id;
+            let named = if own {
+                key.id() == id
+            } else {
+                !lane || one_lane(key)
+            };
+            let stays = !(held(key) && named);
             if !stays {
                 out.push(KeyEvent::ReleaseTurns(KeyRelease {
                     pad: key.press.key.pad,

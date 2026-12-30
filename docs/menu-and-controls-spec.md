@@ -2255,9 +2255,8 @@ Keys (instruments in either Note Mode):
   turn or one of a `hold` Sampler's pad, which play their Gate of the Arp Speed, and a Link MIDI Drum
   hit are never held down; a
   release that lands takes its own tile's key out of that layer's Arp pool, or with none there, as a
-  scan's Off from the lane's next tile, the keys the layer's events hold on that note, on a scan in
-  that lane; a finger or a
-  Notes In key keeps its own. For keys never held down the table only
+  scan's Off from the lane's next tile, the keys the layer's events hold on that note, only
+  that lane's if it holds any; a finger or a Notes In key keeps its own. For keys never held down the table only
   remembers what they sound, so a note-off (with `Note Off` at `cut`) or a drain can still end
   that sound whenever it comes; a Link MIDI Drum hit at Gate `Off` sends no note-off of its own,
   so only a drain, Stop or Panic ends it. A note-off it ignores
