@@ -367,10 +367,10 @@ Set `Link > Lx > Arp > Mode`:
   **Follow Pitch** and a pad climbs with them, leave it off and it simply comes
   around more often.
 
-Every lit tile gets its own turn, even when several tiles play the same note.
-Out of the box all tiles in a grid row do just that, so the more of them you
-light, the more often you hear that note: three tiles on C and one on E play
-C C C E. A handy way to lean on a note. If you'd rather have a melody, turn up
+Without a scan line every lit tile gets its own turn, even when several tiles
+play the same note. Out of the box all tiles in a grid row do just that, so the
+more of them you light, the more often you hear that note: three tiles on C and
+one on E play C C C E. A handy way to lean on a note. If you'd rather have a melody, turn up
 **X Steps**, and the tiles of a grid row spread over different notes.
 
 On a Drum or Sampler every pad is a turn, and a pad with nothing on it is a

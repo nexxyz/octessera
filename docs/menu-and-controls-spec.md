@@ -2472,7 +2472,8 @@ Keys (instruments in either Note Mode):
   Resume a Speed after its last paused turn, Synced on its grid's next step at or after that. Keys joining or leaving keep the pattern's place, a joining key playing in the current pass when its place is still ahead, else in the next pass (on Up, Down, Bounce and Octave Spread ahead of the note played last in the pattern's direction, even when that note's key has left since, that note pressed again not being ahead of itself, and on Bounce once it played its top only on the way down; after a Mode or Octaves change, until the next turn, and on Outside In, Rotating and Random when its place in the new pattern comes after the note due next or right before it with only other new keys between; on Strum, which plays keys in the order they went down, always; a pass that just played its last note takes a joining key the same way, so a key that sorts past the note played follows it at once and one behind it waits for the next pass, which starts from the beginning); an empty
   pool starts it again. A key that no Off reaches stays in the pool until Stop, a drain, a patch load, Restart
   Layer of its layer or a Reset of its instrument, as a held note that no Off reaches sounds
-  on. Every tile down is a turn of its own, by note and then by pad, whatever its pad has on it. An edit
+  on. Every tile down, or on a scan every lane, is a turn of its own, by note and then by what holds
+  it, whatever its pad has on it. An edit
   that does not drain the layer plays from the next turn: see
   [Link > Arp](menu-tree/link.md#arp).
 - So on a scanning layer whose pitch stays put along the lane, lit steps in a row play one long

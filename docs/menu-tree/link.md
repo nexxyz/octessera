@@ -529,8 +529,8 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   Keys a step presses together join in the order the layer plays them. A pool has no cap: a dense
   world gives a long sweep, so tame it with the Speed or the behavior.
 - A turn belongs to what holds it: a tile, lit or under a finger, or on a scan the lane, as the line
-  reads one tile a lane. So every tile down is a turn of its own, on every instrument, also when several tiles play one note:
-  with X Steps at 0 a grid row plays one note, so three tiles on C and one on E play `C C C E` in
+  reads one tile a lane. So every tile down is a turn of its own, on every instrument, also when
+  several tiles play one note: with X Steps at 0 a grid row plays one note, so three tiles on C and one on E play `C C C E` in
   `up`. A Notes In key is a turn of its own too, next to a tile on the same note, unless it plays that
   tile's pad at that tile's note. Each lets go of its own turn only. The
   layer's events and a finger on one tile hold one turn together: the last to press plays, and the
