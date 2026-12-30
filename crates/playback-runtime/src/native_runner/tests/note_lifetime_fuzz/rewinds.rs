@@ -194,10 +194,14 @@ impl Run {
         let (_, length) = self.looper_steps();
         let middle = 1 + length / 2;
         // Two tiles the Sampler stamps with different pads: on one pad they would share a key, and
-        // the second tile's release would end the first one's replay.
+        // the second tile's release would end the first one's replay. A tile whose pad an edit
+        // cleared would play no key.
         let x = self.rng.below(GRID_WIDTH as u64 - 2) as usize;
-        let first = self.rng.below(4) as usize * GRID_WIDTH + x;
+        let from = self.rng.below(4) as usize * GRID_WIDTH + x;
         let pads = self.runner.pad_voices(2);
+        let first = (from..TILES)
+            .find(|tile| pads[*tile].is_some())
+            .expect("the Sampler has a pad");
         let second = (first + 1..TILES)
             .find(|tile| pads[*tile].is_some() && pads[*tile] != pads[first])
             .expect("the Sampler has a second pad");
