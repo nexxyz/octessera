@@ -251,8 +251,10 @@ impl NativeRunner {
         for (slot, pass) in passes.into_iter().enumerate() {
             if let Some(mut pass) = pass.filter(|_| started >> slot & 1 == 0) {
                 let pool = &mut self.link_arp.pools[layer_index][slot];
-                pool.hand_on(&mut pass, arp);
-                pool.follow(pass, arp);
+                if pool.changed() {
+                    pool.hand_on(&mut pass, arp);
+                    pool.follow(pass, arp);
+                }
             }
         }
         if let Some(now) = now {

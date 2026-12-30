@@ -1,12 +1,13 @@
 //! One Arp pool: an instrument's keys down on one layer, in the order they joined, and where its
 //! pattern is. A key joining or leaving, a release or a Retrig window closing alike, keeps the
 //! pattern's place: it goes on from the note due next, or from a key that joined just before that
-//! note. The layer's steps, each finger and each Notes In key hold a pitch on their own: the
-//! last to press it plays, over the others, and each lets go of only its own key.
+//! note. Each key is the turn of what holds it, a tile, a lane or a Notes In key: where a finger and
+//! the layer's steps hold one tile, the last to press plays, over the other, and each lets go of only
+//! its own.
 
 use super::held_keys::{KeyEvent, KeyRelease};
 use super::link_arp_clock::ArpTime;
-use super::link_arp_order::{rank, NoteId, Pass, Pattern, PatternNote, Rank};
+use super::link_arp_order::{rank, NoteId, Pass, Pattern, Rank};
 use super::link_events::LinkPress;
 use super::live_keys::LiveFinger;
 use super::pad::Pad;
@@ -67,8 +68,8 @@ impl PoolKey {
 
 /// One instrument's keys down on one layer, in the order they joined, with where its pattern is:
 /// the turn it plays next, the note it played last, the pass's Rotating step and Random draw, when
-/// that turn falls and the Speed and Timing that placed it, the Custom step it played last, and a
-/// buffer to build the pattern in.
+/// that turn falls and the Speed and Timing that placed it, the Custom step it played last, and the
+/// pattern as last built.
 #[derive(Clone, Debug, Default)]
 pub(super) struct ArpPool {
     pub(super) keys: Vec<PoolKey>,
@@ -87,9 +88,12 @@ pub(super) struct ArpPool {
     pub(super) clocked: Option<(ArpSpeed, ArpTiming)>,
     /// The Custom step it played last, for Assign to mark; a turn of another Mode clears it.
     pub(super) step: Option<usize>,
-    scratch: Vec<PatternNote>,
-    /// The ids of the keys down as `pass_notes` last read them, sorted.
+    built: Option<Pattern>,
+    /// Whether keys joined, left or moved since the pattern was built.
+    changed: bool,
+    /// The ids of the keys down as `pass_notes` last read them, and as they are now, sorted.
     stood: Vec<KeyId>,
+    down: Vec<KeyId>,
     /// The note and pad of each key a Reset Instrument dropped, for the fuzz to tell it from a key
     /// lost.
     #[cfg(test)]
@@ -106,7 +110,8 @@ pub(super) struct PassNotes {
 }
 
 impl ArpPool {
-    /// The pool's pattern for its current pass under `arp`; hand it back with `put_back`.
+    /// The pool's pattern for its current pass under `arp`, built again only if the keys or the pass
+    /// changed; hand it back with `put_back`.
     pub(super) fn pattern(&mut self, arp: &NativeLinkArp) -> Pattern {
         let pass = Pass {
             mode: arp.mode,
@@ -114,11 +119,18 @@ impl ArpPool {
             rotation: self.rotation,
             seed: self.seed,
         };
-        Pattern::of(&self.keys, pass, std::mem::take(&mut self.scratch))
+        let changed = std::mem::take(&mut self.changed);
+        match self.built.take() {
+            Some(built) if !changed && built.pass() == pass => built,
+            built => {
+                let buffer = built.map(Pattern::into_buffer).unwrap_or_default();
+                Pattern::of(&self.keys, pass, buffer)
+            }
+        }
     }
 
     pub(super) fn put_back(&mut self, pattern: Pattern) {
-        self.scratch = pattern.into_buffer();
+        self.built = Some(pattern);
     }
 
     /// The notes of the pool's pass; None for an empty pool, and for a Custom one, whose place is
@@ -129,7 +141,6 @@ impl ArpPool {
         }
         self.stood.clear();
         self.stood.extend(self.keys.iter().map(PoolKey::id));
-        self.stood.sort_unstable();
         let pattern = self.pattern(arp);
         let notes = (0..pattern.turns())
             .filter_map(|place| pattern.id_at(&self.keys, place))
@@ -150,29 +161,37 @@ impl ArpPool {
     /// the pass and as the note played last, so a note that goes from one tile to another at one
     /// instant keeps its place.
     pub(super) fn hand_on(&mut self, pass: &mut PassNotes, arp: &NativeLinkArp) {
+        self.stood.sort_unstable();
+        self.down.clear();
+        self.down.extend(self.keys.iter().map(PoolKey::id));
+        self.down.sort_unstable();
         let mut taken = None;
         for left in &self.stood {
-            if self.keys.iter().any(|key| key.id() == *left) {
+            if self.down.binary_search(left).is_ok() {
                 continue;
             }
-            let joined = |key: &&PoolKey| {
-                let id = key.id();
-                id.0 == left.0 && Some(id) > taken && self.stood.binary_search(&id).is_err()
+            let joined = |id: &&KeyId| {
+                id.0 == left.0 && Some(**id) > taken && self.stood.binary_search(id).is_err()
             };
-            let Some(heir) = self.keys.iter().filter(joined).min_by_key(|key| key.id()) else {
+            let Some(heir) = self.down.iter().copied().find(|id| joined(&id)) else {
                 continue;
             };
-            taken = Some(heir.id());
+            taken = Some(heir);
             for note in pass.notes.iter_mut().filter(|note| note.0 == *left) {
-                note.0 = heir.id();
+                note.0 = heir;
             }
             if let Some((_, shift)) = self.last.filter(|last| last.0 == *left) {
-                self.last = Some((heir.id(), shift));
-                let rank = rank(arp.mode, heir.id(), shift);
+                self.last = Some((heir, shift));
+                let rank = rank(arp.mode, heir, shift);
                 self.played = self.played.map(|_| rank);
                 pass.played = pass.played.map(|_| rank);
             }
         }
+    }
+
+    /// Whether keys joined, left or moved since the pattern was last read.
+    pub(super) fn changed(&self) -> bool {
+        self.changed
     }
 
     /// Goes on after keys joined or left from the first note of `pass` still to play and still
@@ -250,6 +269,7 @@ impl ArpPool {
                 }
                 None => {
                     self.keys.remove(index);
+                    self.changed = true;
                 }
             }
         }
@@ -294,6 +314,7 @@ impl ArpPool {
     /// After keys moved to other pitches: one that meets another holder's goes under it, a second
     /// one of the same holder goes, and a covered one with nothing over it any more plays.
     pub(super) fn settle_moved_keys(&mut self) {
+        self.changed = true;
         let mut index = 1;
         while index < self.keys.len() {
             let id = self.keys[index].id();
@@ -367,10 +388,13 @@ impl ArpPool {
         let down = self.keys.iter().position(|key| key.id() == joining.id());
         let Some(down) = down else {
             self.keys.push(joining);
+            self.changed = true;
             return;
         };
         let over = std::mem::replace(&mut self.keys[down], joining);
         let key = &self.keys[down];
+        // Where its copies end moves with the transpose.
+        self.changed |= over.press.key.transpose != key.press.key.transpose;
         self.covered.retain(|under| !under.same_holder(key));
         if !over.same_holder(key) {
             self.covered.push(over);

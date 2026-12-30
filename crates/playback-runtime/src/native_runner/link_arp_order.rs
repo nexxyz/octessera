@@ -21,7 +21,7 @@ pub(super) type Rank = (i32, u8, u8);
 
 /// How one pass of a pool's pattern goes: the Mode, Octaves, the pass's Rotating step and its
 /// Random draw.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Pass {
     pub(super) mode: ArpMode,
     pub(super) octaves: u8,
@@ -31,9 +31,10 @@ pub(super) struct Pass {
 
 /// One pass of a pool's pattern: its notes in the order they play. Direct and Chord Strike play
 /// every note each turn and Strum one key's notes; the other modes one note a turn.
+#[derive(Clone, Debug)]
 pub(super) struct Pattern {
     notes: Vec<PatternNote>,
-    mode: ArpMode,
+    pass: Pass,
     keys: usize,
 }
 
@@ -71,9 +72,14 @@ impl Pattern {
         }
         Self {
             notes,
-            mode: pass.mode,
+            pass,
             keys: keys.len(),
         }
+    }
+
+    /// The pass it is of.
+    pub(super) fn pass(&self) -> Pass {
+        self.pass
     }
 
     /// The buffer the pattern was built in.
@@ -83,7 +89,7 @@ impl Pattern {
 
     /// How many turns one pass takes.
     pub(super) fn turns(&self) -> usize {
-        match self.mode {
+        match self.pass.mode {
             ArpMode::Direct | ArpMode::ChordStrike => 1,
             ArpMode::Strum => self.keys,
             _ => self.notes.len(),
@@ -92,7 +98,7 @@ impl Pattern {
 
     /// The notes turn `place` plays.
     pub(super) fn turn(&self, place: usize) -> &[PatternNote] {
-        match self.mode {
+        match self.pass.mode {
             ArpMode::Direct | ArpMode::ChordStrike => &self.notes,
             ArpMode::Strum => {
                 let start = self.notes.iter().position(|note| note.key == place);
@@ -116,7 +122,7 @@ impl Pattern {
     /// Where the note turn `place` starts with sorts, as `rank` has it.
     pub(super) fn rank_at(&self, keys: &[PoolKey], place: usize) -> Option<Rank> {
         let note = self.turn(place).first()?;
-        Some(rank(self.mode, keys[note.key].id(), note.shift))
+        Some(rank(self.pass.mode, keys[note.key].id(), note.shift))
     }
 
     /// The first turn that starts with note `id`, or with `last` the last one, as on Bounce's way
