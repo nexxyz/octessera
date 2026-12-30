@@ -110,6 +110,9 @@ impl NativeLayerEngine {
             Vec::new()
         } else {
             let heard = self.link.take_unplayed();
+            if moved_from.is_none() {
+                self.world.inputs_played(&now.tiles);
+            }
             self.world
                 .step_events(moved_from.as_ref(), &now, heard.as_deref())
         };
@@ -238,6 +241,7 @@ impl NativeLayerEngine {
     }
 
     pub fn reset_transport_phase(&mut self) {
+        self.world.inputs_dropped();
         self.link.start_over();
         self.world.start_over();
     }
@@ -253,6 +257,9 @@ impl NativeLayerEngine {
     }
 
     pub fn set_interpretation_profile(&mut self, interpretation_profile: InterpretationProfile) {
+        if self.link.scans() != interpretation_profile.scans() {
+            self.world.inputs_dropped();
+        }
         self.link.set_interpretation_profile(interpretation_profile);
     }
 

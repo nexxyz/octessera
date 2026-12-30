@@ -136,6 +136,10 @@ impl BehaviorWorld for ReactionDiffusionState {
         state
     }
 
+    fn settle_inputs(state: &mut ReactionDiffusionState, lit: &[bool], played: bool) {
+        state.played.settle_inputs(lit, played);
+    }
+
     fn render_model(state: &ReactionDiffusionState) -> BehaviorRenderModel {
         let (tiles, intensities) = lit_levels(state.b.iter().copied(), VISIBLE, FULL_CONCENTRATION);
         BehaviorRenderModel {

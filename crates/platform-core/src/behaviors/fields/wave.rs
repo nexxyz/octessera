@@ -135,6 +135,10 @@ impl BehaviorWorld for WaveState {
         state
     }
 
+    fn settle_inputs(state: &mut WaveState, lit: &[bool], played: bool) {
+        state.played.settle_inputs(lit, played);
+    }
+
     fn render_model(state: &WaveState) -> BehaviorRenderModel {
         let swings = state.displacement.iter().map(|v| v.unsigned_abs() as u8);
         let (tiles, intensities) = lit_levels(swings, VISIBLE as u8, FULL_SWING);

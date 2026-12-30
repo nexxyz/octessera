@@ -66,6 +66,27 @@ fn input(behavior: NativeBehavior, engine: &NativeLayerEngine, roll: u64) -> Vec
     ]
 }
 
+/// Stops the transport or turns Scan on and off again, each with the drain that ends every note.
+fn stop_or_turn_scan(engine: &mut NativeLayerEngine, roll: u64) {
+    engine.forget_drained_notes();
+    if roll.is_multiple_of(2) {
+        engine.reset_transport_phase();
+        return;
+    }
+    let direct = engine.interpretation_profile().clone();
+    let mut scanning = direct.clone();
+    scanning.state.enabled = true;
+    scanning.state.tick = TickStrategy::ScanColumnActive {
+        sections: None,
+        direction: Default::default(),
+        repeat_mapping: false,
+    };
+    engine.set_interpretation_profile(scanning);
+    engine.play_step(None, |_| true).unwrap();
+    engine.forget_drained_notes();
+    engine.set_interpretation_profile(direct);
+}
+
 /// Activates of one default run, every step played as the engine plays it, whose tile stayed
 /// dark longer than `allowed_dark_steps` without a Deactivate, which leaves a note on a Hold
 /// instrument sounding forever. With `taps`, a random tap or action comes before some steps.
@@ -96,6 +117,17 @@ fn unpaired_activates(
                 for intent in engine.on_input_result(input).unwrap().live_tiles {
                     track(&mut dark_steps, intent.x, intent.y, intent.kind);
                 }
+            }
+        }
+        if taps && roll % 5 == 4 {
+            stop_or_turn_scan(&mut engine, roll);
+            dark_steps = [None; TILE_COUNT];
+        }
+        if taps && roll % 5 < 3 {
+            // The layer's own step, over a world that stands still.
+            let result = engine.play_step(None, |_| true).unwrap();
+            for intent in result.event_intents.iter().flatten() {
+                track(&mut dark_steps, intent.x, intent.y, intent.kind);
             }
         }
         let result = engine.tick().unwrap();
@@ -155,23 +187,26 @@ const HOLDING_PLAYERS: &[&str] = &[
 
 /// Steps of one run, with a random tap or action before some, whose Off came with no On of its
 /// tile left to end, live keys included, or, where `holds`, whose On came at a step while one
-/// sounded. A live key strikes its tile whether or not it sounds.
-fn unmatched_notes(behavior: NativeBehavior, seed: u64, holds: bool) -> Vec<String> {
+/// sounded. A live key strikes its tile whether or not it sounds. With `still`, the layer plays a
+/// step of its own, over a world that stands still, between some inputs and the next step.
+fn unmatched_notes(behavior: NativeBehavior, seed: u64, holds: bool, still: bool) -> Vec<String> {
     let mut engine = engine(behavior, seed);
     let mut roll = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
-    let mut sounding = [0usize; TILE_COUNT];
+    let mut sounding = [0; TILE_COUNT];
     let mut unmatched = Vec::new();
-    let mut follow = |step: usize, index: usize, kind, live: bool| match kind {
-        TileTriggerKind::Activate if holds && !live && sounding[index] > 0 => {
-            unmatched.push(format!("step {step} tile {index}: second On"))
-        }
-        TileTriggerKind::Deactivate if sounding[index] == 0 => {
-            unmatched.push(format!("step {step} tile {index}: Off without On"))
-        }
-        TileTriggerKind::Activate => sounding[index] += 1,
-        TileTriggerKind::Deactivate => sounding[index] -= 1,
-        TileTriggerKind::Stable => {}
-    };
+    type Sounding = [usize; TILE_COUNT];
+    let mut follow =
+        |sounding: &mut Sounding, step: usize, index: usize, kind, live: bool| match kind {
+            TileTriggerKind::Activate if holds && !live && sounding[index] > 0 => {
+                unmatched.push(format!("step {step} tile {index}: second On"))
+            }
+            TileTriggerKind::Deactivate if sounding[index] == 0 => {
+                unmatched.push(format!("step {step} tile {index}: Off without On"))
+            }
+            TileTriggerKind::Activate => sounding[index] += 1,
+            TileTriggerKind::Deactivate => sounding[index] -= 1,
+            TileTriggerKind::Stable => {}
+        };
     for step in 0..STEPS {
         roll ^= roll << 13;
         roll ^= roll >> 7;
@@ -179,13 +214,31 @@ fn unmatched_notes(behavior: NativeBehavior, seed: u64, holds: bool) -> Vec<Stri
         if roll.is_multiple_of(3) {
             for input in input(behavior, &engine, roll) {
                 for intent in engine.on_input_result(input).unwrap().live_tiles {
-                    follow(step, intent.y * GRID_WIDTH + intent.x, intent.kind, true);
+                    follow(
+                        &mut sounding,
+                        step,
+                        intent.y * GRID_WIDTH + intent.x,
+                        intent.kind,
+                        true,
+                    );
                 }
             }
         }
-        let result = engine.tick().unwrap();
-        for intent in result.event_intents.iter().flatten() {
-            follow(step, intent.y * GRID_WIDTH + intent.x, intent.kind, false);
+        if still && roll % 5 == 4 {
+            stop_or_turn_scan(&mut engine, roll);
+            sounding = [0; TILE_COUNT];
+        }
+        let standing = (still && roll % 5 < 3).then(|| engine.play_step(None, |_| true).unwrap());
+        for result in standing.into_iter().chain([engine.tick().unwrap()]) {
+            for intent in result.event_intents.iter().flatten() {
+                follow(
+                    &mut sounding,
+                    step,
+                    intent.y * GRID_WIDTH + intent.x,
+                    intent.kind,
+                    false,
+                );
+            }
         }
     }
     unmatched
@@ -195,9 +248,12 @@ fn unmatched_notes(behavior: NativeBehavior, seed: u64, holds: bool) -> Vec<Stri
 fn no_behavior_sends_an_off_without_its_on_and_holding_players_no_second_on() {
     for id in list_native_behavior_ids() {
         let behavior = get_native_behavior(id).unwrap();
-        for seed in 0..SEEDS {
-            let unmatched = unmatched_notes(behavior, seed, HOLDING_PLAYERS.contains(id));
-            assert!(unmatched.is_empty(), "{id} seed {seed}: {unmatched:?}");
+        for (seed, still) in (0..SEEDS).flat_map(|seed| [(seed, false), (seed, true)]) {
+            let unmatched = unmatched_notes(behavior, seed, HOLDING_PLAYERS.contains(id), still);
+            assert!(
+                unmatched.is_empty(),
+                "{id} seed {seed}, still {still}: {unmatched:?}"
+            );
         }
     }
 }

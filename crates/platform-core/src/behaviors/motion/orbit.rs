@@ -135,6 +135,10 @@ impl BehaviorWorld for OrbitState {
         state
     }
 
+    fn settle_inputs(state: &mut OrbitState, lit: &[bool], played: bool) {
+        state.played.settle_inputs(lit, played);
+    }
+
     fn render_model(state: &OrbitState) -> BehaviorRenderModel {
         BehaviorRenderModel {
             tiles: lit_tiles(state),

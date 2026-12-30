@@ -143,6 +143,10 @@ impl BehaviorWorld for LavaLampState {
         s
     }
 
+    fn settle_inputs(state: &mut LavaLampState, lit: &[bool], played: bool) {
+        state.played.settle_inputs(lit, played);
+    }
+
     fn render_model(s: &LavaLampState) -> BehaviorRenderModel {
         let (tiles, intensities) = lit_levels(field(s).into_iter(), VISIBLE, FULL_HEAT);
         BehaviorRenderModel {

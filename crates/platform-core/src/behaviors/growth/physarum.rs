@@ -171,6 +171,10 @@ impl BehaviorWorld for PhysarumState {
         state
     }
 
+    fn settle_inputs(state: &mut PhysarumState, lit: &[bool], played: bool) {
+        state.played.settle_inputs(lit, played);
+    }
+
     fn render_model(state: &PhysarumState) -> BehaviorRenderModel {
         let tiles = render(state);
         BehaviorRenderModel {

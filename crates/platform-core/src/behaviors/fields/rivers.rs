@@ -169,6 +169,10 @@ impl BehaviorWorld for RiversState {
         state
     }
 
+    fn settle_inputs(state: &mut RiversState, lit: &[bool], played: bool) {
+        state.played.settle_inputs(lit, played);
+    }
+
     fn render_model(s: &RiversState) -> BehaviorRenderModel {
         let (tiles, intensities) = lit_levels(s.water.iter().copied(), VISIBLE, FULL_WATER);
         BehaviorRenderModel {

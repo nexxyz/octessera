@@ -122,6 +122,10 @@ impl BehaviorWorld for InkState {
         state
     }
 
+    fn settle_inputs(state: &mut InkState, lit: &[bool], played: bool) {
+        state.played.settle_inputs(lit, played);
+    }
+
     fn render_model(state: &InkState) -> BehaviorRenderModel {
         let (tiles, intensities) = lit_levels(state.ink.iter().copied(), VISIBLE, FULL_INK);
         BehaviorRenderModel {

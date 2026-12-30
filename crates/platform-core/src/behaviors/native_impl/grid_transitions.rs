@@ -78,6 +78,18 @@ impl PlayedTiles {
         self.lit_before_input.get_or_insert(lit_mask(lit_before));
     }
 
+    /// The next step no longer plays what the inputs since the last one changed, up to the tiles
+    /// `lit` now: the layer `played` it, or dropped it.
+    pub(crate) fn settle_inputs(&mut self, lit: &[bool], played: bool) {
+        if let Some(before) = self.lit_before_input.take() {
+            let lit = lit_mask(lit);
+            self.sounding &= lit | !before;
+            if played {
+                self.sounding |= lit & !before;
+            }
+        }
+    }
+
     /// Pairs a step's `triggers`, which led from the lit tiles `start` to `next`. A tile an input
     /// changed since the step before plays its change from before that input, as the engine
     /// plays it; on any other tile an Activate of a sounding tile turns Stable and a Deactivate

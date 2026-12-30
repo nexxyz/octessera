@@ -83,6 +83,17 @@ impl LayerWorld {
         step_events(&before.tiles, now, heard, self.behavior.lit_tile())
     }
 
+    /// The layer played what inputs changed up to the tiles `lit` now; see `BehaviorWorld`.
+    pub(super) fn inputs_played(&mut self, lit: &[bool]) {
+        self.state.settle_inputs(lit, true);
+    }
+
+    /// The layer dropped what inputs changed since the last step; see `BehaviorWorld`.
+    pub(super) fn inputs_dropped(&mut self) {
+        let now = self.state.render_model();
+        self.state.settle_inputs(&now.tiles, false);
+    }
+
     /// Steps the behavior, which plays nothing by itself.
     pub(super) fn step(&mut self) -> Result<(), String> {
         let behavior = self.behavior;
