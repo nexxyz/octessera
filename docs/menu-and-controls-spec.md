@@ -2338,7 +2338,8 @@ Keys (instruments in either Note Mode):
   into the loudest, whole and in its place (with its tile's lane values), and the first of equals
   in layer order wins. Hits of one Drum or Sampler pad merge when they play one sound at one
   pitch, but on a Drum two layers hitting one pad both sound; two pads with one sound both
-  sound, unless they are one key held on a `hold` Sampler (one note, one sample), and MIDI Drum
+  sound, unless they are one key of a `hold` Sampler (one note, one sample), held or an Arp turn's as on
+  a Synth, and MIDI Drum
   pads merge when they send one note. Note-ons and note-offs are plain
   events: each plays on its own when its tile's Delay Stamp is up, no note-off is aimed at an
   earlier note-on, and any note-off of a key ends whatever holds that key, whoever struck it. A

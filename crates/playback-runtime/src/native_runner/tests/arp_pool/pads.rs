@@ -302,3 +302,50 @@ fn a_hold_sampler_plays_the_arp_gate() {
     );
     assert_eq!(sampler, synth);
 }
+
+/// A held press and an Arp turn of one key at one instant sound as the louder one, whole, whichever
+/// comes first, on a Hold Sampler with its note on two pads as on a Synth.
+#[test]
+fn a_held_press_and_a_turn_of_its_key_at_once_sound_as_the_louder() {
+    use crate::native_runner::held_keys::{KeyEvent, KeyPress};
+    for kind in [InstrumentType::Synth, InstrumentType::Sampler] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        runner.instruments[0].kind = kind;
+        runner.instruments[0].note_behavior = NoteBehavior::Hold;
+        for x in [2, 4] {
+            runner.handle_sample_assignment_grid_press(0, 2, x, 3);
+        }
+        let press = |x, velocity, length_ms| {
+            let (key, _) = crate::native_runner::tests::arp_fixtures::synth_key(0, 60);
+            let key = KeyPress {
+                pad: Some(Pad::of_tile(x, 3)),
+                velocity,
+                length_ms,
+                holds: false,
+                ..key
+            };
+            KeyEvent::Press(key, None)
+        };
+        for (held, turn) in [(60, 100), (100, 60)] {
+            let louder = if held > turn { None } else { Some(50) };
+            let (first, next) = (press(2, held, None), press(4, turn, Some(50)));
+            for keys in [vec![first.clone(), next.clone()], vec![next, first]] {
+                let mut events = RoutedMusicalEvents {
+                    keys,
+                    ..RoutedMusicalEvents::default()
+                };
+                runner.land_keys(&mut events.keys);
+                crate::native_runner::tick_keys::dedupe_note_ons(&mut events, &runner.instruments);
+                let lengths = events.keys.iter().map(|event| match event {
+                    KeyEvent::Press(press, _) => press.length_ms,
+                    other => panic!("{other:?}"),
+                });
+                assert_eq!(
+                    lengths.collect::<Vec<_>>(),
+                    [louder],
+                    "{kind:?} held {held}"
+                );
+            }
+        }
+    }
+}
