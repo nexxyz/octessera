@@ -2267,7 +2267,7 @@ Keys (instruments in either Note Mode):
   (on MIDI out a note-off, then the note-on), a `oneshot` instrument sounds it once more over the
   ringing one. A Notes In key on a MIDI Drum strikes as `hold` does, held until its key-up.
 - A note-off releases every held key of its pitch on its instrument, from any source, so the
-  first note-off ends it; only an Arp pool keeps every tile's and Notes In key's
+  first note-off ends it; only an Arp pool keeps every tile's, lane's and Notes In key's
   key of one pitch apart. A note-off with no held key sends nothing, to the engine, MIDI out or a
   Send MIDI copy. With the instrument's `Note Off` at `cut` a note-off cuts a One-Shot note
   whenever it comes while the note sounds, its Send MIDI copy too; that note then sends no second note-off, and an earlier scheduled end never

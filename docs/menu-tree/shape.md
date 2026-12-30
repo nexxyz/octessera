@@ -56,8 +56,8 @@ Shape
 │   │   ├── Level (group)
 │   │   │   ├── Gain: [0..100] %                 ← kit-wide; default 80
 │   │   │   ├── Vel Sens: [0..100]
-│   │   │   ├── Base Vel: [1..127]               ← used by Base-level tiles; default 96; 127 plays the trigger velocity as it comes
-│   │   │   ├── Vel Levels (group)               ← Enabled: [on | off] (default on; off: every tile plays at Base Vel, stamped levels kept), then High 120, Medium 85, Low 45: [1..127] only while on
+│   │   │   ├── Base Vel: [1..127]               ← used by Base-level pads; default 96; 127 plays the trigger velocity as it comes
+│   │   │   ├── Vel Levels (group)               ← Enabled: [on | off] (default on; off: every pad plays at Base Vel, stamped levels kept), then High 120, Medium 85, Low 45: [1..127] only while on
 │   │   │   ├── Vel Scale: [0..200] step 5 %     ← default 100; every type has it (`instruments.N.velocityScalePct`)
 │   │   │   └── Vel Curve: [linear | soft | hard] ← default linear, just before Vel Scale (`instruments.N.velocityCurve`)
 │   │   ├── Filter Env (group)                   ← Attack, Decay, Sustain, Release; default A 5 / D 120 / S 70 / R 180
@@ -84,8 +84,8 @@ Shape
 │   │   ├── Level (group)
 │   │   │   ├── Gain: [0..300] %                 ← default 100, the sample as recorded
 │   │   │   ├── Vel Sens: [0..100]
-│   │   │   ├── Base Vel: [1..127]               ← used by Base-level tiles; default 96, like the Drum
-│   │   │   ├── Vel Levels (group)               ← Enabled: [on | off] (default on, like the Drum; off: every tile plays at Base Vel, stamped levels kept), then High / Medium / Low [1..127] only while on
+│   │   │   ├── Base Vel: [1..127]               ← used by Base-level pads; default 96, like the Drum
+│   │   │   ├── Vel Levels (group)               ← Enabled: [on | off] (default on, like the Drum; off: every pad plays at Base Vel, stamped levels kept), then High / Medium / Low [1..127] only while on
 │   │   │   ├── Vel Scale: [0..200] step 5 %     ← default 100; every type has it (`instruments.N.velocityScalePct`)
 │   │   │   └── Vel Curve: [linear | soft | hard] ← default linear, just before Vel Scale (`instruments.N.velocityCurve`)
 │   │   ├── Amp Env (group)                      ← default A 0 / D 0 / S 100 / R 5 ms
@@ -283,9 +283,9 @@ Shape
   the selected voice, not the kit-wide Gain.
 - Filter and Level are Drum's own values on Synth's control scales (default Gain 80%, Vel Sens
   100%). Key Tracking moves Cutoff with how far a hit is tuned from its Sound's own note (Tune plus
-  the tile's tune), as the Sampler does with a sample's own pitch: an untuned hit plays at Cutoff.
+  the pad's tune), as the Sampler does with a sample's own pitch: an untuned hit plays at Cutoff.
   Level also holds Base Vel and the Vel Levels group (its Enabled switch, then the levels only while on), with the
-  Sampler's rule; a new kit, like a new Sampler, starts at Base Vel 96 with Vel Levels on, so Base tiles sit below High; a kit
+  Sampler's rule; a new kit, like a new Sampler, starts at Base Vel 96 with Vel Levels on, so Base pads sit below High; a kit
   saved before the menu row existed loads at 127 and plays as it did. Filter Env (default A 5,
   D 120, S 70 %, R 180 ms) is what Env Amount moves the kit's cutoff with on each hit; there is no
   Amp Env page.
@@ -334,7 +334,7 @@ Shape
 - The browser's sample preview plays the file exactly as recorded, at its own pitch and level,
   straight into the master: none of the slot's sampler settings, mixer, bus FX or route apply.
 - Filter Type picks lowpass, highpass, bandpass or notch. Env Amount (-100..100) lets Filter Env
-  move Cutoff, and Key Tracking moves Cutoff with the played pitch (Tune plus the tile's tune),
+  move Cutoff, and Key Tracking moves Cutoff with the played pitch (Tune plus the pad's tune),
   100 % being an octave per octave. Amp Env shapes each hit; a note-off starts its release. The
   default Amp Env (A 0, D 0, S 100 %, R 5 ms) plays a sample exactly as recorded, and with Env
   Amount and Key Tracking at 0 the filter stays fixed.
@@ -421,7 +421,7 @@ Instrument menu rows offered as modulation, XY, and Aux targets:
   reach the engine as live parameters the next hits read, so a sounding hit keeps the attack,
   decay, sustain and filter sweep it started with and only a Release change reaches its
   note-off; a Filter Type change reloads the slot, as its menu edit does. Follow Transp. and Follow
-  Pitch apply to the next tile hits; each sample slot's Start and Loop (`S3 Start`), mapped or
+  Pitch apply to the next pad hits; each sample slot's Start and Loop (`S3 Start`), mapped or
   edited, whichever slot is selected, reach
   the engine as live parameters the next hits read, so sounding hits play on without a slot
   reload; outside Note Mode `hold` the engine still plays once whatever Loop says. A mapped Loop
@@ -467,11 +467,11 @@ Instrument menu rows offered as modulation, XY, and Aux targets:
 - MIDI Drum `Assign` stamps Note and Pad Vel with the same gestures and clear rule. The mode
   toasts `N36 v100: press tiles to assign`; a stamp toasts `N36 v100`, `row N36 v100` or
   `col N36 v100`, and a clear `Cleared`, `Cleared row` or `Cleared col`. Back exits.
-- When Link strikes a stamped tile (any note-on routed to the slot), the slot sends that tile's
+- When Link strikes an assigned pad (any note-on routed to the slot), the slot sends that pad's
   note and velocity on its Channel and the note-off after Gate, as Gate is when the hit
   lands after its Delay. Link's own pitch does not change it; Link's Intensity and X/Y Velocity
   move the velocity in proportion to the base velocity, and its Vel Curve and Vel Scale shape it last,
-  as for a MIDI Inst. Unstamped tiles send nothing. Note-offs from Link are ignored. A Link Arp
+  as for a MIDI Inst. Unassigned pads send nothing. Note-offs from Link are ignored. A Link Arp
   re-times these notes like Drum hits and never re-pitches them; each turn plays the slot's
   Gate, a Notes In key's turns included.
 - Gate Mode `note` holds each hit for its Gate Note at the tempo the hit starts at, as a One-Shot
