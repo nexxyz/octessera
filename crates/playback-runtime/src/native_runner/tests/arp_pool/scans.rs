@@ -101,6 +101,33 @@ fn two_rows_of_one_note_are_two_turns_until_each_ends() {
     }
 }
 
+/// An Off in a poly lane that holds no key of its note, its tile having played none, lets go of the
+/// note in every lane; a mono lane has no last note to end, so its Off ends nothing.
+#[test]
+fn an_off_from_a_lane_without_a_key_ends_the_note_in_every_poly_lane() {
+    for (lanes, expected) in [
+        (ScanLanes::Poly, [1, 1, 0, 0]),
+        (ScanLanes::Mono, [1, 1, 1, 1]),
+    ] {
+        let rows: [(usize, &[usize]); 2] = [(2, &ROW), (4, &[3])];
+        let played = (TriggerAction::None, lanes);
+        let mut runner = scanned(&rows, 0, played, (ArpMode::Up, "1/16"));
+        turns(&mut runner, 12 * 2);
+        let actions = [
+            TriggerAction::None,
+            TriggerAction::None,
+            TriggerAction::NoteOff,
+        ];
+        set_actions(&mut runner, 0, actions);
+        let mut pooled = Vec::new();
+        for _ in 0..4 {
+            turns(&mut runner, 12);
+            pooled.push(arp_pool_keys(&runner, 0).len());
+        }
+        assert_eq!(pooled, expected, "{lanes:?}");
+    }
+}
+
 /// Off a scan a tile goes dark as another of its note lights, one after the other on every step:
 /// the note goes on in the pattern.
 #[test]
