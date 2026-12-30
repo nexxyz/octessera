@@ -105,7 +105,6 @@ impl NativeRunner {
             }
         }
         self.queue_instrument_slot_config(slot);
-        self.release_left_thru_controls();
         self.forget_lane_bend(slot);
         self.mark_fast_autosave_dirty();
         self.show_instrument_identity_rows(slot);

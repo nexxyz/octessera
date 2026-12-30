@@ -291,7 +291,6 @@ pub(crate) fn config() -> NativeMenuConfig<'static> {
         midi_respond_to_start_stop: true,
         midi_send_instruments: crate::native_runner::MidiSendInstruments::Midi,
         midi_notes_in: true,
-        midi_notes_thru: false,
         midi_notes_in_transpose: false,
         audio_outputs: AudioOutputSet::default(),
         board: false,

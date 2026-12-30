@@ -1,7 +1,7 @@
 //! Note-ons and transport messages this runtime sent to MIDI out, so a device that echoes its
 //! input cannot loop them back in through MIDI In as keyboard notes or a Start that restarts.
 
-use super::{MidiControlChange, MidiNote, CHANNEL_PRESSURE, PITCH_BEND, POLY_PRESSURE};
+use super::{MidiControlChange, MidiNote, CHANNEL_PRESSURE, PITCH_BEND};
 use crate::protocol::HostMessage;
 use std::time::{Duration, Instant};
 
@@ -146,21 +146,19 @@ impl SentMidiNotes {
             return;
         }
         if let Some(change) = MidiControlChange::parse(bytes) {
-            if change.controller != POLY_PRESSURE {
-                let sent = &mut self.controls[cc_key(change.channel, change.controller)];
-                let depth = if change.controller == PITCH_BEND {
-                    SENT_BENDS
-                } else {
-                    SENT_CONTROLS
-                };
-                sent.values.resize(depth, None);
-                sent.values[sent.next] = Some(SentControl {
-                    value: control_value(&change),
-                    at,
-                    relayed: input.is_some(),
-                });
-                sent.next = (sent.next + 1) % depth;
-            }
+            let sent = &mut self.controls[cc_key(change.channel, change.controller)];
+            let depth = if change.controller == PITCH_BEND {
+                SENT_BENDS
+            } else {
+                SENT_CONTROLS
+            };
+            sent.values.resize(depth, None);
+            sent.values[sent.next] = Some(SentControl {
+                value: control_value(&change),
+                at,
+                relayed: input.is_some(),
+            });
+            sent.next = (sent.next + 1) % depth;
             return;
         }
         let Some(note) = MidiNote::parse(bytes).filter(|note| note.velocity > 0) else {
@@ -301,15 +299,10 @@ mod tests {
     }
 
     #[test]
-    fn a_sent_control_echoes_only_with_its_own_value_per_channel_and_poly_pressure_never_does() {
+    fn a_sent_control_echoes_only_with_its_own_value_per_channel() {
         let t0 = Instant::now();
         let mut sent = SentMidiNotes::default();
-        for bytes in [
-            &[0xE2, 5, 64][..],
-            &[0xD2, 30],
-            &[0xA2, 60, 30],
-            &[0xB2, 0, 5],
-        ] {
+        for bytes in [&[0xE2, 5, 64][..], &[0xD2, 30], &[0xB2, 0, 5]] {
             sent.remember(bytes, t0, None);
         }
         let heard = t0 + Duration::from_millis(100);
@@ -328,7 +321,6 @@ mod tests {
         );
         assert!(sent.take_cc_echo(&change(&[0xD2, 30]), heard));
         assert!(sent.take_cc_echo(&change(&[0xB2, 0, 5]), heard));
-        assert!(!sent.take_cc_echo(&change(&[0xA2, 60, 30]), heard));
         sent.remember(&[0xB2, 1, 9], t0, None);
         let late = t0 + PLAYED_WINDOW + Duration::from_millis(1);
         assert!(!sent.take_cc_echo(&change(&[0xB2, 1, 9]), late));

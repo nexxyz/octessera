@@ -37,7 +37,6 @@ const MIDI_KEYS: &[&str] = &[
     "respondToStartStop",
     "sendInstruments",
     "notesIn",
-    "notesThru",
     "notesInTranspose",
 ];
 const USB_KEYS: &[&str] = &["dataRole", "midiOutEnabled"];

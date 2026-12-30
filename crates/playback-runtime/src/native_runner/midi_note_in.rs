@@ -98,7 +98,6 @@ impl NativeRunner {
     /// The keyboard is gone, as when Notes In turns off or MIDI In moves to another port: what its
     /// keys and pedals hold is let go on every layer.
     pub(super) fn let_keyboard_go(&mut self) {
-        self.release_thru_controls();
         self.reset_keyboard_bend(None);
         for layer in 0..LAYER_COUNT {
             let left = self.tile_holders.keyboard_up(layer);

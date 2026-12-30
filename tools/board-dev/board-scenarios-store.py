@@ -13,9 +13,9 @@ setups:
                   Hold whose row-0 slot plays a sustained sample with no silent frames, looping forward
                   and routed direct (no FX tail), so its notes sound without a gap until an Off ends them
   keymap          Auto Save on, L1 a sequencer with an empty grid, keyboard capture allowed
-  usb_looper      the usb_midi rig with Auto Save, Notes In on and Notes Thru off; L1 an empty 8-step 1/8
+  usb_looper      the usb_midi rig with Auto Save, Notes In on; L1 an empty 8-step 1/8
                   Looper on a Synth with Hold, tile (x, y) playing note 60 + x + 8y
-  usb_notes_in    the usb_midi rig with Notes In on and Notes Thru off; slot 1 a Synth with Hold that L1, a
+  usb_notes_in    the usb_midi rig with Notes In on; slot 1 a Synth with Hold that L1, a
                   Keys layer with a tile for every note from 60 to 123, plays; L2 steps slot 5, a MIDI
                   Inst. on channel 1, on tile (0, 0), which plays note 60
   resets          Auto Save on, View on Back off, keyboard capture allowed, USB and audio outputs at
@@ -204,7 +204,7 @@ def main():
             instruments[0].update(velocityScalePct=200)
     elif setup in ("usb_looper", "usb_notes_in"):
         midi_rig(config)
-        config["midi"].update(notesIn=True, notesThru=False)
+        config["midi"]["notesIn"] = True
         instruments[0].update(type="synth", name="Synth", autoName=True, noteBehavior="hold")
         if setup == "usb_looper":
             config["autoSaveDefault"] = True
@@ -243,7 +243,6 @@ def main():
     elif setup in ("usb_echo_midi", "usb_echo_synth"):
         midi_rig(config)
         config["midi"]["notesIn"] = True
-        config["midi"]["notesThru"] = setup == "usb_echo_midi"
         patch_layers(music, {1: (0, {(x, 0) for x in range(8)})})
         keys(music["layers"][0], 0)
         music["activeBehavior"] = "keys"

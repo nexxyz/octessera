@@ -34,16 +34,6 @@ impl NativeRunner {
                 }
                 changed
             })),
-            "midi.notesThru" => Some(self.fast_bool_menu_key(key, |runner, value| {
-                let changed = bool_changed(&mut runner.midi.notes_thru, value);
-                if changed && !value {
-                    runner.release_thru_controls();
-                }
-                if changed {
-                    runner.queue_slot_bends();
-                }
-                changed
-            })),
             "midi.notesInTranspose" => Some(self.fast_bool_menu_key(key, |runner, value| {
                 bool_changed(&mut runner.midi.notes_in_transpose, value)
             })),

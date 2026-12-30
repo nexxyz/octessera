@@ -36,7 +36,6 @@ impl PlaybackRuntime {
             sent_midi_notes: Default::default(),
             bend_msb: [64; 16],
             held_bends: [None; 16],
-            poly_key: [0; 16],
             internal_bend_msb: [64; 16],
             internal_bend: [8192; 16],
             mirrored_bend: [8192; 16],

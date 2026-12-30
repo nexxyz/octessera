@@ -250,7 +250,7 @@ impl Wire {
     /// an untimed one leaves now, after what is due, or waits behind a waiting stamped message of
     /// its stream. A Panic clears the
     /// sender and sends its own messages. Each note-on on the wire is the runner's next note-on
-    /// of its key in `messages`, a Send MIDI copy's included, in order, so a Notes Thru or Hold
+    /// of its key in `messages`, a Send MIDI copy's included, in order, so a Hold
     /// note-on, with no length, bounds nothing; a One-Shot's takes the length the runner gave it,
     /// which the sinks hold to the set Gate, Duration or Arp turn: an Arp turn's own length may
     /// outlast the Gate.

@@ -120,7 +120,6 @@ impl NativeRunner {
         }
         if before.retargets(&after) {
             self.drain_layer_notes(index, before.target_slots());
-            self.release_left_thru_controls();
         } else if before.closes_gate(&after) {
             self.drain_layer_for_closed_gate(index, before.target_slots());
         }

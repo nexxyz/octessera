@@ -171,7 +171,11 @@ mod tests {
     #[test]
     fn the_midi_filter_passes_realtime_control_changes_and_notes() {
         assert!(midi_input_message(&[0xF0, 0x7E, 0xF7]).is_none());
-        for bytes in [&[0xE0, 0, 64][..], &[0xA0, 60, 64], &[0xD3, 90]] {
+        assert!(
+            midi_input_message(&[0xA0, 60, 64]).is_none(),
+            "poly pressure"
+        );
+        for bytes in [&[0xE0, 0, 64][..], &[0xD3, 90]] {
             assert!(matches!(
                 midi_input_message(bytes),
                 Some(MidiMessage::ControlChange(_))

@@ -27,7 +27,6 @@ pub(crate) fn orange_shows_midi_gear_only_while_connected_to_it() {
             "MIDI Active",
             "Send MIDI",
             "Notes In",
-            "Notes Thru",
             "In Transp.",
             "MIDI To",
             "MIDI Gear",

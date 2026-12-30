@@ -99,10 +99,6 @@ pub(super) fn midi_group(
         bool_item("Notes In", "midi.notesIn", config.midi_notes_in),
         shown_while(
             ShownWhile::On("notesIn"),
-            bool_item("Notes Thru", "midi.notesThru", config.midi_notes_thru),
-        ),
-        shown_while(
-            ShownWhile::On("notesIn"),
             bool_item(
                 "In Transp.",
                 "midi.notesInTranspose",

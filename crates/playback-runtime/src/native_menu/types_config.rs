@@ -66,7 +66,6 @@ pub struct NativeMenuConfig<'a> {
     pub midi_respond_to_start_stop: bool,
     pub midi_send_instruments: MidiSendInstruments,
     pub midi_notes_in: bool,
-    pub midi_notes_thru: bool,
     pub midi_notes_in_transpose: bool,
     pub audio_outputs: AudioOutputSet,
     pub board: bool,

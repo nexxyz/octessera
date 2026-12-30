@@ -240,7 +240,6 @@ impl SystemPersistenceState {
                 "respondToStartStop": runner.midi.respond_to_start_stop,
                 "sendInstruments": runner.midi.send_instruments,
                 "notesIn": runner.midi.notes_in,
-                "notesThru": runner.midi.notes_thru,
                 "notesInTranspose": runner.midi.notes_in_transpose,
             },
             "usb": {

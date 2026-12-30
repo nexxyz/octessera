@@ -14,8 +14,8 @@ use super::{Run, STEP};
 use crate::native_runner::midi_note_pads::pads_for_key;
 
 impl Run {
-    /// Every seed meets the rarer events at fixed steps: a Notes In key on each slot, Notes Thru
-    /// turned off and on under them, their key-ups, a late Delay Stamp painted on tiles, a long
+    /// Every seed meets the rarer events at fixed steps: a Notes In key on each slot, their
+    /// key-ups, a late Delay Stamp painted on tiles, a long
     /// Retrig, an X binding on Lanes or Arp Mode, a chord, echoes of keys the slots hold, a new Root under the
     /// Sampler's lit tiles, a quantized tile tapped twice on a scan, layers 1 to 3 picked again
     /// as Keys, layers 2 and 3 alone on Hold Synths, straight swing, and once each a One-Shot
@@ -87,14 +87,6 @@ impl Run {
                 let placed = |note: &u8| pads_for_key(drum, *note).next().is_some();
                 let note = (0..128).find(placed).expect("a drum on a pad");
                 self.notes_in(&at, LOOPER as u8, note, 100);
-            }
-            // Notes Thru off lets go of no key, as the menu turns it off.
-            4 => {
-                for on in [false, true] {
-                    menu_bool(&mut self.runner, "midi.notesThru", on);
-                    let messages = self.runner.messages_without_snapshot().unwrap();
-                    self.hear(&at, &messages);
-                }
             }
             5 => {
                 self.lift_keyboard(&at);

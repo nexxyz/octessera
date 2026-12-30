@@ -1,9 +1,7 @@
 use super::midi_note_in::{audio, keyboard_runner, MIDI_OUT_CHANNEL, MIDI_SLOT, NOTES_IN};
 use super::*;
 use crate::MidiControlChange;
-use realtime_engine::synth::{
-    bend_position, BEND_LSB, BEND_MSB, OUT_CHANNEL_PRESSURE, OUT_POLY_KEY, OUT_POLY_PRESSURE,
-};
+use realtime_engine::synth::{bend_position, BEND_LSB, BEND_MSB};
 
 fn send_bend(runner: &mut NativeRunner, channel: u8, lsb: u8, msb: u8) -> Vec<RunnerMessage> {
     let change = MidiControlChange::parse(&[0xE0 | channel, lsb, msb]).expect("a pitch bend");
@@ -90,29 +88,6 @@ fn keyboard_pitch_bend_reaches_a_midi_instrument_slot_bit_exact_and_resets_on_cc
 }
 
 #[test]
-fn keyboard_pitch_bend_reaches_a_midi_instrument_slot_only_with_notes_thru_on() {
-    let mut runner = keyboard_runner("keys");
-    runner.layers[2].link.activate.slot = MIDI_SLOT;
-    let thru = |runner: &mut NativeRunner, on: bool| {
-        runner.menu.set_bool_value_for_key("midi.notesThru", on);
-        runner.apply_or_schedule_menu_key("midi.notesThru").unwrap();
-        assert_eq!(runner.midi.notes_thru, on);
-        runner.messages_without_snapshot().unwrap()
-    };
-    thru(&mut runner, false);
-
-    let messages = send_bend(&mut runner, 2, 0x35, 0x2A);
-    assert!(midi_cc(&messages).is_empty(), "{messages:?}");
-
-    let messages = thru(&mut runner, true);
-    assert_eq!(midi_cc(&messages), pair(MIDI_OUT_CHANNEL, 0x2A << 7 | 0x35));
-    let messages = send_bend(&mut runner, 2, 0x00, 0x50);
-    assert_eq!(midi_cc(&messages), pair(MIDI_OUT_CHANNEL, 0x50 << 7));
-    let messages = thru(&mut runner, false);
-    assert_eq!(midi_cc(&messages), pair(MIDI_OUT_CHANNEL, 8192));
-}
-
-#[test]
 fn notes_in_turning_off_and_a_patch_load_put_the_bend_back_to_center() {
     let mut runner = keyboard_runner("keys");
     send_bend(&mut runner, 0, 0, 0);
@@ -128,116 +103,15 @@ fn notes_in_turning_off_and_a_patch_load_put_the_bend_back_to_center() {
 }
 
 #[test]
-fn pressure_and_poly_pressure_are_ignored_until_something_listens() {
+fn a_midi_inst_gets_no_mod_wheel_sustain_or_pressure_from_the_keyboard() {
     let mut runner = keyboard_runner("keys");
-    for bytes in [[0xD0, 90, 0], [0xA0, 60, 50]] {
-        let change =
-            MidiControlChange::parse(&bytes[..if bytes[0] == 0xD0 { 2 } else { 3 }]).unwrap();
+    runner.layers[2].link.activate.slot = MIDI_SLOT;
+    for bytes in [&[0xB2, 1, 77][..], &[0xB2, 64, 127], &[0xD2, 90]] {
+        let change = MidiControlChange::parse(bytes).unwrap();
         let messages = runner.send(change.into()).unwrap();
-        assert!(audio(&messages).is_empty() && midi_cc(&messages).is_empty());
+        assert!(midi_cc(&messages).is_empty(), "{bytes:?}: {messages:?}");
+        assert!(audio(&messages).is_empty(), "{bytes:?}: {messages:?}");
     }
-}
-
-#[test]
-fn notes_thru_forwards_mod_wheel_sustain_and_pressure_to_the_layers_midi_inst_channel() {
-    let mut runner = keyboard_runner("keys");
-    runner.layers[2].link.activate.slot = MIDI_SLOT;
-    let out = |controller, value| MusicalEvent::Cc {
-        channel: MIDI_OUT_CHANNEL,
-        controller,
-        value,
-    };
-    assert_eq!(
-        midi_cc(&send_cc(&mut runner, 0xB2, 1, 77)),
-        vec![out(1, 77)]
-    );
-    assert_eq!(
-        midi_cc(&send_cc(&mut runner, 0xB2, 64, 127)),
-        vec![out(64, 127)]
-    );
-    let pressure = runner
-        .send(MidiControlChange::parse(&[0xD2, 90]).unwrap().into())
-        .unwrap();
-    assert_eq!(midi_cc(&pressure), vec![out(OUT_CHANNEL_PRESSURE, 90)]);
-    let poly = runner
-        .send(MidiControlChange::parse(&[0xA2, 60, 50]).unwrap().into())
-        .unwrap();
-    assert_eq!(
-        midi_cc(&poly),
-        vec![out(OUT_POLY_KEY, 60), out(OUT_POLY_PRESSURE, 50)]
-    );
-
-    runner.midi.notes_thru = false;
-    assert!(midi_cc(&send_cc(&mut runner, 0xB2, 1, 10)).is_empty());
-}
-
-#[test]
-fn notes_thru_turning_off_puts_the_forwarded_controls_not_at_rest_back_to_0() {
-    let mut runner = keyboard_runner("keys");
-    runner.layers[2].link.activate.slot = MIDI_SLOT;
-    let out = |controller, value| MusicalEvent::Cc {
-        channel: MIDI_OUT_CHANNEL,
-        controller,
-        value,
-    };
-    send_cc(&mut runner, 0xB2, 1, 77);
-    send_cc(&mut runner, 0xB2, 1, 0);
-    send_cc(&mut runner, 0xB2, 64, 127);
-    runner
-        .send(MidiControlChange::parse(&[0xD2, 90]).unwrap().into())
-        .unwrap();
-
-    runner.menu.set_bool_value_for_key("midi.notesThru", false);
-    runner.apply_or_schedule_menu_key("midi.notesThru").unwrap();
-    let released = midi_cc(&runner.messages_without_snapshot().unwrap());
-    assert!(released.contains(&out(64, 0)), "{released:?}");
-    assert!(
-        released.contains(&out(OUT_CHANNEL_PRESSURE, 0)),
-        "{released:?}"
-    );
-    assert!(
-        !released.contains(&out(1, 0)),
-        "the wheel was at rest: {released:?}"
-    );
-
-    runner.menu.set_bool_value_for_key("midi.notesThru", true);
-    runner.apply_or_schedule_menu_key("midi.notesThru").unwrap();
-    runner.messages_without_snapshot().unwrap();
-    runner.menu.set_bool_value_for_key("midi.notesThru", false);
-    runner.apply_or_schedule_menu_key("midi.notesThru").unwrap();
-    let again = midi_cc(&runner.messages_without_snapshot().unwrap());
-    assert!(
-        !again.iter().any(|event| matches!(
-            event,
-            MusicalEvent::Cc {
-                controller: 1 | 64,
-                ..
-            } | MusicalEvent::Cc {
-                controller: OUT_CHANNEL_PRESSURE,
-                ..
-            }
-        )),
-        "nothing is left to release: {again:?}"
-    );
-}
-
-#[test]
-fn notes_in_turning_off_puts_a_forwarded_held_pedal_back_to_0() {
-    let mut runner = keyboard_runner("keys");
-    runner.layers[2].link.activate.slot = MIDI_SLOT;
-    send_cc(&mut runner, 0xB2, 64, 127);
-
-    runner.menu.set_bool_value_for_key("midi.notesIn", false);
-    runner.apply_or_schedule_menu_key("midi.notesIn").unwrap();
-    let released = midi_cc(&runner.messages_without_snapshot().unwrap());
-    assert!(
-        released.contains(&MusicalEvent::Cc {
-            channel: MIDI_OUT_CHANNEL,
-            controller: 64,
-            value: 0,
-        }),
-        "{released:?}"
-    );
 }
 
 #[test]

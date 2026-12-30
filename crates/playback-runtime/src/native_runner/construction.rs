@@ -119,7 +119,6 @@ impl NativeRunner {
             midi_cc_learn: None,
             slot_bends: Default::default(),
             played_bends: Default::default(),
-            thru_controls: Default::default(),
             live_keys: Vec::with_capacity(16),
             tile_holders: Default::default(),
             faders: Default::default(),

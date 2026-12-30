@@ -721,53 +721,48 @@ change; only the distance per detent does.
     too. After a patch load nothing is held: a finger or key still down has to press again.
   - Off, Notes In ignores incoming notes; CC In and Learn are unaffected either way. Full rules:
     [menu-tree/system.md](menu-tree/system.md#midi).
-- `System > MIDI > Notes Thru` (default off) passes a keyboard's pitch bend, mod wheel (CC 1),
-  sustain pedal (CC 64), channel pressure and poly pressure on to the MIDI Inst. its layer plays, on
-  that slot's channel. Keys play MIDI Inst. and MIDI Drum slots with or without it. Turning it off,
-  Notes In off, MIDI Active off, a MIDI In change, Panic and a patch load put each passed-on mod
-  wheel, pedal and channel pressure that is not at 0 back to 0 on its channel; a Tile On, type,
-  channel or MIDI on/off change, a Reset or a factory preset load does it for each channel no layer
-  passes its controls on to any more, as the bend goes to center there. Turning it off lets no key
-  go.
+- A MIDI Inst. gets its notes, pitch bend and Link's Filter Cutoff and Filter Res (CC 74 and 71),
+  and nothing else a keyboard sends: its mod wheel, sustain pedal and channel pressure are not
+  passed on (a held pedal makes the notes longer, no CC 64 goes out), and poly pressure is ignored.
 - The echo guard is armed only while MIDI In and MIDI Out are the same device (same port ID, or the
   same port name without its `#n` repeat suffix, as most USB gear names its In and Out alike) or
   `MIDI To` is `Computer` (`RuntimeConfig.midiEchoGuard`); with In and Out on different devices
-  nothing can come back, so every key plays. Armed, an incoming CC, pitch bend or channel pressure
-  with the same value as one Octessera sent on that channel and controller within 250 ms (20 ms for
-  one passed on from MIDI In, as for a relayed note) is dropped too, once per sent message, so a
-  keyboard's own bend sweep, bend return and quick pedal tap still get through Notes Thru while only
-  their echoes drop, so an X/Y lane's CC 74/71 echoed back cannot move a CC In target, and Panic's
-  own CC 120/121/123 coming back cannot let held keys up. An echoed Start, Continue or Stop is
-  dropped whichever devices In and Out are, as one can come back through a chain of devices and
-  would restart the song every time. An incoming note-on is taken as an echo and dropped (it presses
-  nothing) when Octessera itself played a note-on on that channel and key to MIDI out (a layer's
-  MIDI part, a Keys press, a Send MIDI copy) within 250 ms before, at any velocity, counting from
-  when it goes on the wire or is due to; the trade-off is that a player really pressing that channel
-  and key within that window is not heard. A key-up lets go only of the tile its own key holds, so
-  the echo of Octessera's own note-off ends nothing. A note a key played on MIDI out drops one
-  identical note-on (channel, note, velocity) as its echo until 250 ms after it went out, or, once
-  that key's key-up has come in, until 20 ms after, whatever note and channel the key played, so a
-  tap released before a fast thru sends it back does not loop either. 20 ms covers a fast echo's
-  round trip and stays under 32nds at 240 BPM (31 ms), so a drum machine's 16ths or 32nds go out.
-  Known limits, accepted rather than fixed, wherever a key plays a note on MIDI out (a MIDI Inst., a
-  MIDI Drum or a Send MIDI `All` copy): a key repeated at one velocity faster than every 20 ms, on
-  the note and channel it plays, can lose every other hit, each second one being taken as the first
-  one's echo; a thru that echoes each note twice loops, as only the first echo is recognized; a thru
-  whose round trip takes longer than 20 ms can loop a short tap; and one that takes longer than 250
-  ms loops every key, held or not, as each late echo plays again. Keep the thru of the gear you play
-  off. Note-offs are never dropped, so a player repeating a key, even at a fixed velocity, plays
-  every hit at least 20 ms apart; an incoming note-off leaves Octessera's own notes remembered, as a
-  device echoes a retrigger's note-off right before its note-on.
-- Keyboard pitch bend and sustain. Pitch bend, channel pressure and poly pressure from MIDI In
+  nothing can come back, so every key plays. Armed, an incoming CC or pitch bend with the same value
+  as one Octessera sent on that channel and controller within 250 ms (20 ms for one passed on from
+  MIDI In, as for a relayed note) is dropped too, once per sent message, so a keyboard's own bend
+  sweep and bend return still get through while only their echoes drop, so an X/Y lane's CC 74/71
+  echoed back cannot move a CC In target, and Panic's own CC 120/121/123 coming back cannot let held
+  keys up. An echoed Start, Continue or Stop is dropped whichever devices In and Out are, as one can
+  come back through a chain of devices and would restart the song every time. An incoming note-on is
+  taken as an echo and dropped (it presses nothing) when Octessera itself played a note-on on that
+  channel and key to MIDI out (a layer's MIDI part, a Keys press, a Send MIDI copy) within 250 ms
+  before, at any velocity, counting from when it goes on the wire or is due to; the trade-off is
+  that a player really pressing that channel and key within that window is not heard. A key-up lets
+  go only of the tile its own key holds, so the echo of Octessera's own note-off ends nothing. A
+  note a key played on MIDI out drops one identical note-on (channel, note, velocity) as its echo
+  until 250 ms after it went out, or, once that key's key-up has come in, until 20 ms after,
+  whatever note and channel the key played, so a tap released before a fast thru sends it back does
+  not loop either. 20 ms covers a fast echo's round trip and stays under 32nds at 240 BPM (31 ms),
+  so a drum machine's 16ths or 32nds go out. Known limits, accepted rather than fixed, wherever a
+  key plays a note on MIDI out (a MIDI Inst., a MIDI Drum or a Send MIDI `All` copy): a key repeated
+  at one velocity faster than every 20 ms, on the note and channel it plays, can lose every other
+  hit, each second one being taken as the first one's echo; a thru that echoes each note twice
+  loops, as only the first echo is recognized; a thru whose round trip takes longer than 20 ms can
+  loop a short tap; and one that takes longer than 250 ms loops every key, held or not, as each late
+  echo plays again. Keep the thru of the gear you play off. Note-offs are never dropped, so a player
+  repeating a key, even at a fixed velocity, plays every hit at least 20 ms apart; an incoming
+  note-off leaves Octessera's own notes remembered, as a device echoes a retrigger's note-off right
+  before its note-on.
+- Keyboard pitch bend and sustain. Pitch bend and channel pressure from MIDI In
   reach the runtime like Control Changes, the latest per channel and controller each tick. A pitch
   bend on channel n (Notes In on) moves the instrument layer Ln's keys play (its Tile On Inst): an internal slot bends by its
   `Bend Range` (`instruments.N.bendRange`, 0..24 semitones, default 2) times the bend, per block
   with a 10 ms glide, sounding notes included, its filter Key Tracking following the bent pitch
   (and a slot's Vibrato, `instruments.N.vibrato`, multiplies on top per voice, see
   [menu-tree/shape.md](menu-tree/shape.md); it never reaches MIDI out);
-  a MIDI Inst. slot sends the bend on its own channel unchanged (14 bits) while Notes Thru is on, and gets no keyboard bend with it off (turning Notes Thru on sends the wheel's share at once, and turning it off sends the slot's bend without the wheel). Send MIDI `All` copies
+  a MIDI Inst. slot sends the bend on its own channel unchanged (14 bits). Send MIDI `All` copies
   an internal slot's bend to MIDI out as its share of the slot's Bend Range (14 bits, 8192 the center), as a keyboard's bend passes through; the receiving synth's bend range should match the slot's Bend Range; while that Bend Range is 0 the copy stays at center, and a type change to MIDI Drum or Off puts it at center. A MIDI Inst. slot's bend moved while MIDI out is off (MIDI Active off, or no MIDI Out) reaches its channel once MIDI out is on again. A MIDI Inst. slot sends its Bend menu row and strip moves as a pitch bend ramp over the 10 ms slot glide, one bend per tick and none while unchanged. The strip's own glide is `Play > Transpose > Bend Glide` (`bendGlideMs`, 0..1000 ms, default 80, saved with the patch, mappable): the strip reaches a held column over that time and springs back over 15/8 of it (80 ms in, 150 ms out by default; both instant at 0, a single bend each way). The ramp is paced by time, one bend per host tick, so a long glide has as many steps per second as a short one, on a MIDI Inst. slot and in the Send MIDI `All` copy of an internal slot's bend alike. The echo guard drops a
-  pitch bend or channel pressure coming back with the value just sent, as it does a CC.
+  pitch bend coming back with the value just sent, as it does a CC.
   Reset All Controllers (CC 121) on a channel, Notes In off and MIDI Active off put the keyboard's bend
   back to center, and Panic and a patch load put every bend at rest (keyboard, live Bend menu rows, released from whatever holds them (CC In, Aux, fader, XY) so moving that control again takes the menu row back, strip, a Link Bend lane's last tile bend; Panic also sends the bend again on every slot that can bend, so all but Off and MIDI Drum (a MIDI Inst. only while its MIDI Inst. toggle is on), and an Off or MIDI Drum slot gets none; a slot the load moves to another channel or type leaves its old channel and Send MIDI copy at center, as any Type, Channel or MIDI Inst. toggle change, Reset, Clone and a factory preset do for the slot they change; a Link LFO on a Bend menu row keeps swinging around 0; a MIDI Inst. slot's channel and Send MIDI copies get center too); Stop leaves the keyboard, Bend menu rows and strip where they are and only takes an internal slot's Link Bend lane tile bend back to the slot's own bend, on the engine and on its Send MIDI copy (see Link Bend below). The sustain pedal (CC 64) on channel n keeps that
   layer's tiles down (see Notes In above), so their keys stay down and in the Arp pool, and a
@@ -2054,7 +2049,7 @@ Some ownership decisions do not follow the menu headings:
 | Control or data | Owner | Note |
 | --- | --- | --- |
 | Build worlds, saved grids and Looper events; Link mappings, scale, probability, tempo and swing; Shape instruments, mixer and FX; persistent Play FX and XY | Musical patch | Held notes, transport phase and live gestures are never saved. |
-| System output route, global MIDI ports, sync, Send MIDI, Notes In and Notes Thru, MIDI To, USB To, audio buffer/optimization, CPU Guard (`voiceStealingMode`), master volume, display/HDMI, Auto Save/Backups policy, recording limits | System settings | Device paths and ports stay local. A MIDI instrument's channel and note settings still travel with the patch. |
+| System output route, global MIDI ports, sync, Send MIDI, Notes In, MIDI To, USB To, audio buffer/optimization, CPU Guard (`voiceStealingMode`), master volume, display/HDMI, Auto Save/Backups policy, recording limits | System settings | Device paths and ports stay local. A MIDI instrument's channel and note settings still travel with the patch. |
 | Link → Mappings → Aux Mappings, including Shift | Musical patch | Every binding travels with the patch. None targets a System setting or action; a saved one that did loads cleared. |
 | Shape sample-browser favorites | System settings | Bookmarks are local; assigned sample IDs are musical. |
 | Active layer, behavior and Play-page selection | Musical patch | The saved initial focus, not live transport state. |

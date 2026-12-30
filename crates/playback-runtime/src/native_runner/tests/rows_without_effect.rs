@@ -269,7 +269,7 @@ fn system_rows_without_effect_hide() {
         &mut runner,
         "midi.notesIn",
         ["false", "true"],
-        &["midi.notesThru", "midi.notesInTranspose"],
+        &["midi.notesInTranspose"],
     );
     assert_hides(
         &mut runner,

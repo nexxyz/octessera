@@ -161,15 +161,16 @@ Filter moves (CC 74 and 71) and bends go along.
 Drums send the standard drum notes, and Sampler slots notes 36 to 43. Muting an
 instrument in Play Mix mutes its MIDI copy too.
 
-### Notes Thru
+### Play outside gear from your keyboard
 
 Your keyboard plays outside gear through a layer with a MIDI Inst. or MIDI Drum:
 keys go in on the layer's channel, press its tiles, and the notes go out on the
 instrument's channel. Switch off the thru on whatever you're playing, or its
 notes can come back around in a loop.
 
-With `System > MIDI > Notes Thru` on, a MIDI Inst. also passes on the pitch
-wheel, mod wheel, sustain pedal and pressure. It starts off.
+The pitch wheel goes along, so a MIDI Inst. bends your synth as you bend. The
+mod wheel, pedal and key pressure stay here. Hold the pedal and your synth
+simply hears longer notes.
 
 ## Clock
 

@@ -150,7 +150,6 @@ mod native_layer;
 mod native_persistence_completion_tests;
 mod note_gate;
 mod note_stamps;
-mod notes_thru;
 #[cfg(test)]
 mod numeric_encoder_tests;
 #[cfg(test)]
@@ -412,9 +411,6 @@ pub struct NativeRunner {
     midi_cc_learn: Option<midi_cc_in::MidiCcLearn>,
     slot_bends: slot_bend::SlotBends,
     played_bends: played_bends::PlayedBends,
-    /// The mod wheel, sustain pedal and channel pressure Notes Thru last passed on, per MIDI out
-    /// channel, so turning Notes Thru off can put the ones not at rest back to 0.
-    thru_controls: [notes_thru::ThruControls; 16],
     live_keys: Vec<live_keys::LiveKey>,
     tile_holders: tile_holders::TileHolders,
     faders: play_pages::faders::NativeFaders,

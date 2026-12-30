@@ -46,7 +46,6 @@ System
 │   ├── MIDI Active: [on | off]
 │   ├── Send MIDI: [midi | all]          ← shown as MIDI | All; default midi
 │   ├── Notes In: [on | off]             default on
-│   ├── Notes Thru: [on | off]           ← while Notes In is on; default off
 │   ├── In Transp.: [on | off]           ← while Notes In is on; default off; saved as midi.notesInTranspose
 │   ├── MIDI To: [Computer | MIDI Gear] ← Orange; Raspberry at USB To Computer reads [Computer | Off]; one side owns both MIDI directions; applies live
 │   ├── MIDI Gear (group)                ← desktop, Orange at MIDI To MIDI Gear, and Raspberry at USB To USB Gear
@@ -131,24 +130,24 @@ Conditional branches:
 ```
 Desktop
   Audio: Master Vol; Audio Out; CPU Guard; Engine (CPU Warn, Bus Idle)
-  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; In Transp.; MIDI Gear (MIDI Out, MIDI In); Sync / Clock
+  MIDI: MIDI Active; Send MIDI; Notes In; In Transp.; MIDI Gear (MIDI Out, MIDI In); Sync / Clock
   Display: Ghost Tiles … Button Bright; no HDMI Video
 
 Orange
   Audio: Master Vol; USB Audio; HDMI Audio; Perf. Mode; CPU Guard; Engine (CPU Warn, Bus Idle)
-  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; In Transp.; MIDI To (Computer, MIDI Gear); MIDI Gear (MIDI Out, MIDI In) while MIDI To is MIDI Gear; Sync / Clock
+  MIDI: MIDI Active; Send MIDI; Notes In; In Transp.; MIDI To (Computer, MIDI Gear); MIDI Gear (MIDI Out, MIDI In) while MIDI To is MIDI Gear; Sync / Clock
   Connections: Wi-Fi (Wi-Fi, Setup Portal); Bluetooth; SD Card 2 (Start Transfer, Stop Transfer)
   Display: Ghost Tiles … Button Bright; HDMI Video (Mode; Bars per Cycle when cycle-behaviors; Grid Lines except in terminal)
 
 Raspberry, USB To: Computer
   Audio: Master Vol; USB Audio; HDMI Audio; Perf. Mode; CPU Guard; Engine (CPU Warn, Bus Idle)
-  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; In Transp.; MIDI To (Computer, Off); Sync / Clock
+  MIDI: MIDI Active; Send MIDI; Notes In; In Transp.; MIDI To (Computer, Off); Sync / Clock
   Connections: Wi-Fi (Wi-Fi, Setup Portal); Bluetooth; SD Card 2 (Start Transfer, Stop Transfer); USB To
   Display: Ghost Tiles … Button Bright; HDMI Video
 
 Raspberry, USB To: USB Gear
   Audio: Master Vol; HDMI Audio; Perf. Mode; CPU Guard; Engine (CPU Warn, Bus Idle)
-  MIDI: MIDI Active; Send MIDI; Notes In; Notes Thru; In Transp.; MIDI Gear (MIDI Out, MIDI In); Sync / Clock
+  MIDI: MIDI Active; Send MIDI; Notes In; In Transp.; MIDI Gear (MIDI Out, MIDI In); Sync / Clock
   Connections: Wi-Fi (Wi-Fi, Setup Portal); Bluetooth; SD Card 2 (Stop Transfer); USB To
   Display: Ghost Tiles … Button Bright; HDMI Video
 
@@ -363,11 +362,14 @@ Live Show Mode > End, MIDI port and Bluetooth menu rows run without confirmation
     channels, so a key held there is let up; the desktop notices an unplugged keyboard within a
     second, and one plugged back in within that second needs its port picked again.
   - A keyboard's pitch bend on channel n bends the instrument layer Ln's keys play (see [Bend
-    Range](shape.md)); Reset All Controllers, Notes In off and MIDI Active off put it back to
-    center, and Panic and a patch load put every bend at rest (live Bend menu rows, strip and Link
+    Range](shape.md)), a MIDI Inst. too, which sends the bend on its own channel; Reset All
+    Controllers, Notes In off and MIDI Active off put it back to center, and Panic and a patch load put every bend at rest (live Bend menu rows, strip and Link
     Bend lanes too); Stop leaves it, except that an internal slot drops its Link Bend lane's tile
     bend, back to its own bend on the engine and its Send MIDI copy; a MIDI Inst. keeps its lane
     bend (unless a Send MIDI copy shares its channel).
+  - A MIDI Inst. gets its notes, pitch bend and Link's Filter Cutoff and Filter Res (CC 74 and 71),
+    nothing else: a keyboard's mod wheel, sustain pedal and pressure are not passed on. Hold the
+    pedal and the synth hears long notes, not a CC 64.
   - An incoming note-on taken as the device echoing back what Octessera put on MIDI out is dropped
     and presses nothing. The echo guard is armed only while MIDI In and MIDI Out are the same device
     (same port ID, or the same port name, as most USB gear names its In and Out alike) or `MIDI To`
@@ -391,10 +393,6 @@ Live Show Mode > End, MIDI port and Bluetooth menu rows run without confirmation
   the keyboard stays C. On, the one before Play Transpose, so the keyboard moves with it: at +12 the
   C key sounds an octave up. Keys on a Sampler, Drum or MIDI Drum pick a pad, so it changes nothing
   there. It is a System setting, not saved with patches, and not a binding target.
-- `Notes Thru` (saved as `runtimeConfig.midi.notesThru`, default off) passes a keyboard's pitch
-  bend, mod wheel, sustain pedal and pressure on to the MIDI Inst. its layer plays. Notes need no
-  Notes Thru: a key's press plays a MIDI Inst. or MIDI Drum either way, and turning it off lets no
-  key go. It is a System setting, not saved with patches.
 - `MIDI Gear` lists `MIDI Out` then `MIDI In`. Each starts with `Disconnect`, followed by one action
   per detected port; `▸` marks the port picked, as in the other picker lists, and a pick toasts
   it (`MIDI Out: <name>`, `MIDI In off` for Disconnect). When the host cannot connect a pick,

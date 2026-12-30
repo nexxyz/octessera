@@ -44,9 +44,7 @@ mod system_store_aux_tests;
 #[cfg(test)]
 mod system_store_tests;
 
-pub use midi_cc_input::{
-    MidiControlChange, MidiControlChangeBatch, CHANNEL_PRESSURE, PITCH_BEND, POLY_PRESSURE,
-};
+pub use midi_cc_input::{MidiControlChange, MidiControlChangeBatch, CHANNEL_PRESSURE, PITCH_BEND};
 pub use midi_note_input::MidiNote;
 pub use music_first::NativeStoreRequest;
 
@@ -261,8 +259,6 @@ pub struct PlaybackRuntime {
     bend_msb: [u8; 16],
     /// The last pitch bend each MIDI channel was given while MIDI out was off, sent once it is on.
     held_bends: [Option<u16>; 16],
-    /// The key of the poly pressure each MIDI channel is about to send.
-    poly_key: [u8; 16],
     /// The same for an internal slot's bend a mirrored copy is made of.
     internal_bend_msb: [u8; 16],
     /// Each channel's internal slot's bend, and the bend MIDI out was last given for it.

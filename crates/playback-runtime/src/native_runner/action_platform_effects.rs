@@ -10,7 +10,6 @@ impl NativeRunner {
         self.display.transients.end_sample_preview();
         self.resend_all_bends();
         self.rest_all_bends();
-        self.release_thru_controls();
         RuntimePlatformEffect::MidiPanic
     }
 

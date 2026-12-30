@@ -6,12 +6,6 @@
 pub const BEND_MSB: u8 = 128;
 /// The Control Change number carrying a bend's least significant 7 bits; it applies the bend.
 pub const BEND_LSB: u8 = 129;
-/// The Control Change numbers the runtime uses on events to MIDI out for a channel pressure, and
-/// for a poly pressure's key and then its pressure, which sends it: they ride the same events
-/// as a bend.
-pub const OUT_CHANNEL_PRESSURE: u8 = 130;
-pub const OUT_POLY_KEY: u8 = 131;
-pub const OUT_POLY_PRESSURE: u8 = 132;
 /// An internal slot's bend as a share of its Bend Range, 14 bits with 8192 the center, which Send
 /// MIDI All copies to MIDI out as the pitch bend; the runtime keeps it and the engine never
 /// receives it.

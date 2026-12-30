@@ -27,6 +27,8 @@ const LINK_VEL_SCALE: RetiredKey = (PATCH_DOCUMENTS, &["sound", "velocityScalePc
 const LINK_VEL_CURVE: RetiredKey = (PATCH_DOCUMENTS, &["sound", "velocityCurve"], |_| true);
 /// Sync external listens to clock by itself since 0.9.6, so Clock In went.
 const SYSTEM_CLOCK_IN: RetiredKey = (SYSTEM_DOCUMENTS, &["midi", "clockInEnabled"], |_| true);
+/// Notes Thru went when a MIDI Inst. came to get only what Link sends it.
+const SYSTEM_NOTES_THRU: RetiredKey = (SYSTEM_DOCUMENTS, &["midi", "notesThru"], |_| true);
 
 /// A tile's intensity took over from Link's Vel Levels and Tile Level in 0.10.0.
 const LINK_VEL_LEVELS: RetiredKey = (
@@ -69,6 +71,7 @@ const RETIRED_RUNTIME_KEYS: &[RetiredKey] = &[
     LINK_VEL_SCALE,
     LINK_VEL_CURVE,
     SYSTEM_CLOCK_IN,
+    SYSTEM_NOTES_THRU,
     LINK_VEL_LEVELS,
     LINK_TILE_LEVEL,
     NOTE_STAMP_LEVELS,
@@ -83,6 +86,7 @@ const RETIRED_RUNTIME_KEYS: &[RetiredKey] = &[
     LINK_VEL_SCALE,
     LINK_VEL_CURVE,
     SYSTEM_CLOCK_IN,
+    SYSTEM_NOTES_THRU,
     LINK_VEL_LEVELS,
     LINK_TILE_LEVEL,
     NOTE_STAMP_LEVELS,

@@ -5,7 +5,7 @@
 //! bend, theirs together, whenever a keyboard, the strip, a layer or an instrument moves one.
 
 use super::slot_bend::{fraction, BendGlide, CENTER};
-use super::{InstrumentType, NativeRunner, LAYER_COUNT};
+use super::{NativeRunner, LAYER_COUNT};
 use crate::protocol::RunnerMessage;
 use crate::runtime::MidiControlChange;
 use platform_core::INSTRUMENT_COUNT;
@@ -81,10 +81,8 @@ impl NativeRunner {
     /// of each layer whose hands play it, and the strip's when a layer Play Transpose is on for
     /// plays the slot.
     fn played_bend(&self, slot: usize) -> f32 {
-        let hears_keyboard =
-            self.instruments[slot].kind != InstrumentType::Midi || self.midi.notes_thru;
         let keyboard = (0..LAYER_COUNT)
-            .filter(|&layer| hears_keyboard && self.layers[layer].link.live_target() == Some(slot))
+            .filter(|&layer| self.layers[layer].link.live_target() == Some(slot))
             .map(|layer| fraction(self.played_bends.keyboard[layer]))
             .sum::<f32>();
         if self.played_bends.strip != 0.0 && self.strip_bends_slot(slot) {
