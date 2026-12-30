@@ -50,6 +50,10 @@ pub fn behavior_categories() -> &'static [BehaviorCategory] {
             id: "games",
             label: "Games",
         },
+        BehaviorCategory {
+            id: "listening",
+            label: "Listening",
+        },
     ]
 }
 
@@ -110,6 +114,9 @@ const BUILD_MENU_ORDER: [NativeBehavior; NativeBehavior::ALL.len()] = [
     NativeBehavior::SandRipples,
     NativeBehavior::Blockout,
     NativeBehavior::Pong,
+    NativeBehavior::Spectrum,
+    NativeBehavior::Volumes,
+    NativeBehavior::Waveform,
 ];
 
 const BEHAVIOR_CATALOG: [BehaviorCatalogEntry; NativeBehavior::ALL.len()] = {

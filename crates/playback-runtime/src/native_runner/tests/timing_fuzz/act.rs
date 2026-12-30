@@ -6,7 +6,16 @@ use super::*;
 pub(super) const LENGTHS: [u64; 12] = [2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96];
 /// The lengths the Rate page's columns set.
 pub(super) const TILE_LENGTHS: [u64; 8] = [3, 4, 6, 8, 12, 16, 24, 48];
-pub(super) const WORLDS: [&str; 6] = ["sequencer", "euclid", "looper", "raindrops", "keys", "none"];
+pub(super) const WORLDS: [&str; 8] = [
+    "sequencer",
+    "euclid",
+    "looper",
+    "raindrops",
+    "keys",
+    "none",
+    "volumes",
+    "waveform",
+];
 
 /// A layer's scan settings.
 #[derive(Clone, Copy, Debug, PartialEq)]

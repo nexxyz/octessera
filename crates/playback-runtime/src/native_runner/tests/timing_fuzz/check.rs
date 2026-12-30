@@ -284,6 +284,7 @@ fn check_count(index: usize, state: &Played, layer: &Layer) -> Result<(), String
             same!(index, "steps to the next page", there, pages.count % round);
         }
         (Played::Keys(_), World::Keys) => {}
+        (Played::Volumes(_) | Played::Waveform(_), World::Heard { .. }) => {}
         (Played::None(_), World::Still) => {}
         (state, world) => {
             return Err(format!("L{} plays {state:?}, not {world:?}", index + 1));

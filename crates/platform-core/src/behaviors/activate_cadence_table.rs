@@ -185,4 +185,7 @@ pub(crate) const CADENCE: &[Row] = &[
         Within(32),
         "a pattern that sounds within every two 16-step bars",
     ),
+    row("spectrum", Silent, "plays only what it hears"),
+    row("volumes", Silent, "plays only what it hears"),
+    row("waveform", Silent, "plays only what it hears"),
 ];

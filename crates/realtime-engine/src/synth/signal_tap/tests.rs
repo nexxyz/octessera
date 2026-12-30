@@ -221,3 +221,18 @@ fn listening_block_costs() {
         );
     }
 }
+
+#[test]
+fn a_past_block_reads_the_same_however_much_came_after_it() {
+    let tap = SignalTap::new();
+    let source = SignalSource::Bus(2);
+    let ramp = |from: usize| (from..from + 3000).map(|sample| sample as f32);
+    tap.publish_mono(source, ramp(0), 48_000);
+    tap.touch_rings();
+    let mut block = [0.0; 1000];
+    for more in [3000, 6000] {
+        tap.read_before(source, 2000, &mut block);
+        assert_eq!((block[0], block[999]), (1000.0, 1999.0));
+        tap.publish_mono(source, ramp(more), 48_000);
+    }
+}

@@ -1,6 +1,6 @@
 use super::activate_cadence_table::{Expect, CADENCE};
 use super::{get_native_behavior, list_native_behavior_ids, step_events, NativeBehavior};
-use crate::behavior::BehaviorContext;
+use crate::behavior::{BehaviorContext, HeardForm};
 use crate::behavior_random::LayerRandom;
 use crate::TileTriggerKind;
 use serde_json::Value;
@@ -8,7 +8,10 @@ use serde_json::Value;
 /// Activate ticks of one default-init run, as a layer that does not scan plays them.
 fn activate_ticks(behavior: NativeBehavior, salt: u64, ticks: usize) -> Vec<usize> {
     LayerRandom::new(Some(salt)).scope(|| {
-        let mut context = BehaviorContext::new();
+        let mut context = BehaviorContext {
+            heard: behavior.hears().map(HeardForm::silence).unwrap_or_default(),
+            ..BehaviorContext::new()
+        };
         let mut state = behavior.init(Value::Null).unwrap();
         let mut previous = behavior.render_model(&state).unwrap();
         let mut activates = Vec::new();

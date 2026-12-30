@@ -75,17 +75,23 @@ Build
 │   │   │   ├── lava lamp
 │   │   │   ├── orbit
 │   │   │   └── sand ripples
-│   │   └── [Games]
+│   │   ├── [Games]
+│   │   │   ├── ..
+│   │   │   ├── blockout
+│   │   │   └── pong
+│   │   └── [Listening]
 │   │       ├── ..
-│   │       ├── blockout
-│   │       └── pong
+│   │       ├── spectrum
+│   │       ├── volumes
+│   │       └── waveform
 │   ├── Step Rate: [1/32T | 1/32 | 1/16T | 1/16 | 1/8T | 1/8 | 1/4T | 1/4 | 1/2T | 1/2 | 1/1T | 1/1]  ← how often the behavior steps, scanned or not (Link Scan Unit only moves the line); hidden for none
+│   ├── Listen To: [master | I1 .. I8 | B1 .. B4], for volumes [insts | buses]  ← whose sound the layer hears; only for a listening behavior
 │   ├── ... behavior config menu rows from configMenu() ← hidden for none
-│   ├── Seeded: [on | off]                       ← default off; hidden for none, keys, looper and sequencer, which draw no random numbers
+│   ├── Seeded: [on | off]                       ← default off; hidden for none, keys, looper, sequencer and the listening behaviors, which draw no random numbers
 │   ├── Auto Label: [on | off]                   ← on: label follows the behavior ID; off: manual text
 │   ├── Name: (text, max 32)                     ← editing sets Auto Label off
 │   ├── Restart Layer (action)                   ← starts the world over with the settings the menu shows and keeps what the player made; Shift + Back does the same; hidden for none
-│   └── Load Defaults (action)                   ← confirm, then the changed settings back to their defaults; the world stays unless one needs a fresh world (the confirmation says so; a Sequencer's or Looper's pattern stays even then, and so do a pattern behavior's pressed edits unless Cycle changes); hidden for none
+│   └── Load Defaults (action)                   ← confirm, then the changed settings back to their defaults; the world stays unless one needs a fresh world (the confirmation says so; a Sequencer's or Looper's pattern stays even then, and so do a pattern behavior's pressed edits unless Cycle changes); hidden for none and for a behavior without settings of its own
 ├── L2: <label> (group)
 ├── ...                                          ← layerCount groups in total
 └── Seed: [1..9999] step 1                       ← default 1; shared by every Seeded Build and Link layer
@@ -105,6 +111,13 @@ Build
   blockout, play directly with Note Preview off; every other behavior plays directly with Note
   Preview on. Build itself knows nothing of Link; the values stay editable, and a patch load keeps
   the saved ones. See [Link > Events and scanning](link.md#events-and-scanning).
+- `Listen To` (`layers.N.build.listenTo`: `master`, `I1`..`I8`, `B1`..`B4`, `instruments`, `buses`;
+  default `master`) belongs to the layer, not to the behavior, and is saved with the patch. `spectrum`
+  and `waveform` take one sound: the master mix as you hear it, or an instrument or FX bus as its
+  Shape `Signal` view shows it, before its volume. `volumes` takes every instrument or every bus, after
+  its volume and mute. A choice the picked behavior does not offer reads as its first one, `insts` or
+  `master`, and is kept for the behavior that has it. It takes effect at once; the layer starts
+  from silence and shows the new sound at its next step.
 - Each layer remembers the settings of every behavior it played (keys
   `layers.N.build.<behavior>.<setting>`): picking one again brings its settings back, a first pick
   starts from the behavior's defaults, and bindings to the behavior the layer left wait for it
@@ -128,8 +141,8 @@ Build
   settings stay, and the notes of the tiles that were lit end at the next step. What the world adds by itself
   (Interval, Birth Chance, Rain) starts filling it again. A Sequencer empties only the page seen. Looper
   has `Clear Loop`, Gravity `Clear Bottom` and Cracks `New Pane` instead. A world that refills an empty grid
-  at its next step, holds a fixed number of creatures, gives every tile a state, or is a game or a pattern
-  has none.
+  at its next step, holds a fixed number of creatures, gives every tile a state, or is a game or a pattern,
+  or draws what it hears, has none.
 - A setting that does nothing with what the ones beside it hold hides and keeps its value, its place
   in the binding pickers and every binding to it: `Step` while nothing spawns on its own (its
   `Interval` at 0; for Life also while `Interval` runs with `Count` 0 and `Glider Interval` is 0),
@@ -186,6 +199,7 @@ Build
 | Growth | coral, cracks, crystal_growth, dla, physarum, vines | Coral, crack, crystal, slime, vine, and diffusion-limited clusters that grow from seeded particles. |
 | Motion | boids, bounce, bubbles, gravity, lava_lamp, orbit, sand_ripples | Moving objects, blobs, flocking/orbiting agents, bubbles, dunes, and falling sand. |
 | Games | blockout, pong | Old arcade games played CPU against CPU: a ball, paddles that chase it, and a wall to break. |
+| Listening | spectrum, volumes, waveform | The sound Octessera makes, drawn on the grid: pitch ranges, loudness, or the wave itself. |
 
 ## Behavior config menu rows
 
@@ -429,6 +443,9 @@ A grid press flips its tile and keeps the flip as an edit on top of what the pat
 | blockout | !Serve | action |
 | blockout | !New Wall | action |
 | blockout | *(tile intensity)* | 120 for the paddle tile the ball strikes and a broken block, for that step; everything else 96. In a patch loaded at that step the paddle tile is at 96 and the broken block is gone |
+| spectrum | *(tile intensity)* | how loud its pitch range is, the same for the whole bar |
+| volumes | *(tile intensity)* | how loud its instrument or bus is, the same for the whole bar |
+| waveform | *(tile intensity)* | how far the wave swings away from the middle |
 
 ## Tile intensities
 
@@ -481,3 +498,14 @@ Event semantics that the menu rows above do not show. All coordinates are lower-
 | `pong` | Paddles fill `x=0` and `x=7`, `Paddle Size` tiles tall. The ball moves one column a step plus its slope (-1, 0 or +1) and turns at the top and bottom walls. The receiving CPU predicts where the ball lands and moves at most one tile a step toward the paddle tile it picked for that approach; with a `100 - CPU Skill` percent chance it means to miss. An end-tile hit sends the ball toward that end, a middle hit sends it back flat. A missed ball enters the empty paddle-column tile and scores for the other side (the OLED shows `left : right`), then leaves; after two empty steps the next ball serves from the middle toward the scorer. The ball's new tile activates and its old tile deactivates; paddles are stable, a paddle step activates its new end tile and deactivates the old one, and on a hit the struck paddle tile activates again while it stays lit. A press in a paddle column (`x=0` or `x=7`) moves that paddle one tile toward the pressed grid row. A press in the court (`x=1..6`) puts the ball on that tile, keeping its direction and slope; a ball out of play (a missed ball or the serve pause) serves from there toward the nearer paddle. The ball's new tile activates and its old tile deactivates, like a normal ball step. `Color` only changes the colors: `classic` is white on black, `lawn` and `sandcourt` put a yellow ball and white paddles on a dark green or reddish-orange court. |
 | `blockout` | A 3-tile CPU paddle on the bottom grid row and `Start Rows` full grid rows of blocks at the top. The ball moves one grid row a step plus its sideways slope, turns at the side and top walls, and breaks the block it would enter and turns back. While the ball rises the paddle follows its column; while it falls the paddle aims like pong's CPU (`100 - CPU Skill` percent miss chance), and an end tile angles the ball while the middle sends it straight up. A broken block stays lit in its grid row color for one more step and activates, then deactivates as it clears (unless the tile is still a block after a grid row drop). A grid row broken clear leaves the wall and a full grid row drops in at the top, pushing the grid rows above the cleared one down a grid row: pushed blocks make no events, and the new grid row activates (`Row Spawn` `new`) or arrives as stable tiles (`stable`). The ball's path and the paddle's ends activate and deactivate like pong's, the struck paddle tile activates again on a hit, and the rest of the paddle and the wall are stable. Each grid row keeps its own color (red, orange, green, cyan, blue, violet, cycling as grid rows arrive) with a white paddle and a yellow ball on dark blue. A dropped ball enters the bottom grid row, leaves, and after two empty steps serves from just above the paddle. A grid press on an empty block inside the wall grid rows fills it (activate); a press below the wall moves the paddle one tile toward the pressed column. `New Wall` rebuilds the starting wall and serves; Build `Restart Layer` also zeroes the count of cleared grid rows (OLED `B:<blocks> R:<rows cleared>`). |
 | `dla` | Each spawn releases a random walker from a free rim tile (any free tile once the rim is full) that wanders until it sits next to the cluster and sticks; up to 8 walkers try per spawn. A cluster of 50 cells releases no walker until a cell breaks off, except that once its oldest cell has outlived `Cell Life` that cell breaks off first and a walker then sticks to what remains (never on the tile just lost), so a long `Cell Life` or a short `Interval` stops short of filling the grid. Every step each aggregate cell breaks off with a 1-in-`Cell Life` chance, so a cluster lives that many steps on average and keeps renewing even when full, more slowly the longer the life; `Off` disables aging/removal, and then a cluster that reaches the rim starts over from the starter cluster at the next spawn. A cell never breaks off on the step it stuck. If aging or presses empty the grid, DLA reseeds its small starter cluster on a random tile at the next step, at any `Cell Life`, so a `Cell Life` of 1 wanders instead of freezing in the middle. |
+| `spectrum` | Eight bars, bass on the left: below 90, 200, 440, 980, 2200, 4900 and 10800 Hz and everything above. At each step a bar takes the loudest its range has been since the layer's last step, so a short hit between two steps counts. After a pause it goes on with what sounds now. At very slow tempos a short hit can go unheard. Each grid row is another 7 dB up to full level, and 54 dB below it the bar is dark. Events, presses and silence as below. |
+| `volumes` | One bar per instrument, I1 on the left, or with Listen To `buses` B1 to B4 in the first four columns and the master in the sixth, where the [Mix](play.md) page has them. Volume and mute count; a MIDI instrument makes no sound here and stays dark. Bars rise and fall as in `spectrum`. |
+| `waveform` | One lit tile per column: the newest 5 ms of the sound, held still on its rising edge, with the middle line on the fifth grid row from the bottom. A flat line is silence, and dark. |
+
+The three listening behaviors hear the sound that has just played, so a layer that plays into what it
+listens to feeds itself. A tile that lights activates, one that stays lit is stable and one that goes
+dark deactivates. A press moves its column to the pressed tile, plays it and keeps it there for the
+next step. Nothing sounding for a quarter of a beat reads as silence. A paused or stopped song hears
+nothing, and Play starts from silence; a layer whose behavior is paused by itself keeps its picture and
+goes on listening. They save no grid state, follow no Seed, and have nothing for Restart Layer or Sync
+to bring back but the empty picture.

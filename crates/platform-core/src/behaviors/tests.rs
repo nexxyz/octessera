@@ -45,6 +45,9 @@ fn lists_and_resolves_native_behaviors() {
             "vines",
             "pong",
             "blockout",
+            "spectrum",
+            "volumes",
+            "waveform",
             "weave",
             "polyrhythm",
             "breaks",
@@ -378,7 +381,8 @@ fn every_native_behavior_supports_runtime_contract() {
         assert!(serialized.get("tickCounter").is_none());
         let restored = behavior.deserialize(serialized).unwrap();
         let menu = behavior.config_menu(&restored).unwrap();
-        assert_eq!(menu.is_none(), behavior == NativeBehavior::None, "{id}");
+        let without_rows = behavior == NativeBehavior::None || behavior.hears().is_some();
+        assert_eq!(menu.is_none(), without_rows, "{id}");
     }
 }
 

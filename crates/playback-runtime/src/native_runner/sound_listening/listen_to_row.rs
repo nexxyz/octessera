@@ -46,9 +46,9 @@ impl NativeRunner {
         let Some(layer) = self.layers.get_mut(layer_index) else {
             return false;
         };
-        let offered = layer.engine.behavior().hears().map(ListenTo::choices);
+        let form = layer.engine.behavior().hears();
         let chosen = ListenTo::from_wire(name)
-            .filter(|choice| offered.is_some_and(|offered| offered.contains(choice)));
+            .filter(|choice| form.is_some_and(|form| choice.offered_to(form)));
         match chosen {
             Some(chosen) if chosen != layer.listen_to => {
                 layer.listen_to = chosen;

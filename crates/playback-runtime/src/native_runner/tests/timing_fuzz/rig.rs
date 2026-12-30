@@ -12,6 +12,7 @@ use super::*;
 use crate::native_menu::{NativeMenuAction, PlatformAction};
 use crate::native_runner::binding_specs::press_action_payload;
 use crate::native_runner::launch::LAUNCH_AT_KEY;
+use crate::native_runner::sound_listening::SoundListening;
 use crate::protocol::ClockArrival;
 use crate::timing_units::note_unit_from_pulses;
 use platform_core::DeviceInput;
@@ -243,6 +244,9 @@ impl Rig {
             }
             Act::Pick(layer, behavior) => {
                 runner.select_layer_behavior(layer, behavior)?;
+                if runner.layers[layer].engine.behavior().hears().is_some() {
+                    runner.sound_listening = SoundListening::scripted();
+                }
                 if behavior == "sequencer" {
                     self.draw(layer)?;
                 }
@@ -456,6 +460,7 @@ fn world_of(runner: &NativeRunner, layer: usize) -> World {
         },
         State::Pattern(_) => World::Pattern { count: 0 },
         State::Keys(_) => World::Keys,
+        State::Volumes(_) | State::Waveform(_) => World::Heard { changes: 0 },
         _ => World::Still,
     }
 }

@@ -773,106 +773,124 @@ blockout triggerTypes: 2f1eb66f
 blockout triggerTypes wrong kind: 9b712a7c
 blockout [].hue: 526ac236
 
-weave base: 0afdcc08
-weave cycleLength: ce724c02
-weave cycleLength wrong kind: 986e0ab6
-weave densityPct: 8586e485
-weave densityPct wrong kind: 986e0ab6
-weave edits: 96d51ac9
-weave edits wrong kind: 2a859e88
-weave kind: 14d55b74
-weave kind wrong kind: 46f68ba0
-weave mode: 14d55b74
-weave mode wrong kind: 46f68ba0
-weave pattern: db3b5bf4
-weave pattern wrong kind: 986e0ab6
-weave phase: d25f63d7
-weave phase wrong kind: a3cf4de8
-weave tiles: 1f8c9333
-weave tiles wrong kind: 6c642bbe
-weave triggerTypes: e3b48899
-weave triggerTypes wrong kind: dc06a0e7
-weave variationPct: 4ec971a0
-weave variationPct wrong kind: 986e0ab6
-weave [].row: 627da71a
-weave [].step: 627da71a
+spectrum base: c9c9846f
+spectrum mode: f047a536
+spectrum mode wrong kind: b526237e
+spectrum triggerTypes: c9c9846f
+spectrum triggerTypes wrong kind: 2c0a1e4a
 
-polyrhythm base: 2ce82904
-polyrhythm cycleLength: f1ef133b
-polyrhythm cycleLength wrong kind: bd379430
-polyrhythm densityPct: c86aed36
-polyrhythm densityPct wrong kind: bd379430
-polyrhythm edits: e49076ab
-polyrhythm edits wrong kind: 355c456a
-polyrhythm kind: e7eeb7bf
-polyrhythm kind wrong kind: 07c64a43
-polyrhythm mode: e7eeb7bf
-polyrhythm mode wrong kind: 07c64a43
-polyrhythm pattern: b860cff9
-polyrhythm pattern wrong kind: bd379430
-polyrhythm phase: de34e5d8
-polyrhythm phase wrong kind: 7b191e5d
-polyrhythm tiles: d2544777
-polyrhythm tiles wrong kind: d6102d8a
-polyrhythm triggerTypes: 2410320e
-polyrhythm triggerTypes wrong kind: 3f75bce9
-polyrhythm variationPct: 7b4d80aa
-polyrhythm variationPct wrong kind: bd379430
-polyrhythm [].row: 0ee37fe2
-polyrhythm [].step: 0ee37fe2
+volumes base: 2fa3b0aa
+volumes mode: a2dd2472
+volumes mode wrong kind: 63b7ba5f
+volumes triggerTypes: 2fa3b0aa
+volumes triggerTypes wrong kind: 5d4cd107
 
-breaks base: bb769744
-breaks cycleLength: d54902f9
-breaks cycleLength wrong kind: 0e088389
-breaks densityPct: 602dee74
-breaks densityPct wrong kind: 0e088389
-breaks edits: a7836c78
-breaks edits wrong kind: c84f7bd2
-breaks kind: 76f9f11d
-breaks kind wrong kind: 55e65ef0
-breaks mode: 76f9f11d
-breaks mode wrong kind: 55e65ef0
-breaks pattern: 6a6add87
-breaks pattern wrong kind: 0e088389
-breaks phase: a3eed7c0
-breaks phase wrong kind: 7b21b252
-breaks tiles: 31683cfc
-breaks tiles wrong kind: dd052e45
-breaks triggerTypes: 0e071d29
-breaks triggerTypes wrong kind: 75e0b67c
-breaks variationPct: 6bbbf095
-breaks variationPct wrong kind: 0e088389
-breaks [].row: 5c4e3c28
-breaks [].step: 5c4e3c28
+waveform base: e9990ba2
+waveform mode: 2d337f77
+waveform mode wrong kind: f814265e
+waveform triggerTypes: e9990ba2
+waveform triggerTypes wrong kind: cc48664e
 
-fills base: 98af5818
-fills cycleLength: b4e3b6e7
-fills cycleLength wrong kind: 150f9c64
-fills densityPct: 6926d36c
-fills densityPct wrong kind: 150f9c64
-fills edits: 317c63b5
-fills edits wrong kind: f77f3ec6
-fills kind: 84aa6b07
-fills kind wrong kind: f8c62077
-fills mode: 84aa6b07
-fills mode wrong kind: f8c62077
-fills pattern: ec3bdbd3
-fills pattern wrong kind: 150f9c64
-fills phase: 98012fee
-fills phase wrong kind: 68da6e65
-fills tiles: 3e34a81d
-fills tiles wrong kind: 4af99ed7
-fills triggerTypes: b4b6102c
-fills triggerTypes wrong kind: 0de4ef11
-fills variationPct: e8056efb
-fills variationPct wrong kind: 150f9c64
-fills [].row: d119a65c
-fills [].step: d119a65c
+weave base: a133e219
+weave cycleLength: 9e9d868f
+weave cycleLength wrong kind: 0455f047
+weave densityPct: a370c628
+weave densityPct wrong kind: 0455f047
+weave edits: 498f59e6
+weave edits wrong kind: dbdb62c7
+weave kind: b5d653b7
+weave kind wrong kind: 7455f9db
+weave mode: b5d653b7
+weave mode wrong kind: 7455f9db
+weave pattern: 52f8971f
+weave pattern wrong kind: 0455f047
+weave phase: 98e9249a
+weave phase wrong kind: cbfd18dd
+weave tiles: f5325dab
+weave tiles wrong kind: 6bf693b8
+weave triggerTypes: fae2688d
+weave triggerTypes wrong kind: 580c45a1
+weave variationPct: 806ff59c
+weave variationPct wrong kind: 0455f047
+weave [].row: e2f51a30
+weave [].step: e2f51a30
+
+polyrhythm base: edb7ee22
+polyrhythm cycleLength: f05b633f
+polyrhythm cycleLength wrong kind: 51d87307
+polyrhythm densityPct: cb16a203
+polyrhythm densityPct wrong kind: 51d87307
+polyrhythm edits: 8935d323
+polyrhythm edits wrong kind: b541673b
+polyrhythm kind: 71903203
+polyrhythm kind wrong kind: f5015bd0
+polyrhythm mode: 71903203
+polyrhythm mode wrong kind: f5015bd0
+polyrhythm pattern: abad2a16
+polyrhythm pattern wrong kind: 51d87307
+polyrhythm phase: 438ed668
+polyrhythm phase wrong kind: 812beed2
+polyrhythm tiles: 65ecc303
+polyrhythm tiles wrong kind: a10b5118
+polyrhythm triggerTypes: 0691ac8d
+polyrhythm triggerTypes wrong kind: 3e004690
+polyrhythm variationPct: e7675388
+polyrhythm variationPct wrong kind: 51d87307
+polyrhythm [].row: 6229df4b
+polyrhythm [].step: 6229df4b
+
+breaks base: 30d333dc
+breaks cycleLength: 9bd391f5
+breaks cycleLength wrong kind: 70f91a72
+breaks densityPct: 9eb090e2
+breaks densityPct wrong kind: 70f91a72
+breaks edits: 6ab97d8f
+breaks edits wrong kind: 955c7b84
+breaks kind: 96e503e9
+breaks kind wrong kind: b9dcede4
+breaks mode: 96e503e9
+breaks mode wrong kind: b9dcede4
+breaks pattern: 94f77963
+breaks pattern wrong kind: 70f91a72
+breaks phase: bb4b46c5
+breaks phase wrong kind: c2c3e09c
+breaks tiles: 64d7bb08
+breaks tiles wrong kind: 5a589665
+breaks triggerTypes: 498a5e07
+breaks triggerTypes wrong kind: ec8da3b9
+breaks variationPct: bf2c0158
+breaks variationPct wrong kind: 70f91a72
+breaks [].row: 4385dcec
+breaks [].step: 4385dcec
+
+fills base: 8b89448c
+fills cycleLength: 131de7e1
+fills cycleLength wrong kind: f05269e3
+fills densityPct: 7aaf4d84
+fills densityPct wrong kind: f05269e3
+fills edits: 0dbda92a
+fills edits wrong kind: 241f25e3
+fills kind: ca04c77d
+fills kind wrong kind: a86aa3ba
+fills mode: ca04c77d
+fills mode wrong kind: a86aa3ba
+fills pattern: 73744748
+fills pattern wrong kind: f05269e3
+fills phase: 39574009
+fills phase wrong kind: 043d1215
+fills tiles: 5c5cb2f5
+fills tiles wrong kind: 0c624af0
+fills triggerTypes: 8a966669
+fills triggerTypes wrong kind: 87b92663
+fills variationPct: cea16105
+fills variationPct wrong kind: f05269e3
+fills [].row: c5134e2f
+fills [].step: c5134e2f
 
 clave base: 6a684032
-clave cycleLength: 9cf4f8cf
+clave cycleLength: 14c8caa3
 clave cycleLength wrong kind: 473284da
-clave densityPct: 83ec9106
+clave densityPct: f8588448
 clave densityPct wrong kind: 473284da
 clave edits: 6fc42bf8
 clave edits wrong kind: 2de8c259
@@ -880,9 +898,9 @@ clave kind: 2d49a60e
 clave kind wrong kind: 2b4e9c16
 clave mode: 2d49a60e
 clave mode wrong kind: 2b4e9c16
-clave pattern: 9128c726
+clave pattern: 145b0002
 clave pattern wrong kind: 473284da
-clave phase: 92989d46
+clave phase: 84191a04
 clave phase wrong kind: 8a16f301
 clave tiles: 3c6561dc
 clave tiles wrong kind: 3587b537
@@ -893,218 +911,218 @@ clave variationPct wrong kind: 473284da
 clave [].row: 0c9725d7
 clave [].step: 0c9725d7
 
-groove base: 34ee024f
-groove cycleLength: d53d6246
-groove cycleLength wrong kind: ed29f7b1
-groove densityPct: 7997ec92
-groove densityPct wrong kind: ed29f7b1
-groove edits: 940fc8b2
-groove edits wrong kind: f0c4b783
-groove kind: c0329c8e
-groove kind wrong kind: a92f6b6f
-groove mode: c0329c8e
-groove mode wrong kind: a92f6b6f
-groove pattern: 40c222fd
-groove pattern wrong kind: ed29f7b1
-groove phase: 2c415d56
-groove phase wrong kind: c370e52f
-groove tiles: dcd47ad2
-groove tiles wrong kind: 7a9b4e88
-groove triggerTypes: 51d2654b
-groove triggerTypes wrong kind: 4bc72b26
-groove variationPct: 4148d961
-groove variationPct wrong kind: ed29f7b1
-groove [].row: ef6ed961
-groove [].step: ef6ed961
+groove base: a4a3791e
+groove cycleLength: 06ebcd9d
+groove cycleLength wrong kind: c0a1825e
+groove densityPct: 0c7a5652
+groove densityPct wrong kind: c0a1825e
+groove edits: cc13d959
+groove edits wrong kind: 2188da93
+groove kind: 3be7eaf3
+groove kind wrong kind: 77302445
+groove mode: 3be7eaf3
+groove mode wrong kind: 77302445
+groove pattern: 047439e1
+groove pattern wrong kind: c0a1825e
+groove phase: 880672b0
+groove phase wrong kind: 415f205a
+groove tiles: eda547cf
+groove tiles wrong kind: af200166
+groove triggerTypes: 2396166b
+groove triggerTypes wrong kind: 885e0059
+groove variationPct: 0f4555bd
+groove variationPct wrong kind: c0a1825e
+groove [].row: ebe41abe
+groove [].step: ebe41abe
 
-euclid base: 90b9c858
-euclid cycleLength: 7088df23
-euclid cycleLength wrong kind: 0d1a0583
-euclid densityPct: 5c4b5bdd
-euclid densityPct wrong kind: 0d1a0583
-euclid edits: a50704c3
-euclid edits wrong kind: 334e5c2b
-euclid kind: 8ff94f3a
-euclid kind wrong kind: 3ebd131e
-euclid mode: 8ff94f3a
-euclid mode wrong kind: 3ebd131e
-euclid pattern: 7129d5c8
-euclid pattern wrong kind: 0d1a0583
-euclid phase: 2726fe32
-euclid phase wrong kind: c2cb3570
-euclid tiles: b76f942e
-euclid tiles wrong kind: 7a2f2112
-euclid triggerTypes: d62a098d
-euclid triggerTypes wrong kind: c14afcde
-euclid variationPct: 2acded11
-euclid variationPct wrong kind: 0d1a0583
-euclid [].row: 0233a6f3
-euclid [].step: 0233a6f3
+euclid base: d13cb883
+euclid cycleLength: a239d4e0
+euclid cycleLength wrong kind: 63b37e90
+euclid densityPct: 658cb3f0
+euclid densityPct wrong kind: 63b37e90
+euclid edits: 75e69926
+euclid edits wrong kind: 94d0a04c
+euclid kind: 3d9ba7ab
+euclid kind wrong kind: 8f9a1eea
+euclid mode: 3d9ba7ab
+euclid mode wrong kind: 8f9a1eea
+euclid pattern: d630f7f7
+euclid pattern wrong kind: 63b37e90
+euclid phase: 063e6077
+euclid phase wrong kind: a82709d8
+euclid tiles: d8c93b8d
+euclid tiles wrong kind: e6567b48
+euclid triggerTypes: c02728b0
+euclid triggerTypes wrong kind: 8253ccb6
+euclid variationPct: e6c3d20a
+euclid variationPct wrong kind: 63b37e90
+euclid [].row: cdf33356
+euclid [].step: cdf33356
 
-ostinato base: aaabff61
-ostinato cycleLength: 480f79dc
-ostinato cycleLength wrong kind: cfa5ae41
-ostinato densityPct: 9d7ca0e2
-ostinato densityPct wrong kind: cfa5ae41
-ostinato edits: 6a05ddd0
-ostinato edits wrong kind: ec770cc8
-ostinato kind: 49c7f291
-ostinato kind wrong kind: f83b46b8
-ostinato mode: 49c7f291
-ostinato mode wrong kind: f83b46b8
-ostinato pattern: b6ec3f82
-ostinato pattern wrong kind: cfa5ae41
-ostinato phase: 61d0c938
-ostinato phase wrong kind: d8c86696
-ostinato tiles: 869b1f56
-ostinato tiles wrong kind: 7887991e
-ostinato triggerTypes: c3f7deae
-ostinato triggerTypes wrong kind: 2caaefc4
-ostinato variationPct: d6339a8a
-ostinato variationPct wrong kind: cfa5ae41
-ostinato [].row: bf74e653
-ostinato [].step: bf74e653
+ostinato base: b6d03a21
+ostinato cycleLength: 6e779317
+ostinato cycleLength wrong kind: 1a01d263
+ostinato densityPct: 206281a9
+ostinato densityPct wrong kind: 1a01d263
+ostinato edits: c596b661
+ostinato edits wrong kind: 7061f465
+ostinato kind: 6fab70f8
+ostinato kind wrong kind: 96986d1c
+ostinato mode: 6fab70f8
+ostinato mode wrong kind: 96986d1c
+ostinato pattern: 60337561
+ostinato pattern wrong kind: 1a01d263
+ostinato phase: e33e6049
+ostinato phase wrong kind: f97608af
+ostinato tiles: 7d5d319f
+ostinato tiles wrong kind: 00a0d856
+ostinato triggerTypes: 74f86729
+ostinato triggerTypes wrong kind: baae5190
+ostinato variationPct: 8d427892
+ostinato variationPct wrong kind: 1a01d263
+ostinato [].row: 88b21f22
+ostinato [].step: 88b21f22
 
-motif base: 52e066f9
-motif cycleLength: 4149fbd8
-motif cycleLength wrong kind: 787f5d2f
-motif densityPct: f6c2a408
-motif densityPct wrong kind: 787f5d2f
-motif edits: 19427e48
-motif edits wrong kind: e450901b
-motif kind: 6137fbb4
-motif kind wrong kind: 82fa4e4a
-motif mode: 6137fbb4
-motif mode wrong kind: 82fa4e4a
-motif pattern: 8475f780
-motif pattern wrong kind: 787f5d2f
-motif phase: ad3fed9d
-motif phase wrong kind: 36d4fc47
-motif tiles: 6631bbf7
-motif tiles wrong kind: d10d05e3
-motif triggerTypes: 0e36954a
-motif triggerTypes wrong kind: 3fdd0431
-motif variationPct: 6c1862de
-motif variationPct wrong kind: 787f5d2f
-motif [].row: 5e8c5e30
-motif [].step: 5e8c5e30
+motif base: a9130806
+motif cycleLength: c4452ee2
+motif cycleLength wrong kind: 3b547abe
+motif densityPct: 1a6f6018
+motif densityPct wrong kind: 3b547abe
+motif edits: 41397d12
+motif edits wrong kind: 695f0fe9
+motif kind: 22881f5a
+motif kind wrong kind: 476617af
+motif mode: 22881f5a
+motif mode wrong kind: 476617af
+motif pattern: 39e75375
+motif pattern wrong kind: 3b547abe
+motif phase: 44c37332
+motif phase wrong kind: 9e284cd2
+motif tiles: 7300eb6d
+motif tiles wrong kind: 8e54104d
+motif triggerTypes: df091dfd
+motif triggerTypes wrong kind: 69954bc3
+motif variationPct: 18e538a6
+motif variationPct wrong kind: 3b547abe
+motif [].row: 6632e907
+motif [].step: 6632e907
 
-canon base: 7649aa42
-canon cycleLength: 08175c19
-canon cycleLength wrong kind: fee829e8
-canon densityPct: e5ff1567
-canon densityPct wrong kind: fee829e8
-canon edits: f6d36b52
-canon edits wrong kind: 4b162fa0
-canon kind: 5f02a060
-canon kind wrong kind: db18b53c
-canon mode: 5f02a060
-canon mode wrong kind: db18b53c
-canon pattern: 147f429e
-canon pattern wrong kind: fee829e8
-canon phase: 12fe6ece
-canon phase wrong kind: c86a6c14
-canon tiles: c5c8cbe4
-canon tiles wrong kind: 3b1dc42f
-canon triggerTypes: 5874358c
-canon triggerTypes wrong kind: 1d9956bb
-canon variationPct: 0549321d
-canon variationPct wrong kind: fee829e8
-canon [].row: 44095dd3
-canon [].step: 44095dd3
+canon base: 8c6c1d02
+canon cycleLength: dac7d65e
+canon cycleLength wrong kind: 23913e28
+canon densityPct: 7052c938
+canon densityPct wrong kind: 23913e28
+canon edits: 8d783996
+canon edits wrong kind: bf77b16a
+canon kind: f6eba485
+canon kind wrong kind: c9abeeae
+canon mode: f6eba485
+canon mode wrong kind: c9abeeae
+canon pattern: 7be04d47
+canon pattern wrong kind: 23913e28
+canon phase: ba4da3db
+canon phase wrong kind: 3d4a8e2d
+canon tiles: 54b9f0a1
+canon tiles wrong kind: 81d61357
+canon triggerTypes: be3e505c
+canon triggerTypes wrong kind: bc22e6ff
+canon variationPct: 99e214e5
+canon variationPct wrong kind: 23913e28
+canon [].row: 6cdef9ab
+canon [].step: 6cdef9ab
 
-chords base: d2a41616
-chords cycleLength: f48a2ac3
-chords cycleLength wrong kind: e561fe47
-chords densityPct: 9896d80e
-chords densityPct wrong kind: e561fe47
-chords edits: 225ed748
-chords edits wrong kind: 875c48ba
-chords kind: fd279f21
-chords kind wrong kind: eb653f98
-chords mode: fd279f21
-chords mode wrong kind: eb653f98
-chords pattern: 743e8b2d
-chords pattern wrong kind: e561fe47
-chords phase: 11a85da3
-chords phase wrong kind: 60dc7b86
-chords tiles: 0af52c62
-chords tiles wrong kind: 8274ebbb
-chords triggerTypes: e9c42f32
-chords triggerTypes wrong kind: c854d401
-chords variationPct: 2905d039
-chords variationPct wrong kind: e561fe47
-chords [].row: 0d93a8a4
-chords [].step: 0d93a8a4
+chords base: 78c2821d
+chords cycleLength: 86fb6920
+chords cycleLength wrong kind: fcdc5a0f
+chords densityPct: d09503b2
+chords densityPct wrong kind: fcdc5a0f
+chords edits: 75f864c4
+chords edits wrong kind: 661c52d2
+chords kind: b0b25dee
+chords kind wrong kind: cfc35594
+chords mode: b0b25dee
+chords mode wrong kind: cfc35594
+chords pattern: a2b09fb7
+chords pattern wrong kind: fcdc5a0f
+chords phase: e3b6c9dc
+chords phase wrong kind: 3728c056
+chords tiles: b386d7a2
+chords tiles wrong kind: e6daec8f
+chords triggerTypes: 7a388438
+chords triggerTypes wrong kind: a8a1b211
+chords variationPct: e419ccbc
+chords variationPct wrong kind: fcdc5a0f
+chords [].row: cf625e00
+chords [].step: cf625e00
 
-contour base: 605a3e10
-contour cycleLength: c1663b39
-contour cycleLength wrong kind: ffb5a81a
-contour densityPct: 170ef9df
-contour densityPct wrong kind: ffb5a81a
-contour edits: dd71ec32
-contour edits wrong kind: 03d9091b
-contour kind: ab7e59ab
-contour kind wrong kind: 935d0c26
-contour mode: ab7e59ab
-contour mode wrong kind: 935d0c26
-contour pattern: a71e2ac3
-contour pattern wrong kind: ffb5a81a
-contour phase: 77ea7802
-contour phase wrong kind: 709e6f5b
-contour tiles: 5cc6d4bf
-contour tiles wrong kind: d885441e
-contour triggerTypes: a0eb30ef
-contour triggerTypes wrong kind: 8bafa884
-contour variationPct: de8320de
-contour variationPct wrong kind: ffb5a81a
-contour [].row: 43fe7ba6
-contour [].step: 43fe7ba6
+contour base: c8f445cf
+contour cycleLength: a2f8e16f
+contour cycleLength wrong kind: 6d01c599
+contour densityPct: 68324a0c
+contour densityPct wrong kind: 6d01c599
+contour edits: 74e19eb0
+contour edits wrong kind: 68c2117c
+contour kind: d401b45a
+contour kind wrong kind: c3d3b502
+contour mode: d401b45a
+contour mode wrong kind: c3d3b502
+contour pattern: 41a16e58
+contour pattern wrong kind: 6d01c599
+contour phase: 6c9a9bb2
+contour phase wrong kind: 8685eabc
+contour tiles: 282214b1
+contour tiles wrong kind: 2b543e30
+contour triggerTypes: 3d9b8da4
+contour triggerTypes wrong kind: 9bbe5bb1
+contour variationPct: c409b665
+contour variationPct wrong kind: 6d01c599
+contour [].row: 6743a0ea
+contour [].step: 6743a0ea
 
-cadence base: a716822d
-cadence cycleLength: 28785228
-cadence cycleLength wrong kind: eae4d195
-cadence densityPct: cdc7cfab
-cadence densityPct wrong kind: eae4d195
-cadence edits: c5238a4f
-cadence edits wrong kind: 3bd4619d
-cadence kind: ce3b0b51
-cadence kind wrong kind: 8d6749ea
-cadence mode: ce3b0b51
-cadence mode wrong kind: 8d6749ea
-cadence pattern: 91b5128f
-cadence pattern wrong kind: eae4d195
-cadence phase: aaa3f589
-cadence phase wrong kind: 8c241e79
-cadence tiles: b576717d
-cadence tiles wrong kind: 545a4396
-cadence triggerTypes: 74099d3a
-cadence triggerTypes wrong kind: 64abd55c
-cadence variationPct: 850ffcc8
-cadence variationPct wrong kind: eae4d195
-cadence [].row: baf66c36
-cadence [].step: baf66c36
+cadence base: 9ed7471f
+cadence cycleLength: 74188ead
+cadence cycleLength wrong kind: 63611a39
+cadence densityPct: 26d35f97
+cadence densityPct wrong kind: 63611a39
+cadence edits: 003502e1
+cadence edits wrong kind: 6ebd7ac5
+cadence kind: 9f142d85
+cadence kind wrong kind: b802c223
+cadence mode: 9f142d85
+cadence mode wrong kind: b802c223
+cadence pattern: 6c744cc2
+cadence pattern wrong kind: 63611a39
+cadence phase: 8fca1a7e
+cadence phase wrong kind: 212b0722
+cadence tiles: 82d737de
+cadence tiles wrong kind: 5f07a076
+cadence triggerTypes: 838d6cea
+cadence triggerTypes wrong kind: d732f5a5
+cadence variationPct: f6fed626
+cadence variationPct wrong kind: 63611a39
+cadence [].row: 6bab2478
+cadence [].step: 6bab2478
 
-phrase base: 8f167388
-phrase cycleLength: 8dfcf861
-phrase cycleLength wrong kind: ebc06ce6
-phrase densityPct: e77af0d4
-phrase densityPct wrong kind: ebc06ce6
-phrase edits: 7e179944
-phrase edits wrong kind: 3149fdae
-phrase kind: 10965e51
-phrase kind wrong kind: b6b5ab48
-phrase mode: 10965e51
-phrase mode wrong kind: b6b5ab48
-phrase pattern: 7053bc81
-phrase pattern wrong kind: ebc06ce6
-phrase phase: 745223aa
-phrase phase wrong kind: dcc7e0fa
-phrase tiles: b20fd140
-phrase tiles wrong kind: b196907c
-phrase triggerTypes: 610fdea4
-phrase triggerTypes wrong kind: a3549178
-phrase variationPct: 7d19037f
-phrase variationPct wrong kind: ebc06ce6
-phrase [].row: 31497f81
-phrase [].step: 31497f81
+phrase base: a2816bef
+phrase cycleLength: daab0bae
+phrase cycleLength wrong kind: ae1bf740
+phrase densityPct: 9975d136
+phrase densityPct wrong kind: ae1bf740
+phrase edits: 8f03a242
+phrase edits wrong kind: ab6c4e8b
+phrase kind: ea3a74af
+phrase kind wrong kind: a33b1fab
+phrase mode: ea3a74af
+phrase mode wrong kind: a33b1fab
+phrase pattern: 450c671f
+phrase pattern wrong kind: ae1bf740
+phrase phase: 8c214868
+phrase phase wrong kind: 7235bfb7
+phrase tiles: d72a971f
+phrase tiles wrong kind: 2d0b2885
+phrase triggerTypes: ba76d73c
+phrase triggerTypes wrong kind: 5f7a3bc3
+phrase variationPct: 81423ca9
+phrase variationPct wrong kind: ae1bf740
+phrase [].row: 91597800
+phrase [].step: 91597800

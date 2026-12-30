@@ -23,11 +23,16 @@ pub(super) const fn plain(key: &'static str) -> MappableRow {
     }
 }
 
-const BUILD_ROWS: [MappableRow; 2] = [
+const BUILD_ROWS: [MappableRow; 3] = [
     MappableRow {
         key: "layers.0.algorithmStep",
         row: "algorithmStep",
         setup: |_| {},
+    },
+    MappableRow {
+        key: "layers.0.build.listenTo",
+        row: "layers.0.build.listenTo",
+        setup: |runner| runner.select_layer_behavior(0, "spectrum").unwrap(),
     },
     plain("randomSeed"),
 ];
@@ -222,7 +227,7 @@ fn shown_for_a_value_this_wide_or_wider(head: &str, value: &str, toast: &str) ->
 }
 
 #[test]
-fn build_step_rate_and_seed_follow_cc_and_aux_turns() {
+fn build_step_rate_listen_to_and_seed_follow_cc_and_aux_turns() {
     for row in &BUILD_ROWS {
         assert_cc_moves_row_to_both_ends(row);
         assert_aux_turn_steps_row(row);

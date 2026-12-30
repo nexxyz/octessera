@@ -49,6 +49,38 @@ fn a_key_plays_its_layers_tile_on_inst_at_its_own_note_and_velocity() {
     );
 }
 
+/// A behavior that listens takes a key as it takes a finger: the key's column moves to its tile,
+/// which sounds as hard as the key was struck, and the step after next is the sound's again.
+#[test]
+fn a_key_moves_a_listening_layers_column_to_its_tile() {
+    for behavior in ["spectrum", "volumes", "waveform"] {
+        for velocity in [30, 110] {
+            let mut runner = keyboard_runner(behavior);
+            runner.transport.transport = RuntimeTransportState::Playing;
+            runner.wait_a_step_before_the_first();
+            let played = ons(&send_note(&mut runner, [0x90, 60, velocity]));
+            assert_eq!(played, [(0, 60, velocity)], "{behavior}");
+
+            let (_, tile) = runner.tile_holders.keys_down(0).next().unwrap();
+            let bottom = if behavior == "waveform" {
+                tile
+            } else {
+                tile % GRID_WIDTH
+            };
+            let column: Vec<_> = (bottom..=tile).step_by(GRID_WIDTH).collect();
+            let lit = |runner: &NativeRunner| -> Vec<usize> {
+                let tiles = runner.layers[0].engine.model().unwrap().tiles;
+                (0..tiles.len()).filter(|tile| tiles[*tile]).collect()
+            };
+            assert_eq!(lit(&runner), column, "{behavior}");
+            step(&mut runner);
+            assert_eq!(lit(&runner), column, "{behavior}, through the next step");
+            step(&mut runner);
+            assert!(lit(&runner).is_empty(), "{behavior}");
+        }
+    }
+}
+
 #[test]
 fn channels_nine_to_sixteen_and_tile_on_with_no_inst_play_nothing() {
     let mut runner = keyboard_runner("life");

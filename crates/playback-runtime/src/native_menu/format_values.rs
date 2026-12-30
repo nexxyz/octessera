@@ -279,6 +279,7 @@ fn enum_display_label(key: &str, raw: &str) -> Option<&'static str> {
         ("play.fx.type", "trance_gate") => "gate",
         ("play.fx.type", "dub_throw") => "dub",
         ("play.fx.type", "hp_riser") => "HP riser",
+        (_, "instruments") if key.ends_with(".build.listenTo") => "insts",
         ("hdmi.mode", "terminal") => "Terminal",
         ("hdmi.mode", "live-grid") => "Live Grid",
         ("hdmi.mode", "plain-grid") => "Plain Grid",

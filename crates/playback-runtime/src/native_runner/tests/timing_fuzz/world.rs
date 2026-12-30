@@ -7,9 +7,21 @@ pub(super) type Page = (usize, usize);
 pub(super) enum World {
     Still,
     Keys,
-    Loop { len: u64, at: u64 },
-    Pattern { count: u64 },
-    Interval { len: u64, count: u64 },
+    Loop {
+        len: u64,
+        at: u64,
+    },
+    Pattern {
+        count: u64,
+    },
+    Interval {
+        len: u64,
+        count: u64,
+    },
+    /// What a listening behavior shows, told apart by how often it changed; it has no place to go to.
+    Heard {
+        changes: u64,
+    },
     Pages(Pages),
 }
 
@@ -98,6 +110,7 @@ impl World {
             Self::Still | Self::Keys => {}
             Self::Loop { len, at } => *at = (*at + 1) % *len,
             Self::Pattern { count } | Self::Interval { count, .. } => *count += 1,
+            Self::Heard { changes } => *changes += 1,
             Self::Pages(pages) => pages.step(),
         }
     }
@@ -108,6 +121,7 @@ impl World {
             Self::Still | Self::Keys => {}
             Self::Loop { len, at } => *at = step % *len,
             Self::Pattern { count } | Self::Interval { count, .. } => *count = step,
+            Self::Heard { changes } => *changes += 1,
             Self::Pages(pages) => pages.stand(step),
         }
     }
@@ -130,6 +144,7 @@ impl World {
         let mut there = *self;
         there.stand(step);
         match (self, &there) {
+            (Self::Heard { .. }, _) => true,
             (Self::Interval { len, count }, Self::Interval { count: other, .. }) => {
                 *len == 0 || count % len == other % len
             }

@@ -2,7 +2,7 @@ use super::*;
 use realtime_engine::synth::{
     default_synth_config, prepare_instruments_config, FxBusConfig, FxBusSlotConfig,
     InstrumentMixerConfig, InstrumentSlotConfig, InstrumentsConfig, MixerConfig, MixerRoute,
-    SignalListener, SignalSource, DEFAULT_PAN_POSITIONS,
+    SignalListener, SignalSet, SignalSource, DEFAULT_PAN_POSITIONS,
 };
 
 fn sounding_source(tap: &'static SignalTap) -> EngineSource {
@@ -53,28 +53,32 @@ fn an_unselected_tap_stays_untouched_while_the_source_renders() {
 }
 
 /// Events that route a sounding synth on slot 0 through a reverb on bus 1.
-fn bus_routed_synth_events() -> (EngineEventSender, EngineEventReceiver) {
+fn bus_routed_synth_events(count: usize) -> (EngineEventSender, EngineEventReceiver) {
     let instruments = InstrumentsConfig {
-        instruments: vec![InstrumentSlotConfig {
-            fm: None,
-            pluck: None,
-            drum: None,
-            kind: "synth".into(),
-            synth: default_synth_config(),
-            mixer: Some(InstrumentMixerConfig {
-                route: MixerRoute::FxBus(0),
-                pan_pos: DEFAULT_PAN_POSITIONS / 2,
-                volume: 100.0,
-            }),
-            vibrato: Default::default(),
-            voicing: Default::default(),
-        }],
+        instruments: (0..count)
+            .map(|slot| InstrumentSlotConfig {
+                fm: None,
+                pluck: None,
+                drum: None,
+                kind: "synth".into(),
+                synth: default_synth_config(),
+                mixer: Some(InstrumentMixerConfig {
+                    route: MixerRoute::FxBus(slot % 4),
+                    pan_pos: DEFAULT_PAN_POSITIONS / 2,
+                    volume: 100.0,
+                }),
+                vibrato: Default::default(),
+                voicing: Default::default(),
+            })
+            .collect(),
         mixer: Some(MixerConfig {
-            buses: vec![FxBusConfig {
-                slots: vec![FxBusSlotConfig::Kind("reverb".into())],
-                pan_pos: DEFAULT_PAN_POSITIONS / 2,
-                volume_pct: 100.0,
-            }],
+            buses: (0..count.min(4))
+                .map(|_| FxBusConfig {
+                    slots: vec![FxBusSlotConfig::Kind("reverb".into())],
+                    pan_pos: DEFAULT_PAN_POSITIONS / 2,
+                    volume_pct: 100.0,
+                })
+                .collect(),
             master: None,
         }),
         pan_positions: DEFAULT_PAN_POSITIONS,
@@ -128,7 +132,7 @@ fn assert_instrument_and_bus_taps(source: &mut EngineSource) {
 
 #[test]
 fn the_inline_engine_taps_its_instrument_and_bus_blocks() {
-    let (_tx, rx) = bus_routed_synth_events();
+    let (_tx, rx) = bus_routed_synth_events(1);
     let mut source =
         EngineSource::with_block_frames(rx, 48_000, 128, AutoStartLoads::RASPBERRY_LATENCY);
     assert_instrument_and_bus_taps(&mut source);
@@ -181,7 +185,7 @@ fn assert_peaks_after_volume(source: &mut EngineSource, tx: &EngineEventSender) 
 }
 
 fn inline_peaks() -> [f32; 3] {
-    let (tx, rx) = bus_routed_synth_events();
+    let (tx, rx) = bus_routed_synth_events(1);
     let mut source =
         EngineSource::with_block_frames(rx, 48_000, 128, AutoStartLoads::RASPBERRY_LATENCY);
     assert_peaks_after_volume(&mut source, &tx)
@@ -195,7 +199,7 @@ fn the_inline_engine_measures_peaks_after_the_volume() {
 #[cfg(feature = "routing-tree-executor")]
 #[test]
 fn routing_tree_workers_measure_the_peaks_the_inline_engine_does() {
-    let (tx, rx) = bus_routed_synth_events();
+    let (tx, rx) = bus_routed_synth_events(1);
     let (mut source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
         rx,
         48_000,
@@ -218,7 +222,7 @@ fn routing_tree_workers_measure_the_peaks_the_inline_engine_does() {
 #[cfg(feature = "routing-tree-executor")]
 #[test]
 fn routing_tree_workers_tap_the_instrument_and_bus_they_own() {
-    let (_tx, rx) = bus_routed_synth_events();
+    let (_tx, rx) = bus_routed_synth_events(1);
     let (mut source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
         rx,
         48_000,
@@ -228,6 +232,86 @@ fn routing_tree_workers_tap_the_instrument_and_bus_they_own() {
     )
     .expect("routing-tree runtime");
     assert_instrument_and_bus_taps(&mut source);
+    drop(source);
+    assert_eq!(shutdown.shutdown().joined_workers, 2);
+}
+
+/// Prints what listening costs the audio output, eight reverbed synths sounding, on `source`.
+fn print_listening_costs(name: &str, source: &mut EngineSource, tx: &EngineEventSender) {
+    const BLOCKS: usize = 1_000;
+    const ROUNDS: usize = 41;
+    let tap: &'static SignalTap = Box::leak(Box::new(SignalTap::new()));
+    source.set_signal_tap_for_test(tap);
+    let instruments = (0..8)
+        .map(SignalSource::Instrument)
+        .fold(SignalSet::default(), SignalSet::with);
+    let cases = [
+        ("nobody", SignalSet::default(), false),
+        ("peaks", SignalSet::default(), true),
+        ("8 signals", instruments, false),
+        ("both", instruments, true),
+    ];
+    let mut spent = [const { Vec::new() }; 4];
+    // The cases take turns, so what else runs on the machine meets them alike.
+    for _ in 0..ROUNDS {
+        for ((_, signals, peaks), spent) in cases.iter().zip(&mut spent) {
+            tap.select(SignalListener::Layers, *signals);
+            tap.measure_peaks(*peaks);
+            for instrument_slot in 0..8 {
+                tx.send(EngineEvent::NoteOn {
+                    instrument_slot,
+                    note: 60,
+                    velocity: 100,
+                    duration_ms: 6_000,
+                    at: None,
+                })
+                .unwrap();
+            }
+            for _ in 0..128 * 2 * 20 {
+                source.next();
+            }
+            let started = Instant::now();
+            for _ in 0..128 * 2 * BLOCKS {
+                std::hint::black_box(source.next());
+            }
+            spent.push(started.elapsed().as_secs_f64() * 1.0e6 / BLOCKS as f64);
+        }
+    }
+    for ((case, ..), mut spent) in cases.into_iter().zip(spent) {
+        spent.sort_by(f64::total_cmp);
+        println!(
+            "{name}, {case}: best {:.2}, median {:.2} us per 128 frames",
+            spent[0],
+            spent[ROUNDS / 2]
+        );
+    }
+}
+
+/// Run with `cargo test --release -p rodio-engine-source --features routing-tree-executor
+/// listening_costs -- --ignored --nocapture --test-threads 1`.
+#[test]
+#[ignore = "release-mode micro-benchmark"]
+fn listening_costs_inline() {
+    let (tx, rx) = bus_routed_synth_events(8);
+    let mut source =
+        EngineSource::with_block_frames(rx, 48_000, 128, AutoStartLoads::RASPBERRY_LATENCY);
+    print_listening_costs("inline", &mut source, &tx);
+}
+
+#[cfg(feature = "routing-tree-executor")]
+#[test]
+#[ignore = "release-mode micro-benchmark"]
+fn listening_costs_on_the_routing_tree() {
+    let (tx, rx) = bus_routed_synth_events(8);
+    let (mut source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
+        rx,
+        48_000,
+        128,
+        None,
+        AutoStartLoads::RASPBERRY_LATENCY,
+    )
+    .expect("routing-tree runtime");
+    print_listening_costs("routing tree", &mut source, &tx);
     drop(source);
     assert_eq!(shutdown.shutdown().joined_workers, 2);
 }

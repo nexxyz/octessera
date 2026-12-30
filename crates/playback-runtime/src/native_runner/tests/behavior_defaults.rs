@@ -69,6 +69,12 @@ fn defaults_keeps_the_world_of_every_behavior_untouched_or_edited_in_place() {
                 .on_input(DeviceInput::GridPress { x, y });
         }
         runner.rebuild_menu();
+        let defaults = super::super::behavior_settings::behavior_default_settings(behavior);
+        let row = runner.menu.item_for_key("behavior.typeDefaults");
+        assert_eq!(row.is_some(), defaults != json!({}), "{behavior}");
+        if row.is_none() {
+            continue;
+        }
         let untouched = world(&runner);
         press_key(&mut runner, "behavior.typeDefaults");
         assert!(
@@ -84,7 +90,6 @@ fn defaults_keeps_the_world_of_every_behavior_untouched_or_edited_in_place() {
             "{behavior}: Defaults on its defaults"
         );
 
-        let defaults = super::super::behavior_settings::behavior_default_settings(behavior);
         let Some((field, edited)) = edit(&runner, &defaults, true) else {
             continue;
         };

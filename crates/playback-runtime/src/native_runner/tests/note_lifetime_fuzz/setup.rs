@@ -123,10 +123,10 @@ impl Rng {
     }
 }
 
-/// Behaviors that animate their tiles on their own; each seed gives the last layer one. It plays
+/// Behaviors that animate their tiles on their own, the listening ones to a made-up sound; each seed gives the last layer one. It plays
 /// its slot directly, not scanning, so the pattern behaviors, which redraw their tiles when a
 /// resync restarts them, show what a resync does to a direct layer's notes.
-const WANDERERS: [NativeBehavior; 16] = [
+const WANDERERS: [NativeBehavior; 19] = [
     NativeBehavior::Euclid,
     NativeBehavior::Groove,
     NativeBehavior::Ostinato,
@@ -143,6 +143,9 @@ const WANDERERS: [NativeBehavior; 16] = [
     NativeBehavior::ForestFire,
     NativeBehavior::Brain,
     NativeBehavior::Cyclic,
+    NativeBehavior::Spectrum,
+    NativeBehavior::Volumes,
+    NativeBehavior::Waveform,
 ];
 
 /// Slots as `instrument` lists them: the Sampler and Drum stamp most tiles with one of four pads
@@ -234,6 +237,9 @@ pub(super) fn fuzz_runner(seed: u64) -> (NativeRunner, Vec<RunnerMessage>) {
     set_rows(&mut runner.layers[LIFE].link, 5, TriggerAction::NoteOn);
     let wanderer = WANDERERS[seed as usize % WANDERERS.len()];
     new_behavior(&mut runner, WANDERER, wanderer, json!({}));
+    if wanderer.hears().is_some() {
+        runner.sound_listening = crate::native_runner::sound_listening::SoundListening::scripted();
+    }
     let rows = &mut runner.layers[WANDERER].link;
     set_rows(rows, WANDERER_SLOT, TriggerAction::NoteOn);
     for link in runner

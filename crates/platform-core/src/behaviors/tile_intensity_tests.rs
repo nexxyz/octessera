@@ -61,7 +61,10 @@ const WITH_STRENGTH: &[&str] = &[
     "reaction_diffusion",
     "rivers",
     "sand_ripples",
+    "spectrum",
+    "volumes",
     "wave",
+    "waveform",
 ];
 /// The behaviors whose tiles play as hard as the player set or pressed them.
 const PLAYED_BY_HAND: &[&str] = &["looper", "sequencer"];

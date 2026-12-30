@@ -114,7 +114,9 @@ impl NativeRunner {
         ));
         items.extend(self.listen_to_menu_item(layer_index));
         let state = self.engine_state();
-        if let Ok(Some(config_items)) = behavior.config_menu(&state) {
+        let config_items = behavior.config_menu(&state).ok().flatten();
+        let has_settings = config_items.is_some();
+        if let Some(config_items) = config_items {
             let config = &self.active_layer().behavior_config;
             items.extend(config_items.into_iter().filter_map(|item| {
                 behavior_target_menu_item(layer_index, behavior, config, &state, item)
@@ -134,10 +136,12 @@ impl NativeRunner {
             children: vec![],
             pick: crate::native_menu::NativeMenuPick::None,
         });
-        items.push(crate::native_menu::typed_slot::defaults_item(
-            "behavior",
-            crate::native_menu::TypedSlot::Behavior(layer_index),
-        ));
+        if has_settings {
+            items.push(crate::native_menu::typed_slot::defaults_item(
+                "behavior",
+                crate::native_menu::TypedSlot::Behavior(layer_index),
+            ));
+        }
         items
     }
 

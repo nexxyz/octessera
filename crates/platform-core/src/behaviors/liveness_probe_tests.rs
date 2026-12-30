@@ -8,7 +8,15 @@ const TRAILING_WINDOW: usize = 64;
 const FINAL_WINDOW: usize = 16;
 const MAX_EXTREME_RUN: usize = 1;
 const GRID_TILES: usize = crate::grid::GRID_WIDTH * crate::grid::GRID_HEIGHT;
-const SKIPPED_BEHAVIORS: &[&str] = &["none", "sequencer", "keys", "looper"];
+const SKIPPED_BEHAVIORS: &[&str] = &[
+    "none",
+    "sequencer",
+    "keys",
+    "looper",
+    "spectrum",
+    "volumes",
+    "waveform",
+];
 
 #[derive(Default)]
 struct BehaviorLivenessMetrics {

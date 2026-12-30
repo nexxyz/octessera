@@ -404,7 +404,8 @@ Aux mappings modal:
   world, inputs, and timing then replay the same result on every platform.
 - Restarting a stream never resets an evolved grid, so an exact replay starts from the same world
   (a loaded patch with saved grid state, or Restart Layer).
-- Instrument and FX audio-rate noise is never seeded.
+- Instrument and FX audio-rate noise is never seeded. A layer that listens to the sound (`spectrum`,
+  `volumes`, `waveform`) plays what it hears, which no seed repeats exactly.
 
 ## Menu Structure
 
@@ -513,7 +514,8 @@ Faders slider targets share one menu-mirrored picker.
   menu row), then the target tree.
 - The tree mirrors the root order (`Build`, `Link`, `Shape`, `Play`). Under Build, layers
   with behavior `none` expose no behavior targets; other layers expose their own Step Rate as
-  `layers.N.algorithmStep` and their config fields/actions as `layers.N.build.<behavior>.*`
+  `layers.N.algorithmStep`, a listening layer its `Listen To` as `layers.N.build.listenTo`, and their
+  config fields/actions as `layers.N.build.<behavior>.*`
   (also the ones hidden right now, such as the Sequencer's level menu rows by `Levels`),
   and `Seed` (`randomSeed`) follows the layers. Fn + Aux on the active layer's Step Rate binds
   that layer's `layers.N.algorithmStep`, so the binding stays with the layer.
@@ -843,9 +845,10 @@ change; only the distance per detent does.
     4 s waterfall runs two FFTs a step, the 16 s and 32 s ones one FFT every second or fourth
     step. Implementation notes are in
     [runtime-boundaries.md](runtime-boundaries.md#signal-analysis-worker).
-  - The audio engine copies one selected mono signal into an 8192-sample lock-free ring once per
+  - The audio engine copies each selected mono signal into its own 8192-sample lock-free ring once per
     block at the full output rate (the master as the mean of left and right; about 186 ms at 44.1 kHz),
-    and only while a live view is on screen; otherwise it costs a few relaxed atomic loads per block. The analysis
+    and only while a live view is on screen or a layer listens to it (Build `Listen To`); otherwise it
+    costs a few relaxed atomic loads per block. The analysis
     worker reads the ring; nothing is drawn or analyzed on the audio thread. A source
     that stopped writing (an idle routing-tree worker) reads as silence.
   - The boards write only the rows that changed since the last frame, as one SSD1351 column
@@ -1591,6 +1594,7 @@ is one of the keys under test.
   its menu row shows. Looper maps Step
   Rate, Length with a Punch In/Out press, then a Clear Loop press. Shapes maps Step
   Rate, Lifespan, Interval with an Add Pulse press, then Shape on Shift + Aux 1.
+  The listening behaviors map Listen To (`Listen`) to Aux 2.
   Behaviors without their own layout map only Step Rate. The active layer's
   `Beh.: <behavior>` menu row uses the same layout, so its caps, footer hints and Aux turns match the
   menu rows below it.

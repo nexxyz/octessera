@@ -249,6 +249,30 @@ fn behavior_render_palettes_match_themes() {
                 stable: WHITE,
             },
         ),
+        (
+            NativeBehavior::Spectrum,
+            BehaviorRenderPalette {
+                active: WHITE,
+                inactive: BLACK,
+                stable: MAGENTA,
+            },
+        ),
+        (
+            NativeBehavior::Volumes,
+            BehaviorRenderPalette {
+                active: WHITE,
+                inactive: BLACK,
+                stable: GREEN,
+            },
+        ),
+        (
+            NativeBehavior::Waveform,
+            BehaviorRenderPalette {
+                active: WHITE,
+                inactive: BLACK,
+                stable: BLUE,
+            },
+        ),
     ];
 
     for (behavior, palette) in expected {

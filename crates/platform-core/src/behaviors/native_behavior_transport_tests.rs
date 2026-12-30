@@ -84,6 +84,9 @@ fn cadence(state: &NativeBehaviorState) -> Option<u64> {
         NativeBehaviorState::Dla(state) => Some(state.tick_counter as u64),
         NativeBehaviorState::Physarum(state) => Some(state.tick_counter),
         NativeBehaviorState::Vines(state) => Some(state.tick_counter),
+        NativeBehaviorState::Spectrum(_)
+        | NativeBehaviorState::Volumes(_)
+        | NativeBehaviorState::Waveform(_) => None,
         NativeBehaviorState::Pattern(_) => None,
     }
 }

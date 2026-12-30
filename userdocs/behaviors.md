@@ -58,7 +58,7 @@ Near the end of the layer's page are three ways to start over:
   still holding keep sounding until you let go.
 - **Load Defaults** puts the settings back and usually keeps the world. If the world
   has to restart, it says so before you confirm. Drawn steps and recordings stay
-  either way.
+  either way. Worlds without settings of their own don't have it.
 
 ## Play with the shipped patch
 
@@ -208,6 +208,40 @@ These are [pattern worlds](#pattern-worlds) too.
 | `blockout` | A CPU paddle knocks a ball into a rainbow wall, and every brick it breaks plays a note. Press a gap in the wall to fill it. Paddle hits and breaking bricks are accented. |
 | `pong` | Two CPU paddles rally a ball, and every step of it is a note. Lower CPU Skill for shorter rallies. Press an edge column to nudge that paddle, or the court to put the ball right there and see who gets caught out. Paddle hits are accented. |
 
+### Listening
+
+These three have ears. They watch what octessera itself is playing and draw it on
+the grid, so one layer's music becomes another layer's notes.
+
+| Behavior | What it's good for |
+|---|---|
+| `spectrum` | Eight bars, bass on the left, treble on the right. The louder a range of pitches, the higher its bar and the harder it plays. |
+| `volumes` | One bar per instrument, as loud as it plays right now. Turn an instrument down or mute it, and its bar goes too. |
+| `waveform` | The wave itself, one tile per column, a fresh snapshot every step. The further it swings from the middle, the harder it plays. Silence is dark. |
+
+**Listen To** picks whose sound it is. `spectrum` and `waveform` listen to the whole
+mix (`master`), one instrument (`I1` to `I8`) or one FX bus (`B1` to `B4`).
+`volumes` watches all the instruments (`insts`), or all the buses, with the master
+in the sixth column.
+
+Press a tile and that column jumps to your finger. You hear it, and it stays for the
+next step before the sound takes over again. A key on a MIDI keyboard does the same,
+as loud as you strike it.
+
+Some things to try:
+
+- Point `spectrum` at your drums and let it play a quiet synth.
+- Turn a [scan line](link.md#scanning-a-line-that-plays-the-grid) loose on
+  `volumes`, and it reads your mix from left to right.
+- Let a layer listen to the master while it plays into it. It hears itself, and
+  things get wonderfully out of hand. Its instrument's volume is your brake.
+
+- Mute `I3` and leave a `spectrum` listening to it. It stays lit, because it hears the
+  instrument before its volume, so a silent instrument can still play another layer.
+
+Two things they can't do: hear an instrument set to MIDI, since that one makes its
+sound somewhere else, and play while the song is stopped.
+
 ## Pattern worlds
 
 `weave` and everything under Rhythm and Musical work differently: they draw a
@@ -340,6 +374,9 @@ stop, or load the patch. A world that has already grown keeps growing from where
 it is, so for a true repeat, choose **Restart Layer** or load the patch again.
 Want only Link's dice again? On a scanning layer, **Restart Scan** starts them over
 and leaves the world alone.
+
+The [listening](#listening) worlds have no dice to keep. They play what they hear, and
+that is a little different every time.
 
 All seeded layers share one number, `Build > Seed`, from 1 to 9999. Turn it to
 reroll them all at once. Your live playing still nudges things, which is rather

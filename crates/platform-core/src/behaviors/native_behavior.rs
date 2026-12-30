@@ -3,7 +3,7 @@ use super::pattern_music::{
     self, pattern_config_menu, pattern_init, pattern_on_input, pattern_on_tick,
     pattern_render_model, pattern_restore, pattern_save,
 };
-use super::{cellular, fields, games, geometry, growth, motion};
+use super::{cellular, fields, games, geometry, growth, listening, motion};
 use super::{play, BehaviorWorld, KeptAtRestart, LitTile, Pages, PatternBehaviorState, PlayStyle};
 use crate::behavior::{
     ActionAnswer, BehaviorConfigItem, BehaviorConfigItemType, BehaviorContext, BehaviorRenderModel,
@@ -343,6 +343,9 @@ native_behaviors! {
         Vines("vines", "vines", "growth", growth::vines::VinesState),
         Pong("pong", "pong", "games", games::pong::PongState),
         Blockout("blockout", "blockout", "games", games::blockout::BlockoutState),
+        Spectrum("spectrum", "spectrum", "listening", listening::ListeningState<listening::Spectrum>),
+        Volumes("volumes", "volumes", "listening", listening::ListeningState<listening::Volumes>),
+        Waveform("waveform", "waveform", "listening", listening::ListeningState<listening::Waveform>),
     }
     patterns {
         Weave("weave", "weave", "play", Generative),

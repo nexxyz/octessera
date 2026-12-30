@@ -391,11 +391,11 @@ fn sounds_alike(voice: &str, voices: &Voices, other: &Voices) -> bool {
             .all(|((word, when), (other, at))| word == other && when.abs_diff(*at) <= 2)
 }
 
-/// Seeds 1-16, one per wanderer, or those `OCTESSERA_FUZZ_SEEDS` names: one seed, or a range
+/// Seeds 1-19, one per wanderer, or those `OCTESSERA_FUZZ_SEEDS` names: one seed, or a range
 /// such as `1-200`.
 fn seeds() -> std::ops::RangeInclusive<u64> {
     let Ok(seeds) = std::env::var("OCTESSERA_FUZZ_SEEDS") else {
-        return 1..=16;
+        return 1..=19;
     };
     let number = |text: &str| text.trim().parse::<u64>().expect("OCTESSERA_FUZZ_SEEDS");
     match seeds.split_once('-') {

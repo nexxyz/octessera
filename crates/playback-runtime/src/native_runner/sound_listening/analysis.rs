@@ -1,82 +1,79 @@
 //! What the listening layers hear in the signals they listen to, read on a worker thread.
 
 use super::super::sound_analysis::{trace, Analysis, BandLevels, WINDOW};
-use super::Ear;
+use super::ListenTo;
 use platform_core::{HeardForm, GRID_WIDTH, LAYER_COUNT};
-use realtime_engine::synth::{SignalSource, SignalTap};
+use realtime_engine::synth::SignalTap;
 
 /// The points of a heard wave lie this many samples apart: eight show 5 ms at 48 kHz.
 const WAVE_STRIDE: usize = 32;
 
-/// What each layer listens to.
-pub(super) type Ears = [Option<Ear>; LAYER_COUNT];
+/// How many samples of a signal one reading covers. Readings follow one another without overlap, so
+/// no sound is analyzed twice.
+pub(super) const BLOCK: u64 = WINDOW as u64;
 
-/// The ears a job read for and what each heard; None for one whose signal had nothing new.
-pub(super) type EarReadings = (Ears, [Option<[u8; GRID_WIDTH]>; LAYER_COUNT]);
+/// A block of a signal a layer is due to hear: the samples up to the `end` count.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct Block {
+    pub(super) form: HeardForm,
+    pub(super) listen_to: ListenTo,
+    pub(super) end: u64,
+}
+
+/// The block each layer is due to hear, and with what it heard in it.
+pub(super) type Blocks = [Option<Block>; LAYER_COUNT];
+pub(super) type EarReadings = [Option<(Block, [u8; GRID_WIDTH])>; LAYER_COUNT];
 
 #[derive(Clone)]
 pub(super) struct EarAnalysis {
     tap: &'static SignalTap,
     samples: Vec<f32>,
     bands: BandLevels,
-    /// Each ear at the last job and its signal's sample count then.
-    read: [Option<(Ear, u64)>; LAYER_COUNT],
 }
 
 impl Analysis for EarAnalysis {
     const THREAD_NAME: &'static str = "octessera-ears";
-    type Job = Ears;
+    type Job = Blocks;
     type Reading = EarReadings;
 
     fn new(tap: &'static SignalTap) -> Self {
+        tap.touch_rings();
         Self {
             tap,
             samples: vec![0.0; WINDOW],
             bands: BandLevels::new(WINDOW),
-            read: [None; LAYER_COUNT],
         }
     }
 
-    /// Reads each ear's signal once, however many layers share it.
-    fn run(&mut self, ears: Ears) -> EarReadings {
-        let mut heard = [None; LAYER_COUNT];
-        for index in 0..LAYER_COUNT {
-            let same = |earlier: &usize| match (ears[*earlier], ears[index]) {
-                (Some(a), Some(b)) => a.listens_like(b),
-                _ => false,
-            };
-            heard[index] = match (0..index).find(same) {
-                Some(earlier) => heard[earlier],
-                None => self.hear(index, ears[index]),
+    /// Reads each block once, however many layers share it.
+    fn run(&mut self, blocks: Blocks) -> EarReadings {
+        let mut heard: EarReadings = [None; LAYER_COUNT];
+        for (index, block) in blocks.into_iter().enumerate() {
+            let Some(block) = block else { continue };
+            let shared = heard[..index].iter().flatten().find(|(of, _)| *of == block);
+            heard[index] = match shared {
+                Some(reading) => Some(*reading),
+                None => self.read(block).map(|values| (block, values)),
             };
         }
-        (ears, heard)
+        heard
     }
 }
 
 impl EarAnalysis {
-    fn hear(&mut self, index: usize, ear: Option<Ear>) -> Option<[u8; GRID_WIDTH]> {
-        let ear = ear?;
-        let source = ear.listen_to.signal()?;
-        let written = self.tap.written(source);
-        let read = self.read[index].replace((ear, written));
-        let since = read
-            .filter(|(last, _)| *last == ear)
-            .map_or(ear.since, |(_, written)| written);
-        (written > since).then(|| self.read_signal(ear, source))
-    }
-
-    fn read_signal(&mut self, ear: Ear, source: SignalSource) -> [u8; GRID_WIDTH] {
-        self.tap.read_latest(source, ear.since, &mut self.samples);
-        if ear.form == HeardForm::Wave {
-            return trace(&self.samples, GRID_WIDTH, WAVE_STRIDE)
+    fn read(&mut self, block: Block) -> Option<[u8; GRID_WIDTH]> {
+        let source = block.listen_to.signal()?;
+        self.tap.read_before(source, block.end, &mut self.samples);
+        if block.form == HeardForm::Wave {
+            let wave = trace(&self.samples, GRID_WIDTH, WAVE_STRIDE)
                 .and_then(|points| <[i8; GRID_WIDTH]>::try_from(points).ok())
-                .map_or(ear.form.silence(), |points| points.map(wave_value));
+                .map_or(block.form.silence(), |points| points.map(wave_value));
+            return Some(wave);
         }
         let mut levels = [0; GRID_WIDTH];
         self.bands
             .read(&self.samples, self.tap.sample_rate(), &mut levels);
-        levels.map(|level| level / 2)
+        Some(levels.map(|level| level / 2))
     }
 }
 

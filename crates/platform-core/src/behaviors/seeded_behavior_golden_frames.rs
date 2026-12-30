@@ -122,6 +122,11 @@ fn apply_input(
     state
 }
 
+/// What a behavior that listens to the sound hears at `tick`: every column swings on its own.
+fn heard_at(tick: usize) -> [u8; GRID_WIDTH] {
+    std::array::from_fn(|column| ((tick * (3 * column + 7) + 16 * column) % 128) as u8)
+}
+
 fn seed() -> RandomSeed {
     RandomSeed::Seeded(stream_seed(7, RANDOM_DOMAIN_BUILD, 0))
 }
@@ -149,6 +154,7 @@ fn run(case: &Case) -> Run {
                 state = apply_input(behavior, state, phase, input, &mut bytes);
             }
             let mut context = BehaviorContext::new();
+            context.heard = heard_at(tick);
             state = behavior.on_tick(state, &mut context).unwrap();
             let model = behavior.render_model(&state).unwrap();
             model_bytes(&model, &context, &mut bytes);
@@ -236,6 +242,7 @@ fn engine_run(case: &Case) -> Run {
             engine_bytes(&[], &[], &pressed, &result.live_tiles, &mut bytes);
             engine_bytes(&events, &offs, &[], &[], &mut bytes);
         }
+        engine.set_heard(heard_at(tick));
         let result = engine.tick().unwrap();
         engine_bytes(
             &result.events,

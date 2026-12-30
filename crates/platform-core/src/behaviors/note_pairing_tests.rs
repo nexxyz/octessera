@@ -130,6 +130,7 @@ fn unpaired_activates(
                 track(&mut dark_steps, intent.x, intent.y, intent.kind);
             }
         }
+        engine.set_heard(roll.to_le_bytes().map(|value| value / 2));
         let result = engine.tick().unwrap();
         for intent in result.event_intents.iter().flatten() {
             track(&mut dark_steps, intent.x, intent.y, intent.kind);

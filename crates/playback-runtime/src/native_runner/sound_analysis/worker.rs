@@ -70,6 +70,14 @@ impl<A: Analysis> Analyzer<A> {
         Self::Worker { tap, worker: None }
     }
 
+    /// A worker whose thread runs before the first job.
+    pub(in crate::native_runner) fn started(tap: &'static SignalTap) -> Self {
+        Self::Worker {
+            tap,
+            worker: Some(WorkerHandle::spawn(tap)),
+        }
+    }
+
     /// Starts `job` of `run` if no submitted job waits or runs; whether it started. The worker's
     /// lock is only tried, never waited for.
     pub(in crate::native_runner) fn try_submit(&mut self, run: u64, job: A::Job) -> bool {

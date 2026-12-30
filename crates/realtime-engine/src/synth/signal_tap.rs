@@ -106,6 +106,19 @@ impl SignalTap {
         }
     }
 
+    /// Writes to every memory page of the rings. The system maps a page of a zeroed static only at
+    /// its first write, a page fault that the audio thread would otherwise take in the middle of a
+    /// block, for up to eight pages of each ring a listener selects.
+    pub fn touch_rings(&self) {
+        const SAMPLES_PER_PAGE: usize = 4096 / size_of::<AtomicU32>();
+        for ring in &self.rings {
+            for sample in ring.samples.iter().step_by(SAMPLES_PER_PAGE) {
+                sample.fetch_or(0, Ordering::Relaxed);
+            }
+            ring.written.fetch_or(0, Ordering::Relaxed);
+        }
+    }
+
     /// Taps `sources` for `listener` from now on, in place of those it selected before.
     pub fn select(&self, listener: SignalListener, sources: SignalSet) {
         self.selected[listener as usize].store(sources.0, Ordering::Relaxed);
@@ -212,6 +225,19 @@ impl SignalTap {
             return 0;
         };
         let end = ring.written.load(Ordering::Acquire);
+        ring.read_before(end, since, out)
+    }
+
+    /// Fills `out` with the samples of `source` up to the `end` count, as long as the ring has them.
+    pub fn read_before(&self, source: SignalSource, end: u64, out: &mut [f32]) {
+        if let Some(ring) = self.ring(source) {
+            ring.read_before(end, 0, out);
+        }
+    }
+}
+
+impl SignalRing {
+    fn read_before(&self, end: u64, since: u64, out: &mut [f32]) -> usize {
         let count = end
             .saturating_sub(since)
             .min(out.len() as u64)
@@ -221,7 +247,7 @@ impl SignalTap {
         for (index, sample) in out[gap..].iter_mut().enumerate() {
             let position = end - count as u64 + index as u64;
             let slot = position as usize % RING_CAPACITY;
-            *sample = f32::from_bits(ring.samples[slot].load(Ordering::Relaxed));
+            *sample = f32::from_bits(self.samples[slot].load(Ordering::Relaxed));
         }
         count
     }

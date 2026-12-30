@@ -26,6 +26,18 @@ impl ListenTo {
         }
     }
 
+    pub(super) fn offered_to(self, form: HeardForm) -> bool {
+        let of_volumes = matches!(self, Self::Instruments | Self::Buses);
+        of_volumes == (form == HeardForm::Volumes)
+    }
+
+    fn first_for(form: HeardForm) -> Self {
+        match form {
+            HeardForm::Volumes => Self::Instruments,
+            HeardForm::Bands | HeardForm::Wave => Self::Master,
+        }
+    }
+
     pub(in crate::native_runner) fn wire_name(self) -> String {
         match self {
             Self::Master => "master".into(),
@@ -45,11 +57,10 @@ impl ListenTo {
 
     /// This choice as a behavior hearing `form` takes it: one it does not offer reads as its first.
     pub(in crate::native_runner) fn heard_as(self, form: HeardForm) -> Self {
-        let choices = Self::choices(form);
-        if choices.contains(&self) {
+        if self.offered_to(form) {
             self
         } else {
-            choices[0]
+            Self::first_for(form)
         }
     }
 
