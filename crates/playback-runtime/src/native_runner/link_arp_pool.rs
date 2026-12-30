@@ -254,6 +254,12 @@ impl ArpPool {
     /// over it.
     pub(super) fn retain(&mut self, mut stays: impl FnMut(&PoolKey) -> bool) {
         self.covered.retain(&mut stays);
+        if self.covered.is_empty() {
+            let down = self.keys.len();
+            self.keys.retain(stays);
+            self.changed |= self.keys.len() != down;
+            return;
+        }
         let mut index = 0;
         while index < self.keys.len() {
             let key = &mut self.keys[index];
