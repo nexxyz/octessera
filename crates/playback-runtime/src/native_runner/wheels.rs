@@ -3,7 +3,7 @@
 //! counts from its first move, plays at once on every instrument the layer's notes go to, and rests
 //! when its keyboard goes; where it stands is live only, no part of the patch.
 
-use super::lane_sources::LaneKind;
+use super::lane_sources::{LaneKind, WHEELS};
 use super::link_events::LinkEvent;
 use super::link_retarget::{target_slots, LinkRouting};
 use super::midi_cc_in::cc_normalized;
@@ -14,14 +14,18 @@ use super::{NativeRunner, INSTRUMENT_COUNT, LAYER_COUNT};
 use crate::runtime::{MidiControlChange, CHANNEL_PRESSURE, PITCH_BEND};
 
 const MOD_WHEEL: u8 = 1;
-const WHEEL_COUNT: usize = ModulationAxis::ALL.len() - ModulationAxis::PitchWheel as usize;
 
 /// Where each wheel of a layer's keyboard stands, 0 to 1 with its middle at one half; none until it
 /// first moves.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub(super) struct WheelPositions([Option<f64>; WHEEL_COUNT]);
+pub(super) struct WheelPositions([Option<f64>; WHEELS.len()]);
 
 impl WheelPositions {
+    /// Whether any has.
+    pub(super) fn moved(&self) -> bool {
+        self.0.iter().any(Option::is_some)
+    }
+
     /// Where `source` stands; none too for a source that is no wheel.
     pub(super) fn position(&self, source: ModulationAxis) -> Option<f64> {
         self.0[source.wheel()?]
@@ -119,10 +123,8 @@ impl NativeRunner {
         let mut moved = false;
         for layer in 0..LAYER_COUNT {
             if channel.is_none_or(|channel| usize::from(channel) == layer) {
-                for wheel in ModulationAxis::ALL {
-                    if wheel.wheel().is_some() {
-                        moved |= self.clear_layer_slots(layer, wheel);
-                    }
+                for wheel in WHEELS {
+                    moved |= self.clear_layer_slots(layer, wheel);
                 }
             }
         }
@@ -136,8 +138,7 @@ impl NativeRunner {
     pub(super) fn rest_wheel_lanes(&mut self, channel: Option<u8>) {
         for index in 0..self.layers.len() {
             let layer = &mut self.layers[index];
-            if channel.is_some_and(|channel| usize::from(channel) != index)
-                || layer.wheels == WheelPositions::default()
+            if channel.is_some_and(|channel| usize::from(channel) != index) || !layer.wheels.moved()
             {
                 continue;
             }

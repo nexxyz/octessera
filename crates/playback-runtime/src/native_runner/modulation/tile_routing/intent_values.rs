@@ -1,6 +1,6 @@
 use super::super::super::{LaneCurve, NativeLinkIntensity, NativeLinkLayer, NativeValueLane};
 use crate::native_runner::instrument_runtime::BASE_TRIGGER_VELOCITY;
-use crate::native_runner::lane_sources::LaneKind;
+use crate::native_runner::lane_sources::{LaneKind, TILE_SOURCES, WHEELS};
 use crate::native_runner::modulation::source::ModulationAxis;
 use crate::native_runner::slot_bend::fraction;
 use crate::native_runner::slot_control::ControlValue;
@@ -34,21 +34,32 @@ impl TilePlace {
 #[derive(Clone, Copy)]
 pub(in crate::native_runner) struct LayerLanes<'a> {
     pub(in crate::native_runner) link: &'a NativeLinkLayer,
-    pub(in crate::native_runner) wheels: WheelPositions,
+    /// None until one moves.
+    pub(in crate::native_runner) wheels: Option<&'a WheelPositions>,
 }
 
 #[cfg(test)]
 impl<'a> LayerLanes<'a> {
     /// The lanes of `link` under wheels that never moved.
     pub(in crate::native_runner) fn at_rest(link: &'a NativeLinkLayer) -> Self {
-        Self {
-            link,
-            wheels: WheelPositions::default(),
-        }
+        Self { link, wheels: None }
     }
 }
 
-impl LayerLanes<'_> {
+impl<'a> LayerLanes<'a> {
+    /// The lanes of `kind` that are on and average, a wheel's once it has moved.
+    pub(in crate::native_runner) fn averaged_on(
+        self,
+        kind: LaneKind,
+    ) -> impl Iterator<Item = (ModulationAxis, &'a NativeValueLane)> {
+        let by_wheels = self.wheels.into_iter().flat_map(move |wheels| {
+            let lanes = self.link.averaged_lanes_on(kind, WHEELS);
+            lanes.filter(|(source, _)| wheels.position(*source).is_some())
+        });
+        let by_tile = self.link.averaged_lanes_on(kind, TILE_SOURCES);
+        by_tile.chain(by_wheels)
+    }
+
     /// `lane`'s value where `tile` or a wheel stands on its `source`; none where neither does,
     /// which leaves the lane out.
     fn value(
@@ -62,7 +73,7 @@ impl LayerLanes<'_> {
             ModulationAxis::Y => (tile?.y, GRID_HEIGHT),
             ModulationAxis::Intensity => (tile?.intensity, INTENSITY_LEVELS),
             ModulationAxis::PitchWheel | ModulationAxis::ModWheel | ModulationAxis::Pressure => {
-                let position = self.wheels.position(source)?;
+                let position = self.wheels?.position(source)?;
                 return Some(value_at_wheel(source, position, lane).round() as u8);
             }
         };
@@ -109,8 +120,7 @@ pub(in crate::native_runner) fn lane_values(
 /// those that are.
 fn lane_average(tile: Option<TilePlace>, lanes: LayerLanes<'_>, kind: LaneKind) -> Option<u8> {
     let (sum, count) = lanes
-        .link
-        .averaged_lanes_on(kind)
+        .averaged_on(kind)
         .filter_map(|(source, lane)| lanes.value(tile, source, lane))
         .fold((0u16, 0u16), |(sum, count), value| {
             (sum + u16::from(value), count + 1)
@@ -129,10 +139,13 @@ pub(in crate::native_runner) fn bend_lane_position(value: u8) -> u16 {
 
 /// The share of an instrument's Bend Range, -1 to 1, the wheels of `lanes` bend it by together.
 pub(in crate::native_runner) fn wheel_bend(lanes: LayerLanes<'_>) -> f32 {
-    ModulationAxis::ALL
+    let Some(wheels) = lanes.wheels else {
+        return 0.0;
+    };
+    WHEELS
         .into_iter()
         .filter_map(|source| {
-            let position = lanes.wheels.position(source)?;
+            let position = wheels.position(source)?;
             let lane = lanes.link.lanes(source)[LaneKind::Bend as usize];
             lane.enabled
                 .then(|| fraction(wheel_bend_position(value_at_wheel(source, position, lane))))

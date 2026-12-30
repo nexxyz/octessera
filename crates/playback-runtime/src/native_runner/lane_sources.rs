@@ -15,6 +15,17 @@ pub(crate) enum LaneKind {
 
 pub(crate) const LANE_KIND_COUNT: usize = LaneKind::Bend as usize + 1;
 pub(crate) const LANE_SOURCE_COUNT: usize = ModulationAxis::ALL.len();
+/// What a tile gives the lanes of its notes.
+pub(crate) const TILE_SOURCES: [ModulationAxis; 3] = [
+    ModulationAxis::X,
+    ModulationAxis::Y,
+    ModulationAxis::Intensity,
+];
+pub(crate) const WHEELS: [ModulationAxis; LANE_SOURCE_COUNT - TILE_SOURCES.len()] = [
+    ModulationAxis::PitchWheel,
+    ModulationAxis::ModWheel,
+    ModulationAxis::Pressure,
+];
 
 impl NativeLinkLayer {
     /// The lane of `kind` that follows `source`.
@@ -96,12 +107,13 @@ impl NativeLinkLayer {
         (!scales && !adds).then(|| self.lane(source, kind))
     }
 
-    /// The lanes of `kind` that are on and average, each with its source.
-    pub(crate) fn averaged_lanes_on(
+    /// The lanes of `kind` that follow one of `sources`, are on and average, each with its source.
+    pub(crate) fn averaged_lanes_on<const N: usize>(
         &self,
         kind: LaneKind,
+        sources: [ModulationAxis; N],
     ) -> impl Iterator<Item = (ModulationAxis, &NativeValueLane)> {
-        ModulationAxis::ALL
+        sources
             .into_iter()
             .filter_map(move |source| Some((source, self.averaged_lane(source, kind)?)))
             .filter(|(_, lane)| lane.enabled)
@@ -142,7 +154,10 @@ mod tests {
                     assert_eq!(on, expected, "{key}");
                 }
                 for (other, _) in kinds {
-                    let on: Vec<_> = link.averaged_lanes_on(other).map(|(on, _)| on).collect();
+                    let on: Vec<_> = link
+                        .averaged_lanes_on(other, ModulationAxis::ALL)
+                        .map(|(on, _)| on)
+                        .collect();
                     let scales = (source, kind) == (ModulationAxis::Intensity, LaneKind::Velocity);
                     let adds = source.wheel().is_some() && kind == LaneKind::Bend;
                     let averages = other == kind && !scales && !adds;

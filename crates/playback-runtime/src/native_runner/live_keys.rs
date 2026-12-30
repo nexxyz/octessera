@@ -14,7 +14,6 @@ use super::instrument_runtime::trigger_target;
 use super::key_sound::lets_up;
 use super::link_events::{tag_layer, LinkEvent, LinkPress, LinkRelease};
 use super::link_step_span::StepSpan;
-use super::modulation::tile_routing::TilePlace;
 use super::modulation::{route_tile_events, RoutedMusicalEvents};
 use super::native_layer::NativeLayer;
 #[cfg(test)]
@@ -214,7 +213,7 @@ impl NativeRunner {
             _ => None,
         });
         if let Some(press) = down.iter().rev().find_map(LinkEvent::press) {
-            self.layers[layer_index].played_tile = Some(TilePlace::of_intent(&press.intent));
+            self.layers[layer_index].note_played_tile(&press.intent);
         }
         let stamp = self
             .layers

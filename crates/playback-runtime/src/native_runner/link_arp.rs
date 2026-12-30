@@ -352,6 +352,7 @@ impl NativeRunner {
         let length_ms = (turn.as_secs_f64() * 1000.0 * f64::from(arp.gate_pct) / 100.0) as u32;
         let transpose_offset = self.play_transpose_offset_for_layer(layer_index);
         let lanes = self.layers[layer_index].lanes();
+        let by_tile = self.layers[layer_index].keeps_played_tile();
         let mut played_tile = None;
         let keys = &self.link_arp.pools[layer_index][slot].keys;
         let notes = match &played {
@@ -362,7 +363,9 @@ impl NativeRunner {
             let key = &keys[note.key];
             let mut press = press_at_lanes(&key.press, lanes, transpose_offset);
             let controls = lane_controls(&key.press, lanes);
-            played_tile = Some(TilePlace::of_intent(&key.press.intent));
+            if by_tile {
+                played_tile = Some(TilePlace::of_intent(&key.press.intent));
+            }
             out.extend(controls.map(KeyEvent::from));
             press.shift = note.shift;
             press.length_ms = Some(length_ms.max(MIN_NOTE_DURATION_MS));

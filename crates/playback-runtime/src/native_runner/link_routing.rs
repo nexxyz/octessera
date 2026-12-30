@@ -1,7 +1,7 @@
 use super::delay_stamps::DelayStamp;
 use super::link_events::{tag_layer, LinkEvent, LinkRelease};
 use super::link_step_span::StepSpan;
-use super::modulation::tile_routing::{event_channel, LayerLanes, TilePlace};
+use super::modulation::tile_routing::{event_channel, LayerLanes};
 use super::modulation::{route_tile_events, RoutedMusicalEvents};
 use super::native_layer::NativeLayer;
 use super::{ArpMode, NativeRunner, ScanMode};
@@ -131,11 +131,13 @@ impl NativeRunner {
                 }
             };
         if let Some(layer) = self.layers.get_mut(layer_index) {
-            let played = input.events.iter().zip(input.event_intents).rev();
-            let mut played =
-                played.filter(|(event, _)| matches!(event, MusicalEvent::NoteOn { .. }));
-            if let Some(intent) = played.find_map(|(_, intent)| intent.as_ref()) {
-                layer.played_tile = Some(TilePlace::of_intent(intent));
+            if layer.keeps_played_tile() {
+                let played = input.events.iter().zip(input.event_intents).rev();
+                let mut played =
+                    played.filter(|(event, _)| matches!(event, MusicalEvent::NoteOn { .. }));
+                if let Some(intent) = played.find_map(|(_, intent)| intent.as_ref()) {
+                    layer.note_played_tile(intent);
+                }
             }
             if layer.link.scan_mode == ScanMode::Scanning {
                 let engine = &mut layer.engine;

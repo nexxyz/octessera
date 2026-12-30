@@ -36,6 +36,7 @@ pub(super) struct LinkRouting {
 impl LinkRouting {
     pub(super) fn of(layer: &NativeLayer) -> Self {
         let link = &layer.link;
+        let lanes = layer.lanes();
         Self {
             rows: event_rows(link),
             note_preview: link.note_preview,
@@ -52,11 +53,7 @@ impl LinkRouting {
                 LaneKind::FilterResonance,
                 LaneKind::Bend,
             ]
-            .map(|kind| {
-                link.averaged_lanes_on(kind).any(|(source, _)| {
-                    source.wheel().is_none() || layer.wheels.position(source).is_some()
-                })
-            }),
+            .map(|kind| lanes.averaged_on(kind).next().is_some()),
         }
     }
 
@@ -98,6 +95,9 @@ impl NativeRunner {
         let Some(layer) = self.layers.get_mut(index) else {
             return;
         };
+        if !layer.keeps_played_tile() {
+            layer.played_tile = None;
+        }
         let after = LinkRouting::of(layer);
         if before.closes_gate(&after) {
             layer.trigger_gate_restore_mode = Some(before.gate);

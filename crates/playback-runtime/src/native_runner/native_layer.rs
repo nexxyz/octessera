@@ -4,7 +4,7 @@ use super::state_link::{NativeLinkLayer, NativeParamMods};
 use super::trigger_probability::{TileProbabilityMap, FULL_PROBABILITY_MAP};
 use super::wheels::WheelPositions;
 use super::TriggerProbabilityMode;
-use platform_core::NativeLayerEngine;
+use platform_core::{NativeLayerEngine, TileTriggerIntent};
 use serde_json::Value;
 
 pub(super) struct NativeLayer {
@@ -22,7 +22,8 @@ pub(super) struct NativeLayer {
     pub(super) param_mods: NativeParamMods,
     /// Where the wheels of the keyboard on its channel stand.
     pub(super) wheels: WheelPositions,
-    /// The tile it last played a note from, whose lanes a wheel moves together with its own.
+    /// The tile it last played a note from, whose filter lanes a wheel moves together with its own and
+    /// that a wheel at rest leaves the filter to; kept only while one of them may need it.
     pub(super) played_tile: Option<TilePlace>,
     pub(super) trigger_probability_map: TileProbabilityMap,
     pub(super) trigger_gate_restore_mode: Option<TriggerProbabilityMode>,
@@ -65,11 +66,33 @@ impl NativeLayer {
         }
     }
 
+    /// Remembers the tile of `intent`, which it plays a note from.
+    pub(super) fn note_played_tile(&mut self, intent: &TileTriggerIntent) {
+        if self.keeps_played_tile() {
+            self.played_tile = Some(TilePlace::of_intent(intent));
+        }
+    }
+
+    /// Whether a wheel has moved or a tile moves its filter.
+    pub(super) fn keeps_played_tile(&self) -> bool {
+        let (x, y, intensity) = (&self.link.x, &self.link.y, &self.link.intensity);
+        self.wheels.moved()
+            || [
+                &x.filter_cutoff,
+                &x.filter_resonance,
+                &y.filter_cutoff,
+                &y.filter_resonance,
+            ]
+            .into_iter()
+            .chain([&intensity.filter_cutoff, &intensity.filter_resonance])
+            .any(|lane| lane.enabled)
+    }
+
     /// Its value lanes as they play now.
     pub(super) fn lanes(&self) -> LayerLanes<'_> {
         LayerLanes {
             link: &self.link,
-            wheels: self.wheels,
+            wheels: self.wheels.moved().then_some(&self.wheels),
         }
     }
 }
