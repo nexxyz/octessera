@@ -36,7 +36,7 @@ fn press_then_step(
     y: usize,
 ) -> Vec<(usize, usize, TileTriggerKind)> {
     engine
-        .on_input_result(DeviceInput::GridPress { x, y })
+        .on_input_result(DeviceInput::GridPress { x, y }, None)
         .unwrap();
     engine
         .tick()
@@ -91,7 +91,7 @@ fn a_toggle_tile_tapped_twice_in_a_step_plays_no_off_at_the_second_tap() {
             DeviceInput::GridPress { x: 0, y: 0 },
             DeviceInput::GridRelease { x: 0, y: 0 },
         ] {
-            let result = engine.on_input_result(input).unwrap();
+            let result = engine.on_input_result(input, None).unwrap();
             assert!(result.waiting_offs.is_empty(), "{:?}", result.waiting_offs);
         }
     }
@@ -134,18 +134,19 @@ fn a_tile_struck_before_a_scan_plays_no_second_off_after_it() {
         ..direct.clone()
     });
     engine
-        .on_input_result(DeviceInput::BehaviorAction(
-            crate::behavior::BehaviorActionInput {
+        .on_input_result(
+            DeviceInput::BehaviorAction(crate::behavior::BehaviorActionInput {
                 action_type: "clearLoop".into(),
-            },
-        ))
+            }),
+            None,
+        )
         .unwrap();
     engine.set_interpretation_profile(direct);
     for input in [
         DeviceInput::GridPress { x: 2, y: 3 },
         DeviceInput::GridRelease { x: 2, y: 3 },
     ] {
-        engine.on_input_result(input).unwrap();
+        engine.on_input_result(input, None).unwrap();
     }
 
     let played = engine.tick().unwrap().event_intents;

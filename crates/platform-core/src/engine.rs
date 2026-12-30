@@ -120,15 +120,20 @@ impl NativeLayerEngine {
     }
 
     pub fn on_input(&mut self, input: DeviceInput) -> Result<BehaviorRenderModel, String> {
-        Ok(self.on_input_result(input)?.model)
+        Ok(self.on_input_result(input, None)?.model)
     }
 
     /// Runs `input` on the behavior. A press or release it plays live comes back as a live tile;
     /// with Note Preview on, so does every press and release of the grid on a behavior that does not
     /// play its presses itself, but for a press on a page that does not play. Every other change
-    /// waits for the next step, which plays it on a layer that does not scan.
-    pub fn on_input_result(&mut self, input: DeviceInput) -> Result<NativeInputResult, String> {
-        let input = self.world.input(input)?;
+    /// waits for the next step, which plays it on a layer that does not scan. `press_intensity` is
+    /// how hard a press was played, None for a finger's; see `BehaviorContext`.
+    pub fn on_input_result(
+        &mut self,
+        input: DeviceInput,
+        press_intensity: Option<u8>,
+    ) -> Result<NativeInputResult, String> {
+        let input = self.world.input(input, press_intensity)?;
         Ok(self.link.play_input(input))
     }
 
@@ -144,7 +149,8 @@ impl NativeLayerEngine {
     ) -> Result<Option<WaitingOffs>, String> {
         let (recorded, change) = self.world.record_outside_tile(tile, press, phase)?;
         let live = (tile % GRID_WIDTH, tile / GRID_WIDTH, press.is_some());
-        let (_, waiting_offs) = self.link.play_change(&change, &[live]);
+        let live_tiles = self.link.live_tile_intents(&[live], &change.after);
+        let (_, waiting_offs) = self.link.play_change(&change, live_tiles);
         Ok(recorded.then_some(waiting_offs))
     }
 
@@ -174,7 +180,7 @@ impl NativeLayerEngine {
 
     fn play_page_change(&mut self, change: Option<TileChange>) {
         if let Some(change) = change {
-            self.link.play_change(&change, &[]);
+            self.link.play_change(&change, Vec::new());
         }
     }
 

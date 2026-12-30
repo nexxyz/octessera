@@ -104,7 +104,11 @@ impl LayerWorld {
         Ok(())
     }
 
-    pub(super) fn input(&mut self, input: DeviceInput) -> Result<InputTiles, String> {
+    pub(super) fn input(
+        &mut self,
+        input: DeviceInput,
+        press_intensity: Option<u8>,
+    ) -> Result<InputTiles, String> {
         let before = self.model()?;
         let grid_tile = match input {
             DeviceInput::GridPress { x, y } => Some((x, y, true)),
@@ -113,6 +117,7 @@ impl LayerWorld {
         };
         let mut context = BehaviorContext::new();
         context.step_phase = self.step_phase;
+        context.press_intensity = press_intensity;
         let behavior = self.behavior;
         let state = self.state.clone();
         self.state = self
@@ -126,6 +131,7 @@ impl LayerWorld {
             left_unplayed: grid_tile.filter(|(_, _, down)| {
                 !behavior.play_style().plays_its_presses() && (seen_plays || !down)
             }),
+            press_intensity,
         })
     }
 

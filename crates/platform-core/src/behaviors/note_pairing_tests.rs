@@ -114,7 +114,7 @@ fn unpaired_activates(
         roll ^= roll << 17;
         if taps && roll.is_multiple_of(3) {
             for input in input(behavior, &engine, roll) {
-                for intent in engine.on_input_result(input).unwrap().live_tiles {
+                for intent in engine.on_input_result(input, None).unwrap().live_tiles {
                     track(&mut dark_steps, intent.x, intent.y, intent.kind);
                 }
             }
@@ -213,7 +213,7 @@ fn unmatched_notes(behavior: NativeBehavior, seed: u64, holds: bool, still: bool
         roll ^= roll << 17;
         if roll.is_multiple_of(3) {
             for input in input(behavior, &engine, roll) {
-                for intent in engine.on_input_result(input).unwrap().live_tiles {
+                for intent in engine.on_input_result(input, None).unwrap().live_tiles {
                     follow(
                         &mut sounding,
                         step,

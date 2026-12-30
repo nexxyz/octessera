@@ -5,6 +5,7 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
+use crate::behaviors::native_impl::tile_strength::default_intensities;
 use crate::behaviors::{BehaviorWorld, KeptAtRestart, LitTile, PlayStyle};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
@@ -130,11 +131,12 @@ impl BehaviorWorld for LooperState {
         match input {
             DeviceInput::GridPress { x, y } => {
                 context.play_tile(x, y, true);
-                apply_grid_input(state, x, y, LooperEventKind::Press, phase)
+                let intensity = context.press_intensity.unwrap_or(DEFAULT_TILE_INTENSITY);
+                apply_grid_input(state, x, y, Some(intensity), phase)
             }
             DeviceInput::GridRelease { x, y } => {
                 context.play_tile(x, y, false);
-                apply_grid_input(state, x, y, LooperEventKind::Release, phase)
+                apply_grid_input(state, x, y, None, phase)
             }
             DeviceInput::BehaviorAction(action) if action.action_type == "clearLoop" => {
                 clear_loop(state)
@@ -351,30 +353,31 @@ fn no_tiles() -> Vec<bool> {
     vec![false; TILE_COUNT]
 }
 
-fn default_intensities() -> [u8; TILE_COUNT] {
-    [DEFAULT_TILE_INTENSITY; TILE_COUNT]
-}
-
+/// Takes a press of tile `x`, `y` at intensity `press`, or with None its release.
 fn apply_grid_input(
     mut state: LooperState,
     x: usize,
     y: usize,
-    kind: LooperEventKind,
+    press: Option<u8>,
     phase: StepPhase,
 ) -> LooperState {
     if x >= GRID_WIDTH || y >= GRID_HEIGHT {
         return state;
     }
     let index = grid_index(x, y);
-    state.held_tiles[index] = matches!(kind, LooperEventKind::Press);
-    if state.held_tiles[index] {
-        state.tile_intensities[index] = DEFAULT_TILE_INTENSITY;
+    state.held_tiles[index] = press.is_some();
+    if let Some(intensity) = press {
+        state.tile_intensities[index] = intensity;
     }
     if state.mode == LooperMode::Overdub {
         let event = LooperEvent {
             tile: index,
-            kind,
-            intensity: DEFAULT_TILE_INTENSITY,
+            kind: if press.is_some() {
+                LooperEventKind::Press
+            } else {
+                LooperEventKind::Release
+            },
+            intensity: press.unwrap_or(DEFAULT_TILE_INTENSITY),
         };
         record_event(&mut state, event, phase);
     }

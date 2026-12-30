@@ -93,6 +93,9 @@ impl StepPhase {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct BehaviorContext {
     pub step_phase: StepPhase,
+    /// How hard the press that arrives was played, 0..127; None for a finger's, which leaves the
+    /// tile the intensity its behavior gives it.
+    pub press_intensity: Option<u8>,
     /// The tiles the behavior plays live, as (x, y, down); see `play_tile`.
     pub live_tiles: Vec<(usize, usize, bool)>,
 }

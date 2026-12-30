@@ -11,6 +11,7 @@ mod live_press_tests;
 mod live_settings_tests;
 mod persistence_tests;
 mod place_tests;
+mod press_intensity_tests;
 mod scan_sections_tests;
 mod seeded_random_tests;
 mod stable_hold_tests;
@@ -96,10 +97,10 @@ fn cyclic_consecutive_presses_keep_both_activation_intents() {
     .unwrap();
 
     let first = engine
-        .on_input_result(DeviceInput::GridPress { x: 2, y: 3 })
+        .on_input_result(DeviceInput::GridPress { x: 2, y: 3 }, None)
         .unwrap();
     let second = engine
-        .on_input_result(DeviceInput::GridPress { x: 2, y: 3 })
+        .on_input_result(DeviceInput::GridPress { x: 2, y: 3 }, None)
         .unwrap();
 
     assert_eq!(first.live_tiles.len(), 1);
@@ -132,7 +133,7 @@ fn scan_interpretation_advances_with_engine_ticks() {
     })
     .unwrap();
     let pressed = engine
-        .on_input_result(DeviceInput::GridPress { x: 0, y: 1 })
+        .on_input_result(DeviceInput::GridPress { x: 0, y: 1 }, None)
         .unwrap();
     assert_eq!(
         pressed.live_tiles.len(),
@@ -196,7 +197,7 @@ fn forest_fire_tree_to_burning_and_grid_press_emit_activate_intents() {
     assert!(!tick.events.is_empty());
 
     let input = engine
-        .on_input_result(DeviceInput::GridPress { x: 5, y: 5 })
+        .on_input_result(DeviceInput::GridPress { x: 5, y: 5 }, None)
         .unwrap();
     assert_eq!(
         input.live_tiles,
@@ -230,7 +231,7 @@ fn life_grid_press_still_emits_input_transition_with_trigger_types() {
     .unwrap();
 
     let input = engine
-        .on_input_result(DeviceInput::GridPress { x: 2, y: 3 })
+        .on_input_result(DeviceInput::GridPress { x: 2, y: 3 }, None)
         .unwrap();
 
     assert_eq!(
@@ -281,7 +282,7 @@ fn life_grid_press_with_legacy_stale_trigger_types_falls_back_to_boolean_transit
     .unwrap();
 
     let input = engine
-        .on_input_result(DeviceInput::GridPress { x: 2, y: 3 })
+        .on_input_result(DeviceInput::GridPress { x: 2, y: 3 }, None)
         .unwrap();
 
     assert_eq!(
@@ -329,7 +330,7 @@ fn brain_grid_press_clears_stale_trigger_types_before_interpretation() {
     .unwrap();
 
     let input = engine
-        .on_input_result(DeviceInput::GridPress { x: 4, y: 4 })
+        .on_input_result(DeviceInput::GridPress { x: 4, y: 4 }, None)
         .unwrap();
 
     assert_eq!(

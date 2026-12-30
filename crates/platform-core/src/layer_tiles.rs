@@ -23,4 +23,6 @@ pub(crate) struct InputTiles {
     /// The tile pressed or let go, as (x, y, down), when the behavior does not play its presses
     /// itself; none for a press on a page that does not play.
     pub left_unplayed: Option<(usize, usize, bool)>,
+    /// How hard the press was played, where it says; see `BehaviorContext::press_intensity`.
+    pub press_intensity: Option<u8>,
 }

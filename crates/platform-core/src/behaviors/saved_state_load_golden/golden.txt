@@ -62,17 +62,17 @@ sequencer triggerTypes wrong kind: 59e85d0f
 sequencer width: 999b8436
 sequencer width wrong kind: 241429ab
 
-keys base: 06215abf
-keys heldTiles: c35acbdb
-keys heldTiles wrong kind: 7d09df7c
-keys mode: 1faaec2c
-keys mode wrong kind: 3a088c8d
-keys quantize: 5b798125
-keys quantize wrong kind: 3a088c8d
-keys tiles: c35acbdb
-keys tiles wrong kind: 7d09df7c
-keys triggerTypes: aa4bce5f
-keys triggerTypes wrong kind: 3cc6be04
+keys base: 7c8eebc9
+keys heldTiles: 09f1473e
+keys heldTiles wrong kind: c3bec2e7
+keys mode: cad74660
+keys mode wrong kind: 963996c8
+keys quantize: 3624cad2
+keys quantize wrong kind: 963996c8
+keys tiles: 09f1473e
+keys tiles wrong kind: c3bec2e7
+keys triggerTypes: 952f6a57
+keys triggerTypes wrong kind: ea9750d6
 
 looper base: 702f2d98
 looper lengthSteps: bfae0848

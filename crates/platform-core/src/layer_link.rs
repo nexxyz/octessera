@@ -115,15 +115,24 @@ impl LayerLink {
     }
 
     /// Plays at once what the behavior plays live and, with Note Preview on, the tile pressed or let
-    /// go that it does not play itself; the other changes wait for the next step.
+    /// go that it does not play itself, at the press's intensity where it has one; the other changes
+    /// wait for the next step.
     pub(crate) fn play_input(&mut self, input: InputTiles) -> NativeInputResult {
         let InputTiles {
             change,
-            mut live,
+            live,
             left_unplayed,
+            press_intensity,
         } = input;
-        live.extend(left_unplayed.filter(|_| self.interpretation_profile.event.enabled));
-        let (live_tiles, waiting_offs) = self.play_change(&change, &live);
+        let mut live_tiles = self.live_tile_intents(&live, &change.after);
+        if self.interpretation_profile.event.enabled {
+            let mut previewed = self.live_tile_intents(left_unplayed.as_slice(), &change.after);
+            for tile in &mut previewed {
+                tile.intensity = press_intensity.unwrap_or(tile.intensity);
+            }
+            live_tiles.append(&mut previewed);
+        }
+        let (live_tiles, waiting_offs) = self.play_change(&change, live_tiles);
         NativeInputResult {
             live_tiles,
             waiting_offs,
@@ -131,7 +140,7 @@ impl LayerLink {
         }
     }
 
-    /// Plays the `live` tiles of a `change`, as (x, y, down), leaving out a press at intensity 0
+    /// Plays the `live_tiles` of a `change`, leaving out a press at intensity 0
     /// with no note to end; see `TileNotes::note_live`. On a layer that does not scan it also
     /// remembers what the step has still to play; see `unplayed_presses::remember_unplayed`. Where a
     /// press ends the note its tile still sounds, also returns the Offs still waiting on tiles a
@@ -140,9 +149,8 @@ impl LayerLink {
     pub(crate) fn play_change(
         &mut self,
         change: &TileChange,
-        live: &[(usize, usize, bool)],
+        mut live_tiles: Vec<TileTriggerIntent>,
     ) -> (Vec<TileTriggerIntent>, WaitingOffs) {
-        let mut live_tiles = self.live_tile_intents(live, &change.after);
         // A press at intensity 0 has played live even where the count keeps it from the
         // runtime, so no later step plays it again.
         let pressed = live_tiles.clone();
@@ -178,9 +186,9 @@ impl LayerLink {
         (live_tiles, waiting_offs)
     }
 
-    /// The `live` tiles as intents at their intensity in `model`: a key down `Activate`, up
-    /// `Deactivate`.
-    fn live_tile_intents(
+    /// The `live` tiles, as (x, y, down), as intents at their intensity in `model`: a key down
+    /// `Activate`, up `Deactivate`.
+    pub(crate) fn live_tile_intents(
         &self,
         live: &[(usize, usize, bool)],
         model: &BehaviorRenderModel,

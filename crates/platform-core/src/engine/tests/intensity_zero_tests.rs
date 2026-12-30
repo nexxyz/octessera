@@ -115,14 +115,14 @@ fn a_live_press_at_intensity_0_goes_on_only_from_a_tile_with_a_note_sounding() {
     engine.tick().unwrap();
     with_intensity(&mut engine, SILENT);
     let sounding = engine
-        .on_input_result(DeviceInput::GridPress { x: 1, y: 1 })
+        .on_input_result(DeviceInput::GridPress { x: 1, y: 1 }, None)
         .unwrap();
     assert!(sounding
         .live_tiles
         .iter()
         .any(|tile| (tile.x, tile.y, tile.kind) == (1, 1, TileTriggerKind::Activate)));
     let silent = engine
-        .on_input_result(DeviceInput::GridPress { x: 5, y: 5 })
+        .on_input_result(DeviceInput::GridPress { x: 5, y: 5 }, None)
         .unwrap();
     assert!(silent
         .live_tiles
@@ -141,12 +141,12 @@ fn a_press_at_intensity_0_is_not_played_again_by_the_next_step() {
     .unwrap();
     with_intensity(&mut engine, SILENT);
     let press = engine
-        .on_input_result(DeviceInput::GridPress { x: 5, y: 5 })
+        .on_input_result(DeviceInput::GridPress { x: 5, y: 5 }, None)
         .unwrap();
     assert!(press.model.tiles[crate::grid_index(5, 5)]);
     assert!(press.live_tiles.is_empty(), "{:?}", press.live_tiles);
     engine
-        .on_input_result(DeviceInput::GridRelease { x: 5, y: 5 })
+        .on_input_result(DeviceInput::GridRelease { x: 5, y: 5 }, None)
         .unwrap();
     with_intensity(&mut engine, IntensityScale::default());
     assert_eq!(counts(&engine.tick().unwrap()), (0, 0));
