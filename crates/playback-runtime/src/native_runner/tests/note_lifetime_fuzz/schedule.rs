@@ -78,8 +78,10 @@ impl Run {
                 menu_pick_value(&mut self.runner, "instruments.5.noteOff", "cut");
                 self.restore_offs(&at);
                 // A channel is its layer; the plain layer's stays its own. The Looper's plays the
-                // Drum, a drum on one of its pads among its keys.
+                // Drum, whatever its Tile On came to, a drum on one of its pads among its keys.
                 place_layer(&mut self.runner, LOOPER, 4);
+                let key = format!("layers.{LOOPER}.link.mapping.activate.action");
+                menu_pick_value(&mut self.runner, &key, "note_on");
                 for channel in CHANGED.map(|layer| layer as u8) {
                     self.notes_in(&at, channel, 36 + channel, 100);
                 }
