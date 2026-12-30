@@ -327,10 +327,11 @@ impl Run {
         let slot = self.keys_slot(layer);
         // A Keys tile pressed while stopped lights silently and stays silent once Play resumes.
         let playing = self.runner.transport.transport == RuntimeTransportState::Playing;
-        // A waiting Off of its pitch ends its note when it lands, as plain events do.
+        // A waiting Off of its pitch ends its note when it lands, as plain events do, and so does
+        // the Off of a tile tapped since the last step, a step after its On.
         let cut = self
             .pitch_of(layer, index)
-            .is_some_and(|pitch| self.queued(slot, pitch));
+            .is_some_and(|pitch| self.queued(slot, pitch) || self.tapped(layer, pitch));
         let settles = lit && playing && !cut && !self.transposed_otherwise(layer, slot);
         self.armed[layer][index] = settles.then_some(step);
         if layer == PLAIN {

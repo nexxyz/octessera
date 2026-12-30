@@ -7,6 +7,7 @@ use super::setup::{KEYS_LAYERS, PLAIN, PLAIN_SLOT};
 use super::{Run, TILES};
 use crate::native_runner::held_keys::Sound;
 use crate::native_runner::link_events::LinkEvent;
+use platform_core::NativeBehaviorState;
 use std::collections::BTreeSet;
 
 /// What decides how a Keys layer's tiles sound: its behavior, Link and bindings, and its
@@ -150,6 +151,17 @@ impl Run {
                 matches!(event, LinkEvent::Release(release)
                     if (usize::from(release.key.slot), release.key.note) == (slot, pitch))
             })
+    }
+
+    /// Whether a tile of `pitch` on Keys `layer`, pressed and let go again, still waits for its step.
+    pub(super) fn tapped(&self, layer: usize, pitch: u8) -> bool {
+        let NativeBehaviorState::Keys(keys) = self.runner.layers[layer].engine.state() else {
+            return false;
+        };
+        let waiting = keys.pressed_tiles.iter().zip(&keys.held_tiles);
+        (waiting.enumerate()).any(|(index, (pressed, held))| {
+            *pressed && !held && self.pitch_of(layer, index) == Some(pitch)
+        })
     }
 
     /// Forgets which tiles are settled on the Keys layers that play `slot`.
