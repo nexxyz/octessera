@@ -1,6 +1,9 @@
 use super::*;
 use crate::native_runner::link_arp_pool::TurnHolder;
+use crate::native_runner::pad::Pad;
 use crate::native_runner::player::{ArpTurn, Drain, Spares};
+use crate::native_runner::tick_keys::releases_before_presses;
+use crate::protocol::{PadEvent, PadHit};
 use platform_core::MusicalEvent;
 
 const SYNTH: u8 = 0;
@@ -329,4 +332,51 @@ fn a_turns_release_ends_its_own_sound_unless_another_struck_it_since() {
         assert!(play(&mut keys, vec![let_go(5, 60)]).is_empty(), "{other}");
         assert_eq!(play(&mut keys, vec![let_go(2, 60)]), ["-60"], "{other}");
     }
+}
+
+/// A turn moves to another pad on the tick its release lands: the release goes first, so it ends the
+/// pad struck before and leaves the new strike.
+#[test]
+fn a_turns_release_on_the_tick_of_its_next_strike_ends_only_the_pad_before() {
+    let turn = ArpTurn {
+        layer: 0,
+        holder: TurnHolder::Lane(2),
+        finger: None,
+    };
+    let struck = |pad: u8| {
+        let hit = PadHit {
+            instrument_slot: SYNTH,
+            voice: 0,
+            pad,
+            pitch_cents: 0,
+            velocity: 100,
+            length_ms: None,
+            midi_note: 60,
+        };
+        let press = KeyPress {
+            pad: Some(Pad::of_tile(usize::from(pad), 0)),
+            turn: Some(turn),
+            ..key(SYNTH, 60, Some(150))
+        };
+        KeyEvent::Press(press, Some(Sound::Sample(hit)))
+    };
+    let let_go = KeyEvent::ReleaseTurns {
+        slot: SYNTH,
+        note: 60,
+        turn,
+    };
+    let mut keys = HeldKeys::default();
+    let mut heard = |mut events: Vec<KeyEvent>| {
+        releases_before_presses(&mut events);
+        let mut out = RoutedMusicalEvents::default();
+        keys.play(events, as_pressed, |_, _| false, &mut out);
+        let pads = out.pads.iter().map(|event| match event {
+            PadEvent::Hit(hit) => format!("+{}", hit.pad),
+            PadEvent::Release { pad, .. } => format!("-{pad}"),
+        });
+        pads.collect::<Vec<_>>()
+    };
+    assert_eq!(heard(vec![struck(1)]), ["+1"]);
+    assert_eq!(heard(vec![struck(2), let_go.clone()]), ["-1", "+2"]);
+    assert_eq!(heard(vec![let_go]), ["-2"]);
 }
