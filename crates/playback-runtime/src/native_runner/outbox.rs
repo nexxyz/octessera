@@ -34,18 +34,7 @@ impl NativeRunnerOutbox {
             return;
         };
         let command = self.stamp_audio_command(command);
-        if matches!(command, RuntimeAudioCommand::SamplePreview { .. }) {
-            self.audio_commands
-                .retain(|queued| !matches!(queued, RuntimeAudioCommand::SamplePreview { .. }));
-            self.platform_effects.retain(|queued| {
-                !matches!(
-                    queued,
-                    RuntimePlatformEffect::AudioCommand {
-                        command: RuntimeAudioCommand::SamplePreview { .. }
-                    }
-                )
-            });
-        }
+        self.drop_replaced_sample_preview(&command);
         coalescing::push_platform_audio_command(
             &mut self.platform_effects,
             command,
@@ -69,6 +58,16 @@ impl NativeRunnerOutbox {
 
     pub(super) fn push_audio_command(&mut self, command: RuntimeAudioCommand) {
         let command = self.stamp_audio_command(command);
+        self.drop_replaced_sample_preview(&command);
+        coalescing::push_audio_command(
+            &mut self.audio_commands,
+            command,
+            &self.active_momentary_epochs,
+        );
+    }
+
+    /// A new sample preview takes the place of one still queued.
+    fn drop_replaced_sample_preview(&mut self, command: &RuntimeAudioCommand) {
         if matches!(command, RuntimeAudioCommand::SamplePreview { .. }) {
             self.audio_commands
                 .retain(|queued| !matches!(queued, RuntimeAudioCommand::SamplePreview { .. }));
@@ -81,11 +80,6 @@ impl NativeRunnerOutbox {
                 )
             });
         }
-        coalescing::push_audio_command(
-            &mut self.audio_commands,
-            command,
-            &self.active_momentary_epochs,
-        );
     }
 
     fn stamp_audio_command(&mut self, command: RuntimeAudioCommand) -> RuntimeAudioCommand {

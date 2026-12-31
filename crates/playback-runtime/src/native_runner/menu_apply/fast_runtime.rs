@@ -22,20 +22,20 @@ impl NativeRunner {
             "midiSyncMode" => Some(self.fast_sync_source_menu_key()),
             "midiEnabled" => Some(self.fast_midi_active_menu_key()),
             "midi.clockOutEnabled" => Some(self.fast_bool_menu_key(key, |runner, value| {
-                bool_changed(&mut runner.midi.clock_out_enabled, value)
+                value_changed(&mut runner.midi.clock_out_enabled, value)
             })),
             "midi.respondToStartStop" => Some(self.fast_bool_menu_key(key, |runner, value| {
-                bool_changed(&mut runner.midi.respond_to_start_stop, value)
+                value_changed(&mut runner.midi.respond_to_start_stop, value)
             })),
             "midi.notesIn" => Some(self.fast_bool_menu_key(key, |runner, value| {
-                let changed = bool_changed(&mut runner.midi.notes_in, value);
+                let changed = value_changed(&mut runner.midi.notes_in, value);
                 if changed && !value {
                     runner.let_keyboard_go();
                 }
                 changed
             })),
             "midi.notesInTranspose" => Some(self.fast_bool_menu_key(key, |runner, value| {
-                bool_changed(&mut runner.midi.notes_in_transpose, value)
+                value_changed(&mut runner.midi.notes_in_transpose, value)
             })),
             "midi.sendInstruments" => Some(self.fast_string_menu_key(key, |runner, value| {
                 let copied = runner.midi_internal_note_channels();
@@ -66,11 +66,11 @@ impl NativeRunner {
                 changed
             })),
             "hdmi.showGridlines" => Some(self.fast_bool_menu_key(key, |runner, value| {
-                bool_changed(&mut runner.display.hdmi.show_gridlines, value)
+                value_changed(&mut runner.display.hdmi.show_gridlines, value)
             })),
             "bluetooth.enabled" | "bluetooth.audio" => Some(self.fast_bluetooth_menu_key(key)),
             "wifi.enabled" => Some(self.fast_bool_menu_key(key, |runner, value| {
-                let changed = bool_changed(&mut runner.wifi_enabled, value);
+                let changed = value_changed(&mut runner.wifi_enabled, value);
                 if changed {
                     runner.show_toast(if value {
                         "Wi-Fi on"
@@ -117,10 +117,10 @@ impl NativeRunner {
             })),
             "homeVisual" => Some(self.fast_string_menu_key(key, NativeRunner::set_home_visual)),
             "perfViewOnBack" => Some(self.fast_bool_menu_key(key, |runner, value| {
-                bool_changed(&mut runner.display.ui.perf_view_on_back, value)
+                value_changed(&mut runner.display.ui.perf_view_on_back, value)
             })),
             "perfViewAtBoot" => Some(self.fast_bool_menu_key(key, |runner, value| {
-                bool_changed(&mut runner.display.ui.perf_view_at_boot, value)
+                value_changed(&mut runner.display.ui.perf_view_at_boot, value)
             })),
             "screenSleepSeconds" => Some(self.fast_number_menu_key(key, |runner, value| {
                 let value = value.clamp(SCREEN_TIMER_SECONDS.0, SCREEN_TIMER_SECONDS.1) as u16;
@@ -131,16 +131,16 @@ impl NativeRunner {
                 value_changed(&mut runner.display.ui.dim_timer_seconds, value)
             })),
             "ghostTiles" => Some(self.fast_bool_menu_key(key, |runner, value| {
-                bool_changed(&mut runner.display.ui.ghost_tiles, value)
+                value_changed(&mut runner.display.ui.ghost_tiles, value)
             })),
             "auxAutoHints" => Some(self.fast_bool_menu_key(key, |runner, value| {
-                bool_changed(&mut runner.display.ui.aux_auto_hints, value)
+                value_changed(&mut runner.display.ui.aux_auto_hints, value)
             })),
             "auxManualHints" => Some(self.fast_bool_menu_key(key, |runner, value| {
-                bool_changed(&mut runner.display.ui.aux_manual_hints, value)
+                value_changed(&mut runner.display.ui.aux_manual_hints, value)
             })),
             "auxAutoMapEnabled" => Some(self.fast_bool_menu_key(key, |runner, value| {
-                let changed = bool_changed(&mut runner.aux_auto_map_enabled, value);
+                let changed = value_changed(&mut runner.aux_auto_map_enabled, value);
                 if changed {
                     let priority = value.then_some(runner.aux_priority);
                     runner.menu.show_aux_priority_row(priority);
@@ -155,14 +155,14 @@ impl NativeRunner {
                 if !value {
                     runner.forget_shown_save_failure(&crate::RuntimeOperation::StoreSaveDefault);
                 }
-                let changed = bool_changed(&mut runner.auto_save_default, value);
+                let changed = value_changed(&mut runner.auto_save_default, value);
                 if changed && value && runner.config_dirty {
                     runner.mark_fast_autosave_dirty();
                 }
                 changed
             })),
             "rollingBackups" => Some(self.fast_bool_menu_key(key, |runner, value| {
-                bool_changed(&mut runner.rolling_backups, value)
+                value_changed(&mut runner.rolling_backups, value)
             })),
             "sound.voiceStealingMode" => Some(self.fast_voice_stealing_mode_menu_key()),
             "play.xy.smoothingMs" => Some(self.fast_xy_smoothing_menu_key()),
@@ -238,7 +238,7 @@ impl NativeRunner {
         else {
             return false;
         };
-        if bool_changed(&mut self.midi.enabled, value) {
+        if value_changed(&mut self.midi.enabled, value) {
             if !value {
                 self.drain_all_layer_notes();
                 self.let_keyboard_go();
@@ -401,8 +401,4 @@ impl NativeRunner {
         }
         true
     }
-}
-
-fn bool_changed(target: &mut bool, value: bool) -> bool {
-    value_changed(target, value)
 }

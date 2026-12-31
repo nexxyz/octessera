@@ -90,29 +90,7 @@ impl NativeRunner {
         let snapshot = self.next_snapshot()?;
         self.display.transients.acknowledge_snapshot_pending();
         let (persistence_effects, _) = self.pending_persistence_effects();
-        let mut messages = Vec::with_capacity(5);
-        self.append_pending_silence(&mut messages);
-        self.append_pending_transpose_note_offs(&mut messages);
-        self.append_pending_pad_events(&mut messages);
-        self.append_pending_tempo_anchor(&mut messages);
-        for effect in persistence_effects {
-            messages.push(RunnerMessage::PlatformEffects {
-                effects: vec![effect],
-            });
-        }
-        if std::mem::take(&mut self.pending.send_waiting_midi_note_offs) {
-            messages.push(RunnerMessage::SendWaitingMidiNoteOffs);
-        }
-        if self.outbox.has_platform_effects() {
-            messages.push(RunnerMessage::PlatformEffects {
-                effects: self.outbox.drain_platform_effects(),
-            });
-        }
-        if self.outbox.has_audio_commands() {
-            messages.push(RunnerMessage::AudioCommands {
-                commands: self.outbox.drain_audio_commands(),
-            });
-        }
+        let mut messages = self.drain_pending_output(persistence_effects);
         messages.extend([
             RunnerMessage::Snapshot { snapshot },
             RunnerMessage::RuntimeStatus {
@@ -196,7 +174,7 @@ impl NativeRunner {
             return self.messages_without_presentation();
         }
         self.queue_audio_config_if_changed();
-        let mut messages = self.drain_pending_output();
+        let mut messages = self.drain_pending_output(Vec::new());
         self.append_snapshot_and_status(&mut messages, false)?;
         Ok(messages)
     }
@@ -236,19 +214,27 @@ impl NativeRunner {
         &mut self,
     ) -> Result<Vec<RunnerMessage>, String> {
         self.queue_audio_config_if_changed();
-        let mut messages = self.drain_pending_output();
+        let mut messages = self.drain_pending_output(Vec::new());
         messages.push(RunnerMessage::RuntimeStatus {
             status: self.status(),
         });
         Ok(messages)
     }
 
-    fn drain_pending_output(&mut self) -> Vec<RunnerMessage> {
-        let mut messages = Vec::with_capacity(4);
+    fn drain_pending_output(
+        &mut self,
+        persistence_effects: Vec<RuntimePlatformEffect>,
+    ) -> Vec<RunnerMessage> {
+        let mut messages = Vec::with_capacity(5);
         self.append_pending_silence(&mut messages);
         self.append_pending_transpose_note_offs(&mut messages);
         self.append_pending_pad_events(&mut messages);
         self.append_pending_tempo_anchor(&mut messages);
+        for effect in persistence_effects {
+            messages.push(RunnerMessage::PlatformEffects {
+                effects: vec![effect],
+            });
+        }
         if std::mem::take(&mut self.pending.send_waiting_midi_note_offs) {
             messages.push(RunnerMessage::SendWaitingMidiNoteOffs);
         }
