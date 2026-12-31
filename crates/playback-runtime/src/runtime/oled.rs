@@ -316,74 +316,11 @@ pub(super) fn audio_overload_message() -> HostMessage {
 
 pub(super) fn oled_error_metadata(error: &RuntimeErrorMetadata) -> OledRuntimeErrorMetadata {
     OledRuntimeErrorMetadata {
-        domain: Some(error_domain_name(&error.domain).into()),
-        code: Some(error_code_name(&error.code).into()),
-        operation: Some(error_operation_name(&error.operation).into()),
+        domain: Some(error.domain.clone()),
+        code: Some(error.code.clone()),
+        operation: Some(error.operation.clone()),
         message: error.message.clone(),
         preset_name: error.preset_name.clone(),
-    }
-}
-
-fn error_domain_name(domain: &RuntimeErrorDomain) -> &'static str {
-    match domain {
-        RuntimeErrorDomain::Runtime => "runtime",
-        RuntimeErrorDomain::Storage => "storage",
-        RuntimeErrorDomain::Midi => "midi",
-        RuntimeErrorDomain::Sample => "sample",
-        RuntimeErrorDomain::Audio => "audio",
-        RuntimeErrorDomain::Serialization => "serialization",
-        RuntimeErrorDomain::Recording => "recording",
-    }
-}
-
-fn error_code_name(code: &RuntimeErrorCode) -> &'static str {
-    match code {
-        RuntimeErrorCode::OperationFailed => "operation_failed",
-        RuntimeErrorCode::Unavailable => "unavailable",
-        RuntimeErrorCode::InvalidPayload => "invalid_payload",
-        RuntimeErrorCode::NotFound => "not_found",
-        RuntimeErrorCode::Unsupported => "unsupported",
-        RuntimeErrorCode::SerializationFailed => "serialization_failed",
-        RuntimeErrorCode::AudioThreadFailed => "audio_thread_failed",
-    }
-}
-
-fn error_operation_name(operation: &RuntimeOperation) -> &'static str {
-    match operation {
-        RuntimeOperation::RuntimeDispatch => "runtime_dispatch",
-        RuntimeOperation::DeviceInput => "device_input",
-        RuntimeOperation::Transport => "transport",
-        RuntimeOperation::MusicalEvent => "musical_event",
-        RuntimeOperation::MidiEvent => "midi_event",
-        RuntimeOperation::MidiMessage => "midi_message",
-        RuntimeOperation::AudioCommand => "audio_command",
-        RuntimeOperation::AudioThread => "audio_thread",
-        RuntimeOperation::Snapshot => "snapshot",
-        RuntimeOperation::TransportStop => "transport_stop",
-        RuntimeOperation::Store => "store",
-        RuntimeOperation::StoreListPresets => "store_list_presets",
-        RuntimeOperation::StoreListSavedCopies => "store_list_saved_copies",
-        RuntimeOperation::StoreLoadPreset => "store_load_preset",
-        RuntimeOperation::StoreSavePreset => "store_save_preset",
-        RuntimeOperation::StoreDeletePreset => "store_delete_preset",
-        RuntimeOperation::StoreLoadDefault => "store_load_default",
-        RuntimeOperation::StoreSaveDefault => "store_save_default",
-        RuntimeOperation::StoreLoadSystem => "store_load_system",
-        RuntimeOperation::StoreSaveSystem => "store_save_system",
-        RuntimeOperation::StoreSaveBackup => "store_save_backup",
-        RuntimeOperation::StoreSaveRecovery => "store_save_recovery",
-        RuntimeOperation::RuntimeEmission => "runtime_emission",
-        RuntimeOperation::Persistence => "persistence",
-        RuntimeOperation::MidiListOutputs => "midi_list_outputs",
-        RuntimeOperation::MidiListInputs => "midi_list_inputs",
-        RuntimeOperation::MidiStatus => "midi_status",
-        RuntimeOperation::SampleList => "sample_list",
-        RuntimeOperation::SamplePreview => "sample_preview",
-        RuntimeOperation::DeviceUpdate => "device_update",
-        RuntimeOperation::Recording => "recording",
-        RuntimeOperation::SystemInfo => "system_info",
-        RuntimeOperation::SetupPortal => "setup_portal",
-        RuntimeOperation::UserDataTransfer => "user_data_transfer",
     }
 }
 

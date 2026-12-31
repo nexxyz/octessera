@@ -3,25 +3,7 @@ use super::error_layout::{
 };
 use super::font_5x7::glyph_rows;
 use super::model::OledRuntimeErrorMetadata;
-use crate::{
-    RuntimeErrorCode, RuntimeErrorDomain, RuntimeErrorMetadata, RuntimeOperation, RuntimeRecovery,
-};
-use serde::Serialize;
-
-fn metadata(
-    domain: Option<&str>,
-    code: Option<&str>,
-    operation: Option<&str>,
-    message: Option<&str>,
-) -> OledRuntimeErrorMetadata {
-    OledRuntimeErrorMetadata {
-        domain: domain.map(str::to_owned),
-        code: code.map(str::to_owned),
-        operation: operation.map(str::to_owned),
-        message: message.map(str::to_owned),
-        preset_name: None,
-    }
-}
+use crate::{RuntimeErrorCode, RuntimeErrorDomain, RuntimeOperation};
 
 fn runtime_metadata(
     domain: RuntimeErrorDomain,
@@ -29,27 +11,13 @@ fn runtime_metadata(
     operation: RuntimeOperation,
     message: Option<&str>,
 ) -> OledRuntimeErrorMetadata {
-    let error = RuntimeErrorMetadata::new(
-        domain,
-        code,
-        operation,
-        RuntimeRecovery::RetainLastGood,
-        message.map(str::to_owned),
-    );
-    metadata(
-        Some(&enum_text(&error.domain)),
-        Some(&enum_text(&error.code)),
-        Some(&enum_text(&error.operation)),
-        error.message.as_deref(),
-    )
-}
-
-fn enum_text<T: Serialize>(value: &T) -> String {
-    serde_json::to_value(value)
-        .unwrap()
-        .as_str()
-        .unwrap()
-        .to_owned()
+    OledRuntimeErrorMetadata {
+        domain: Some(domain),
+        code: Some(code),
+        operation: Some(operation),
+        message: message.map(str::to_owned),
+        preset_name: None,
+    }
 }
 
 fn producer_corpus() -> [(&'static str, OledRuntimeErrorMetadata); 11] {
@@ -168,7 +136,7 @@ fn screen_of(error: &OledRuntimeErrorMetadata, preset_name: Option<&str>) -> (St
 fn rows_of(error: &OledRuntimeErrorMetadata) -> [String; ERROR_ROW_COUNT] {
     runtime_error_rows(
         &runtime_error_screen(error).text,
-        error.operation.as_deref(),
+        error.operation_id().as_deref(),
     )
 }
 

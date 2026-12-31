@@ -209,9 +209,9 @@ fn hardware_oled_off_and_error_leave_grid_and_hdmi_live() {
     runner.display.hdmi.mode = crate::NativeHdmiMode::PlainGrid;
     let awake = verify_hardware(&runner, OledPresentationMetrics::default(), None);
     let metadata = OledRuntimeErrorMetadata {
-        domain: Some("runtime".into()),
-        code: Some("operation_failed".into()),
-        operation: Some("runtime_dispatch".into()),
+        domain: Some(crate::RuntimeErrorDomain::Runtime),
+        code: Some(crate::RuntimeErrorCode::OperationFailed),
+        operation: Some(crate::RuntimeOperation::RuntimeDispatch),
         message: Some("Keep playing".into()),
         preset_name: None,
     };

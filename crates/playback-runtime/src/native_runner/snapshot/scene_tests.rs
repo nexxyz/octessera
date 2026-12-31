@@ -62,9 +62,9 @@ fn typed_oled_preserves_menu_scroll_and_separate_runtime_error_metadata() {
     runner.menu.select_label("L8: life");
     let metrics = OledPresentationMetrics::default();
     let metadata = OledRuntimeErrorMetadata {
-        domain: Some("runtime".into()),
-        code: Some("operation_failed".into()),
-        operation: Some("runtime_dispatch".into()),
+        domain: Some(crate::RuntimeErrorDomain::Runtime),
+        code: Some(crate::RuntimeErrorCode::OperationFailed),
+        operation: Some(crate::RuntimeOperation::RuntimeDispatch),
         message: Some("Keep playing".into()),
         preset_name: None,
     };

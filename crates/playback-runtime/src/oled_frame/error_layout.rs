@@ -2,6 +2,7 @@ use super::model::OledRuntimeErrorMetadata;
 use super::text_layout::{
     fit_line_ellipsis, force_line_ellipsis, wrap_text, RUNTIME_ERROR_BODY_RECT,
 };
+use crate::protocol::{RuntimeErrorCode, RuntimeErrorDomain, RuntimeOperation};
 
 pub const ERROR_ROW_COUNT: usize = RUNTIME_ERROR_BODY_RECT.rows();
 pub const ERROR_ROW_WIDTH: usize = RUNTIME_ERROR_BODY_RECT.columns();
@@ -21,89 +22,99 @@ pub struct ErrorScreen {
 }
 
 pub fn runtime_error_screen(error: &OledRuntimeErrorMetadata) -> ErrorScreen {
-    let code = error.code.as_deref().unwrap_or_default();
+    let code = error.code.as_ref();
     let message = error.message.as_deref().unwrap_or_default();
-    let (title, text) = match error.operation.as_deref().unwrap_or_default() {
-        "store_save_preset" => preset_save_failure(message, code, error.preset_name.as_deref()),
-        "store_load_preset" => (
+    let (title, text) = match error.operation.as_ref() {
+        Some(RuntimeOperation::StoreSavePreset) => {
+            preset_save_failure(message, code, error.preset_name.as_deref())
+        }
+        Some(RuntimeOperation::StoreLoadPreset) => (
             "CAN'T LOAD",
             format!(
                 "{} didn't load. The patch in use hasn't changed.",
                 preset_label(error.preset_name.as_deref())
             ),
         ),
-        "store_delete_preset" => (
+        Some(RuntimeOperation::StoreDeletePreset) => (
             "CAN'T DELETE",
             format!(
                 "{} wasn't deleted. {SD_RETRY}",
                 preset_label(error.preset_name.as_deref())
             ),
         ),
-        "store_save_default" | "store_save_recovery" => (
+        Some(RuntimeOperation::StoreSaveDefault | RuntimeOperation::StoreSaveRecovery) => (
             "CAN'T SAVE",
             save_failure("Your patch was not saved.", code),
         ),
-        "store_save_backup" => (
+        Some(RuntimeOperation::StoreSaveBackup) => (
             "CAN'T SAVE",
             save_failure("A backup copy was not saved.", code),
         ),
-        "store_save_system" => ("CAN'T SAVE", save_failure("Settings were not saved.", code)),
-        "store_load_default" => (
+        Some(RuntimeOperation::StoreSaveSystem) => {
+            ("CAN'T SAVE", save_failure("Settings were not saved.", code))
+        }
+        Some(RuntimeOperation::StoreLoadDefault) => (
             "CAN'T LOAD",
             "Your saved patch didn't load. The patch in use hasn't changed.".into(),
         ),
-        "store_load_system" if message.starts_with(SYSTEM_RESET_FAILED) => {
+        Some(RuntimeOperation::StoreLoadSystem) if message.starts_with(SYSTEM_RESET_FAILED) => {
             ("CAN'T RESET", format!("Settings weren't reset. {SD_RETRY}"))
         }
-        "store_load_system" => (
+        Some(RuntimeOperation::StoreLoadSystem) => (
             "CAN'T LOAD",
             "Settings didn't load. The settings in use haven't changed.".into(),
         ),
-        "store_list_presets" => (
+        Some(RuntimeOperation::StoreListPresets) => (
             "PRESET LIST",
             "Couldn't list the presets. Check the SD card.".into(),
         ),
-        "store_list_saved_copies" => (
+        Some(RuntimeOperation::StoreListSavedCopies) => (
             "SAVED COPIES",
             "Couldn't list the saved copies. Check the SD card.".into(),
         ),
-        "midi_message" => (
+        Some(RuntimeOperation::MidiMessage) => (
             "MIDI TROUBLE",
             "Couldn't send to the MIDI device. Check the cable.".into(),
         ),
-        "midi_list_outputs" => (
+        Some(RuntimeOperation::MidiListOutputs) => (
             "MIDI TROUBLE",
             "Couldn't list the MIDI outputs. Try again.".into(),
         ),
-        "audio_thread" => (
+        Some(RuntimeOperation::AudioThread) => (
             "AUDIO TROUBLE",
             "Sound stopped. Check the audio output, then press Play.".into(),
         ),
-        "audio_command" if error.domain.as_deref() != Some("sample") => (
-            "AUDIO TROUBLE",
-            "An audio command failed. Check the audio output.".into(),
-        ),
-        "recording" => (
+        Some(RuntimeOperation::AudioCommand)
+            if error.domain != Some(RuntimeErrorDomain::Sample) =>
+        {
+            (
+                "AUDIO TROUBLE",
+                "An audio command failed. Check the audio output.".into(),
+            )
+        }
+        Some(RuntimeOperation::Recording) => (
             "CAN'T RECORD",
             "Recording failed. Is the SD card full?".into(),
         ),
-        "setup_portal" => (
+        Some(RuntimeOperation::SetupPortal) => (
             "SETUP PORTAL",
             "The setup portal hit a problem. Try again.".into(),
         ),
-        "device_update" => ("UPDATE", "The update didn't go through. Try again.".into()),
-        "user_data_transfer" => (
+        Some(RuntimeOperation::DeviceUpdate) => {
+            ("UPDATE", "The update didn't go through. Try again.".into())
+        }
+        Some(RuntimeOperation::UserDataTransfer) => (
             "DATA TRANSFER",
             "The data transfer failed. Try again.".into(),
         ),
-        _ if error.domain.as_deref() == Some("sample") => sample_trouble(error),
+        _ if error.domain == Some(RuntimeErrorDomain::Sample) => sample_trouble(error),
         _ => ("OOPS", "Something went wrong. Try again.".into()),
     };
     ErrorScreen { title, text }
 }
 
-fn save_failure(first: &str, code: &str) -> String {
-    if code == "invalid_payload" {
+fn save_failure(first: &str, code: Option<&RuntimeErrorCode>) -> String {
+    if code == Some(&RuntimeErrorCode::InvalidPayload) {
         format!("{first} Its data wasn't valid.")
     } else {
         format!("{first} {SD_RETRY}")
@@ -126,7 +137,7 @@ fn preset_label(preset_name: Option<&str>) -> String {
 
 fn preset_save_failure(
     message: &str,
-    code: &str,
+    code: Option<&RuntimeErrorCode>,
     preset_name: Option<&str>,
 ) -> (&'static str, String) {
     let name = preset_label(preset_name);
@@ -161,10 +172,10 @@ fn preset_save_failure(
 }
 
 fn sample_trouble(error: &OledRuntimeErrorMetadata) -> (&'static str, String) {
-    let text = match (error.operation.as_deref(), error.code.as_deref()) {
-        (Some("sample_list"), _) => "Couldn't list the samples. Check the SD card.",
-        (_, Some("not_found")) => "That sample wasn't found. Check the SD card.",
-        (_, Some("unsupported")) => "That sample is too long to play.",
+    let text = match (&error.operation, &error.code) {
+        (Some(RuntimeOperation::SampleList), _) => "Couldn't list the samples. Check the SD card.",
+        (_, Some(RuntimeErrorCode::NotFound)) => "That sample wasn't found. Check the SD card.",
+        (_, Some(RuntimeErrorCode::Unsupported)) => "That sample is too long to play.",
         _ => "That sample couldn't be read. Check the SD card.",
     };
     ("SAMPLE TROUBLE", text.into())

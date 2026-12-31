@@ -1,6 +1,6 @@
 use crate::protocol::{
-    enum_text, is_midi_input_list_failure, RunnerMessage, RuntimeStoreResult,
-    MIDI_INPUTS_ERROR_LINE, MIDI_INPUTS_ERROR_TITLE,
+    is_midi_input_list_failure, RunnerMessage, RuntimeStoreResult, MIDI_INPUTS_ERROR_LINE,
+    MIDI_INPUTS_ERROR_TITLE,
 };
 
 use super::{DeviceInput, NativeRunner, NativeRuntimeErrorPresentation};
@@ -184,17 +184,20 @@ pub(super) fn runtime_error_presentation(
     error: &crate::protocol::RuntimeErrorFacts,
 ) -> NativeRuntimeErrorPresentation {
     let metadata = crate::oled_frame::OledRuntimeErrorMetadata {
-        domain: Some(enum_text(&error.domain)),
-        code: Some(enum_text(&error.code)),
-        operation: Some(enum_text(&error.operation)),
+        domain: Some(error.domain.clone()),
+        code: Some(error.code.clone()),
+        operation: Some(error.operation.clone()),
         message: error.message.clone(),
         preset_name: error.preset_name.clone(),
     };
     let screen = crate::oled_frame::runtime_error_screen(&metadata);
     NativeRuntimeErrorPresentation {
         title: screen.title.into(),
-        lines: crate::oled_frame::runtime_error_rows(&screen.text, metadata.operation.as_deref())
-            .into_iter()
-            .collect(),
+        lines: crate::oled_frame::runtime_error_rows(
+            &screen.text,
+            metadata.operation_id().as_deref(),
+        )
+        .into_iter()
+        .collect(),
     }
 }

@@ -61,21 +61,6 @@ struct OledSettingsDto {
     small_font: String,
 }
 
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct OledErrorDto {
-    #[serde(default)]
-    domain: Option<String>,
-    #[serde(default)]
-    code: Option<String>,
-    #[serde(default)]
-    operation: Option<String>,
-    #[serde(default)]
-    message: Option<String>,
-    #[serde(default, rename = "presetName")]
-    preset_name: Option<String>,
-}
-
 pub(crate) fn presentation_input_from_snapshot(
     snapshot: &Value,
     metrics: OledPresentationMetrics,
@@ -98,14 +83,7 @@ pub(crate) fn presentation_input_from_snapshot(
     let recording_active = required::<bool>(snapshot, "recordingActive")?;
     let recording_pulse_dim = required::<bool>(snapshot, "recordingPulseDim")?;
     let animation = optional::<OledAnimationInput>(snapshot, "oledAnimation")?.unwrap_or_default();
-    let runtime_error =
-        optional::<OledErrorDto>(snapshot, "runtimeError")?.map(|error| OledRuntimeErrorMetadata {
-            domain: error.domain,
-            code: error.code,
-            operation: error.operation,
-            message: error.message,
-            preset_name: error.preset_name,
-        });
+    let runtime_error = optional::<OledRuntimeErrorMetadata>(snapshot, "runtimeError")?;
 
     let scroll = match (
         display.scroll_offset,

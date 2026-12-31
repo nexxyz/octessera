@@ -13,6 +13,7 @@ use super::{
     fit_line_ellipsis, OledPresentationInput, OledSplash, OLED_FRAME_BYTES,
     RUNTIME_ERROR_BODY_RECT, SPLASH_TOAST_RECT, TOAST_RECT,
 };
+use crate::protocol::{RuntimeErrorDomain, RuntimeOperation};
 
 // A splash toast shows the menu toast's scrolling window whole, so it scrolls like one.
 const _: () = assert!(SPLASH_TOAST_RECT.columns() >= TOAST_RECT.columns());
@@ -46,8 +47,8 @@ pub fn render_oled_frame_into(input: &OledPresentationInput, frame: &mut [u8]) {
 }
 
 fn is_concise_runtime_error_presentation(error: &OledRuntimeErrorMetadata) -> bool {
-    error.domain.as_deref() == Some("midi")
-        && error.operation.as_deref() == Some("midi_list_inputs")
+    error.domain == Some(RuntimeErrorDomain::Midi)
+        && error.operation == Some(RuntimeOperation::MidiListInputs)
 }
 
 fn render_menu_frame(frame: &mut [u8], input: &OledPresentationInput) {
@@ -69,7 +70,7 @@ fn render_runtime_error_frame(frame: &mut [u8], error: &OledRuntimeErrorMetadata
     let dim_warning = rgb565(dim(palette::MAGENTA, 6));
     let text = rgb565(palette::GRAY);
     let screen = runtime_error_screen(error);
-    let lines = runtime_error_rows(&screen.text, error.operation.as_deref());
+    let lines = runtime_error_rows(&screen.text, error.operation_id().as_deref());
     fill_rect(frame, 0, 0, 128, 128, dim_warning);
     fill_rect(frame, 4, 4, 120, 120, rgb565(palette::BLACK));
     fill_rect(frame, 8, 8, 112, 18, warning);

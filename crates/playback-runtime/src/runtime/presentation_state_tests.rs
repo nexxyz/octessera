@@ -62,9 +62,12 @@ fn native_error_matches_wire_names_and_existing_status_priority_through_recovery
     runtime.latch_error(latched.clone());
     let (_, error) = runtime.native_presentation_state();
     let error = error.unwrap();
-    assert_eq!(error.domain.as_deref(), Some("storage"));
-    assert_eq!(error.code.as_deref(), Some("operation_failed"));
-    assert_eq!(error.operation.as_deref(), Some("store_save_default"));
+    assert_eq!(error.domain, Some(crate::RuntimeErrorDomain::Storage));
+    assert_eq!(error.code, Some(crate::RuntimeErrorCode::OperationFailed));
+    assert_eq!(
+        error.operation,
+        Some(crate::RuntimeOperation::StoreSaveDefault)
+    );
     assert_eq!(error.message.as_deref(), Some("disk full"));
     assert_eq!(
         runtime.last_status().unwrap().error.as_ref(),
@@ -87,9 +90,9 @@ fn render_fault_is_presented_until_a_valid_snapshot_recovers_it() {
         .unwrap();
     let (_, error) = runtime.native_presentation_state();
     let error = error.unwrap();
-    assert_eq!(error.domain.as_deref(), Some("serialization"));
-    assert_eq!(error.code.as_deref(), Some("invalid_payload"));
-    assert_eq!(error.operation.as_deref(), Some("snapshot"));
+    assert_eq!(error.domain, Some(crate::RuntimeErrorDomain::Serialization));
+    assert_eq!(error.code, Some(crate::RuntimeErrorCode::InvalidPayload));
+    assert_eq!(error.operation, Some(crate::RuntimeOperation::Snapshot));
     assert!(error
         .message
         .unwrap()
@@ -103,100 +106,6 @@ fn render_fault_is_presented_until_a_valid_snapshot_recovers_it() {
         )
         .unwrap();
     assert_eq!(runtime.native_presentation_state().1, None);
-}
-
-#[test]
-fn typed_error_names_match_canonical_serde_wire_names() {
-    for domain in [
-        RuntimeErrorDomain::Runtime,
-        RuntimeErrorDomain::Storage,
-        RuntimeErrorDomain::Midi,
-        RuntimeErrorDomain::Sample,
-        RuntimeErrorDomain::Audio,
-        RuntimeErrorDomain::Serialization,
-        RuntimeErrorDomain::Recording,
-    ] {
-        for code in [
-            RuntimeErrorCode::OperationFailed,
-            RuntimeErrorCode::Unavailable,
-            RuntimeErrorCode::InvalidPayload,
-            RuntimeErrorCode::NotFound,
-            RuntimeErrorCode::Unsupported,
-            RuntimeErrorCode::SerializationFailed,
-            RuntimeErrorCode::AudioThreadFailed,
-        ] {
-            let operation = RuntimeOperation::MidiListInputs;
-            let mut runtime = PlaybackRuntime::new(RuntimeConfig::default());
-            runtime.latch_error(RuntimeErrorMetadata::new(
-                domain.clone(),
-                code.clone(),
-                operation.clone(),
-                RuntimeRecovery::RetainLastGood,
-                None,
-            ));
-            let error = runtime.native_presentation_state().1.unwrap();
-            assert_eq!(
-                error.domain.as_deref(),
-                serde_json::to_value(&domain).unwrap().as_str()
-            );
-            assert_eq!(
-                error.code.as_deref(),
-                serde_json::to_value(&code).unwrap().as_str()
-            );
-            assert_eq!(
-                error.operation.as_deref(),
-                serde_json::to_value(&operation).unwrap().as_str()
-            );
-            assert!(error.message.is_none());
-        }
-    }
-    for operation in [
-        RuntimeOperation::RuntimeDispatch,
-        RuntimeOperation::DeviceInput,
-        RuntimeOperation::Transport,
-        RuntimeOperation::MusicalEvent,
-        RuntimeOperation::MidiEvent,
-        RuntimeOperation::MidiMessage,
-        RuntimeOperation::AudioCommand,
-        RuntimeOperation::AudioThread,
-        RuntimeOperation::Snapshot,
-        RuntimeOperation::TransportStop,
-        RuntimeOperation::Store,
-        RuntimeOperation::StoreListPresets,
-        RuntimeOperation::StoreLoadPreset,
-        RuntimeOperation::StoreSavePreset,
-        RuntimeOperation::StoreDeletePreset,
-        RuntimeOperation::StoreLoadDefault,
-        RuntimeOperation::StoreSaveDefault,
-        RuntimeOperation::StoreSaveBackup,
-        RuntimeOperation::StoreSaveRecovery,
-        RuntimeOperation::RuntimeEmission,
-        RuntimeOperation::Persistence,
-        RuntimeOperation::MidiListOutputs,
-        RuntimeOperation::MidiListInputs,
-        RuntimeOperation::MidiStatus,
-        RuntimeOperation::SampleList,
-        RuntimeOperation::SamplePreview,
-        RuntimeOperation::DeviceUpdate,
-        RuntimeOperation::Recording,
-        RuntimeOperation::SystemInfo,
-        RuntimeOperation::SetupPortal,
-        RuntimeOperation::UserDataTransfer,
-    ] {
-        let mut runtime = PlaybackRuntime::new(RuntimeConfig::default());
-        runtime.latch_error(RuntimeErrorMetadata::new(
-            RuntimeErrorDomain::Runtime,
-            RuntimeErrorCode::OperationFailed,
-            operation.clone(),
-            RuntimeRecovery::RetainLastGood,
-            None,
-        ));
-        let error = runtime.native_presentation_state().1.unwrap();
-        assert_eq!(
-            error.operation.as_deref(),
-            serde_json::to_value(&operation).unwrap().as_str()
-        );
-    }
 }
 
 #[test]

@@ -118,9 +118,9 @@ fn typed_oled_golden_anchors_are_stable() {
 fn runtime_error_operation_row_shows_unsupported_glyphs_as_question_marks() {
     let mut input = base();
     input.runtime_error = Some(OledRuntimeErrorMetadata {
-        domain: Some("sample".into()),
-        code: Some("not_found".into()),
-        operation: Some("Ω_/x-y.wav".into()),
+        domain: Some(crate::RuntimeErrorDomain::Sample),
+        code: Some(crate::RuntimeErrorCode::NotFound),
+        operation: Some(crate::RuntimeOperation::SamplePreview),
         message: Some("sample not found".into()),
         preset_name: None,
     });
@@ -128,7 +128,7 @@ fn runtime_error_operation_row_shows_unsupported_glyphs_as_question_marks() {
     let screen = runtime_error_screen(error);
     assert_eq!(screen.title, "SAMPLE TROUBLE");
     assert_eq!(
-        runtime_error_rows(&screen.text, error.operation.as_deref())[5],
+        runtime_error_rows(&screen.text, Some("Ω_/x-y.wav"))[5],
         "?_/x-y.wav"
     );
 
@@ -255,9 +255,9 @@ fn toast_active_event_transport() -> OledPresentationInput {
 fn full_runtime_error() -> OledPresentationInput {
     let mut input = base();
     input.runtime_error = Some(OledRuntimeErrorMetadata {
-        domain: Some("sample".into()),
-        code: Some("not_found".into()),
-        operation: Some("audio_command".into()),
+        domain: Some(crate::RuntimeErrorDomain::Sample),
+        code: Some(crate::RuntimeErrorCode::NotFound),
+        operation: Some(crate::RuntimeOperation::AudioCommand),
         message: Some("sample not found".into()),
         preset_name: None,
     });
@@ -272,9 +272,9 @@ fn concise_midi_error() -> OledPresentationInput {
     input.display.bars = vec![None];
     input.display.rows = vec![None];
     input.runtime_error = Some(OledRuntimeErrorMetadata {
-        domain: Some("midi".into()),
-        code: Some("operation_failed".into()),
-        operation: Some("midi_list_inputs".into()),
+        domain: Some(crate::RuntimeErrorDomain::Midi),
+        code: Some(crate::RuntimeErrorCode::OperationFailed),
+        operation: Some(crate::RuntimeOperation::MidiListInputs),
         message: Some("MIDI unavailable".into()),
         preset_name: None,
     });

@@ -323,9 +323,9 @@ fn rows_use_their_colours_and_default_to_white() {
 #[test]
 fn off_beats_errors_and_splash_while_errors_beat_splash() {
     let error = OledRuntimeErrorMetadata {
-        domain: Some("sample".into()),
-        code: Some("not_found".into()),
-        operation: Some("audio_command".into()),
+        domain: Some(crate::RuntimeErrorDomain::Sample),
+        code: Some(crate::RuntimeErrorCode::NotFound),
+        operation: Some(crate::RuntimeOperation::AudioCommand),
         message: Some("sample not found".into()),
         preset_name: None,
     };
@@ -350,8 +350,8 @@ fn concise_midi_error_keeps_the_menu_frame_over_splash() {
     input.display.title = "MIDI INPUTS".into();
     input.selected_row = None;
     input.runtime_error = Some(OledRuntimeErrorMetadata {
-        domain: Some("midi".into()),
-        operation: Some("midi_list_inputs".into()),
+        domain: Some(crate::RuntimeErrorDomain::Midi),
+        operation: Some(crate::RuntimeOperation::MidiListInputs),
         ..Default::default()
     });
     let frame = render_oled_frame(&input);

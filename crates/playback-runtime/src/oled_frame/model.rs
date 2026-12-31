@@ -1,4 +1,5 @@
 use super::{OledDisplayLayout, OledFont};
+use crate::protocol::{enum_text, RuntimeErrorCode, RuntimeErrorDomain, RuntimeOperation};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
@@ -362,11 +363,19 @@ impl OledPresentationMetrics {
     }
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
 pub struct OledRuntimeErrorMetadata {
-    pub domain: Option<String>,
-    pub code: Option<String>,
-    pub operation: Option<String>,
+    pub domain: Option<RuntimeErrorDomain>,
+    pub code: Option<RuntimeErrorCode>,
+    pub operation: Option<RuntimeOperation>,
     pub message: Option<String>,
     pub preset_name: Option<String>,
+}
+
+impl OledRuntimeErrorMetadata {
+    /// The operation id the error screen's last row shows.
+    pub fn operation_id(&self) -> Option<String> {
+        self.operation.as_ref().map(enum_text)
+    }
 }
