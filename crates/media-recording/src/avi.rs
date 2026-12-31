@@ -1,4 +1,4 @@
-use super::avi_writer::AviWriter;
+use super::avi_writer::{recording_error, AviWriter};
 use super::led_frame::bound_pending_leds;
 use super::take_writing::{write_take_audio, FinishStats, TakeAudioSink};
 use super::video_frame::encode_video_frame;
@@ -261,19 +261,6 @@ impl Timeline {
             self.material_loss = self.material_loss.saturating_add(dropped as u64);
         }
         self.pending_frames.shrink_to(TIMELINE_PENDING_CAP);
-    }
-}
-
-fn recording_error(
-    partial_path: &std::path::Path,
-    error: impl std::fmt::Display,
-) -> RecordingError {
-    RecordingError {
-        message: format!(
-            "audio+video recording failed for {}: {error}",
-            partial_path.display()
-        ),
-        partial_path: partial_path.to_path_buf(),
     }
 }
 

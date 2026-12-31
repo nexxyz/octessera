@@ -9,15 +9,7 @@ pub(crate) struct AviWriter {
     file: File,
     partial_path: PathBuf,
     final_path: PathBuf,
-    movi_list_start: u64,
-    avih_frames_offset: u64,
-    avih_bytes_per_sec_offset: u64,
-    avih_buffer_offset: u64,
-    video_length_offset: u64,
-    video_buffer_offset: u64,
-    video_image_size_offset: u64,
-    audio_length_offset: u64,
-    audio_buffer_offset: u64,
+    offsets: HeaderOffsets,
     max_video_payload: u64,
     max_audio_payload: u64,
     file_limit: u64,
@@ -104,15 +96,7 @@ impl AviWriter {
             file,
             partial_path,
             final_path,
-            movi_list_start: offsets.movi_list_start,
-            avih_frames_offset: offsets.avih_frames,
-            avih_bytes_per_sec_offset: offsets.avih_bytes_per_sec,
-            avih_buffer_offset: offsets.avih_buffer,
-            video_length_offset: offsets.video_length,
-            video_buffer_offset: offsets.video_buffer,
-            video_image_size_offset: offsets.video_image_size,
-            audio_length_offset: offsets.audio_length,
-            audio_buffer_offset: offsets.audio_buffer,
+            offsets,
             max_video_payload: 0,
             max_audio_payload: 0,
             file_limit,
@@ -124,7 +108,7 @@ impl AviWriter {
     }
 
     pub(crate) fn movi_data_start(&self) -> u64 {
-        self.movi_list_start + 12
+        self.offsets.movi_list_start + 12
     }
 
     pub(crate) fn file_mut(&mut self) -> &mut File {
@@ -160,7 +144,7 @@ impl AviWriter {
     }
 
     fn write_chunk(&mut self, id: [u8; 4], payload: &[u8]) -> io::Result<()> {
-        let offset = self.file.stream_position()? - (self.movi_list_start + 8);
+        let offset = self.file.stream_position()? - (self.offsets.movi_list_start + 8);
         let offset = u32::try_from(offset).map_err(|_| io::Error::other("AVI index overflow"))?;
         let size =
             u32::try_from(payload.len()).map_err(|_| io::Error::other("AVI chunk overflow"))?;
@@ -208,102 +192,46 @@ impl AviWriter {
         if let Some(error) = self.write_failed.take() {
             return Err(recording_error(&self.partial_path, error));
         }
-        let movi_size = self
-            .file
-            .stream_position()
-            .map_err(|error| recording_error(&self.partial_path, error))?
-            - (self.movi_list_start + 8);
-        patch_u32(&mut self.file, self.movi_list_start + 4, movi_size as u32)
-            .map_err(|error| recording_error(&self.partial_path, error))?;
-        self.file
-            .seek(SeekFrom::End(0))
-            .map_err(|error| recording_error(&self.partial_path, error))?;
-        let index_payload = self.index.len().saturating_mul(16);
-        write_chunk_header(&mut self.file, *b"idx1", index_payload as u32)
-            .map_err(|error| recording_error(&self.partial_path, error))?;
-        for entry in &self.index {
-            self.file
-                .write_all(&entry.id)
-                .map_err(|error| recording_error(&self.partial_path, error))?;
-            self.file
-                .write_all(&entry.flags.to_le_bytes())
-                .map_err(|error| recording_error(&self.partial_path, error))?;
-            self.file
-                .write_all(&entry.offset.to_le_bytes())
-                .map_err(|error| recording_error(&self.partial_path, error))?;
-            self.file
-                .write_all(&entry.size.to_le_bytes())
-                .map_err(|error| recording_error(&self.partial_path, error))?;
-        }
-        if !index_payload.is_multiple_of(2) {
-            self.file
-                .write_all(&[0])
-                .map_err(|error| recording_error(&self.partial_path, error))?;
-        }
-        let max_buffer = self.max_buffer() as u32;
-        let max_bytes_per_sec = self
-            .max_video_payload
-            .saturating_mul(u64::from(VIDEO_FPS))
-            .saturating_add(176_400) as u32;
-        patch_u32(
-            &mut self.file,
-            self.avih_frames_offset,
-            self.video_frames as u32,
-        )
-        .map_err(|error| recording_error(&self.partial_path, error))?;
-        patch_u32(
-            &mut self.file,
-            self.avih_bytes_per_sec_offset,
-            max_bytes_per_sec,
-        )
-        .map_err(|error| recording_error(&self.partial_path, error))?;
-        patch_u32(&mut self.file, self.avih_buffer_offset, max_buffer)
-            .map_err(|error| recording_error(&self.partial_path, error))?;
-        patch_u32(
-            &mut self.file,
-            self.video_length_offset,
-            self.video_frames as u32,
-        )
-        .map_err(|error| recording_error(&self.partial_path, error))?;
-        patch_u32(&mut self.file, self.video_buffer_offset, max_buffer)
-            .map_err(|error| recording_error(&self.partial_path, error))?;
-        patch_u32(
-            &mut self.file,
-            self.video_image_size_offset,
-            self.max_video_payload as u32,
-        )
-        .map_err(|error| recording_error(&self.partial_path, error))?;
-        let audio_sample_length = self.audio_sample_length() as u32;
-        patch_u32(
-            &mut self.file,
-            self.audio_length_offset,
-            audio_sample_length,
-        )
-        .map_err(|error| recording_error(&self.partial_path, error))?;
-        patch_u32(&mut self.file, self.audio_buffer_offset, max_buffer)
-            .map_err(|error| recording_error(&self.partial_path, error))?;
-        let file_size = self
-            .file
-            .seek(SeekFrom::End(0))
-            .map_err(|error| recording_error(&self.partial_path, error))?;
-        patch_u32(&mut self.file, 4, u32::try_from(file_size - 8).unwrap())
-            .map_err(|error| recording_error(&self.partial_path, error))?;
-        self.file
-            .flush()
-            .map_err(|error| recording_error(&self.partial_path, error))?;
-        self.file
-            .sync_all()
+        self.write_sizes_and_index()
             .map_err(|error| recording_error(&self.partial_path, error))?;
         publish_take(&self.partial_path, &self.final_path, stats)
             .map_err(|error| recording_error(&self.partial_path, error))
     }
 
-    fn max_buffer(&self) -> u64 {
-        self.max_video_payload.max(self.max_audio_payload)
-    }
-
-    fn audio_sample_length(&self) -> u64 {
-        self.audio_frames
+    fn write_sizes_and_index(&mut self) -> io::Result<()> {
+        let file = &mut self.file;
+        let offsets = &self.offsets;
+        let movi_size = file.stream_position()? - (offsets.movi_list_start + 8);
+        patch_u32(file, offsets.movi_list_start + 4, movi_size as u32)?;
+        file.seek(SeekFrom::End(0))?;
+        write_chunk_header(file, *b"idx1", self.index.len().saturating_mul(16) as u32)?;
+        for entry in &self.index {
+            file.write_all(&entry.id)?;
+            file.write_all(&entry.flags.to_le_bytes())?;
+            file.write_all(&entry.offset.to_le_bytes())?;
+            file.write_all(&entry.size.to_le_bytes())?;
+        }
+        let max_buffer = self.max_video_payload.max(self.max_audio_payload) as u32;
+        let max_bytes_per_sec = self
+            .max_video_payload
+            .saturating_mul(u64::from(VIDEO_FPS))
+            .saturating_add(176_400) as u32;
+        patch_u32(file, offsets.avih_frames, self.video_frames as u32)?;
+        patch_u32(file, offsets.avih_bytes_per_sec, max_bytes_per_sec)?;
+        patch_u32(file, offsets.avih_buffer, max_buffer)?;
+        patch_u32(file, offsets.video_length, self.video_frames as u32)?;
+        patch_u32(file, offsets.video_buffer, max_buffer)?;
+        patch_u32(
+            file,
+            offsets.video_image_size,
+            self.max_video_payload as u32,
+        )?;
+        patch_u32(file, offsets.audio_length, self.audio_frames as u32)?;
+        patch_u32(file, offsets.audio_buffer, max_buffer)?;
+        let file_size = file.seek(SeekFrom::End(0))?;
+        patch_u32(file, 4, u32::try_from(file_size - 8).unwrap())?;
+        file.flush()?;
+        file.sync_all()
     }
 }
 
@@ -311,7 +239,10 @@ fn chunk_size(payload: usize) -> u64 {
     8 + payload as u64 + (payload % 2) as u64
 }
 
-fn recording_error(partial_path: &Path, error: impl std::fmt::Display) -> RecordingError {
+pub(crate) fn recording_error(
+    partial_path: &Path,
+    error: impl std::fmt::Display,
+) -> RecordingError {
     RecordingError {
         message: format!(
             "audio+video recording failed for {}: {error}",
