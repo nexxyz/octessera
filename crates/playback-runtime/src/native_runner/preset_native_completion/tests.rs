@@ -368,7 +368,7 @@ fn matching_native_preset_success_without_authoritative_catalog_fails_closed() {
         .unwrap();
 
     assert!(output.messages.iter().any(|message| matches!(message,
-        RunnerMessage::Snapshot { snapshot }
+        RunnerMessage::Snapshot { snapshot, .. }
             if snapshot["display"]["title"] == "PRESET LIST"
                 && snapshot["display"]["lines"][0] == "Target was saved,"
     )));

@@ -122,7 +122,7 @@ fn order_terminal_presentation(mut messages: Vec<RunnerMessage>) -> Vec<RunnerMe
     )) else { return messages; };
     let Some(snapshot) = messages.iter().position(|message| {
         matches!(message,
-            RunnerMessage::Snapshot { snapshot } if snapshot["display"]["splash"] == "shutdown"
+            RunnerMessage::Snapshot { snapshot, .. } if snapshot["display"]["splash"] == "shutdown"
         )
     }) else {
         return messages;

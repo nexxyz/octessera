@@ -1,7 +1,7 @@
-use crate::tests::support::{canonical_oled_snapshot, FakeHost};
+use crate::tests::support::{canonical_oled_snapshot, snapshot_message, FakeHost};
 use crate::{
-    PlaybackRuntime, RunnerMessage, RuntimeConfig, RuntimeErrorCode, RuntimeErrorDomain,
-    RuntimeErrorFacts, RuntimeOperation, RuntimePresentationMetrics, RuntimeRecovery,
+    PlaybackRuntime, RuntimeConfig, RuntimeErrorCode, RuntimeErrorDomain, RuntimeErrorFacts,
+    RuntimeOperation, RuntimePresentationMetrics, RuntimeRecovery,
 };
 use std::time::{Duration, Instant};
 
@@ -11,9 +11,7 @@ fn native_state_reads_normalized_metrics_without_revising_or_serializing_oled() 
     let mut host = FakeHost::default();
     runtime
         .ingest_runner_messages_with_output(
-            vec![RunnerMessage::Snapshot {
-                snapshot: canonical_oled_snapshot("normal"),
-            }],
+            vec![snapshot_message(canonical_oled_snapshot("normal"))],
             &mut host,
         )
         .unwrap();
@@ -74,37 +72,6 @@ fn native_error_matches_wire_names_and_existing_status_priority_through_recovery
         Some(&latched)
     );
     runtime.clear_error_with_identity(RuntimeOperation::StoreSaveDefault, Some("save-42"), Some(7));
-    assert_eq!(runtime.native_presentation_state().1, None);
-}
-
-#[test]
-fn render_fault_is_presented_until_a_valid_snapshot_recovers_it() {
-    let mut runtime = PlaybackRuntime::new(RuntimeConfig::default());
-    runtime
-        .ingest_runner_messages_with_output(
-            vec![RunnerMessage::Snapshot {
-                snapshot: serde_json::json!({"display": {}}),
-            }],
-            &mut FakeHost::default(),
-        )
-        .unwrap();
-    let (_, error) = runtime.native_presentation_state();
-    let error = error.unwrap();
-    assert_eq!(error.domain, Some(crate::RuntimeErrorDomain::Serialization));
-    assert_eq!(error.code, Some(crate::RuntimeErrorCode::InvalidPayload));
-    assert_eq!(error.operation, Some(crate::RuntimeOperation::Snapshot));
-    assert!(error
-        .message
-        .unwrap()
-        .starts_with("OLED presentation field is invalid:"));
-    runtime
-        .ingest_runner_messages_with_output(
-            vec![RunnerMessage::Snapshot {
-                snapshot: canonical_oled_snapshot("recovered"),
-            }],
-            &mut FakeHost::default(),
-        )
-        .unwrap();
     assert_eq!(runtime.native_presentation_state().1, None);
 }
 

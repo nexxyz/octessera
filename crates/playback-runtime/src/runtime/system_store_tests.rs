@@ -131,7 +131,7 @@ fn invalid_system_load_latches_typed_error_after_native_rejection_without_distur
         "store_load_system"
     );
     assert!(output.messages.iter().any(|message| matches!(message,
-        RunnerMessage::Snapshot { snapshot }
+        RunnerMessage::Snapshot { snapshot, .. }
             if snapshot["runtimeError"]["requestId"] == "load-missing-system"
                 && snapshot["display"]["lines"].as_array().is_some_and(|lines|
                     lines.iter().any(|line| line.as_str().is_some_and(|line| line == "store_load_system")))
@@ -387,7 +387,7 @@ fn identified_system_runtime_failure_preserves_typed_error_facts() {
     );
     assert_eq!(error.facts.revision, Some(7));
     assert!(output.messages.iter().any(|message| matches!(message,
-        RunnerMessage::Snapshot { snapshot }
+        RunnerMessage::Snapshot { snapshot, .. }
             if snapshot["runtimeError"]["code"] == "invalid_payload"
                 && snapshot["runtimeError"]["requestId"] == "system-save-adapter-failure"
     )));

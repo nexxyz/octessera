@@ -80,7 +80,7 @@ fn ordinary_invalid_default_load_returns_typed_failure_without_clearing_store_er
     assert_eq!(host.inner.silence_calls, 0);
     assert!(output.messages.iter().any(|message| matches!(
         message,
-        RunnerMessage::Snapshot { snapshot }
+        RunnerMessage::Snapshot { snapshot, .. }
             if snapshot["runtimeError"]["operation"] == "store_load_default"
     )));
 
@@ -127,7 +127,7 @@ fn native_runner_send_and_runtime_handoff_share_local_patch_rejection() {
     assert_eq!(runner.capture_config_snapshot().into_payload(), before);
     assert!(messages.iter().any(|message| matches!(
         message,
-        RunnerMessage::Snapshot { snapshot }
+        RunnerMessage::Snapshot { snapshot, .. }
             if snapshot["display"]["title"] == "CAN'T LOAD"
     )));
     assert!(!messages.iter().any(|message| matches!(
@@ -173,7 +173,7 @@ fn native_runner_send_and_runtime_handoff_share_local_patch_rejection() {
     );
     assert!(ingest.messages.iter().any(|message| matches!(
         message,
-        RunnerMessage::Snapshot { snapshot }
+        RunnerMessage::Snapshot { snapshot, .. }
             if snapshot["runtimeError"]["operation"] == "store_load_default"
     )));
 }

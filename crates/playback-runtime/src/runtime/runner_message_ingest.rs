@@ -59,8 +59,11 @@ impl PlaybackRuntime {
                     self.sequenced_at =
                         step_stamp.and_then(|at| at.checked_add(Duration::from_nanos(nanos)));
                 }
-                RunnerMessage::Snapshot { snapshot } => {
+                RunnerMessage::Snapshot { snapshot, oled } => {
                     if snapshot.is_object() {
+                        if oled.is_some() {
+                            self.oled.input = oled;
+                        }
                         self.last_good_snapshot = Some(snapshot);
                         self.refresh_presented_snapshot();
                         received_snapshot = true;

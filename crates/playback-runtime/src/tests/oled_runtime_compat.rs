@@ -1,5 +1,5 @@
 use super::oled_runtime_fixtures::{present, snapshot, status};
-use super::support::FakeHost;
+use super::support::{snapshot_message, FakeHost};
 use crate::protocol::{base64_encode_count, reset_base64_encode_count};
 use crate::{
     CoreRunner, HostMessage, PlaybackRuntime, RunnerMessage, RuntimeConfig, RuntimeStatus,
@@ -25,9 +25,7 @@ impl CoreRunner for ChangedSnapshotRunner {
             return Ok(Vec::new());
         };
         Ok(vec![
-            RunnerMessage::Snapshot {
-                snapshot: snapshot(&title),
-            },
+            snapshot_message(snapshot(&title)),
             RunnerMessage::RuntimeStatus {
                 status: playing_status(),
             },
@@ -49,7 +47,7 @@ fn assert_delivered_frames_cover_snapshots(
     for message in messages {
         match message {
             RunnerMessage::OledFrame { revision, .. } => accepted_revisions.push(*revision),
-            RunnerMessage::Snapshot { snapshot } => {
+            RunnerMessage::Snapshot { snapshot, .. } => {
                 let Some(revision) = snapshot.get("oledFrameRevision").and_then(Value::as_u64)
                 else {
                     continue;
@@ -69,7 +67,7 @@ fn assert_final_presentation(messages: &[RunnerMessage], title: &str, revision: 
         messages,
         [
             RunnerMessage::OledFrame { revision: frame_revision, .. },
-            RunnerMessage::Snapshot { snapshot },
+            RunnerMessage::Snapshot { snapshot, .. },
             RunnerMessage::RuntimeStatus { .. }
         ] if *frame_revision == revision
             && snapshot["display"]["title"] == title
@@ -126,9 +124,7 @@ fn assert_republished_latest_frame(
     let output = runtime
         .dispatch_runner_messages(
             vec![
-                RunnerMessage::Snapshot {
-                    snapshot: snapshot("latest discarded"),
-                },
+                snapshot_message(snapshot("latest discarded")),
                 RunnerMessage::RuntimeStatus {
                     status: playing_status(),
                 },
@@ -141,7 +137,7 @@ fn assert_republished_latest_frame(
         output.messages.as_slice(),
         [
             RunnerMessage::OledFrame { revision, pixels, .. },
-            RunnerMessage::Snapshot { snapshot },
+            RunnerMessage::Snapshot { snapshot, .. },
             RunnerMessage::RuntimeStatus { .. }
         ] if snapshot["oledFrameRevision"] == *revision
             && *revision == runtime.oled_frame_revision()
@@ -155,9 +151,7 @@ fn assert_republished_latest_frame(
     let unchanged = runtime
         .dispatch_runner_messages(
             vec![
-                RunnerMessage::Snapshot {
-                    snapshot: snapshot("latest discarded"),
-                },
+                snapshot_message(snapshot("latest discarded")),
                 RunnerMessage::RuntimeStatus {
                     status: playing_status(),
                 },
@@ -218,9 +212,7 @@ fn no_output_ingest_requeues_latest_frame_and_preserves_follow_ups() {
     let follow_ups = runtime
         .ingest_runner_messages(
             vec![
-                RunnerMessage::Snapshot {
-                    snapshot: snapshot("first discarded"),
-                },
+                snapshot_message(snapshot("first discarded")),
                 RunnerMessage::RuntimeStatus {
                     status: playing_status(),
                 },
@@ -232,9 +224,7 @@ fn no_output_ingest_requeues_latest_frame_and_preserves_follow_ups() {
     let _ = runtime
         .ingest_runner_messages(
             vec![
-                RunnerMessage::Snapshot {
-                    snapshot: snapshot("latest discarded"),
-                },
+                snapshot_message(snapshot("latest discarded")),
                 RunnerMessage::RuntimeStatus {
                     status: playing_status(),
                 },
@@ -266,9 +256,7 @@ fn no_output_calls_without_frames_do_not_publish_an_unchanged_frame() {
     let output = runtime
         .dispatch_runner_messages(
             vec![
-                RunnerMessage::Snapshot {
-                    snapshot: snapshot("initial"),
-                },
+                snapshot_message(snapshot("initial")),
                 RunnerMessage::RuntimeStatus { status: status() },
             ],
             &mut runner,
@@ -335,13 +323,9 @@ fn platform_follow_up_dispatch_and_compatibility_requeue_preserve_oled_pairs() {
                 RunnerMessage::PlatformEffects {
                     effects: vec![crate::RuntimePlatformEffect::StoreListPresets],
                 },
-                RunnerMessage::Snapshot {
-                    snapshot: snapshot("obsolete"),
-                },
+                snapshot_message(snapshot("obsolete")),
                 RunnerMessage::RuntimeStatus { status: status() },
-                RunnerMessage::Snapshot {
-                    snapshot: snapshot("compat latest"),
-                },
+                snapshot_message(snapshot("compat latest")),
                 RunnerMessage::RuntimeStatus { status: status() },
             ],
             &mut host,
@@ -364,6 +348,6 @@ fn platform_follow_up_dispatch_and_compatibility_requeue_preserve_oled_pairs() {
     assert_delivered_frames_cover_snapshots(&output.messages, &mut accepted_revisions);
     assert_eq!(accepted_revisions, vec![1, 3]);
     assert!(output.messages.iter().all(|message| {
-        !matches!(message, RunnerMessage::Snapshot { snapshot } if snapshot["display"]["title"] == "obsolete")
+        !matches!(message, RunnerMessage::Snapshot { snapshot, .. } if snapshot["display"]["title"] == "obsolete")
     }));
 }

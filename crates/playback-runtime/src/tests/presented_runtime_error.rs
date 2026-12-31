@@ -254,7 +254,7 @@ fn last_snapshot(messages: &[RunnerMessage]) -> &Value {
         .iter()
         .rev()
         .find_map(|message| match message {
-            RunnerMessage::Snapshot { snapshot } => Some(snapshot),
+            RunnerMessage::Snapshot { snapshot, .. } => Some(snapshot),
             _ => None,
         })
         .expect("snapshot message")

@@ -1,5 +1,5 @@
 use super::oled_runtime_fixtures::{present, snapshot, status};
-use super::support::{FakeHost, FakeRunner};
+use super::support::{snapshot_message, FakeHost, FakeRunner};
 use crate::protocol::{base64_encode_count, reset_base64_encode_count};
 use crate::{
     CoreRunner, HostMessage, NativeRunner, NativeRunnerConfig, PlaybackRuntime, RunnerMessage,
@@ -15,14 +15,14 @@ fn first_changed_and_unchanged_presentations_have_ordered_revisioned_frames() {
     let first = present(&mut runtime, snapshot("first"));
     assert!(matches!(first.as_slice(), [
         RunnerMessage::OledFrame { revision: 1, .. },
-        RunnerMessage::Snapshot { snapshot },
+        RunnerMessage::Snapshot { snapshot, .. },
         RunnerMessage::RuntimeStatus { .. }
     ] if snapshot["oledFrameRevision"] == 1));
 
     reset_base64_encode_count();
     let unchanged = present(&mut runtime, snapshot("first"));
     assert!(matches!(unchanged.as_slice(), [
-        RunnerMessage::Snapshot { snapshot },
+        RunnerMessage::Snapshot { snapshot, .. },
         RunnerMessage::RuntimeStatus { .. }
     ] if snapshot["oledFrameRevision"] == 1));
     let _wire = serde_json::to_string(&unchanged).unwrap();
@@ -31,7 +31,7 @@ fn first_changed_and_unchanged_presentations_have_ordered_revisioned_frames() {
     let changed = present(&mut runtime, snapshot("second"));
     assert!(matches!(changed.as_slice(), [
         RunnerMessage::OledFrame { revision: 2, .. },
-        RunnerMessage::Snapshot { snapshot },
+        RunnerMessage::Snapshot { snapshot, .. },
         RunnerMessage::RuntimeStatus { .. }
     ] if snapshot["oledFrameRevision"] == 2));
 }
@@ -61,7 +61,7 @@ fn runtime_error_overlay_is_rendered_after_enrichment() {
         .unwrap();
     assert!(matches!(output.messages.as_slice(), [
         RunnerMessage::OledFrame { revision: 2, .. },
-        RunnerMessage::Snapshot { snapshot },
+        RunnerMessage::Snapshot { snapshot, .. },
         RunnerMessage::RuntimeStatus { .. }
     ] if snapshot["runtimeError"]["message"] == "disk full"));
 }
@@ -100,7 +100,7 @@ fn normalized_metrics_only_publish_visible_changes() {
     ));
     assert_eq!(
         hot.messages.iter().find_map(|message| match message {
-            RunnerMessage::Snapshot { snapshot } => snapshot.get("workerUtilization"),
+            RunnerMessage::Snapshot { snapshot, .. } => snapshot.get("workerUtilization"),
             _ => None,
         }),
         Some(&json!(0.93_f32))
@@ -122,7 +122,7 @@ fn missed_quantum_flash_preserves_native_transition_independently_of_cpu_warning
     );
     assert_eq!(
         missed.messages.iter().find_map(|message| match message {
-            RunnerMessage::Snapshot { snapshot } => snapshot.get("missedQuantumFlash"),
+            RunnerMessage::Snapshot { snapshot, .. } => snapshot.get("missedQuantumFlash"),
             _ => None,
         }),
         Some(&json!(true))
@@ -138,7 +138,7 @@ fn missed_quantum_flash_preserves_native_transition_independently_of_cpu_warning
     );
     assert_eq!(
         cleared.messages.iter().find_map(|message| match message {
-            RunnerMessage::Snapshot { snapshot } => snapshot.get("missedQuantumFlash"),
+            RunnerMessage::Snapshot { snapshot, .. } => snapshot.get("missedQuantumFlash"),
             _ => None,
         }),
         Some(&json!(false))
@@ -166,40 +166,36 @@ fn aggregate_load_ratio_drives_the_cpu_meter_without_worker_metrics() {
         output.messages.as_slice(),
         [
             RunnerMessage::OledFrame { revision: 2, .. },
-            RunnerMessage::Snapshot { snapshot },
+            RunnerMessage::Snapshot { snapshot, .. },
             RunnerMessage::RuntimeStatus { .. }
         ] if snapshot.get("workerUtilization").is_none()
     ));
 }
 
 #[test]
-fn partial_oled_presentation_fails_closed_without_losing_non_oled_snapshot_state() {
+fn a_snapshot_without_an_oled_side_is_published_and_keeps_the_last_frame() {
     let mut runtime = PlaybackRuntime::new(RuntimeConfig::default());
     let _ = present(&mut runtime, snapshot("valid"));
     let previous_revision = runtime.oled_frame_revision();
     let previous_pixels = runtime.last_oled_frame().unwrap().to_vec();
-    let partial = json!({
-        "display": { "title": "Partial candidate" },
-        "settings": { "displayBrightness": 16 },
+    let without_oled = json!({
         "nonOledState": { "still": "available" }
     });
 
-    let output = present(&mut runtime, partial.clone());
+    let output = present(&mut runtime, without_oled.clone());
     assert!(output
         .iter()
         .all(|message| !matches!(message, RunnerMessage::OledFrame { .. })));
     assert!(matches!(
         output.as_slice(),
         [
-            RunnerMessage::Snapshot { snapshot },
+            RunnerMessage::Snapshot { snapshot, .. },
             RunnerMessage::RuntimeStatus { status }
-        ] if snapshot["display"]["title"] == "Partial candidate"
-            && snapshot["nonOledState"]["still"] == "available"
+        ] if snapshot["nonOledState"]["still"] == "available"
             && snapshot["oledFrameRevision"] == previous_revision
-            && status.error.as_ref().is_some_and(|error| error.facts.domain
-                == crate::RuntimeErrorDomain::Serialization)
+            && status.error.is_none()
     ));
-    assert_eq!(runtime.last_good_snapshot(), Some(&partial));
+    assert_eq!(runtime.last_good_snapshot(), Some(&without_oled));
     assert_eq!(runtime.oled_frame_revision(), previous_revision);
     assert_eq!(runtime.last_oled_frame(), Some(previous_pixels.as_slice()));
 
@@ -208,7 +204,7 @@ fn partial_oled_presentation_fails_closed_without_losing_non_oled_snapshot_state
         recovered.as_slice(),
         [
             RunnerMessage::OledFrame { revision, .. },
-            RunnerMessage::Snapshot { snapshot },
+            RunnerMessage::Snapshot { snapshot, .. },
             RunnerMessage::RuntimeStatus { status }
         ] if *revision == previous_revision + 1
             && snapshot["oledFrameRevision"] == *revision
@@ -223,17 +219,11 @@ fn coalesced_presentations_publish_only_the_latest_frame_snapshot_pair() {
     let output = runtime
         .ingest_runner_messages_with_output(
             vec![
-                RunnerMessage::Snapshot {
-                    snapshot: snapshot("first"),
-                },
+                snapshot_message(snapshot("first")),
                 RunnerMessage::RuntimeStatus { status: status() },
-                RunnerMessage::Snapshot {
-                    snapshot: snapshot("second"),
-                },
+                snapshot_message(snapshot("second")),
                 RunnerMessage::RuntimeStatus { status: status() },
-                RunnerMessage::Snapshot {
-                    snapshot: snapshot("latest"),
-                },
+                snapshot_message(snapshot("latest")),
                 RunnerMessage::RuntimeStatus { status: status() },
             ],
             &mut host,
@@ -244,7 +234,7 @@ fn coalesced_presentations_publish_only_the_latest_frame_snapshot_pair() {
         output.messages.as_slice(),
         [
             RunnerMessage::OledFrame { revision, pixels, .. },
-            RunnerMessage::Snapshot { snapshot },
+            RunnerMessage::Snapshot { snapshot, .. },
             RunnerMessage::RuntimeStatus { .. }
         ] if *revision == 3
             && snapshot["display"]["title"] == "latest"
@@ -392,7 +382,7 @@ fn assert_ordered_revisioned_presentation_with_flash(
         messages,
         [
             RunnerMessage::OledFrame { revision: frame_revision, .. },
-            RunnerMessage::Snapshot { snapshot },
+            RunnerMessage::Snapshot { snapshot, .. },
             RunnerMessage::RuntimeStatus { .. }
         ] if *frame_revision == revision
             && snapshot["oledFrameRevision"] == revision

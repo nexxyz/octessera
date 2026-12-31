@@ -23,9 +23,7 @@ impl NativeRunner {
         if dismiss_requested && emit_dismissal {
             messages.push(RunnerMessage::PresentedRuntimeErrorDismissed);
         }
-        messages.push(RunnerMessage::Snapshot {
-            snapshot: self.snapshot()?,
-        });
+        messages.push(self.snapshot_message()?);
         messages.push(RunnerMessage::RuntimeStatus {
             status: self.status(),
         });

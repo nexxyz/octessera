@@ -61,7 +61,7 @@ fn a_damaged_preset_is_named_without_stopping_playback() {
         .unwrap()
         .into_iter()
         .find_map(|message| match message {
-            crate::RunnerMessage::Snapshot { snapshot } => Some(snapshot["display"].clone()),
+            crate::RunnerMessage::Snapshot { snapshot, .. } => Some(snapshot["display"].clone()),
             _ => None,
         })
         .unwrap();

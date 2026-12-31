@@ -1,6 +1,6 @@
 use super::{OledDisplayLayout, OledFont};
 use crate::protocol::{enum_text, RuntimeErrorCode, RuntimeErrorDomain, RuntimeOperation};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use std::sync::Arc;
 
 pub const INDICATOR_FADE_LEVELS: u8 = 4;
@@ -31,7 +31,7 @@ pub struct OledPresentationInput {
 
 /// The in-between state of running OLED animations, resolved when the scene is captured;
 /// empty when the screen shows its end state.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OledAnimationInput {
     pub body: Option<OledBodyAnimation>,
@@ -44,7 +44,7 @@ impl OledAnimationInput {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(
     tag = "kind",
     rename_all = "camelCase",
@@ -70,7 +70,7 @@ pub enum OledBodyAnimation {
 }
 
 /// The body a scroll or slide leaves.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OledBodyFrom {
     pub display: OledDisplayInput,
@@ -78,14 +78,14 @@ pub struct OledBodyFrom {
 }
 
 /// The toast box with `visible_rows` of its 13 rows above the bottom edge.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OledToastSlide {
     pub text: String,
     pub visible_rows: usize,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OledDisplayInput {
     pub off: bool,
@@ -103,19 +103,19 @@ pub struct OledDisplayInput {
     pub toast: String,
     pub main_font: OledFont,
     pub small_font: OledFont,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub signal: Option<OledSignalView>,
     /// Text the header right-aligns before its icons: the performance view's tempo.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
+    #[serde(skip_serializing_if = "String::is_empty")]
     pub title_right: String,
     /// The performance view's Aux cards fill the body and hide the footer hints.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub aux_view: Option<OledAuxView>,
 }
 
 /// One card per Aux encoder, Aux 1 at the top and Aux 2 and 3 below it as on the panel, for the
 /// layer Shift selects.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OledAuxView {
     /// The bank the upper-left corner names: `Auto` or `Man`.
@@ -123,7 +123,7 @@ pub struct OledAuxView {
     pub cards: [OledAuxCard; 3],
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OledAuxCard {
     pub turn: Option<OledAuxTurn>,
@@ -135,7 +135,7 @@ pub struct OledAuxCard {
     pub turning: bool,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OledAuxTurn {
     pub label: String,
@@ -145,7 +145,7 @@ pub struct OledAuxTurn {
     pub gauge: Option<OledAuxGauge>,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OledAuxGauge {
     /// The value as its menu row shows it.
@@ -156,14 +156,14 @@ pub struct OledAuxGauge {
 
 /// A picture of a tapped signal and where the body shows it. The picture is shared, so captures,
 /// scenes and body animations of one live step do not copy it.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OledSignalView {
     pub area: OledSignalArea,
     pub visual: Arc<OledSignalVisual>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(
     tag = "kind",
     rename_all = "camelCase",
@@ -176,7 +176,7 @@ pub enum OledSignalArea {
     Body,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(
     tag = "kind",
     rename_all = "camelCase",
@@ -199,7 +199,7 @@ pub enum OledSignalVisual {
     },
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OledMenuRowInput {
     pub kind: OledMenuRowKind,
@@ -208,14 +208,14 @@ pub struct OledMenuRowInput {
     pub text_cursor: Option<usize>,
     pub aux_cap: Option<OledAuxCap>,
     /// A browser file row whose sample preview is sounding: a play triangle in its marker column.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub preview: bool,
     /// The list entry picked now, or the folder that holds it: a pointer left of its name.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub active: bool,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum OledMenuRowKind {
     Value,
@@ -228,7 +228,7 @@ pub enum OledMenuRowKind {
 }
 
 /// The Aux encoder (1-3) and layer whose control maps to a row or footer hint.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OledAuxCap {
     pub encoder: u8,
@@ -237,21 +237,21 @@ pub struct OledAuxCap {
 
 /// Footer hints for Aux 1-3, plain and Shift layer; empty where nothing is mapped or the
 /// matching System > Display hint toggle is off.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OledAuxHints {
     pub normal: [OledAuxHint; 3],
     pub shift: [OledAuxHint; 3],
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OledAuxHint {
     pub turn: Option<OledHintLabel>,
     pub click: Option<OledHintLabel>,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OledHintLabel {
     /// The full label; the renderer shortens it to the room its footer slot has.
@@ -261,14 +261,14 @@ pub struct OledHintLabel {
     pub source: OledHintSource,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum OledHintSource {
     Auto,
     Manual,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OledBarInput {
     pub fraction: f32,
@@ -284,7 +284,7 @@ impl Default for OledBarInput {
     }
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum OledBarStyle {
     #[default]
@@ -292,7 +292,7 @@ pub enum OledBarStyle {
     Marker,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OledScrollInput {
     pub offset: usize,
@@ -312,7 +312,6 @@ pub enum OledTransportIcon {
     Pause,
     #[default]
     Stop,
-    Other,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -321,7 +320,6 @@ pub enum OledTransportFlash {
     None,
     Beat,
     Measure,
-    Other,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -331,10 +329,9 @@ pub enum OledSaveFlash {
     Flash,
     /// A retried save keeps failing; the first save that works clears it.
     Failing,
-    Other,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum OledSplash {
     #[default]
@@ -363,8 +360,7 @@ impl OledPresentationMetrics {
     }
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
-#[serde(default, rename_all = "camelCase")]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct OledRuntimeErrorMetadata {
     pub domain: Option<RuntimeErrorDomain>,
     pub code: Option<RuntimeErrorCode>,

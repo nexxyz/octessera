@@ -211,7 +211,7 @@ fn matching_system_then_patch_restore_acknowledges_once_after_native_apply() {
     assert!(runtime.last_status().unwrap().error.is_none());
     assert!(output.messages.iter().any(|message| matches!(
         message,
-        RunnerMessage::Snapshot { snapshot }
+        RunnerMessage::Snapshot { snapshot, .. }
             if snapshot["display"]["title"] == "Restore complete"
     )));
 
@@ -329,7 +329,7 @@ fn rejected_or_unmatched_restore_patch_is_typed_nonfatal_and_never_acks() {
         );
         assert!(output.messages.iter().any(|message| matches!(
             message,
-            RunnerMessage::Snapshot { snapshot }
+            RunnerMessage::Snapshot { snapshot, .. }
                 if snapshot["runtimeError"]["operation"] == "store_load_default"
         )));
         assert!(!runner

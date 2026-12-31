@@ -1,19 +1,17 @@
 use super::oled_runtime_fixtures::{present, snapshot, status};
-use super::support::{FakeHost, FakeRunner};
+use super::support::{snapshot_message, FakeHost, FakeRunner};
 use crate::{PlaybackRuntime, RunnerMessage, RuntimeConfig, RuntimePresentationMetrics};
 use serde_json::json;
 use std::time::Instant;
 
 #[test]
-fn invalid_first_presentation_is_status_only_and_recovery_is_positive_revisioned() {
+fn a_first_snapshot_without_an_oled_side_is_status_only_and_recovery_is_positive_revisioned() {
     let mut runtime = PlaybackRuntime::new(RuntimeConfig::default());
     let mut host = FakeHost::default();
     let output = runtime
         .ingest_runner_messages_with_output(
             vec![
-                RunnerMessage::Snapshot {
-                    snapshot: json!({"nonOledState": {"available": true}}),
-                },
+                snapshot_message(json!({"nonOledState": {"available": true}})),
                 RunnerMessage::RuntimeStatus { status: status() },
             ],
             &mut host,
@@ -27,7 +25,7 @@ fn invalid_first_presentation_is_status_only_and_recovery_is_positive_revisioned
 
     let recovered = present(&mut runtime, snapshot("recovered"));
     assert!(recovered.iter().all(|message| match message {
-        RunnerMessage::Snapshot { snapshot } => snapshot
+        RunnerMessage::Snapshot { snapshot, .. } => snapshot
             .get("oledFrameRevision")
             .and_then(serde_json::Value::as_u64)
             .is_some_and(|revision| revision > 0),
@@ -38,12 +36,10 @@ fn invalid_first_presentation_is_status_only_and_recovery_is_positive_revisioned
     assert!(matches!(
         after_valid_absent.as_slice(),
         [
-            RunnerMessage::Snapshot { snapshot },
+            RunnerMessage::Snapshot { snapshot, .. },
             RunnerMessage::RuntimeStatus { status }
         ] if snapshot["oledFrameRevision"].as_u64().is_some_and(|revision| revision > 0)
-            && status.error.as_ref().is_some_and(|error| {
-                error.recovery == crate::RuntimeRecovery::RetainLastGood
-            })
+            && status.error.is_none()
     ));
 }
 
@@ -56,19 +52,14 @@ fn every_emitted_snapshot_has_a_positive_revision_across_runtime_paths() {
     let first = present(&mut runtime, snapshot("startup"));
     assert_positive_snapshot_revisions(&first);
 
-    let malformed_first = {
+    let absent_first = {
         let mut fresh = PlaybackRuntime::new(RuntimeConfig::default());
         present(&mut fresh, json!({"missingPresentation": true}))
     };
-    assert_positive_snapshot_revisions(&malformed_first);
+    assert_positive_snapshot_revisions(&absent_first);
 
     let after_valid_absent = present(&mut runtime, json!({"nonOledState": true}));
     assert_positive_snapshot_revisions(&after_valid_absent);
-    let after_valid_malformed = present(
-        &mut runtime,
-        json!({"display": {"off": false}, "settings": {"displayBrightness": "bad"}}),
-    );
-    assert_positive_snapshot_revisions(&after_valid_malformed);
 
     let platform = runtime
         .dispatch_runner_messages(
@@ -108,7 +99,7 @@ fn every_emitted_snapshot_has_a_positive_revision_across_runtime_paths() {
 
 fn assert_positive_snapshot_revisions(messages: &[RunnerMessage]) {
     assert!(messages.iter().all(|message| match message {
-        RunnerMessage::Snapshot { snapshot } => snapshot
+        RunnerMessage::Snapshot { snapshot, .. } => snapshot
             .get("oledFrameRevision")
             .and_then(serde_json::Value::as_u64)
             .is_some_and(|revision| revision > 0),
@@ -130,7 +121,7 @@ fn unchanged_oled_input_skips_render_but_full_led_and_hdmi_snapshots_still_publi
     revision_only["oledFrameRevision"] = json!(999);
     let same = present(&mut runtime, revision_only);
     assert!(
-        matches!(same.as_slice(), [RunnerMessage::Snapshot { snapshot }, RunnerMessage::RuntimeStatus { .. }]
+        matches!(same.as_slice(), [RunnerMessage::Snapshot { snapshot, .. }, RunnerMessage::RuntimeStatus { .. }]
         if snapshot["oledFrameRevision"] == revision)
     );
     assert_eq!(runtime.test_oled_render_count(), renders);
@@ -141,7 +132,7 @@ fn unchanged_oled_input_skips_render_but_full_led_and_hdmi_snapshots_still_publi
     changed["nested"] = json!({"oledFrameRevision": 99});
     let output = present(&mut runtime, changed.clone());
     assert!(matches!(output.as_slice(), [
-        RunnerMessage::Snapshot { snapshot }, RunnerMessage::RuntimeStatus { .. }
+        RunnerMessage::Snapshot { snapshot, .. }, RunnerMessage::RuntimeStatus { .. }
     ] if snapshot["leds"] == changed["leds"]
         && snapshot["hdmiFrame"] == changed["hdmiFrame"]
         && snapshot["nested"] == changed["nested"]
@@ -152,7 +143,7 @@ fn unchanged_oled_input_skips_render_but_full_led_and_hdmi_snapshots_still_publi
 
     let explicit = present(&mut runtime, changed);
     assert!(
-        matches!(explicit.as_slice(), [RunnerMessage::Snapshot { snapshot }, RunnerMessage::RuntimeStatus { .. }]
+        matches!(explicit.as_slice(), [RunnerMessage::Snapshot { snapshot, .. }, RunnerMessage::RuntimeStatus { .. }]
         if snapshot["oledFrameRevision"] == revision)
     );
     assert_eq!(runtime.test_oled_render_count(), renders);
@@ -180,7 +171,7 @@ fn independent_transport_and_selection_cues_each_invalidate_oled_input() {
         assert!(
             matches!(output.as_slice(), [
             RunnerMessage::OledFrame { revision: 2, pixels, .. },
-            RunnerMessage::Snapshot { snapshot }, RunnerMessage::RuntimeStatus { .. }
+            RunnerMessage::Snapshot { snapshot, .. }, RunnerMessage::RuntimeStatus { .. }
         ] if snapshot["oledFrameRevision"] == 2 && pixels != &previous_pixels),
             "{field}"
         );
@@ -204,7 +195,7 @@ fn individual_menu_edits_update_oled_pixels() {
         assert!(
             matches!(output.as_slice(), [
             RunnerMessage::OledFrame { revision: 2, pixels, .. },
-            RunnerMessage::Snapshot { snapshot }, RunnerMessage::RuntimeStatus { .. }
+            RunnerMessage::Snapshot { snapshot, .. }, RunnerMessage::RuntimeStatus { .. }
         ] if snapshot["oledFrameRevision"] == 2 && pixels != &old_pixels),
             "{field}"
         );
@@ -219,7 +210,7 @@ fn brightness_edits_keep_oled_pixels_and_publish_the_setting() {
     changed["settings"]["displayBrightness"] = json!(6);
     let output = present(&mut runtime, changed);
     assert!(matches!(output.as_slice(), [
-        RunnerMessage::Snapshot { snapshot }, RunnerMessage::RuntimeStatus { .. }
+        RunnerMessage::Snapshot { snapshot, .. }, RunnerMessage::RuntimeStatus { .. }
     ] if snapshot["oledFrameRevision"] == 1 && snapshot["settings"]["displayBrightness"] == 6));
 }
 
@@ -238,7 +229,7 @@ fn visible_oled_inputs_rebuild_pixels_while_metrics_and_errors_remain_live() {
     let shown = present(&mut runtime, next);
     assert!(matches!(shown.as_slice(), [
         RunnerMessage::OledFrame { revision: 2, pixels, .. },
-        RunnerMessage::Snapshot { snapshot }, RunnerMessage::RuntimeStatus { .. }
+        RunnerMessage::Snapshot { snapshot, .. }, RunnerMessage::RuntimeStatus { .. }
     ] if snapshot["oledFrameRevision"] == 2 && pixels != &initial_pixels));
     assert_eq!(runtime.test_oled_render_count(), 2);
 

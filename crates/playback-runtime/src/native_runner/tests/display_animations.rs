@@ -1,7 +1,5 @@
 use super::*;
-use crate::oled_frame::{
-    presentation_input_from_snapshot, render_oled_frame, OledBodyAnimation, OledPresentationMetrics,
-};
+use crate::oled_frame::{render_oled_frame, OledBodyAnimation, OledPresentationMetrics};
 use std::time::{Duration, Instant};
 
 const MS: Duration = Duration::from_millis(1);
@@ -55,20 +53,18 @@ fn desktop_snapshot_and_board_scene_render_the_same_animated_frame() {
     let mut runner = system_page(start);
     runner.menu.select_label("Display");
     runner.messages_with_snapshot().unwrap();
-    let snapshot = turn(
+    let messages = device_input(
         &mut runner,
         json!({ "type": "encoder_press", "id": "main" }),
     );
+    let snapshot = snapshot_from(&messages);
     assert_eq!(snapshot["oledAnimation"]["body"]["kind"], "slide");
 
-    let metrics = OledPresentationMetrics::default();
-    let desktop = presentation_input_from_snapshot(&snapshot, metrics.clone())
-        .unwrap()
-        .unwrap();
+    let desktop = oled_from(&messages);
     let board = runner
         .capture_display_scene()
         .unwrap()
-        .oled_presentation_input(metrics, None);
+        .oled_presentation_input(OledPresentationMetrics::default(), None);
     let Some(OledBodyAnimation::Slide {
         from,
         forward,

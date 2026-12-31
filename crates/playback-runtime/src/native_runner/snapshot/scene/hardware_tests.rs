@@ -1,8 +1,6 @@
 use super::super::super::{NativeConfirmDialog, NativeHelpPopup, NativeRuntimeErrorPresentation};
 use super::*;
 use crate::native_menu::NativeMenuAction;
-use crate::oled_frame::{presentation_input_from_snapshot, render_oled_frame};
-use serde_json::{json, Value};
 
 fn shipped_runner() -> NativeRunner {
     let payload: Value = crate::pi_default_config();
@@ -40,43 +38,41 @@ fn verify_hardware(
     fn assert_send<T: Send>() {}
     assert_send::<PresentationScene>();
     assert_send::<NativeHardwarePresentation>();
-    let hardware =
-        std::thread::spawn(move || scene.into_hardware_presentation(metrics.clone(), error))
-            .join()
-            .unwrap();
-    let mut legacy = runner.snapshot().unwrap();
-    if let Some(error) = &hardware.oled.runtime_error {
-        legacy["runtimeError"] = json!({"domain": error.domain, "code": error.code,
-            "operation": error.operation, "message": error.message});
-    }
-    let expected = presentation_input_from_snapshot(&legacy, hardware.oled.metrics.clone())
+    let hardware = std::thread::spawn({
+        let (metrics, error) = (metrics.clone(), error.clone());
+        move || scene.into_hardware_presentation(metrics, error)
+    })
+    .join()
+    .unwrap();
+    let snapshot = runner.snapshot().unwrap();
+    let expected = runner
+        .capture_presentation_scene(false)
         .unwrap()
-        .unwrap();
+        .oled_presentation_input(metrics, error);
     assert_eq!(hardware.generation, generation);
     assert_eq!(hardware.oled, expected);
+    assert_eq!(hardware.leds.grid.rgb, bytes(&snapshot["leds"]["rgb"]));
     assert_eq!(
-        render_oled_frame(&hardware.oled),
-        render_oled_frame(&expected)
+        hardware.leds.grid.active,
+        active(&snapshot["leds"]["active"])
     );
-    assert_eq!(hardware.leds.grid.rgb, bytes(&legacy["leds"]["rgb"]));
-    assert_eq!(hardware.leds.grid.active, active(&legacy["leds"]["active"]));
     assert_eq!(
         hardware.leds.grid.width,
-        legacy["leds"]["width"].as_u64().unwrap() as usize
+        snapshot["leds"]["width"].as_u64().unwrap() as usize
     );
     assert_eq!(
         hardware.leds.grid.height,
-        legacy["leds"]["height"].as_u64().unwrap() as usize
+        snapshot["leds"]["height"].as_u64().unwrap() as usize
     );
     assert_eq!(
         hardware.leds.brightness,
-        legacy["settings"]["gridBrightness"]
+        snapshot["settings"]["gridBrightness"]
     );
-    assert_eq!(hardware.leds.dimmed, legacy["settings"]["ledsDimmed"]);
-    assert_eq!(hardware.leds.off, legacy["display"]["off"]);
+    assert_eq!(hardware.leds.dimmed, snapshot["settings"]["ledsDimmed"]);
+    assert_eq!(hardware.leds.off, snapshot["display"]["off"]);
     assert_eq!(
         hardware.neo_key.brightness,
-        legacy["settings"]["buttonBrightness"]
+        snapshot["settings"]["buttonBrightness"]
     );
     for (key, color) in [
         ("back", hardware.neo_key.colors[0]),
@@ -84,35 +80,35 @@ fn verify_hardware(
         ("shift", hardware.neo_key.colors[2]),
         ("fn", hardware.neo_key.colors[3]),
     ] {
-        assert_eq!(color.to_vec(), bytes(&legacy["neoKeyLeds"][key]));
+        assert_eq!(color.to_vec(), bytes(&snapshot["neoKeyLeds"][key]));
     }
     assert_eq!(
         hardware.hdmi.mode.wire_name(),
-        legacy["hdmi"]["mode"].as_str().unwrap()
+        snapshot["hdmi"]["mode"].as_str().unwrap()
     );
     assert_eq!(
         hardware.hdmi.show_gridlines,
-        legacy["hdmi"]["showGridlines"]
+        snapshot["hdmi"]["showGridlines"]
     );
     assert_eq!(
         hardware.hdmi.cycle_measures,
-        legacy["hdmi"]["cycleMeasures"]
+        snapshot["hdmi"]["cycleMeasures"]
     );
     assert_eq!(
         hardware.hdmi.source_layer_index,
-        legacy["hdmi"]["sourceLayerIndex"]
+        snapshot["hdmi"]["sourceLayerIndex"]
     );
     assert_eq!(
         hardware.hdmi.source_behavior_id,
-        legacy["hdmi"]["sourceBehaviorId"]
+        snapshot["hdmi"]["sourceBehaviorId"]
     );
     assert_eq!(
         hardware.hdmi.grid.rgb,
-        bytes(&legacy["hdmi"]["grid"]["rgb"])
+        bytes(&snapshot["hdmi"]["grid"]["rgb"])
     );
     assert_eq!(
         hardware.hdmi.grid.active,
-        active(&legacy["hdmi"]["grid"]["active"])
+        active(&snapshot["hdmi"]["grid"]["active"])
     );
     hardware
 }

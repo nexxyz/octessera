@@ -1,5 +1,5 @@
 use super::font_5x7::glyph_rows;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
 pub const FONT_GLYPH_WIDTH: usize = 5;
 pub const FONT_GLYPH_HEIGHT: usize = 7;
@@ -10,7 +10,7 @@ pub const TOAST_RECT: TextLayoutRect = TextLayoutRect::new(4, 117, 104, 7, 7);
 pub const SPLASH_TOAST_RECT: TextLayoutRect = TextLayoutRect::new(12, 105, 108, 7, 7);
 pub const RUNTIME_ERROR_BODY_RECT: TextLayoutRect = TextLayoutRect::new(10, 34, 108, 80, 12);
 
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum OledDisplayLayout {
     #[default]

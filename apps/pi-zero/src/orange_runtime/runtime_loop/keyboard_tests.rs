@@ -21,6 +21,7 @@ fn accepted_snapshot_ingestion_updates_orange_keyboard_gate() {
         &host,
         &[RunnerMessage::Snapshot {
             snapshot: json!({"hdmi":{"mode":"live-grid"}}),
+            oled: None,
         }],
     );
     assert!(control.is_enabled());
@@ -28,6 +29,7 @@ fn accepted_snapshot_ingestion_updates_orange_keyboard_gate() {
         &host,
         &[RunnerMessage::Snapshot {
             snapshot: json!({"hdmi":{"mode":"terminal"}}),
+            oled: None,
         }],
     );
     assert!(!control.is_enabled());

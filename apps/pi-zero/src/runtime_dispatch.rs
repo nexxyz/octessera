@@ -462,6 +462,7 @@ mod tests {
             &adapter,
             &[RunnerMessage::Snapshot {
                 snapshot: json!({ "hdmi": { "mode": "live-grid" } }),
+                oled: None,
             }],
         );
         assert!(control.is_enabled());
@@ -469,6 +470,7 @@ mod tests {
             &adapter,
             &[RunnerMessage::Snapshot {
                 snapshot: json!({ "hdmi": { "mode": "terminal" } }),
+                oled: None,
             }],
         );
         assert!(!control.is_enabled());

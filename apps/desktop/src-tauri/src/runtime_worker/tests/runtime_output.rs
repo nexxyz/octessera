@@ -86,6 +86,7 @@ fn worker_rejects_non_object_snapshot_without_panic_or_raw_output() {
         .ingest_runner_messages_with_output(
             vec![RunnerMessage::Snapshot {
                 snapshot: json!(false),
+                oled: None,
             }],
             &mut host,
         )

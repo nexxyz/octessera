@@ -147,7 +147,7 @@ fn setting_only_system_save_remains_available_with_local_samples() {
         json!({ "type": "encoder_press", "id": "main" }),
     );
     let snapshot = apply.iter().find_map(|message| match message {
-        RunnerMessage::Snapshot { snapshot } => Some(snapshot),
+        RunnerMessage::Snapshot { snapshot, .. } => Some(snapshot),
         _ => None,
     });
     assert!(snapshot.is_some_and(|snapshot| {

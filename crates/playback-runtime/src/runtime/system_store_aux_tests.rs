@@ -57,7 +57,7 @@ fn system_aux_bindings_load_reaches_outer_status_as_typed_native_failure() {
     assert_eq!(error.facts.revision, Some(23));
     assert_eq!(error.recovery, RuntimeRecovery::RetainLastGood);
     assert!(output.messages.iter().any(|message| matches!(message,
-        crate::RunnerMessage::Snapshot { snapshot }
+        crate::RunnerMessage::Snapshot { snapshot, .. }
             if snapshot["runtimeError"]["operation"] == "store_load_system"
                 && snapshot["runtimeError"]["requestId"] == "system-aux-load"
     )));

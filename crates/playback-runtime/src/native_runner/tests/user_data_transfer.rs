@@ -60,13 +60,7 @@ pub(crate) fn ready_transfer_card_has_semantic_lines_and_bounded_oled_frame() {
     );
     assert_eq!(snapshot["selectedRow"], 5);
     assert!(snapshot["display"]["scrollOffset"].is_null());
-    let input = crate::oled_frame::presentation_input_from_snapshot(
-        &snapshot,
-        crate::oled_frame::OledPresentationMetrics::default(),
-    )
-    .unwrap()
-    .unwrap();
-    let pixels = crate::oled_frame::render_oled_frame(&input);
+    let pixels = crate::oled_frame::render_oled_frame(&oled_from(&messages));
     assert_eq!(pixels.len(), 128 * 128 * 2);
     assert!(pixels.iter().any(|pixel| *pixel != 0));
 }

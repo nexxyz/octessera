@@ -152,7 +152,7 @@ pub(super) fn include_shown_oled_frame(
 ) {
     let revision = playback.oled_frame_revision();
     let Some(snapshot_at) = messages.iter().position(|message| {
-        matches!(message, RunnerMessage::Snapshot { snapshot }
+        matches!(message, RunnerMessage::Snapshot { snapshot, .. }
             if snapshot.get("oledFrameRevision").and_then(serde_json::Value::as_u64) == Some(revision))
     }) else {
         return;

@@ -3,9 +3,19 @@ use crate::native_runner::snapshot::audio_settings::audio_payload;
 use crate::native_runner::{
     json, RuntimeTransportState, SyncSource, Value, GRID_HEIGHT, GRID_WIDTH,
 };
-use crate::oled_frame::OledSaveFlash;
+use crate::oled_frame::{OledPresentationMetrics, OledSaveFlash};
+use crate::protocol::RunnerMessage;
 
 impl PresentationScene {
+    /// The snapshot message: the scene as JSON, and its OLED side for the runtime to draw.
+    pub(in crate::native_runner) fn into_message(self) -> RunnerMessage {
+        let oled = self.oled_presentation_input(OledPresentationMetrics::default(), None);
+        RunnerMessage::Snapshot {
+            oled: Some(Box::new(oled)),
+            snapshot: self.into_snapshot(),
+        }
+    }
+
     pub fn into_snapshot(self) -> Value {
         let recording_pulse_dim = self.recording_pulse_dim();
         let hdmi = self.hdmi.into_snapshot(&self.led_rgb, &self.active_tiles);

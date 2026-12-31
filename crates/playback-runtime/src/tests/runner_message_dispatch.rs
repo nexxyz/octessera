@@ -1,4 +1,4 @@
-use super::support::{canonical_oled_snapshot, set_runtime_playing, FakeHost};
+use super::support::{canonical_oled_snapshot, set_runtime_playing, snapshot_message, FakeHost};
 use crate::{
     CoreRunner, HostMessage, PlaybackRuntime, RunnerMessage, RuntimeConfig, RuntimePlatformEffect,
     SyncSource,
@@ -20,7 +20,7 @@ fn host_effect_results_round_trip_back_into_runner() {
                 HostMessage::RuntimeResult { result } => {
                     let mut snapshot = canonical_oled_snapshot("round trip");
                     snapshot["roundTrip"] = serde_json::to_value(result).unwrap();
-                    Ok(vec![RunnerMessage::Snapshot { snapshot }])
+                    Ok(vec![snapshot_message(snapshot)])
                 }
                 _ => Ok(vec![]),
             }

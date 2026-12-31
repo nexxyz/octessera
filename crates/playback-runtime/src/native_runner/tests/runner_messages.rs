@@ -5,10 +5,20 @@ pub(crate) fn snapshot_from(messages: &[RunnerMessage]) -> Value {
     messages
         .iter()
         .find_map(|message| match message {
-            RunnerMessage::Snapshot { snapshot } => Some(snapshot.clone()),
+            RunnerMessage::Snapshot { snapshot, .. } => Some(snapshot.clone()),
             _ => None,
         })
         .expect("snapshot message")
+}
+
+pub(crate) fn oled_from(messages: &[RunnerMessage]) -> crate::oled_frame::OledPresentationInput {
+    messages
+        .iter()
+        .find_map(|message| match message {
+            RunnerMessage::Snapshot { oled, .. } => oled.as_deref().cloned(),
+            _ => None,
+        })
+        .expect("a snapshot message with its OLED side")
 }
 
 pub(crate) fn led_tiles(snapshot: &Value) -> Vec<Value> {

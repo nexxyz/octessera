@@ -368,7 +368,7 @@ fn sampler_auto_map_covers_filter_envelopes_and_amp_like_other_instruments() {
 #[test]
 fn the_aux_map_names_the_page_of_every_instrument_type_by_one_rule() {
     for (kind, key, title) in [
-        ("synth", "synth.osc1.level", "Osc 1"),
+        ("synth", "synth.osc1.levelPct", "Osc 1"),
         ("synth", "synth.filter.cutoffHz", "Synth Filter"),
         ("synth", "synth.ampEnv.attackMs", "Amp Env"),
         ("synth", "synth.amp.gainPct", "Synth"),

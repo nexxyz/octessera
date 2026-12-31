@@ -1,8 +1,5 @@
 use super::*;
-use crate::oled_frame::{
-    clip_log, presentation_input_from_snapshot, render_oled_frame, OledPresentationMetrics,
-    TOAST_RECT,
-};
+use crate::oled_frame::{clip_log, render_oled_frame, TOAST_RECT};
 
 const WARNING: &str = "May flicker";
 
@@ -72,12 +69,8 @@ fn the_grid_bright_warning_shows_whole_on_the_oled() {
     for font in ["octessera", "original"] {
         let mut runner = runner_with_grid_bright(true, 20);
         runner.display.ui.main_font = font.into();
-        let snapshot = snapshot_from(&turn(&mut runner, 1));
-        assert_eq!(snapshot["display"]["toast"], WARNING);
-        let mut input =
-            presentation_input_from_snapshot(&snapshot, OledPresentationMetrics::default())
-                .unwrap()
-                .unwrap();
+        let mut input = oled_from(&turn(&mut runner, 1));
+        assert_eq!(input.display.toast, WARNING);
         input.animation = Default::default();
         clip_log::start();
         let shown = render_oled_frame(&input);

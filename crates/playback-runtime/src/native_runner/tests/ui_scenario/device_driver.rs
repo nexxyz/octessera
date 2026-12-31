@@ -113,7 +113,7 @@ impl DeviceDriver {
         let messages = self.runner.flush_pending_deferred_work_now().unwrap();
         self.output.record(&messages);
         if let Some(snapshot) = messages.iter().rev().find_map(|message| match message {
-            RunnerMessage::Snapshot { snapshot } => Some(snapshot.clone()),
+            RunnerMessage::Snapshot { snapshot, .. } => Some(snapshot.clone()),
             _ => None,
         }) {
             self.latest_snapshot = snapshot;
@@ -300,12 +300,12 @@ impl DeviceDriver {
     }
 
     fn refresh_snapshot(&mut self) {
-        let messages = self.runner.snapshot().map_or_else(
+        let messages = self.runner.snapshot_message().map_or_else(
             |error| self.fail(&format!("snapshot failed: {error}")),
-            |snapshot| vec![RunnerMessage::Snapshot { snapshot }],
+            |message| vec![message],
         );
         self.output.record(&messages);
-        if let RunnerMessage::Snapshot { snapshot } = &messages[0] {
+        if let RunnerMessage::Snapshot { snapshot, .. } = &messages[0] {
             self.latest_snapshot = snapshot.clone();
         }
     }
@@ -316,7 +316,7 @@ impl DeviceDriver {
         });
         self.output.record(&messages);
         if let Some(snapshot) = messages.iter().rev().find_map(|message| match message {
-            RunnerMessage::Snapshot { snapshot } => Some(snapshot.clone()),
+            RunnerMessage::Snapshot { snapshot, .. } => Some(snapshot.clone()),
             _ => None,
         }) {
             self.latest_snapshot = snapshot;

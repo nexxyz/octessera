@@ -1,4 +1,6 @@
-use super::support::{canonical_oled_snapshot, set_runtime_playing, FakeHost, FakeRunner};
+use super::support::{
+    canonical_oled_snapshot, set_runtime_playing, snapshot_message, FakeHost, FakeRunner,
+};
 use crate::{
     CoreRunner, HostMessage, MusicalEvent, PlaybackRuntime, RunnerMessage, RuntimeAudioCommand,
     RuntimeConfig, RuntimeDispatchInput, RuntimeStatus, RuntimeStatusState, RuntimeTransportState,
@@ -158,7 +160,7 @@ fn runtime_tick_preserves_non_status_output() {
     let mut snapshot = canonical_oled_snapshot("tick output");
     snapshot["oledFrameRevision"] = json!(1);
     let mut runner = RuntimeTickRunner {
-        response: vec![RunnerMessage::Snapshot { snapshot }],
+        response: vec![snapshot_message(snapshot)],
     };
 
     let output = runtime

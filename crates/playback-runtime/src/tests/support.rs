@@ -1,3 +1,4 @@
+use crate::oled_frame::{OledPresentationInput, OledTransportFlash, OledTransportIcon};
 use crate::{
     CoreRunner, HostAdapter, HostMessage, MusicalEvent, RunnerMessage, RuntimeAdapterError,
     RuntimeAudioCommand, RuntimeErrorCode, RuntimeErrorDomain, RuntimeErrorFacts, RuntimeOperation,
@@ -46,6 +47,36 @@ pub(crate) fn canonical_oled_snapshot(title: &str) -> Value {
         "transportIcon": "stop",
         "transportFlash": "none"
     })
+}
+
+/// The snapshot message a runner sends for this JSON, with an OLED side showing the same fields
+/// if it has a display.
+pub(crate) fn snapshot_message(snapshot: Value) -> RunnerMessage {
+    let oled = snapshot["display"].is_object().then(|| {
+        let mut input = OledPresentationInput::default();
+        input.display.title = snapshot["display"]["title"].as_str().unwrap().into();
+        input.display.lines = snapshot["display"]["lines"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|line| line.as_str().unwrap().into())
+            .collect();
+        input.display.title_color = u16::MAX;
+        input.display.colors = vec![u16::MAX; input.display.lines.len()];
+        input.display.rows = vec![None; input.display.lines.len()];
+        input.display.bars = vec![None; input.display.lines.len()];
+        input.cpu_warn_percent = snapshot["settings"]["cpuWarnPercent"].as_u64().unwrap() as u8;
+        input.selected_row = snapshot["selectedRow"].as_u64().map(|row| row as usize);
+        input.event_dot_level = snapshot["eventDotLevel"].as_u64().unwrap() as u8;
+        if snapshot["transportIcon"] == "play" {
+            input.transport.icon = OledTransportIcon::Play;
+        }
+        if snapshot["transportFlash"] == "beat" {
+            input.transport.flash = OledTransportFlash::Beat;
+        }
+        Box::new(input)
+    });
+    RunnerMessage::Snapshot { snapshot, oled }
 }
 
 #[derive(Default)]
@@ -114,9 +145,7 @@ impl CoreRunner for FakeRunner {
                 },
             }]),
             HostMessage::RuntimeResult { result } => Ok(vec![
-                RunnerMessage::Snapshot {
-                    snapshot: json!({ "result": result }),
-                },
+                snapshot_message(json!({ "result": result })),
                 RunnerMessage::RuntimeStatus {
                     status: RuntimeStatus {
                         state: RuntimeStatusState::Idle,

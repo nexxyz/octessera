@@ -237,17 +237,9 @@ fn continuous_deadline_uses_attempt_time_for_a_long_row() {
 #[test]
 fn a_row_beside_aux_caps_scrolls_from_a_shorter_label_than_without_them() {
     let mut runner = runner_at(Instant::now());
-    let instrument_children = &runner.menu.root.children[2].children[0].children;
-    let synth_group = instrument_children
-        .iter()
-        .position(|item| item.label == "Synth")
-        .expect("synth group should exist");
-    let filter = instrument_children[synth_group]
-        .children
-        .iter()
-        .position(|item| item.label == "Filter")
-        .expect("filter group should exist");
-    runner.menu.state.stack = vec![2, 0, 2, filter];
+    assert!(runner
+        .menu
+        .focus_item_key("instruments.0.synth.filter.cutoffHz"));
     let shortest_scrolling_label = |runner: &NativeRunner| {
         let mut menu = runner.menu.snapshot();
         let selected = menu.selected_row.expect("selected row");

@@ -70,7 +70,7 @@ pub(super) fn draw_header(frame: &mut [u8], input: &OledPresentationInput) {
             let red = rgb565(palette::BEHAVIOR_PRIMARY_RED);
             draw_mask(frame, &SAVE_FAILING, 5, SAVE_X, ICON_Y, red);
         }
-        OledSaveFlash::None | OledSaveFlash::Other => {}
+        OledSaveFlash::None => {}
     }
     if input.metrics.missed_quantum_flash {
         let red = rgb565(palette::BEHAVIOR_PRIMARY_RED);

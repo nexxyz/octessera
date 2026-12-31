@@ -41,28 +41,23 @@ impl PlaybackRuntime {
 
     pub(super) fn refresh_presented_status(&mut self) {
         let Some(raw_status) = self.last_good_status.as_ref() else {
-            let error = self
-                .latched_errors
-                .last()
-                .cloned()
-                .or_else(|| self.oled.fault().cloned());
-            self.presented_status = error.map(|error| RuntimeStatus {
-                state: RuntimeStatusState::Error,
-                transport: crate::RuntimeTransportState::Stopped,
-                current_ppqn_pulse: 0,
-                pending_resync: false,
-                sync_source: self.config.sync_source.clone(),
-                message: None,
-                error: Some(error),
-            });
+            self.presented_status =
+                self.latched_errors
+                    .last()
+                    .cloned()
+                    .map(|error| RuntimeStatus {
+                        state: RuntimeStatusState::Error,
+                        transport: crate::RuntimeTransportState::Stopped,
+                        current_ppqn_pulse: 0,
+                        pending_resync: false,
+                        sync_source: self.config.sync_source.clone(),
+                        message: None,
+                        error: Some(error),
+                    });
             return;
         };
         let mut status = raw_status.clone();
-        status.error = self
-            .latched_errors
-            .last()
-            .cloned()
-            .or_else(|| self.oled.fault().cloned());
+        status.error = self.latched_errors.last().cloned();
         if status.error.is_some() {
             status.state = RuntimeStatusState::Error;
         }
@@ -127,7 +122,7 @@ impl PlaybackRuntime {
             .as_ref()
             .and_then(|profile| profile.status_start());
         self.oled
-            .prepare_oled_frame(self.presented_snapshot.as_mut());
+            .prepare_oled_frame(self.latched_errors.last(), self.presented_snapshot.as_mut());
         if let Some(profile) = self.dispatch_profile.as_mut() {
             profile.record(Stage::FrameRender, frame_started);
         }

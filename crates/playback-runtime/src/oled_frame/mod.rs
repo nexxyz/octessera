@@ -16,7 +16,6 @@ mod menu_row_layout;
 mod menu_rows;
 mod model;
 mod pixels;
-mod presentation_input;
 mod render;
 mod signal_view;
 mod splash;
@@ -53,7 +52,6 @@ pub use model::{
     OledScrollInput, OledSignalArea, OledSignalView, OledSignalVisual, OledSplash, OledToastSlide,
     OledTransportFlash, OledTransportIcon, OledTransportInput, INDICATOR_FADE_LEVELS,
 };
-pub(crate) use presentation_input::presentation_input_from_snapshot;
 pub use render::{render_oled_frame, render_oled_frame_into};
 pub use signal_view::{SIGNAL_BAND_HEIGHT, SIGNAL_BODY_HEIGHT, SIGNAL_WIDTH, SPECTRUM_BARS};
 pub use text_layout::{

@@ -87,12 +87,12 @@ impl NativeRunner {
         {
             self.display.startup_splash_presented = true;
         }
-        let snapshot = self.next_snapshot()?;
+        let snapshot = self.capture_next_presentation_scene()?.into_message();
         self.display.transients.acknowledge_snapshot_pending();
         let (persistence_effects, _) = self.pending_persistence_effects();
         let mut messages = self.drain_pending_output(persistence_effects);
         messages.extend([
-            RunnerMessage::Snapshot { snapshot },
+            snapshot,
             RunnerMessage::RuntimeStatus {
                 status: self.status(),
             },
@@ -200,9 +200,9 @@ impl NativeRunner {
         let pending = self.display.transients.snapshot_pending();
         if requested || pending {
             self.advance_presentation_state();
-            let snapshot = self.capture_scene_with_changed_audio()?.into_snapshot();
+            let snapshot = self.capture_scene_with_changed_audio()?.into_message();
             self.display.transients.acknowledge_snapshot_pending();
-            messages.push(RunnerMessage::Snapshot { snapshot });
+            messages.push(snapshot);
         }
         messages.push(RunnerMessage::RuntimeStatus {
             status: self.status(),

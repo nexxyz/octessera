@@ -88,13 +88,8 @@ fn back_on_root_opens_the_view_and_back_returns_to_the_row_it_left() {
     assert_eq!(signal.area, OledSignalArea::Body);
     assert_eq!(*signal.visual, OledSignalVisual::Flat);
     assert!(tap.selected().is_empty());
-    let decoded = crate::oled_frame::presentation_input_from_snapshot(
-        &runner.snapshot().unwrap(),
-        OledPresentationMetrics::default(),
-    )
-    .unwrap()
-    .unwrap();
-    assert_eq!(decoded.display.title_right, "120");
+    let snapshot = runner.snapshot().unwrap();
+    assert_eq!(snapshot["display"]["titleRight"], "120");
 
     back(&mut runner);
     assert!(!runner.shows_performance_view());

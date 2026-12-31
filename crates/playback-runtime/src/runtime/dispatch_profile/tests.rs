@@ -1,5 +1,5 @@
 use super::*;
-use crate::tests::support::{canonical_oled_snapshot, FakeHost};
+use crate::tests::support::{canonical_oled_snapshot, snapshot_message, FakeHost};
 use crate::{
     CoreRunner, HostMessage, MusicalEvent, PlaybackRuntime, RunnerMessage, RuntimeConfig,
     RuntimeStatus, RuntimeStatusState, RuntimeTransportState, SyncSource,
@@ -26,9 +26,7 @@ impl CoreRunner for PulseRunner {
             }],
         }];
         if request_snapshot == Some(true) {
-            messages.push(RunnerMessage::Snapshot {
-                snapshot: canonical_oled_snapshot("next"),
-            });
+            messages.push(snapshot_message(canonical_oled_snapshot("next")));
         }
         messages.push(RunnerMessage::RuntimeStatus {
             status: playing_status(pulses as u64),
@@ -72,9 +70,7 @@ fn trace_separates_status_only_from_full_snapshot_without_changing_output() {
     let mut traced_host = FakeHost::default();
     let mut untraced_host = FakeHost::default();
     let initial = vec![
-        RunnerMessage::Snapshot {
-            snapshot: canonical_oled_snapshot("first"),
-        },
+        snapshot_message(canonical_oled_snapshot("first")),
         RunnerMessage::RuntimeStatus {
             status: playing_status(0),
         },

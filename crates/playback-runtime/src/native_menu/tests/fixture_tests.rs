@@ -386,8 +386,8 @@ pub(crate) fn loaded_sample_row_shows_filename_idle_and_full_path_when_selected(
     assert_eq!(
         snapshot.rows[selected_row]
             .as_ref()
-            .map(|row| row.label.as_str()),
-        Some("S3: long-sample-file.wav")
+            .map(|row| (row.label.as_str(), row.value.as_str())),
+        Some(("S3", "long-sample-file.wav"))
     );
 }
 
@@ -416,8 +416,8 @@ pub(crate) fn unavailable_loaded_sample_row_shows_na_filename_but_keeps_source_k
     assert_eq!(
         snapshot.rows[selected_row]
             .as_ref()
-            .map(|row| row.label.as_str()),
-        Some("S3: N/A-missing.wav")
+            .map(|row| (row.label.as_str(), row.value.as_str())),
+        Some(("S3", "N/A-missing.wav"))
     );
     assert_eq!(
         find_item_by_key(

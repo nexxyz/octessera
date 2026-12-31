@@ -179,7 +179,7 @@ pub(crate) fn selected_short_menu_row_stays_stable_while_highlighted() {
 }
 
 #[test]
-pub(crate) fn selected_group_row_scrolls_full_link_target_label() {
+pub(crate) fn selected_group_row_shows_full_link_target_label() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] = Some(number_binding(
         "layers.1.link.x.filterCutoff.enabled",
@@ -194,20 +194,9 @@ pub(crate) fn selected_group_row_scrolls_full_link_target_label() {
     runner.display.menu_scroll_offset = 0;
     let initial = runner.snapshot().unwrap();
     let selected_row = initial["selectedRow"].as_u64().unwrap() as usize;
-    let label = |snapshot: &Value| {
-        snapshot["display"]["rows"][selected_row]["label"]
-            .as_str()
-            .unwrap()
-            .to_owned()
-    };
-    assert!(label(&initial).ends_with("L2 X Filter Cutoff"));
-
-    runner.display.menu_scroll_offset = 36;
-    let scrolled = label(&runner.snapshot().unwrap());
-    assert!(
-        scrolled.contains("Filter Cutoff   "),
-        "scrolled label was {scrolled:?}"
-    );
+    let row = &initial["display"]["rows"][selected_row];
+    assert_eq!(row["label"], "Slot 1");
+    assert_eq!(row["value"], "L2 X Filter Cutoff");
 }
 
 #[test]

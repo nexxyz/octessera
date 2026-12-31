@@ -320,7 +320,7 @@ fn pending_write_sends_latest_completed_payload_not_later_unfinished_edit() {
         })
         .unwrap();
     assert!(ack.iter().all(|message| match message {
-        RunnerMessage::Snapshot { snapshot } => snapshot["display"]["toast"] != "System saved",
+        RunnerMessage::Snapshot { snapshot, .. } => snapshot["display"]["toast"] != "System saved",
         _ => true,
     }));
     let dispatched = system_saves(&ack).remove(0);
@@ -354,7 +354,7 @@ fn pending_write_sends_latest_completed_payload_not_later_unfinished_edit() {
         .unwrap();
     assert_eq!(system_saves(&ack).len(), 1);
     assert!(ack.iter().all(|message| match message {
-        RunnerMessage::Snapshot { snapshot } => snapshot["display"]["toast"] != "System saved",
+        RunnerMessage::Snapshot { snapshot, .. } => snapshot["display"]["toast"] != "System saved",
         _ => true,
     }));
 }

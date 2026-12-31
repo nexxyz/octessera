@@ -1,10 +1,7 @@
 use super::audio_restart_persistence::press;
 use super::in_place_menu_rows::runner_with_instrument;
 use super::*;
-use crate::oled_frame::{
-    presentation_input_from_snapshot, render_oled_frame, OledPresentationInput,
-    OledPresentationMetrics,
-};
+use crate::oled_frame::{OledPresentationInput, OledPresentationMetrics};
 use std::time::{Duration, Instant};
 
 fn browser_on_pad(start: Instant) -> NativeRunner {
@@ -44,20 +41,13 @@ fn preview_started(runner: &mut NativeRunner, path: &str, duration_ms: u64) {
         .unwrap();
 }
 
-/// The typed scene and its JSON snapshot carry the same input; returns the typed one.
+/// The typed scene and its JSON snapshot carry the same rows; returns the typed one.
 fn presentation(runner: &NativeRunner) -> OledPresentationInput {
     let metrics = OledPresentationMetrics::from_status(Some(0.5), true);
     let scene = runner.capture_presentation_scene(false).unwrap();
-    let typed = scene.oled_presentation_input(metrics.clone(), None);
-    let json = runner
-        .capture_presentation_scene(false)
-        .unwrap()
-        .into_snapshot();
-    let legacy = presentation_input_from_snapshot(&json, metrics)
-        .unwrap()
-        .unwrap();
-    assert_eq!(typed, legacy);
-    assert_eq!(render_oled_frame(&typed), render_oled_frame(&legacy));
+    let typed = scene.oled_presentation_input(metrics, None);
+    let json = runner.snapshot().unwrap();
+    assert_eq!(json["display"]["rows"], json!(typed.display.rows));
     typed
 }
 

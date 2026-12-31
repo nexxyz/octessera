@@ -1,11 +1,11 @@
 use super::{CoreRunner, PlaybackRuntime, RuntimeIngest, RuntimePresentationMetrics};
 use crate::oled_frame::{
-    presentation_input_from_snapshot, render_oled_frame_into, OledPresentationInput,
-    OledPresentationMetrics, OledRuntimeErrorMetadata, OLED_FRAME_BYTES, OLED_HEIGHT, OLED_WIDTH,
+    render_oled_frame_into, OledDisplayLayout, OledPresentationInput, OledPresentationMetrics,
+    OledRuntimeErrorMetadata, OLED_FRAME_BYTES, OLED_HEIGHT, OLED_WIDTH,
 };
 use crate::protocol::{
-    HostMessage, RunnerMessage, RuntimeErrorCode, RuntimeErrorDomain, RuntimeErrorMetadata,
-    RuntimeOperation, RuntimeRecovery, RuntimeStoreResult,
+    is_midi_input_list_failure, HostMessage, RunnerMessage, RuntimeErrorMetadata,
+    RuntimeStoreResult, MIDI_INPUTS_ERROR_LINE, MIDI_INPUTS_ERROR_TITLE,
 };
 use serde_json::Value;
 use std::time::{Duration, Instant};
@@ -24,10 +24,11 @@ pub(super) struct RuntimeOled {
     revision: u64,
     has_frame: bool,
     pending_frame: bool,
-    last_rendered_input: Option<OledPresentationInput>,
+    /// What the runner's last snapshot shows; the runtime adds its metrics and error.
+    pub(super) input: Option<Box<OledPresentationInput>>,
+    last_rendered_input: Option<Box<OledPresentationInput>>,
     #[cfg(test)]
     render_count: usize,
-    fault: Option<RuntimeErrorMetadata>,
 }
 
 pub(super) fn append_snapshot(
@@ -50,19 +51,15 @@ impl Default for RuntimeOled {
             revision: 0,
             has_frame: false,
             pending_frame: false,
+            input: None,
             last_rendered_input: None,
             #[cfg(test)]
             render_count: 0,
-            fault: None,
         }
     }
 }
 
 impl RuntimeOled {
-    pub(super) fn fault(&self) -> Option<&RuntimeErrorMetadata> {
-        self.fault.as_ref()
-    }
-
     pub(super) fn has_positive_revision(&self) -> bool {
         self.revision > 0
     }
@@ -131,48 +128,41 @@ impl RuntimeOled {
         if let Some(snapshot) = snapshot.filter(|snapshot| is_revisioned_snapshot(snapshot)) {
             output.messages.push(RunnerMessage::Snapshot {
                 snapshot: snapshot.clone(),
+                oled: None,
             });
         }
     }
 
-    pub(super) fn prepare_oled_frame(&mut self, snapshot: Option<&mut Value>) {
-        let Some(snapshot) = snapshot else {
+    pub(super) fn prepare_oled_frame(
+        &mut self,
+        runtime_error: Option<&RuntimeErrorMetadata>,
+        snapshot: Option<&mut Value>,
+    ) {
+        let (Some(snapshot), Some(mut input)) = (snapshot, self.input.clone()) else {
             return;
         };
-        let input =
-            match presentation_input_from_snapshot(snapshot, self.normalized_metrics.clone()) {
-                Ok(Some(input)) => input,
-                Ok(None) => {
-                    self.fault = Some(oled_presentation_failure("display/settings".into()));
-                    self.set_oled_frame_reference(snapshot);
-                    return;
-                }
-                Err(error) => {
-                    self.fault = Some(oled_presentation_failure(error.field));
-                    self.set_oled_frame_reference(snapshot);
-                    return;
-                }
-            };
-        self.fault = None;
-        if self.has_frame && self.last_rendered_input.as_ref() == Some(&input) {
-            self.set_oled_frame_reference(snapshot);
-            return;
+        input.metrics = self.normalized_metrics.clone();
+        input.runtime_error = runtime_error.map(oled_error_metadata);
+        if runtime_error.is_some_and(|error| {
+            is_midi_input_list_failure(&error.domain, &error.code, &error.operation)
+        }) {
+            show_midi_input_failure(&mut input);
         }
-        #[cfg(test)]
-        {
-            self.render_count += 1;
+        if self.last_rendered_input.as_ref() != Some(&input) {
+            #[cfg(test)]
+            {
+                self.render_count += 1;
+            }
+            render_oled_frame_into(&input, &mut self.scratch);
+            self.last_rendered_input = Some(input);
+            if !self.has_frame || self.current != self.scratch {
+                std::mem::swap(&mut self.current, &mut self.scratch);
+                self.revision = self.revision.saturating_add(1).max(1);
+                self.has_frame = true;
+                self.pending_frame = true;
+            }
         }
-        render_oled_frame_into(&input, &mut self.scratch);
-        self.last_rendered_input = Some(input);
-        if self.has_frame && self.current == self.scratch {
-            self.set_oled_frame_reference(snapshot);
-            return;
-        }
-        std::mem::swap(&mut self.current, &mut self.scratch);
-        self.revision = self.revision.saturating_add(1).max(1);
-        self.has_frame = true;
         self.set_oled_frame_reference(snapshot);
-        self.pending_frame = true;
     }
 
     fn set_oled_frame_reference(&self, snapshot: &mut Value) {
@@ -195,11 +185,7 @@ impl PlaybackRuntime {
     pub fn native_presentation_state(
         &self,
     ) -> (OledPresentationMetrics, Option<OledRuntimeErrorMetadata>) {
-        let error = self
-            .latched_errors
-            .last()
-            .or_else(|| self.oled.fault())
-            .map(oled_error_metadata);
+        let error = self.latched_errors.last().map(oled_error_metadata);
         (self.oled.normalized_metrics.clone(), error)
     }
 
@@ -325,14 +311,16 @@ pub(super) fn oled_error_metadata(error: &RuntimeErrorMetadata) -> OledRuntimeEr
     }
 }
 
-fn oled_presentation_failure(field: String) -> RuntimeErrorMetadata {
-    RuntimeErrorMetadata::new(
-        RuntimeErrorDomain::Serialization,
-        RuntimeErrorCode::InvalidPayload,
-        RuntimeOperation::Snapshot,
-        RuntimeRecovery::RetainLastGood,
-        Some(format!("OLED presentation field is invalid: {field}")),
-    )
+fn show_midi_input_failure(input: &mut OledPresentationInput) {
+    let display = &mut input.display;
+    display.title = MIDI_INPUTS_ERROR_TITLE.into();
+    display.body_layout = OledDisplayLayout::Rows;
+    display.lines = vec![MIDI_INPUTS_ERROR_LINE.into()];
+    display.colors = vec![platform_core::palette::WHITE_RGB565];
+    display.bars = vec![None];
+    display.rows = vec![None];
+    display.scroll = None;
+    input.selected_row = None;
 }
 
 pub(super) fn same_semantic_snapshot(left: &Value, right: &Value) -> bool {

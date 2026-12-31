@@ -45,7 +45,7 @@ fn failed_manual_recording_stop_replays_typed_failure_to_clear_lifecycle() {
         .unwrap()
         .into_iter()
         .find_map(|message| match message {
-            RunnerMessage::Snapshot { snapshot } => Some(snapshot),
+            RunnerMessage::Snapshot { snapshot, .. } => Some(snapshot),
             _ => None,
         })
         .unwrap();
@@ -67,7 +67,7 @@ fn failed_manual_recording_stop_replays_typed_failure_to_clear_lifecycle() {
         .unwrap()
         .into_iter()
         .find_map(|message| match message {
-            RunnerMessage::Snapshot { snapshot } => Some(snapshot),
+            RunnerMessage::Snapshot { snapshot, .. } => Some(snapshot),
             _ => None,
         })
         .unwrap();
@@ -133,7 +133,7 @@ fn failed_reboot_recording_finalization_clears_lifecycle_and_keeps_transition_fa
         .unwrap()
         .into_iter()
         .find_map(|message| match message {
-            RunnerMessage::Snapshot { snapshot } => Some(snapshot),
+            RunnerMessage::Snapshot { snapshot, .. } => Some(snapshot),
             _ => None,
         })
         .unwrap();

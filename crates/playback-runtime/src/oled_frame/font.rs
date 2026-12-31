@@ -1,4 +1,4 @@
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
 use super::{OLED_HEIGHT, OLED_WIDTH};
 
@@ -8,7 +8,7 @@ pub(super) use super::font_tom_thumb::TOM_THUMB;
 pub(super) use super::font_tom_thumb_original::TOM_THUMB_ORIGINAL;
 
 /// Which glyph set a font role draws: Octessera's edited glyphs or the unmodified originals.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum OledFont {
     #[default]

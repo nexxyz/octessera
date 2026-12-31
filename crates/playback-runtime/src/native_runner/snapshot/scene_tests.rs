@@ -9,21 +9,24 @@ fn converted_scene(runner: &NativeRunner, audio: bool) -> Value {
         .unwrap()
 }
 
-fn assert_typed_oled_matches_legacy(runner: &NativeRunner) {
-    use crate::oled_frame::{
-        presentation_input_from_snapshot, render_oled_frame, OledPresentationMetrics,
+fn assert_oled_matches_snapshot(runner: &NativeRunner) {
+    let message = runner.snapshot_message().unwrap();
+    let RunnerMessage::Snapshot { snapshot, oled } = message else {
+        panic!("a snapshot message");
     };
-    let metrics = OledPresentationMetrics::from_status(Some(0.91), true);
-    let typed = runner
-        .capture_presentation_scene(false)
-        .unwrap()
-        .oled_presentation_input(metrics.clone(), None);
-    let json = converted_scene(runner, false);
-    let legacy = presentation_input_from_snapshot(&json, metrics)
-        .unwrap()
-        .unwrap();
-    assert_eq!(typed, legacy);
-    assert_eq!(render_oled_frame(&typed), render_oled_frame(&legacy));
+    let oled = *oled.expect("the runner's OLED side");
+    let scene = runner.capture_presentation_scene(false).unwrap();
+    assert_eq!(
+        oled,
+        scene.oled_presentation_input(Default::default(), None)
+    );
+    let display = &snapshot["display"];
+    assert_eq!(display["title"], oled.display.title);
+    assert_eq!(display["lines"], json!(oled.display.lines));
+    assert_eq!(display["rows"], json!(oled.display.rows));
+    assert_eq!(display["toast"], oled.display.toast);
+    assert_eq!(display["off"], oled.display.off);
+    assert_eq!(snapshot["selectedRow"], json!(oled.selected_row));
 }
 
 #[test]
@@ -46,16 +49,13 @@ fn numeric_bars_carry_fill_or_marker_style_on_every_bar_row() {
             "{key}"
         );
         assert_eq!(bar["style"], style, "{key}");
-        assert_typed_oled_matches_legacy(&runner);
+        assert_oled_matches_snapshot(&runner);
     }
 }
 
 #[test]
 fn typed_oled_preserves_menu_scroll_and_separate_runtime_error_metadata() {
-    use crate::oled_frame::{
-        presentation_input_from_snapshot, render_oled_frame, OledPresentationMetrics,
-        OledRuntimeErrorMetadata, OledScrollInput,
-    };
+    use crate::oled_frame::{OledPresentationMetrics, OledRuntimeErrorMetadata, OledScrollInput};
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.skip_startup_splash();
     let _ = runner.menu.press();
@@ -71,7 +71,7 @@ fn typed_oled_preserves_menu_scroll_and_separate_runtime_error_metadata() {
     let typed = runner
         .capture_presentation_scene(false)
         .unwrap()
-        .oled_presentation_input(metrics.clone(), Some(metadata.clone()));
+        .oled_presentation_input(metrics, Some(metadata.clone()));
     assert_eq!(
         typed.display.scroll,
         Some(OledScrollInput {
@@ -81,16 +81,7 @@ fn typed_oled_preserves_menu_scroll_and_separate_runtime_error_metadata() {
         })
     );
     assert_eq!(typed.runtime_error, Some(metadata));
-    let mut legacy_snapshot = converted_scene(&runner, false);
-    legacy_snapshot["runtimeError"] = json!({
-        "domain": "runtime", "code": "operation_failed",
-        "operation": "runtime_dispatch", "message": "Keep playing",
-    });
-    let legacy = presentation_input_from_snapshot(&legacy_snapshot, metrics)
-        .unwrap()
-        .unwrap();
-    assert_eq!(typed, legacy);
-    assert_eq!(render_oled_frame(&typed), render_oled_frame(&legacy));
+    assert_oled_matches_snapshot(&runner);
 }
 
 #[test]
@@ -102,7 +93,7 @@ fn shipped_default_scene_preserves_native_menu_and_transient_contract() {
     let start = Instant::now();
     runner.test_set_display_time(start);
     let initial = converted_scene(&runner, true);
-    assert_typed_oled_matches_legacy(&runner);
+    assert_oled_matches_snapshot(&runner);
     assert_eq!(initial["display"]["title"], "L1: life");
     assert_eq!(
         initial["display"]["lines"],
@@ -140,7 +131,7 @@ fn shipped_default_scene_preserves_native_menu_and_transient_contract() {
         })
         .unwrap();
     let beat = converted_scene(&runner, false);
-    assert_typed_oled_matches_legacy(&runner);
+    assert_oled_matches_snapshot(&runner);
     assert_eq!(beat["transport"]["playing"], true);
     assert_eq!(beat["transport"]["ppqnPulse"], 24);
     assert_eq!(beat["transportFlash"], "beat");
@@ -156,7 +147,7 @@ fn shipped_default_scene_preserves_native_menu_and_transient_contract() {
         })
         .unwrap();
     let expired = converted_scene(&runner, true);
-    assert_typed_oled_matches_legacy(&runner);
+    assert_oled_matches_snapshot(&runner);
     assert_eq!(expired["transportFlash"], "none");
     assert_eq!(expired["eventDotLevel"], 0);
     assert_eq!(expired["display"]["title"], runner.active_layer_title());
@@ -179,7 +170,7 @@ fn shipped_default_scene_preserves_native_menu_and_transient_contract() {
         })
         .unwrap();
     let help = converted_scene(&runner, false);
-    assert_typed_oled_matches_legacy(&runner);
+    assert_oled_matches_snapshot(&runner);
     assert_eq!(help["display"]["title"], "Help: Basic Help");
     assert_eq!(
         help["display"]["lines"].as_array().unwrap().last().unwrap(),
@@ -240,7 +231,7 @@ fn audio_bearing_scene_captures_fast_aux_value_without_revision_change() {
     assert_eq!(runner.audio_revisions.revision, revision);
     let scene = runner.capture_presentation_scene(true).unwrap();
     let deferred = scene.into_snapshot();
-    assert_typed_oled_matches_legacy(&runner);
+    assert_oled_matches_snapshot(&runner);
     assert_eq!(
         deferred["settings"]["instruments"][0]["synth"]["osc1"]["levelPct"],
         82
@@ -314,7 +305,7 @@ fn scene_keeps_display_priority_hdmi_modes_and_sleep_snapshot_shape() {
         scroll: 0,
     });
     let help = converted_scene(&runner, false);
-    assert_typed_oled_matches_legacy(&runner);
+    assert_oled_matches_snapshot(&runner);
     assert_eq!(help["display"]["title"], "Help");
     assert_eq!(help["display"]["lines"], json!(["Use the grid", "Close"]));
     assert_eq!(help["selectedRow"], 1);
@@ -328,7 +319,7 @@ fn scene_keeps_display_priority_hdmi_modes_and_sleep_snapshot_shape() {
         confirm_before_execute: false,
     });
     let confirm = converted_scene(&runner, false);
-    assert_typed_oled_matches_legacy(&runner);
+    assert_oled_matches_snapshot(&runner);
     assert_eq!(confirm["display"]["title"], "Confirm");
     assert_eq!(
         confirm["display"]["lines"],
@@ -340,7 +331,7 @@ fn scene_keeps_display_priority_hdmi_modes_and_sleep_snapshot_shape() {
         lines: vec!["Keep playing".into()],
     });
     let error = converted_scene(&runner, false);
-    assert_typed_oled_matches_legacy(&runner);
+    assert_oled_matches_snapshot(&runner);
     assert_eq!(error["display"]["title"], "Fault");
     assert_eq!(error["display"]["lines"], json!(["Keep playing"]));
     assert!(error["selectedRow"].is_null());
@@ -397,7 +388,7 @@ fn scene_keeps_display_priority_hdmi_modes_and_sleep_snapshot_shape() {
     }
     runner.display.oled_mode = NativeOledMode::Off;
     let sleeping = converted_scene(&runner, false);
-    assert_typed_oled_matches_legacy(&runner);
+    assert_oled_matches_snapshot(&runner);
     assert_eq!(sleeping["display"]["off"], true);
     assert_eq!(sleeping["display"]["title"], runner.active_layer_title());
 }
@@ -444,5 +435,5 @@ fn a_failing_save_mark_matches_on_the_board_and_the_desktop() {
         .unwrap()
         .oled_presentation_input(Default::default(), None);
     assert_eq!(typed.save_flash, crate::oled_frame::OledSaveFlash::Failing);
-    assert_typed_oled_matches_legacy(&runner);
+    assert_oled_matches_snapshot(&runner);
 }

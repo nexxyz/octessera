@@ -73,7 +73,7 @@ fn playing_terminal_confirmation_publishes_shutdown_or_reboot_before_effect() {
             .iter()
             .position(|message| {
                 matches!(message,
-            RunnerMessage::Snapshot { snapshot } if snapshot["display"]["splash"] == "shutdown")
+            RunnerMessage::Snapshot { snapshot, .. } if snapshot["display"]["splash"] == "shutdown")
             })
             .unwrap();
         let effect = terminal.iter().position(|message| matches!(message, RunnerMessage::PlatformEffects { effects }

@@ -18,7 +18,7 @@ fn snapshot_value(messages: &[RunnerMessage]) -> &Value {
     messages
         .iter()
         .find_map(|message| match message {
-            RunnerMessage::Snapshot { snapshot } => Some(snapshot),
+            RunnerMessage::Snapshot { snapshot, .. } => Some(snapshot),
             _ => None,
         })
         .expect("runner output should contain a snapshot")

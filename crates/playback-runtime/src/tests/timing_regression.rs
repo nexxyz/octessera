@@ -45,7 +45,7 @@ fn default_playback() -> (PlaybackRuntime, NativeRunner, FakeHost, Instant) {
 
 fn snapshot(output: &RuntimeIngest) -> Option<&Value> {
     output.messages.iter().find_map(|message| match message {
-        RunnerMessage::Snapshot { snapshot } => Some(snapshot),
+        RunnerMessage::Snapshot { snapshot, .. } => Some(snapshot),
         _ => None,
     })
 }
@@ -204,7 +204,7 @@ fn late_default_patch_batch_is_explicit_and_normal_cadence_resumes() {
         let delivered = host.musical_events[before_notes..].to_vec();
         let commands = host.audio_commands.len() - before_audio;
         assert!(output.messages.iter().all(|message| match message {
-            RunnerMessage::Snapshot { snapshot } => snapshot["oledFrameRevision"]
+            RunnerMessage::Snapshot { snapshot, .. } => snapshot["oledFrameRevision"]
                 .as_u64()
                 .is_some_and(|revision| revision > 0),
             RunnerMessage::OledFrame { revision, .. } =>

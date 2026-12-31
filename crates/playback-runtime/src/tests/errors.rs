@@ -1,4 +1,6 @@
-use super::support::{canonical_oled_snapshot, set_runtime_playing, FakeHost, FakeRunner};
+use super::support::{
+    canonical_oled_snapshot, set_runtime_playing, snapshot_message, FakeHost, FakeRunner,
+};
 use crate::{
     HostMessage, PlaybackRuntime, RunnerMessage, RuntimeConfig, RuntimeErrorCode,
     RuntimeErrorDomain, RuntimeErrorFacts, RuntimeErrorMetadata, RuntimeOperation, RuntimeRecovery,
@@ -52,9 +54,7 @@ fn runtime_errors_decorate_presentations_and_preserve_last_good_state() {
     runtime
         .ingest_runner_messages(
             vec![
-                RunnerMessage::Snapshot {
-                    snapshot: good_snapshot.clone(),
-                },
+                snapshot_message(good_snapshot.clone()),
                 RunnerMessage::RuntimeStatus {
                     status: good_status.clone(),
                 },
@@ -106,9 +106,7 @@ fn runtime_errors_decorate_presentations_and_preserve_last_good_state() {
     runtime
         .ingest_runner_messages(
             vec![
-                RunnerMessage::Snapshot {
-                    snapshot: later_snapshot.clone(),
-                },
+                snapshot_message(later_snapshot.clone()),
                 RunnerMessage::RuntimeStatus {
                     status: good_status,
                 },
@@ -168,9 +166,7 @@ fn status_only_runtime_error_still_publishes_the_error_snapshot() {
     let mut host = FakeHost::default();
     runtime
         .ingest_runner_messages_with_output(
-            vec![RunnerMessage::Snapshot {
-                snapshot: canonical_oled_snapshot("normal"),
-            }],
+            vec![snapshot_message(canonical_oled_snapshot("normal"))],
             &mut host,
         )
         .unwrap();
@@ -197,7 +193,7 @@ fn status_only_runtime_error_still_publishes_the_error_snapshot() {
         )
         .unwrap();
     assert!(output.messages.iter().any(|message| matches!(message,
-        RunnerMessage::Snapshot { snapshot } if snapshot["runtimeError"] == serde_json::to_value(&error).unwrap()
+        RunnerMessage::Snapshot { snapshot, .. } if snapshot["runtimeError"] == serde_json::to_value(&error).unwrap()
     )));
     assert!(
         matches!(output.messages.last(), Some(RunnerMessage::RuntimeStatus { status }) if status.error.as_ref() == Some(&error))
@@ -283,21 +279,14 @@ fn malformed_snapshot_is_typed_safe_and_requests_stop_without_panicking() {
     let mut host = FakeHost::default();
     runtime
         .ingest_runner_messages(
-            vec![RunnerMessage::Snapshot {
-                snapshot: json!({ "trusted": true }),
-            }],
+            vec![snapshot_message(json!({ "trusted": true }))],
             &mut host,
         )
         .unwrap();
     host.midi_messages.clear();
 
     let output = runtime
-        .ingest_runner_messages_with_output(
-            vec![RunnerMessage::Snapshot {
-                snapshot: json!(42),
-            }],
-            &mut host,
-        )
+        .ingest_runner_messages_with_output(vec![snapshot_message(json!(42))], &mut host)
         .unwrap();
 
     assert_eq!(
@@ -357,12 +346,7 @@ fn identified_audio_prep_failure_retains_last_good_snapshot() {
     let mut host = FakeHost::default();
     let snapshot = json!({ "audio": { "revision": 3 } });
     runtime
-        .ingest_runner_messages(
-            vec![RunnerMessage::Snapshot {
-                snapshot: snapshot.clone(),
-            }],
-            &mut host,
-        )
+        .ingest_runner_messages(vec![snapshot_message(snapshot.clone())], &mut host)
         .unwrap();
 
     runtime.ingest_runtime_result(&RuntimeStoreResult::Identified {

@@ -1,5 +1,5 @@
 use self::leds::base_led_snapshot;
-use super::{display_index, NativeHdmiMode, NativeRunner, Value, GRID_HEIGHT, GRID_WIDTH};
+use super::{display_index, NativeHdmiMode, NativeRunner, GRID_HEIGHT, GRID_WIDTH};
 
 impl NativeRunner {
     pub fn capture_display_scene(&mut self) -> Result<super::PresentationScene, String> {
@@ -49,12 +49,13 @@ impl NativeRunner {
             .then(|| self.display.transients.generation())
     }
 
-    pub(super) fn snapshot(&self) -> Result<Value, String> {
+    #[cfg(any(test, feature = "test-support"))]
+    pub(super) fn snapshot(&self) -> Result<super::Value, String> {
         Ok(self.capture_presentation_scene(true)?.into_snapshot())
     }
 
-    pub(super) fn next_snapshot(&mut self) -> Result<Value, String> {
-        Ok(self.capture_next_presentation_scene()?.into_snapshot())
+    pub(super) fn snapshot_message(&self) -> Result<crate::protocol::RunnerMessage, String> {
+        Ok(self.capture_presentation_scene(true)?.into_message())
     }
 
     pub fn capture_next_presentation_scene(&mut self) -> Result<super::PresentationScene, String> {

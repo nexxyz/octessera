@@ -171,11 +171,8 @@ fn a_snapshot_carries_the_waterfall_compactly_and_decodes_to_the_same_picture() 
     let signal = &snapshot["display"]["signal"];
     assert!(signal["visual"]["levels"].is_string(), "{signal}");
     assert!(signal.to_string().len() < 20_000);
-    let decoded = crate::oled_frame::presentation_input_from_snapshot(
-        &snapshot,
-        OledPresentationMetrics::default(),
-    )
-    .unwrap()
-    .unwrap();
-    assert_eq!(decoded.display.signal, Some(shown));
+    let RunnerMessage::Snapshot { oled, .. } = runner.snapshot_message().unwrap() else {
+        panic!("a snapshot message");
+    };
+    assert_eq!(oled.unwrap().display.signal, Some(shown));
 }

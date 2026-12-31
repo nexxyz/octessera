@@ -1,6 +1,7 @@
 use super::{
     RuntimeAudioCommand, RuntimePlatformEffect, RuntimeStatus, RuntimeStoreResult, SyncSource,
 };
+use crate::oled_frame::OledPresentationInput;
 use crate::runtime::RuntimeConfig;
 use platform_core::MusicalEvent;
 use serde::{Deserialize, Serialize};
@@ -136,6 +137,10 @@ pub enum HostMessage {
 pub enum RunnerMessage {
     Snapshot {
         snapshot: Value,
+        /// The OLED side of the runner's snapshot, for the runtime to draw; the hosts get the
+        /// drawn frame instead.
+        #[serde(skip)]
+        oled: Option<Box<OledPresentationInput>>,
     },
     OledFrame {
         revision: u64,

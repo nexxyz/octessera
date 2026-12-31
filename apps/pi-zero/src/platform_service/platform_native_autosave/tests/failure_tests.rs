@@ -178,7 +178,7 @@ fn a_patch_save_run_by_hand_on_the_board_shows_its_failure_after_a_shown_autosav
             })
             .unwrap();
         let shown = messages.iter().any(|message| {
-            matches!(message, playback_runtime::RunnerMessage::Snapshot { snapshot }
+            matches!(message, playback_runtime::RunnerMessage::Snapshot { snapshot, .. }
                 if snapshot["display"]["title"] == "CAN'T SAVE")
         });
         runner

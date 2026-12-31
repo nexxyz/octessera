@@ -1,4 +1,4 @@
-use super::support::{canonical_oled_snapshot, FakeHost};
+use super::support::{canonical_oled_snapshot, snapshot_message, FakeHost};
 use crate::{
     PlaybackRuntime, RunnerMessage, RuntimeStatus, RuntimeStatusState, RuntimeTransportState,
     SyncSource,
@@ -26,7 +26,7 @@ pub(super) fn present(runtime: &mut PlaybackRuntime, snapshot: Value) -> Vec<Run
     runtime
         .ingest_runner_messages_with_output(
             vec![
-                RunnerMessage::Snapshot { snapshot },
+                snapshot_message(snapshot),
                 RunnerMessage::RuntimeStatus { status: status() },
             ],
             &mut host,

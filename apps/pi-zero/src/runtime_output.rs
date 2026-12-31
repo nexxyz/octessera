@@ -77,7 +77,7 @@ pub(crate) fn process_runtime_output<H: PiRuntimeHost>(
 
 pub(crate) fn observe_snapshot_messages<H: PiRuntimeHost>(host: &H, messages: &[RunnerMessage]) {
     for message in messages {
-        if let RunnerMessage::Snapshot { snapshot } = message {
+        if let RunnerMessage::Snapshot { snapshot, .. } = message {
             host.core().observe_keyboard_capture_snapshot(snapshot);
         }
     }
