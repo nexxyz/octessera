@@ -44,12 +44,7 @@ fn fresh_settings(behavior: NativeBehavior) -> BehaviorSettings {
         .iter()
         .map(|(key, _)| key.as_str())
         .chain(behavior.action_setting_keys().iter().copied())
-        .filter_map(|key| {
-            Some((
-                key.to_string(),
-                platform_core::world_setting(&world, key)?.clone(),
-            ))
-        })
+        .filter_map(|key| Some((key.to_string(), world.get(key)?.clone())))
         .collect::<Map<_, _>>();
     BehaviorSettings {
         rows,
@@ -106,7 +101,7 @@ pub(super) fn full_behavior_block(
         return block;
     };
     for (field, value) in fields.iter_mut() {
-        if let Some(setting) = world.and_then(|world| platform_core::world_setting(world, field)) {
+        if let Some(setting) = world.and_then(|world| world.get(field)) {
             *value = setting.clone();
         }
     }
@@ -146,9 +141,7 @@ impl super::NativeRunner {
             .as_object()
             .into_iter()
             .flatten()
-            .filter(|(field, default)| {
-                platform_core::world_setting(&world, field) != Some(*default)
-            })
+            .filter(|(field, default)| world.get(field) != Some(*default))
             .map(|(field, default)| (field.clone(), default.clone()))
             .collect::<Vec<_>>();
         let in_place = changes

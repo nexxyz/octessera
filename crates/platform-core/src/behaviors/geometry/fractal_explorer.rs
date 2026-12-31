@@ -6,7 +6,7 @@ use crate::behavior_random::rng;
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::activate_tiles;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::state_codec::{array_items, field, text_field, tile_numbers};
+use crate::behaviors::native_impl::state_codec::{array_items, field, option_field, tile_numbers};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::Serialize;
@@ -32,7 +32,7 @@ pub struct FractalExplorerState {
     pub julia_cx: i16,
     #[serde(rename = "juliaCy")]
     pub julia_cy: i16,
-    #[serde(rename = "fractalMode", alias = "mode")]
+    #[serde(rename = "fractalMode")]
     pub mode: String,
     #[serde(rename = "regionIndex")]
     pub region_index: u8,
@@ -193,10 +193,6 @@ impl BehaviorWorld for FractalExplorerState {
 }
 
 fn from_config(v: &Value) -> FractalExplorerState {
-    let mode = text_field(v, "fractalMode")
-        .or(text_field(v, "mode"))
-        .filter(|mode| MODES.contains(mode))
-        .unwrap_or("mandelbrot");
     FractalExplorerState {
         center_x: vali(field(v, "centerX"), -512, -4096, 4096),
         center_y: vali(field(v, "centerY"), 0, -4096, 4096),
@@ -205,7 +201,7 @@ fn from_config(v: &Value) -> FractalExplorerState {
         drift_y: vali(field(v, "driftY"), 2, -64, 64) as i16,
         julia_cx: vali(field(v, "juliaCx"), -700, -2048, 2048) as i16,
         julia_cy: vali(field(v, "juliaCy"), 270, -2048, 2048) as i16,
-        mode: mode.into(),
+        mode: option_field(v, "fractalMode", MODES, "mandelbrot"),
         region_index: valu(field(v, "regionIndex"), 0, 0, 7) as u8,
         classes: tile_numbers(v, "classes", 0, 2),
         trigger_types: Vec::new(),

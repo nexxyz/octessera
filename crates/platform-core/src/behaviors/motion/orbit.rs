@@ -189,8 +189,8 @@ impl BehaviorWorld for OrbitState {
 }
 
 fn from_config(v: &Value) -> OrbitState {
-    let requested = num(field(v, "particleCount").or(field(v, "activeCount")), 8, 16);
-    let (active_count, count_target) = count_to_grow(v, usize::from(requested));
+    let particle_count = usize::from(capped_field(v, "particleCount", 8, 16).max(1));
+    let (active_count, count_target) = count_to_grow(v, particle_count);
     let mut s = OrbitState {
         x: particle_axis(array_items(v, "x"), 0, 0, WORLD_MAX_X, MAX_PARTICLES),
         y: particle_axis(array_items(v, "y"), 0, 0, WORLD_MAX_Y, MAX_PARTICLES),
@@ -211,7 +211,7 @@ fn from_config(v: &Value) -> OrbitState {
         attractor_vx: val(field(v, "attractorVx"), 3, -SPEED, SPEED),
         attractor_vy: val(field(v, "attractorVy"), 2, -SPEED, SPEED),
         active_count,
-        particle_count: usize::from(requested),
+        particle_count,
         trigger_types: Vec::new(),
         played: PlayedTiles::default(),
         attraction_pct: capped_field(v, "attractionPct", 45, 100),
@@ -232,11 +232,6 @@ fn val(v: Option<&Value>, d: i16, min: i16, max: i16) -> i16 {
     v.and_then(|v| v.as_i64())
         .unwrap_or(i64::from(d))
         .clamp(i64::from(min), i64::from(max)) as i16
-}
-fn num(v: Option<&Value>, d: u8, max: u8) -> u8 {
-    v.and_then(|v| v.as_u64())
-        .map(|v| v.clamp(1, u64::from(max)) as u8)
-        .unwrap_or(d)
 }
 fn attractor_tile(s: &OrbitState) -> usize {
     world_tile(s.attractor_x, s.attractor_y)

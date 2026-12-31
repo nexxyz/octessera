@@ -17,7 +17,7 @@ impl NativeRunner {
         applied?;
         if let Some((layer, field)) = self.active_behavior_setting(&key) {
             let state = self.serialized_state_for_layer(layer)?;
-            let world = platform_core::world_setting(&state, field).map(|value| {
+            let world = state.get(field).map(|value| {
                 let text = value.as_str().map(str::to_string);
                 text.unwrap_or_else(|| value.to_string())
             });

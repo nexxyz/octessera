@@ -6,7 +6,7 @@ use crate::behavior_random::tile_hash as hash;
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::activate_tiles;
 use crate::behaviors::native_impl::grid_transitions::{PlayedTiles, TILE_COUNT};
-use crate::behaviors::native_impl::state_codec::{array_items, capped_field, field, tile_numbers};
+use crate::behaviors::native_impl::state_codec::{array_items, capped_field, tile_numbers};
 use crate::behaviors::particle_world::{
     count_to_grow, occupied_tiles, particle_axis, unplaced, world_tile, UNIT, WORLD_MAX_X,
     WORLD_MAX_Y,
@@ -224,12 +224,8 @@ impl BehaviorWorld for PhysarumState {
 }
 
 fn from_config(v: &Value) -> PhysarumState {
-    let ac = field(v, "agentCount")
-        .or(field(v, "activeCount"))
-        .and_then(Value::as_u64)
-        .map_or(20, |count| count.min(32) as usize)
-        .clamp(1, MAX_AGENTS);
-    let (active_count, count_target) = count_to_grow(v, ac);
+    let agent_count = usize::from(capped_field(v, "agentCount", 20, 32).max(1));
+    let (active_count, count_target) = count_to_grow(v, agent_count);
     let mut s = PhysarumState {
         x: particle_axis(array_items(v, "x"), 0, 0, WORLD_MAX_X, MAX_AGENTS),
         y: particle_axis(array_items(v, "y"), 0, 0, WORLD_MAX_Y, MAX_AGENTS),
@@ -240,7 +236,7 @@ fn from_config(v: &Value) -> PhysarumState {
         food_pattern: capped_field(v, "foodPattern", 0, 3),
         trigger_types: Vec::new(),
         played: PlayedTiles::default(),
-        agent_count: ac,
+        agent_count,
         sense_distance: capped_field(v, "senseDistance", 1, 3).max(1),
         turn_bias_pct: capped_field(v, "turnBiasPct", 55, 100),
         deposit_amount: capped_field(v, "depositAmount", 18, 64).max(1),

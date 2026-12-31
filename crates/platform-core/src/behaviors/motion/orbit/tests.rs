@@ -13,7 +13,7 @@ fn menu_palette_normalize_serialize() {
     assert_eq!(m[3].key, "repelMode");
     assert_eq!(m[4].key, "nudgeAttractor");
     assert_eq!(m.len(), 5);
-    let s=OrbitState::restore(serde_json::json!({"x":[999],"y":[-1],"vx":[99],"vy":[-99],"activeCount":99,"attractorX":999,"attractorY":-1,"repelMode":"bad","tickCounter":9,"triggerTypes":["activate"]})).unwrap();
+    let s=OrbitState::restore(serde_json::json!({"x":[999],"y":[-1],"vx":[99],"vy":[-99],"particleCount":99,"attractorX":999,"attractorY":-1,"repelMode":"bad","tickCounter":9,"triggerTypes":["activate"]})).unwrap();
     assert_eq!(s.x[0], WORLD_MAX_X);
     assert_eq!(s.y[0], 0);
     assert_eq!(s.vx[0], SPEED);

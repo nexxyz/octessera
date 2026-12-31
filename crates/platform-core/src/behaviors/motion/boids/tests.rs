@@ -11,7 +11,7 @@ fn menu_palette_normalize_serialize() {
     assert_eq!(m[0].max, Some(24));
     assert_eq!(m[4].key, "scatterFlock");
     assert_eq!(m.len(), 5);
-    let s=BoidsState::restore(serde_json::json!({"x":[999],"y":[-9],"vx":[99],"vy":[-99],"activeCount":99,"separationPct":999,"alignmentPct":999,"cohesionPct":999,"tickCounter":7,"triggerTypes":["activate"]})).unwrap();
+    let s=BoidsState::restore(serde_json::json!({"x":[999],"y":[-9],"vx":[99],"vy":[-99],"flockSize":99,"separationPct":999,"alignmentPct":999,"cohesionPct":999,"tickCounter":7,"triggerTypes":["activate"]})).unwrap();
     assert_eq!(s.x.len(), MAX_BOIDS);
     assert_eq!(s.x[0], WORLD_MAX_X);
     assert_eq!(s.y[0], 0);

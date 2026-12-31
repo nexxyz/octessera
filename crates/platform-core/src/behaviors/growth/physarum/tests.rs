@@ -8,7 +8,7 @@ fn menu_palette_normalize_serialize() {
     let m = PhysarumState::config_menu();
     assert_eq!(m[0].key, "agentCount");
     assert_eq!(m[6].key, "seedSlime");
-    let s=PhysarumState::restore(serde_json::json!({"x":[999],"y":[-1],"heading":[99],"activeCount":99,"trail":[999],"food":[9],"foodPattern":9,"triggerTypes":["activate"]})).unwrap();
+    let s=PhysarumState::restore(serde_json::json!({"x":[999],"y":[-1],"heading":[99],"agentCount":99,"trail":[999],"food":[9],"foodPattern":9,"triggerTypes":["activate"]})).unwrap();
     assert_eq!(s.x[0], WORLD_MAX_X);
     assert_eq!(s.y[0], 0);
     assert_eq!(s.heading[0], 3);
@@ -192,7 +192,7 @@ fn legacy_config_clamps_inactive_agents_and_round_trips_food_trail() {
     y[1] = serde_json::Value::from(32);
     let s = PhysarumState::restore(serde_json::json!({
         "x": x, "y": y, "heading": heading,
-        "activeCount": 2,
+        "agentCount": 2,
         "trail": [12, 300, "bad"],
         "food": [0, 2, "bad", 1],
         "senseDistance": 0,

@@ -313,7 +313,7 @@ impl NativeRunner {
                     Some(state) => state,
                     None => state.insert(self.serialized_state_for_layer(layer_index)?),
                 };
-                if let Some(value) = platform_core::world_setting(state, &item.key) {
+                if let Some(value) = state.get(&item.key) {
                     shown.insert(item.key, value.clone());
                 }
             }

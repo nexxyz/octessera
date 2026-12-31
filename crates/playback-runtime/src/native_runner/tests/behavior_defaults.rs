@@ -12,7 +12,7 @@ fn world(runner: &NativeRunner) -> Value {
 
 fn setting(runner: &NativeRunner, field: &str) -> Option<Value> {
     let state = runner.layers[0].engine.state().full_state().unwrap();
-    platform_core::world_setting(&state, field).cloned()
+    state.get(field).cloned()
 }
 
 /// A setting and a value other than its default that the running world takes in place, or with

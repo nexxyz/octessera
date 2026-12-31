@@ -9,7 +9,7 @@ fn menu_palette_normalize_serialize() {
     assert_eq!(m[0].key, "zoomRatePct");
     assert_eq!(m[3].key, "fractalMode");
     assert_eq!(m[4].key, "jumpRegion");
-    let s=FractalExplorerState::restore(serde_json::json!({"centerX":99999,"zoom":1,"driftX":999,"juliaCx":99999,"mode":"bad","regionIndex":99,"classes":[9],"triggerTypes":["activate"],"iterationLimit":99})).unwrap();
+    let s=FractalExplorerState::restore(serde_json::json!({"centerX":99999,"zoom":1,"driftX":999,"juliaCx":99999,"fractalMode":"bad","regionIndex":99,"classes":[9],"triggerTypes":["activate"],"iterationLimit":99})).unwrap();
     assert_eq!(s.center_x, 4096);
     assert_eq!(s.zoom, 4);
     assert_eq!(s.drift_x, 64);

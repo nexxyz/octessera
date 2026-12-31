@@ -265,17 +265,23 @@ fn enum_target_menu_item(
 }
 
 fn world_number_setting(state: &platform_core::NativeBehaviorState, key: &str) -> Option<i32> {
-    platform_core::world_setting(&state.full_state().ok()?, key)?
+    state
+        .full_state()
+        .ok()?
+        .get(key)?
         .as_i64()
         .map(|value| value as i32)
 }
 
 fn world_bool_setting(state: &platform_core::NativeBehaviorState, key: &str) -> Option<bool> {
-    platform_core::world_setting(&state.full_state().ok()?, key)?.as_bool()
+    state.full_state().ok()?.get(key)?.as_bool()
 }
 
 fn world_enum_setting(state: &platform_core::NativeBehaviorState, key: &str) -> Option<String> {
-    platform_core::world_setting(&state.full_state().ok()?, key)?
+    state
+        .full_state()
+        .ok()?
+        .get(key)?
         .as_str()
         .map(str::to_owned)
 }

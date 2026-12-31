@@ -206,7 +206,7 @@ macro_rules! native_behaviors {
             }
 
             /// The whole state, every setting a save leaves out (a single-page Sequencer's page
-            /// rows) included; `world_setting` reads a setting from it.
+            /// rows) included.
             pub fn full_state(&self) -> Result<Value, String> {
                 match self {
                     $(Self::$world(state) => super::native_impl::serialize(state),)*

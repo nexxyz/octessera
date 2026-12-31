@@ -9,24 +9,6 @@ pub fn serialize<T: Serialize>(state: &T) -> Result<Value, String> {
     serde_json::to_value(state).map_err(|error| error.to_string())
 }
 
-/// Boids' and Orbit's count rows, which a world saved before it held them under their own names
-/// keeps only as its `activeCount`.
-const STATE_NAMES: [(&str, &str); 2] = [
-    ("flockSize", "activeCount"),
-    ("particleCount", "activeCount"),
-];
-
-/// The value a world or its save holds for the setting `key`: under its own name, else, for an
-/// old Boids or Orbit save without its count row, as its `activeCount`. A live world always holds
-/// the row; only a patch load filling the playing behavior's block from such a save reaches the
-/// fallback, which keeps the saved count instead of the default.
-pub fn world_setting<'a>(state: &'a Value, key: &str) -> Option<&'a Value> {
-    state.get(key).or_else(|| {
-        let (_, name) = STATE_NAMES.iter().find(|(setting, _)| *setting == key)?;
-        state.get(*name)
-    })
-}
-
 /// The fields of a saved state or config `saved` that a lenient read could not take and so left
 /// at their defaults: each one there, not null, and of another JSON kind than the `loaded` state
 /// holds under its name, or than its settings row in `menu` takes when the loaded state leaves
@@ -55,7 +37,8 @@ pub fn unreadable_fields(
                 Some(BehaviorConfigItemType::Action) | None => Value::Null,
             };
             not_an_option
-                || world_setting(loaded, key)
+                || loaded
+                    .get(key)
                     .or(row.map(|_| &kind))
                     .is_some_and(|loaded| !reads_as(value, loaded))
         })

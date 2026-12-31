@@ -25,7 +25,7 @@ fn settings(behavior: NativeBehavior, state: &NativeBehaviorState) -> Vec<Option
     rows(behavior, state)
         .iter()
         .filter(|row| row.item_type != BehaviorConfigItemType::Action)
-        .map(|row| super::world_setting(&full, &row.key).cloned())
+        .map(|row| full.get(&row.key).cloned())
         .collect()
 }
 
