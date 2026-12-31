@@ -11,9 +11,7 @@ impl SourceWorkerRuntime {
         engine: &mut SynthEngine,
         frames: usize,
     ) -> bool {
-        if self.mode != super::super::source_worker_protocol::SourceWorkerMode::RoutingTree
-            || !self.dispatch_routing_tree(engine, frames, engine.sample_clock)
-        {
+        if !self.dispatch_routing_tree(engine, frames, engine.sample_clock) {
             return false;
         }
         let primed = self
@@ -38,9 +36,6 @@ impl SourceWorkerRuntime {
     where
         F: FnOnce(&mut SynthEngine) -> Result<(), ()>,
     {
-        if self.mode != super::super::source_worker_protocol::SourceWorkerMode::RoutingTree {
-            return SourceWorkerRenderDisposition::Fatal;
-        }
         if frames == 0
             || frames > self.lookahead_frames
             || frames > BLOCK_SLOT_SCRATCH_FRAMES
@@ -71,10 +66,7 @@ impl SourceWorkerRuntime {
             engine.sample_clock.saturating_add(frames as u64)
         };
         if self.routing_output_ready {
-            let Some(outputs) = self.routing_output_spares.as_ref() else {
-                self.latch_invalid_block();
-                return SourceWorkerRenderDisposition::Fatal;
-            };
+            let outputs = &self.routing_output_spares;
             let Some(_output_stamp) = self.routing_output_stamp else {
                 self.latch_completion_failure(0b11);
                 return SourceWorkerRenderDisposition::Fatal;
@@ -224,13 +216,7 @@ impl SourceWorkerRuntime {
             context,
         };
         let parity = lease.parity;
-        let Some(work_tx) = self.work_txs.as_ref().map(|txs| &txs[parity]) else {
-            lease.restore_owner(work.owner);
-            lease.return_fault();
-            self.latch_dispatch_failure(1 << parity);
-            return false;
-        };
-        match work_tx.try_send(work) {
+        match self.work_txs[parity].try_send(work) {
             Ok(()) => {
                 self.in_flight_mask |= 1 << parity;
                 true
@@ -280,29 +266,21 @@ impl SourceWorkerRuntime {
             self.latch_completion_failure(0b11);
             return None;
         }
-        let Some(spares) = self.routing_output_spares.as_mut() else {
-            first.return_fault();
-            second.return_fault();
-            self.latch_completion_failure(0b11);
-            return None;
-        };
         std::mem::swap(
             &mut first.owner.as_mut()?.routing_tree.as_mut()?.output,
-            &mut spares[0],
+            &mut self.routing_output_spares[0],
         );
         std::mem::swap(
             &mut second.owner.as_mut()?.routing_tree.as_mut()?.output,
-            &mut spares[1],
+            &mut self.routing_output_spares[1],
         );
         first.return_home();
         second.return_home();
         self.completed_mask = 0;
         self.routing_output_stamp = Some(stamp);
         self.routing_output_ready = true;
-        if let (Some(load), [Some(first), Some(second)]) =
-            (self.load.as_mut(), self.source_load_observations)
-        {
-            if !load.observe_pair_with_max_cost(
+        if let [Some(first), Some(second)] = self.source_load_observations {
+            if !self.load.observe_pair_with_max_cost(
                 [first, second],
                 super::super::routing_tree::worker::ROUTING_TREE_MAX_COST_UNITS,
             ) {
@@ -310,7 +288,7 @@ impl SourceWorkerRuntime {
                 self.source_load_observations = [None; SOURCE_WORKER_COUNT];
                 return None;
             }
-            if let Some(utilization_ppm) = load.snapshot().utilization_ppm {
+            if let Some(utilization_ppm) = self.load.snapshot().utilization_ppm {
                 engine.observe_worker_utilization(utilization_ppm);
             }
         }

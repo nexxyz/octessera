@@ -59,7 +59,7 @@ impl SourceWorkerRuntime {
     }
 
     pub(crate) fn completion_ready_for_test(&self, parity: usize) -> bool {
-        !self.done_rxs.as_ref().expect("persistent source workers")[parity].is_empty()
+        !self.done_rxs[parity].is_empty()
     }
 
     pub(crate) fn rewrite_completion_measurement_for_test(
@@ -68,27 +68,21 @@ impl SourceWorkerRuntime {
         dsp_duration_ns: u64,
         active_cost_units: u16,
     ) -> bool {
-        let receiver = &self.done_rxs.as_ref().expect("persistent source workers")[parity];
+        let receiver = &self.done_rxs[parity];
         let Ok(mut completion) = receiver.recv_timeout(Duration::from_secs(1)) else {
             return false;
         };
         completion.dsp_duration_ns = dsp_duration_ns;
         completion.active_cost_units = active_cost_units;
-        self.done_txs
-            .as_ref()
-            .expect("source worker lifecycle is active")[parity]
-            .try_send(completion)
-            .is_ok()
+        self.done_txs[parity].try_send(completion).is_ok()
     }
 
     pub(super) fn take_home_owner_for_test(&self, parity: usize) -> Option<OwnerEnvelope> {
-        self.home_rxs.as_ref()?.get(parity)?.try_recv().ok()
+        self.home_rxs[parity].try_recv().ok()
     }
 
     pub(super) fn return_home_owner_for_test(&self, owner: OwnerEnvelope) {
         let parity = owner.parity;
-        self.home_txs.as_ref().expect("persistent source workers")[parity]
-            .try_send(owner)
-            .expect("home mailbox");
+        self.home_txs[parity].try_send(owner).expect("home mailbox");
     }
 }

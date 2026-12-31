@@ -7,20 +7,17 @@ use std::sync::atomic::Ordering;
 
 impl SourceWorkerRuntime {
     pub(super) fn latch_deadline_or_exit(&self) {
-        let Some(workers) = self.worker_exited.as_ref() else {
-            self.latch_completion_failure(0b11);
-            return;
-        };
-        let exited_mask = workers
-            .iter()
-            .enumerate()
-            .fold(0, |mask, (parity, worker)| {
-                if self.in_flight_mask & (1 << parity) != 0 && worker.load(Ordering::Acquire) {
-                    mask | (1 << parity)
-                } else {
-                    mask
-                }
-            });
+        let exited_mask =
+            self.worker_exited
+                .iter()
+                .enumerate()
+                .fold(0, |mask, (parity, worker)| {
+                    if self.in_flight_mask & (1 << parity) != 0 && worker.load(Ordering::Acquire) {
+                        mask | (1 << parity)
+                    } else {
+                        mask
+                    }
+                });
         if exited_mask != 0 {
             self.health
                 .latch(SourceWorkerHealth::WorkerExited, exited_mask);
@@ -41,9 +38,6 @@ impl SourceWorkerRuntime {
         &mut self,
         engine: &mut SynthEngine,
     ) -> SourceWorkerRenderDisposition {
-        if self.mode == super::super::source_worker_protocol::SourceWorkerMode::Inline {
-            return SourceWorkerRenderDisposition::Fresh;
-        }
         if self.health.status() != SourceWorkerHealth::DeadlineMiss {
             return if self.health.status() == SourceWorkerHealth::Healthy {
                 SourceWorkerRenderDisposition::Fresh
@@ -71,9 +65,7 @@ impl SourceWorkerRuntime {
             return SourceWorkerRenderDisposition::Fatal;
         }
         engine.sample_clock = engine.sample_clock.saturating_add(stamp.frames as u64);
-        if self.mode == super::super::source_worker_protocol::SourceWorkerMode::RoutingTree {
-            self.routing_tree_reprime_pending = true;
-        }
+        self.routing_tree_reprime_pending = true;
         self.clear_recovery_state();
         if self.health.recover() {
             SourceWorkerRenderDisposition::RecoveredReady
@@ -88,18 +80,14 @@ impl SourceWorkerRuntime {
             if self.in_flight_mask & worker_mask == 0 {
                 continue;
             }
-            let receive_result = self
-                .done_rxs
-                .as_ref()
-                .map(|done_rxs| done_rxs[parity].try_recv());
-            match receive_result {
-                Some(Ok(completion)) => self.accept_recovery_completion(parity, completion),
-                Some(Err(TryRecvError::Empty)) => {
-                    if self.worker_exited_for_recovery(parity) {
+            match self.done_rxs[parity].try_recv() {
+                Ok(completion) => self.accept_recovery_completion(parity, completion),
+                Err(TryRecvError::Empty) => {
+                    if self.worker_exited[parity].load(Ordering::Acquire) {
                         self.latch_recovery_failure(parity, SourceWorkerHealth::WorkerExited);
                     }
                 }
-                Some(Err(TryRecvError::Disconnected)) | None => {
+                Err(TryRecvError::Disconnected) => {
                     self.latch_recovery_failure(parity, SourceWorkerHealth::CompletionFailed);
                 }
             }
@@ -130,12 +118,6 @@ impl SourceWorkerRuntime {
         self.completed_mask |= 1 << channel_parity;
         self.health.record_completion(sequence);
         self.return_owner(completion.owner, true, channel_parity);
-    }
-
-    fn worker_exited_for_recovery(&self, parity: usize) -> bool {
-        self.worker_exited
-            .as_ref()
-            .is_some_and(|workers| workers[parity].load(Ordering::Acquire))
     }
 
     fn latch_recovery_failure(&self, parity: usize, health: SourceWorkerHealth) {

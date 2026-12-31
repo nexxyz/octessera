@@ -24,13 +24,6 @@ pub(super) use super::source_worker::owner::RoutingTreeWork;
 pub type SourceWorkerStartHook = fn(usize) -> Result<(), ()>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SourceWorkerMode {
-    Inline,
-    #[cfg(feature = "routing-tree-executor")]
-    RoutingTree,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SourceWorkerShutdown {
     pub joined_workers: usize,
     pub retirement_error: Option<SourceWorkerRetirementError>,

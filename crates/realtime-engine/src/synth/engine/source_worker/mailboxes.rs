@@ -63,9 +63,6 @@ impl SourceWorkerRuntime {
     }
 
     pub(super) fn reclaim_available(&mut self, _engine: &mut SynthEngine) {
-        if self.mode == SourceWorkerMode::Inline {
-            return;
-        }
         if self.health.status().is_recovering() {
             return;
         }
@@ -73,11 +70,7 @@ impl SourceWorkerRuntime {
             if !self.home_is_empty(parity) {
                 continue;
             }
-            let Some(done_rxs) = self.done_rxs.as_ref() else {
-                self.latch_completion_failure(1 << parity);
-                continue;
-            };
-            match done_rxs[parity].try_recv() {
+            match self.done_rxs[parity].try_recv() {
                 Ok(completion) => self.accept_completion(parity, completion),
                 Err(TryRecvError::Empty) => {}
                 Err(TryRecvError::Disconnected) => {
@@ -117,8 +110,8 @@ impl SourceWorkerRuntime {
         Some(OwnerLease {
             owner: Some(owner),
             parity,
-            home_tx: self.home_txs.as_ref()?[parity].clone(),
-            fault_tx: self.fault_txs.as_ref()?[parity].clone(),
+            home_tx: self.home_txs[parity].clone(),
+            fault_tx: self.fault_txs[parity].clone(),
             health: Arc::clone(&self.health),
         })
     }

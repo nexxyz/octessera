@@ -1,6 +1,6 @@
 use super::super::SynthEngine;
 use super::carrier_transfer;
-use super::{SourceWorkerMode, SourceWorkerRuntime};
+use super::SourceWorkerRuntime;
 
 impl SourceWorkerRuntime {
     pub fn with_controls_ready<R>(
@@ -8,12 +8,9 @@ impl SourceWorkerRuntime {
         engine: &mut SynthEngine,
         apply: impl FnOnce(&mut SynthEngine) -> R,
     ) -> Option<R> {
-        if self.mode == SourceWorkerMode::RoutingTree {
-            return self.with_routing_tree_controls_ready(engine, engine.sample_clock, |engine| {
-                Ok(apply(engine))
-            });
-        }
-        Some(apply(engine))
+        self.with_routing_tree_controls_ready(engine, engine.sample_clock, |engine| {
+            Ok(apply(engine))
+        })
     }
 
     pub fn with_recovered_owners<R>(
@@ -21,12 +18,9 @@ impl SourceWorkerRuntime {
         engine: &mut SynthEngine,
         inspect: impl FnOnce(&SynthEngine) -> R,
     ) -> Option<R> {
-        if self.mode == SourceWorkerMode::RoutingTree {
-            return self.with_routing_tree_controls_ready(engine, engine.sample_clock, |engine| {
-                Ok(inspect(engine))
-            });
-        }
-        Some(inspect(engine))
+        self.with_routing_tree_controls_ready(engine, engine.sample_clock, |engine| {
+            Ok(inspect(engine))
+        })
     }
 
     pub(crate) fn with_recovered_routing_tree_owners<R>(

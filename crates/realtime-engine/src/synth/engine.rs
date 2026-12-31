@@ -193,8 +193,8 @@ pub use source_worker_load::{
 pub use source_worker_protocol::SourceWorkerSetupError;
 pub use source_worker_protocol::ROUTING_TREE_WORKER_THREAD_NAMES;
 pub use source_worker_protocol::{
-    SourceWorkerMode, SourceWorkerRenderDisposition, SourceWorkerRetirementError,
-    SourceWorkerShutdown, SourceWorkerStartHook, WorkStamp,
+    SourceWorkerRenderDisposition, SourceWorkerRetirementError, SourceWorkerShutdown,
+    SourceWorkerStartHook, WorkStamp,
 };
 #[cfg(all(any(test, feature = "test-support"), feature = "routing-tree-executor"))]
 pub use source_worker_retirement::SourceWorkerHoldControl;

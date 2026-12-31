@@ -1,6 +1,5 @@
 use super::super::routing_tree::worker::RoutingTreeWorkerContext;
 use super::super::source_worker_health::SourceWorkerHealth;
-use super::super::source_worker_protocol::SourceWorkerMode;
 use super::super::SynthEngine;
 use super::carrier_transfer;
 use super::SourceWorkerRuntime;
@@ -12,8 +11,7 @@ impl SourceWorkerRuntime {
         effective_sample_clock: u64,
         apply: impl FnOnce(&mut SynthEngine) -> Result<R, ()>,
     ) -> Option<R> {
-        if self.mode != SourceWorkerMode::RoutingTree
-            || self.in_flight_mask != 0
+        if self.in_flight_mask != 0
             || self.completed_mask != 0
             || !self.home_is_ready()
             || self.health.status() != SourceWorkerHealth::Healthy

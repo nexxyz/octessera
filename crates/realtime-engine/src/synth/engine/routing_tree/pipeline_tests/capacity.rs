@@ -15,7 +15,7 @@ fn observed_routing_cost(active: bool) -> [u16; 2] {
     runtime.set_deadline_for_test(Duration::from_secs(1));
     let disposition = render_block(&mut engine, &mut runtime);
     assert_eq!(disposition, SourceWorkerRenderDisposition::Fresh);
-    let observed = runtime.load_snapshot().expect("routing worker load");
+    let observed = runtime.load_snapshot();
     let result = observed.observed_active_cost_units;
     shutdown(lifecycle, runtime);
     result

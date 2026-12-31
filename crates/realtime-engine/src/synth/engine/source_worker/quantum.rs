@@ -20,14 +20,10 @@ impl SourceWorkerRuntime {
                 if self.in_flight_mask & (1 << parity) == 0 || !self.home_is_empty(parity) {
                     continue;
                 }
-                let receive_result = self
-                    .done_rxs
-                    .as_ref()
-                    .map(|done_rxs| done_rxs[parity].try_recv());
-                match receive_result {
-                    Some(Ok(completion)) => self.accept_completion(parity, completion),
-                    Some(Err(TryRecvError::Empty)) | None => {}
-                    Some(Err(TryRecvError::Disconnected)) => {
+                match self.done_rxs[parity].try_recv() {
+                    Ok(completion) => self.accept_completion(parity, completion),
+                    Err(TryRecvError::Empty) => {}
+                    Err(TryRecvError::Disconnected) => {
                         self.latch_completion_failure(1 << parity);
                         self.in_flight_mask &= !(1 << parity);
                     }

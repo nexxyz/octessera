@@ -6,14 +6,8 @@ impl SourceWorkerRuntime {
         frame: usize,
     ) -> [(f32, f32); super::SOURCE_WORKER_COUNT] {
         self.routing_output_spares
-            .as_ref()
-            .expect("routing-tree output spares")
             .each_ref()
             .map(|output| (output.left[frame], output.right[frame]))
-    }
-
-    pub(crate) fn drop_routing_output_spares_for_test(&mut self) {
-        self.routing_output_spares = None;
     }
 
     pub(crate) fn collect_wait_for_test(&mut self, engine: &mut SynthEngine) -> bool {

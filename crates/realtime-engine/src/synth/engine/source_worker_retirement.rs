@@ -26,13 +26,6 @@ impl SourceWorkerRetirement {
             close: Arc::downgrade(close),
         }
     }
-
-    pub(super) fn inline() -> Self {
-        Self {
-            close: Weak::new(),
-            generation: 0,
-        }
-    }
 }
 
 #[cfg(all(any(test, feature = "test-support"), feature = "routing-tree-executor"))]

@@ -1,4 +1,4 @@
-use super::super::source_worker_protocol::{SourceWorkerMode, SourceWorkerRenderDisposition};
+use super::super::source_worker_protocol::SourceWorkerRenderDisposition;
 use super::super::SynthEngine;
 use super::super::BLOCK_SLOT_SCRATCH_FRAMES;
 use super::SourceWorkerRuntime;
@@ -12,10 +12,6 @@ impl SynthEngine {
         right: &mut Vec<f32>,
         out: &mut Vec<f32>,
     ) -> SourceWorkerRenderDisposition {
-        if runtime.mode() == SourceWorkerMode::Inline {
-            self.render_interleaved_block(frames, left, right, out);
-            return SourceWorkerRenderDisposition::Fresh;
-        }
         let _ = runtime.refresh_recovery_disposition(self);
         self.render_interleaved_block_with_source_runtime_ready(runtime, frames, left, right, out)
     }
@@ -69,10 +65,6 @@ impl SynthEngine {
     where
         F: FnOnce(&mut SynthEngine) -> Result<(), ()>,
     {
-        if runtime.mode() == SourceWorkerMode::Inline {
-            self.render_interleaved_block(frames, left, right, out);
-            return SourceWorkerRenderDisposition::Fresh;
-        }
         if frames > BLOCK_SLOT_SCRATCH_FRAMES {
             left.fill(0.0);
             right.fill(0.0);

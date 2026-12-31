@@ -143,7 +143,7 @@ fn routing_tree_reverse_completion_preserves_four_bus_output_parity() {
             apply_duplicated_analogue_sources(&mut inline);
         } else {
             assert_worker_outputs_are_nonzero(&normal_runtime, 128);
-            let observed = normal_runtime.load_snapshot().expect("normal worker load");
+            let observed = normal_runtime.load_snapshot();
             assert!(observed
                 .observed_active_cost_units
                 .iter()
