@@ -67,10 +67,6 @@ impl BehaviorWorld for KeysState {
     }
 
     /// A saved Keys layer keeps only its quantize: no key is still held after a load.
-    fn restore(data: Value) -> Result<KeysState, String> {
-        Ok(from_value(&data))
-    }
-
     /// Keys at immediate quantize plays each press live, its key down until its release; at step
     /// quantize a press waits for the next step while the transport runs and plays live while it
     /// is stopped or paused, as there is no step to wait for; let go there, one still waiting goes, and

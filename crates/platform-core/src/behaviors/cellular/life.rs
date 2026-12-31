@@ -202,10 +202,6 @@ impl BehaviorWorld for LifeState {
         state.trigger_types = trigger_types_from_tiles(&previous, &state.cells);
     }
 
-    fn restore(data: Value) -> Result<LifeState, String> {
-        Ok(from_value(&data))
-    }
-
     fn step_in_cycle(state: &Self) -> Option<(usize, usize)> {
         let spawns = state.random_cells_per_tick > 0;
         let cells = if spawns {

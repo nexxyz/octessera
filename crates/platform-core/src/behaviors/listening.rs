@@ -76,13 +76,9 @@ impl<L: Listener> Default for ListeningState<L> {
 }
 
 impl<L: Listener> BehaviorWorld for ListeningState<L> {
+    /// Nothing is saved: a loaded layer starts in silence and hears the sound at its next step.
     fn init(_config: Value) -> Result<Self, String> {
         Ok(Self::default())
-    }
-
-    /// Nothing is saved: a loaded layer starts in silence and hears the sound at its next step.
-    fn restore(data: Value) -> Result<Self, String> {
-        Self::init(data)
     }
 
     fn hears() -> Option<HeardForm> {

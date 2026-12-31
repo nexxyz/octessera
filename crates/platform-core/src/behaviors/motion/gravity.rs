@@ -41,12 +41,6 @@ impl BehaviorWorld for GravityState {
         Ok(state)
     }
 
-    fn restore(data: Value) -> Result<GravityState, String> {
-        let mut state = from_config(&data);
-        state.trigger_types = triggers(&state.tiles, &state.tiles);
-        Ok(state)
-    }
-
     fn on_input(
         mut state: GravityState,
         input: DeviceInput,

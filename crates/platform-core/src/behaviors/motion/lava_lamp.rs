@@ -61,10 +61,6 @@ impl BehaviorWorld for LavaLampState {
         Ok(s)
     }
 
-    fn restore(data: Value) -> Result<LavaLampState, String> {
-        LavaLampState::init(data)
-    }
-
     fn on_input(
         mut s: LavaLampState,
         input: DeviceInput,

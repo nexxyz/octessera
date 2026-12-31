@@ -56,12 +56,6 @@ impl BehaviorWorld for RiversState {
         Ok(s)
     }
 
-    fn restore(data: Value) -> Result<RiversState, String> {
-        let mut s = from_config(&data);
-        s.trigger_types = triggers(&s.water, &s.water, &[]);
-        Ok(s)
-    }
-
     fn on_input(
         mut state: RiversState,
         input: DeviceInput,

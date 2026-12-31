@@ -58,10 +58,6 @@ impl BehaviorWorld for RaindropsState {
         Ok(from_value(&config))
     }
 
-    fn restore(data: Value) -> Result<RaindropsState, String> {
-        Ok(from_value(&data))
-    }
-
     fn on_input(
         state: RaindropsState,
         input: DeviceInput,

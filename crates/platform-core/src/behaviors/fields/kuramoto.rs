@@ -32,12 +32,6 @@ impl BehaviorWorld for KuramotoState {
         Ok(state)
     }
 
-    fn restore(data: Value) -> Result<KuramotoState, String> {
-        let mut state = state_from_config(&data);
-        state.trigger_types = trigger_types(&state.phases, &state.phases, &[], false);
-        Ok(state)
-    }
-
     /// Leaves the step's triggers in place but for a pressed tile's Activate, so a wrap that
     /// landed past the flash window still deactivates at the next step; the step plays what the
     /// input changed on the grid.

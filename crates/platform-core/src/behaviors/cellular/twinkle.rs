@@ -5,7 +5,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{
     action_item, clear_grid_item, naming_item, number_item,
 };
-use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
+use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
 use crate::behaviors::native_impl::state_codec::{array_items, number_field};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, offset_tile, GRID_HEIGHT, GRID_WIDTH};
@@ -45,25 +45,13 @@ pub struct TwinkleState {
 
 impl BehaviorWorld for TwinkleState {
     fn init(config: Value) -> Result<TwinkleState, String> {
-        let (mut state, has_tiles, removed) = state_from_value(&config);
-        if !has_tiles {
-            reseed_default(&mut state);
-            state.trigger_types = current_triggers(&state.tiles);
-        } else {
-            state.trigger_types = current_triggers(&state.tiles);
-            for index in removed {
-                state.trigger_types[index] = TileTriggerType::Deactivate;
-            }
-        }
-        Ok(state)
-    }
-
-    fn restore(data: Value) -> Result<TwinkleState, String> {
-        let (mut state, has_tiles, removed) = state_from_value(&data);
+        let has_tiles = array_items(&config, "tiles").is_some();
+        let mut state = state_from_value(&config);
+        let removed = drop_stars_over_density(&mut state);
         if !has_tiles {
             reseed_default(&mut state);
         }
-        state.trigger_types = current_triggers(&state.tiles);
+        state.trigger_types = trigger_types_from_tiles(&state.tiles, &state.tiles);
         for index in removed {
             state.trigger_types[index] = TileTriggerType::Deactivate;
         }
@@ -79,7 +67,7 @@ impl BehaviorWorld for TwinkleState {
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
                 let previous = state.tiles.clone();
                 manual_press(&mut state, grid_index(x, y));
-                state.trigger_types = transition_triggers(&previous, &state.tiles);
+                state.trigger_types = trigger_types_from_tiles(&previous, &state.tiles);
             }
             DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
                 if action_type == "reseedStars" =>
@@ -87,7 +75,7 @@ impl BehaviorWorld for TwinkleState {
                 let previous = state.tiles.clone();
                 state.rng_counter = 0;
                 reseed_default(&mut state);
-                state.trigger_types = transition_triggers(&previous, &state.tiles);
+                state.trigger_types = trigger_types_from_tiles(&previous, &state.tiles);
             }
             _ => {}
         }
@@ -128,7 +116,7 @@ impl BehaviorWorld for TwinkleState {
             }
         }
 
-        state.trigger_types = transition_triggers(&previous, &state.tiles);
+        state.trigger_types = trigger_types_from_tiles(&previous, &state.tiles);
         state
     }
 
@@ -176,7 +164,7 @@ impl BehaviorWorld for TwinkleState {
         let previous = state.tiles.clone();
         state.tiles.fill(false);
         state.ages.fill(0);
-        state.trigger_types = transition_triggers(&previous, &state.tiles);
+        state.trigger_types = trigger_types_from_tiles(&previous, &state.tiles);
     }
 
     fn reset_transport_phase(state: &mut Self) {
@@ -186,9 +174,8 @@ impl BehaviorWorld for TwinkleState {
     }
 }
 
-fn state_from_value(value: &Value) -> (TwinkleState, bool, Vec<usize>) {
-    let has_tiles = array_items(value, "tiles").is_some();
-    let mut state = TwinkleState {
+fn state_from_value(value: &Value) -> TwinkleState {
+    TwinkleState {
         tiles: normalize_tiles(array_items(value, "tiles")),
         ages: normalize_ages(array_items(value, "ages")),
         trigger_types: vec![TileTriggerType::None; TILE_COUNT],
@@ -223,9 +210,7 @@ fn state_from_value(value: &Value) -> (TwinkleState, bool, Vec<usize>) {
             u64::from(u16::MAX),
         ) as u16,
         rng_counter: number_field(value, "rngCounter", 0, 0, u64::MAX),
-    };
-    let removed = drop_stars_over_density(&mut state);
-    (state, has_tiles, removed)
+    }
 }
 
 /// Darkens every star past the first `density`, and clears the age of every dark tile; returns the
@@ -277,30 +262,6 @@ fn normalize_ages(values: Option<&[Value]>) -> Vec<u8> {
         .collect::<Vec<_>>();
     ages.resize(TILE_COUNT, 0);
     ages
-}
-
-fn current_triggers(tiles: &[bool]) -> Vec<TileTriggerType> {
-    tiles
-        .iter()
-        .map(|tile| {
-            if *tile {
-                TileTriggerType::Stable
-            } else {
-                TileTriggerType::None
-            }
-        })
-        .collect()
-}
-
-fn transition_triggers(previous: &[bool], next: &[bool]) -> Vec<TileTriggerType> {
-    (0..TILE_COUNT)
-        .map(|index| match (previous[index], next[index]) {
-            (false, true) => TileTriggerType::Activate,
-            (true, false) => TileTriggerType::Deactivate,
-            (true, true) => TileTriggerType::Stable,
-            (false, false) => TileTriggerType::None,
-        })
-        .collect()
 }
 
 fn manual_press(state: &mut TwinkleState, index: usize) {

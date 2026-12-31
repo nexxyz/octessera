@@ -90,12 +90,6 @@ impl BehaviorWorld for IsingState {
         Ok(s)
     }
 
-    fn restore(data: Value) -> Result<IsingState, String> {
-        let mut s = from_config(&data);
-        s.trigger_types = triggers(&s.spins, &s.spins);
-        Ok(s)
-    }
-
     fn on_input(mut state: IsingState, input: DeviceInput, _: &mut BehaviorContext) -> IsingState {
         let prev = state.spins.clone();
         match input {

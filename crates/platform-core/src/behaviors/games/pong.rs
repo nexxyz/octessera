@@ -80,14 +80,6 @@ impl BehaviorWorld for PongState {
         Ok(from_value(config))
     }
 
-    fn restore(data: Value) -> Result<PongState, String> {
-        Ok(from_value(data))
-    }
-
-    fn save(state: &PongState) -> Result<Value, String> {
-        serde_json::to_value(state).map_err(|error| error.to_string())
-    }
-
     fn on_input(mut state: PongState, input: DeviceInput, _: &mut BehaviorContext) -> PongState {
         let previous = tiles(&state);
         match input {

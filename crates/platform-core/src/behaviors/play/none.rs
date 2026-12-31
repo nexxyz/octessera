@@ -55,15 +55,6 @@ impl BehaviorWorld for NoneState {
             tile_intensities: None,
         }
     }
-
-    fn save(state: &NoneState) -> Result<Value, String> {
-        serde_json::to_value(state).map_err(|error| error.to_string())
-    }
-
-    /// A None layer holds nothing but its dark grid, so whatever was saved loads as that.
-    fn restore(data: Value) -> Result<NoneState, String> {
-        NoneState::init(data)
-    }
 }
 
 #[cfg(test)]

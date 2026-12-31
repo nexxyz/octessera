@@ -93,14 +93,6 @@ impl BehaviorWorld for BlockoutState {
         Ok(from_value(config))
     }
 
-    fn restore(data: Value) -> Result<BlockoutState, String> {
-        Ok(from_value(data))
-    }
-
-    fn save(state: &BlockoutState) -> Result<Value, String> {
-        serde_json::to_value(state).map_err(|error| error.to_string())
-    }
-
     fn on_input(
         mut state: BlockoutState,
         input: DeviceInput,

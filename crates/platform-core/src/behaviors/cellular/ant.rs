@@ -128,10 +128,6 @@ impl BehaviorWorld for AntState {
         next
     }
 
-    fn restore(data: Value) -> Result<AntState, String> {
-        Ok(from_value(&data))
-    }
-
     fn render_model(state: &AntState) -> BehaviorRenderModel {
         let cells = ant_cells_with_agents(state);
         BehaviorRenderModel {

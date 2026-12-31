@@ -20,8 +20,11 @@ pub(crate) trait BehaviorWorld: Sized + Serialize + DeserializeOwned {
     fn init(config: Value) -> Result<Self, String>;
 
     /// A saved state read field by field through `state_codec`, so one unreadable field loads at
-    /// its default instead of refusing the whole patch.
-    fn restore(data: Value) -> Result<Self, String>;
+    /// its default instead of refusing the whole patch: as a config of the same fields, unless a
+    /// saved world loads otherwise than a config starts one.
+    fn restore(data: Value) -> Result<Self, String> {
+        Self::init(data)
+    }
 
     fn save(state: &Self) -> Result<Value, String> {
         state_codec::serialize(state)

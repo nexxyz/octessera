@@ -49,22 +49,6 @@ impl BehaviorWorld for PredatorPreyState {
         Ok(state)
     }
 
-    fn restore(data: Value) -> Result<PredatorPreyState, String> {
-        let mut state = from_config(&data);
-        state.trigger_types = state
-            .tiles
-            .iter()
-            .map(|c| {
-                if *c == EMPTY {
-                    TileTriggerType::None
-                } else {
-                    TileTriggerType::Stable
-                }
-            })
-            .collect();
-        Ok(state)
-    }
-
     fn on_input(
         mut state: PredatorPreyState,
         input: DeviceInput,

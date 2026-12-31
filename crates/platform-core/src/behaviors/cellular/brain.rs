@@ -121,10 +121,6 @@ impl BehaviorWorld for BrainState {
         }
     }
 
-    fn restore(data: Value) -> Result<BrainState, String> {
-        Ok(from_value(&data))
-    }
-
     fn render_model(state: &BrainState) -> BehaviorRenderModel {
         BehaviorRenderModel {
             tiles: state.cells.iter().map(|cell| *cell == 1).collect(),

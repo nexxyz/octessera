@@ -42,15 +42,6 @@ impl BehaviorWorld for CyclicState {
         Ok(state)
     }
 
-    fn restore(data: Value) -> Result<CyclicState, String> {
-        let (mut state, has_cells) = state_from_config(data);
-        if !has_cells {
-            seed_cycle(&mut state);
-        }
-        state.trigger_types = triggers(&state.cells, &state.cells);
-        Ok(state)
-    }
-
     fn on_input(
         mut state: CyclicState,
         input: DeviceInput,

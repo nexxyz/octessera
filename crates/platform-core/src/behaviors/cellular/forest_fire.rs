@@ -58,15 +58,6 @@ impl BehaviorWorld for ForestFireState {
         Ok(state)
     }
 
-    fn restore(data: Value) -> Result<ForestFireState, String> {
-        let (mut state, has_cells) = state_from_config(&data);
-        if !has_cells {
-            reseed_if_needed(&mut state);
-        }
-        normalize_current_triggers(&mut state);
-        Ok(state)
-    }
-
     fn on_input(
         state: ForestFireState,
         input: DeviceInput,
