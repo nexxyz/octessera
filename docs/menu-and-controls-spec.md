@@ -346,18 +346,18 @@ Aux mappings modal:
   Auto Pan rightmost on the beat. Bus Vibrato, Chorus and Flanger move a delay time, so their
   pitch follows the wave's slope: at 90 the delay is longest, the pitch is highest at 180 and
   lowest at 0. Start, Continue, a rewind and a load line it up at once; a tempo change, a BPM LFO
-  or a measured clock moving bends its speed without a jump. A Rate Mode, Rate Note, Phase or
-  Phase Lock change while it plays glides it onto its new beat within about a second and a half
-  (its speed bends by at most 2 Hz), so the change never clicks. A beat that moved back behind
+  or a measured clock moving bends its speed without a jump. A Rate Mode, Rate Note, Phase or Phase
+  Lock change while it plays glides it onto its new place on the beat within about a second and a
+  half (its speed bends by at most 2 Hz), so the change never clicks. A place that moved back behind
   the LFO takes whichever way lands sooner: the LFO slows down, to no less than a quarter of its
-  speed, until the beat catches up, or, if that would take longer, runs on round to it at up to
+  speed, until that place catches up, or, if that would take longer, runs on round to it at up to
   4 Hz faster; so a small Phase step back on a slow note slows it briefly instead of sweeping a
-  whole wave, and it never stops. With the transport stopped it
-  keeps moving with the clock at its tempo. A note faster or slower than its `Rate` menu row allows
-  (Tremolo 0.05..40 Hz, the others 0.02..20 Hz; a 1/32T at 240 BPM is 48 Hz) plays at that limit and
-  runs on from where it is, off the beat, until the tempo brings it back in range, where it glides
-  back onto the beat the same way. With Phase Lock off a Note-mode LFO runs free at its note's
-  speed, from where it is. Hz mode is unchanged.
+  whole wave, and it never stops. With the transport stopped it keeps moving with the clock at its
+  tempo. A note faster or slower than its `Rate` menu row allows (Tremolo 0.05..40 Hz, the others
+  0.02..20 Hz; a 1/32T at 240 BPM is 48 Hz) plays at that limit and runs on from where it is, off
+  the beat, until the tempo brings it back in range, where it glides back onto the beat the same
+  way. With Phase Lock off a Note-mode LFO runs free at its note's speed, from where it is. Hz mode
+  is unchanged.
   An instrument Vibrato in Note mode with Phase Lock on follows the same rule in every voice, with
   Phase read the same way (default 0, the sine's middle heading up): each note starts on the
   beat, and a Rate Mode, Rate Note, Phase or Phase Lock change while it sounds, or a return into
@@ -1883,12 +1883,12 @@ is one of the keys under test.
     A slot another layer still holds a filter value for goes to that value instead, and a slot
     another layer's Bend lane still reaches keeps its bend. A lane whose layer has played no tile
     yet holds none. Only a filter that was sent goes back. A Delay or Retrig hit still waiting when
-    the lane goes off lands without its value, so nothing comes back after it. A MIDI channel gets each CC at 64 once,
-    however many of its slots the lane leaves, or the value last sent to a slot that stays on that
-    channel (a MIDI Inst., a MIDI Drum, or an internal slot's Send MIDI copy); an internal slot
-    still forgets its own value then. `Send MIDI` going from `all` to `midi` gives the copies'
-    gear its filter back the same way, and back to `all` sends the ones held again; so do muting
-    and unmuting an internal instrument whose copy goes out.
+    the lane goes off lands without its value, so nothing comes back after it. A MIDI channel gets
+    each CC at 64 once, however many of its slots the lane leaves, or the value last sent to a slot
+    that stays on that channel (a MIDI Inst., a MIDI Drum, or an internal slot's Send MIDI copy); an
+    internal slot still forgets its own value then. `Send MIDI` going from `all` to `midi` gives the
+    copies' gear its filter back the same way, and back to `all` sends the ones held again; so do
+    muting and unmuting an internal instrument whose copy goes out.
   - Each value lane applies its curve after `Grid Offs`: `linear` maps position `t` directly,
     `curve` uses the quadratic ease-in `t²`. Both clamp `t` to `0..1`, hit `From` and `To` exactly,
     and stay inside the inclusive range between them, including when `From > To`.
@@ -1920,10 +1920,10 @@ is one of the keys under test.
   envelope stages before Release; instrument Vibrato Delay, and Phase unless the Vibrato is in
   Note mode with Phase Lock on, where a Phase edit moves the sounding notes' wobble and eases
   them onto it as a Rate Note change does; instrument Glide and Unison), FX Rates, Attack and
-  Release, Glitch Chance and Slice, every Mode and note menu row, Phase Lock and bus LFO Phase (a locked
-  LFO or Vibrato then eases onto its new beat, see Phase Lock), Bitcrusher Bits and Downsample,
-  and instrument Vibrato Enabled, Depth and Rate (each voice moves its vibrato pitch once per
-  render block anyway).
+  Release, Glitch Chance and Slice, every Mode and note menu row, Phase Lock and bus LFO Phase (a
+  locked LFO or Vibrato then eases onto its new place on the beat, see Phase Lock), Bitcrusher Bits
+  and Downsample, and instrument Vibrato Enabled, Depth and Rate (each voice moves its vibrato pitch
+  once per render block anyway).
 - Bus Delay and Dub Throw Time, in ms or as a note (a bus Delay up to 6 s, a 1/1 at 40 BPM),
   glides to a new value like tape on a 50 ms curve whenever it changes live: a menu edit, a tempo change in note mode, Aux, a
   Fader, or modulation. A patch or config load lands on its Time at once. Either way the echoes

@@ -1,5 +1,5 @@
 //! Ten virtual minutes of the scenario patch (the straight 120 BPM factory patch before 0.9):
-//! the audio stays clean, every layer keeps playing, and events stay on the beat without
+//! the audio stays clean, every layer keeps playing, and events stay in time without
 //! drifting, gaps or bursts.
 use crate::support::{assert_clean_audio, builder, keep_audio, session, Timeline};
 use playback_runtime::scenario::BAR;
@@ -33,7 +33,7 @@ fn scenario_patch_soaks_for_ten_virtual_minutes() {
         let actual = (event.frame - timeline.played.start_frame) as f64;
         assert!(
             (actual - expected).abs() <= STAMP_SLACK_FRAMES,
-            "slot {} at pulse {} drifts {:.0} frames off the beat",
+            "slot {} at pulse {} drifts {:.0} frames off its pulse",
             event.slot,
             event.pulse,
             actual - expected

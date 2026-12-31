@@ -5,7 +5,8 @@ use self::instrument_fields::INSTRUMENT_FIELDS;
 use self::FieldTag::{Additive, Bool, Enum, Live, Named, Stepped};
 
 /// How a target field takes values: a choice, a toggle, a number that names one of several things,
-/// such as a note length, a number one source sets at a time, or a number every source adds to; a `Live` one also follows a Link LFO between steps.
+/// such as a note length, a number one source sets at a time, or a number every source adds to; a
+/// `Live` one also follows a Link LFO between steps.
 #[derive(Clone, Copy, PartialEq)]
 pub(in crate::native_runner) enum FieldTag {
     Enum,

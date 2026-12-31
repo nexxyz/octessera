@@ -213,7 +213,7 @@ fn bind_restart(runner: &mut NativeRunner) {
 }
 
 /// Restart Layer from the menu, Shift + Back, an Aux click and a Faders tile acts at once and leaves
-/// the line on the step, where it was.
+/// the line in time, where it was.
 #[test]
 fn every_restart_layer_leaves_the_line_in_time() {
     let routes: [(&str, Edit); 4] = [

@@ -561,14 +561,15 @@ which [Step Rate](link.md#events-and-scanning) moves, and while the layer scans 
 - `Invert X`/`Invert Y` use `value = 1 - norm`, so left (X) or bottom (Y) becomes max. Inversion
   retargets only the affected mapped axis through the Glide; the visual marker is never
   inverted.
-- `Glide` (saved as `smoothingMs`) is `Off` at 0, otherwise 1–5000 ms on the curved time steps
-  from [Numeric steps](../menu-and-controls-spec.md#numeric-steps). Raw markers follow the press immediately, while
-  each mapped normalized axis glides independently from its current value without overshoot, before
-  target range/step conversion. Numbers glide, such as Volume, Attack, Octave or a lane's To. A choice,
-  a switch and a number that only names something (a page, a pattern, Random Seed, a MIDI channel, a
-  note length) take the pressed value at once, and the center's with `reset-center`: a press from
-  Page X 1 to 4 brings in no page between. Elapsed time is monotonic. `sample-hold` lets an active glide finish
-  after release; `reset-center` moves the marker to center at once and glides mapped axes to 0.5.
+- `Glide` (saved as `smoothingMs`) is `Off` at 0, otherwise 1–5000 ms on the curved time steps from
+  [Numeric steps](../menu-and-controls-spec.md#numeric-steps). Raw markers follow the press
+  immediately, while each mapped normalized axis glides independently from its current value without
+  overshoot, before target range/step conversion. Numbers glide, such as Volume, Attack, Octave or a
+  lane's To. A choice, a switch and a number that only names something (a page, a pattern, Random
+  Seed, a MIDI channel, a note length) take the pressed value at once, and the center's with
+  `reset-center`: a press from Page X 1 to 4 brings in no page between. Elapsed time is monotonic.
+  `sample-hold` lets an active glide finish after release; `reset-center` moves the marker to center
+  at once and glides mapped axes to 0.5.
 - Shift + press latches that position: after release the marker and the axes stay there even with
   `reset-center` (with `sample-hold` it behaves like the normal hold), and the glide runs as usual.
   A plain press clears the latch and behaves as above. The latch is live only: never saved, never

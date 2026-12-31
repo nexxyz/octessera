@@ -573,8 +573,9 @@ Instrument menu rows offered as modulation, XY, and Aux targets:
   sets where in its wave the LFO sits on the beat, read as the instrument Vibrato's Phase: 0 the
   middle rising, 90 the top, 270 the bottom (the low point, as before the menu row existed). Vibrato,
   Chorus and Flanger move a delay time, so 90 is their longest delay and their pitch is highest
-  at 180 and lowest at 0. An edit eases the LFO onto its new beat. Turning Phase Lock off hides
-  it in place, as Rate Mode swaps its menu rows, and a binding to it then follows the rule for hidden menu rows.
+  at 180 and lowest at 0. An edit eases the LFO onto its new place on the beat. Turning Phase Lock
+  off hides it in place, as Rate Mode swaps its menu rows, and a binding to it then follows the rule
+  for hidden menu rows.
   The Mode, note, Phase Lock and Phase menu rows are mapping targets like the Delay's (no LFO; Phase
   takes whole steps like the instrument Vibrato's); an Aux turn on `Rate`, `Slice` or `Rel` turns
   the menu row the Mode shows. Global FX slots offer none of these types.
