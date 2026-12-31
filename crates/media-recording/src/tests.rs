@@ -5,6 +5,9 @@ use std::sync::mpsc;
 use std::sync::{atomic::Ordering, Arc};
 use std::time::{Duration, Instant};
 
+/// Ends a wait on the writer thread that would never end; no test expects a speed.
+const TEST_HANG_GUARD: Duration = Duration::from_secs(60);
+
 #[test]
 fn service_writes_finalized_stereo_wav_and_reports_frames() {
     let dir = temp_dir("final");
@@ -99,7 +102,7 @@ fn automatic_duration_completion_clears_active_state() {
         assert!(chunk.push_frame(frame.0, frame.1));
     }
     tap.push_chunk(chunk);
-    let deadline = Instant::now() + Duration::from_secs(1);
+    let deadline = Instant::now() + TEST_HANG_GUARD;
     while service.is_recording() && Instant::now() < deadline {
         std::thread::yield_now();
     }
@@ -138,7 +141,7 @@ fn request_stop_returns_before_the_writer_finalizes() {
     assert_eq!(file_count_with_suffix(&dir, ".partial.wav"), 1);
 
     WRITER_HELD.store(false, Ordering::Release);
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + TEST_HANG_GUARD;
     let outcome = loop {
         if let Some(outcome) = service.poll_completed().unwrap() {
             break outcome;

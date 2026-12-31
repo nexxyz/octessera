@@ -117,8 +117,9 @@ fn aux_revisions_keep_the_first_deadline_and_worker_persists_the_latest_default_
     let mut runner = runner_with_aux_mapping(true, true);
     let mut pending = PendingPiPersistence::default();
 
+    let before_edit = Instant::now();
     aux_turn(&mut runner, -1);
-    let first_revision = runner.persistence_intent_at(Instant::now());
+    let first_revision = runner.persistence_intent_at(before_edit);
     assert!(first_revision.is_none());
     std::thread::sleep(Duration::from_millis(160));
     let first_poll = Instant::now();
@@ -148,8 +149,8 @@ fn aux_revisions_keep_the_first_deadline_and_worker_persists_the_latest_default_
     assert!(!root.join("store/default.patch.json").exists());
 
     std::thread::sleep(Duration::from_millis(1_800));
-    aux_turn(&mut runner, -1);
     let before_debounce = Instant::now();
+    aux_turn(&mut runner, -1);
     assert!(runner.persistence_intent_at(before_debounce).is_none());
     apply_autosave_at(
         &mut pending,
