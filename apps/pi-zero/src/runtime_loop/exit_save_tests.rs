@@ -1,7 +1,6 @@
 use super::*;
 use crate::render::HardwareRenderTargets;
 use crate::runtime_dispatch::{dispatch_runtime_message, process_runtime_output};
-use playback_runtime::{NativeRunnerConfig, RuntimeConfig};
 use serde_json::{json, Value};
 use std::sync::Arc;
 
@@ -81,13 +80,11 @@ fn edited_store(name: &str) -> EditedStore {
     let mut full_default: Value = playback_runtime::pi_default_config();
     full_default["runtimeConfig"]["autoSaveDefault"] = json!(true);
     full_default["runtimeConfig"]["rollingBackups"] = json!(false);
-    let mut runner = NativeRunner::new(NativeRunnerConfig {
-        audio_optimization_capacity_available: true,
-        host_saves_patches: true,
-        ..NativeRunnerConfig::default()
-    })
-    .unwrap();
+    let (mut playback, mut runner) =
+        crate::runtime_init::new_runtime(playback_runtime::AudioOptimization::Latency, true)
+            .unwrap();
     runner.apply_config_payload(full_default.clone()).unwrap();
+    runner.finish_startup_load();
     runner.skip_startup_splash();
     runner
         .test_focus_menu_item("aux:0:turn.instruments.0.synth.osc1.levelPct")
@@ -102,7 +99,6 @@ fn edited_store(name: &str) -> EditedStore {
     crate::pi_store_test_support::write_pair(&store, &full_default);
     let default_path = store.join("default.patch.json");
     std::fs::remove_file(&default_path).unwrap();
-    let mut playback = PlaybackRuntime::new(RuntimeConfig::default());
     let mut adapter = PiHostAdapter::new(
         None,
         store,
