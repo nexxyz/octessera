@@ -16,9 +16,7 @@ function runtimeErrorIdentity(error: RuntimeErrorMetadata): string {
   ].join(':');
 }
 
-export function storageErrorTitle(
-  operation: RuntimeErrorMetadata['operation'],
-): string {
+export function storageErrorTitle(operation: string): string {
   if (operation.startsWith('store_save') || operation === 'persistence') {
     return "Can't save";
   }
