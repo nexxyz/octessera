@@ -5,8 +5,6 @@ use super::super::fx_param_glide::FxSlotGlides;
 use super::super::fx_params::{FxBusParams, FxKind};
 use super::super::tempo_clock::Beat;
 use super::super::types::BUS_SLOTS_PER_BUS;
-#[cfg(feature = "routing-tree-executor")]
-use super::source_worker_load::SOURCE_WORKER_MAX_COST_UNITS;
 
 mod idle;
 
@@ -105,37 +103,27 @@ pub(super) struct BusChainCarrier {
     pub(super) logical_bus_id: usize,
     pub(super) owner: Option<BusChainOwner>,
     pub(super) scratch: BusChainBlockScratch,
-    #[cfg(feature = "routing-tree-executor")]
-    pub(super) routing_tree_spread_state: Option<super::render_routing::FxBusOutputSpreadState>,
+    pub(super) routing_tree_spread_state: super::render_routing::FxBusOutputSpreadState,
 }
 
 #[cfg(feature = "routing-tree-executor")]
 impl BusChainCarrier {
-    pub(super) fn new(logical_bus_id: usize, owner: Option<BusChainOwner>) -> Self {
+    pub(super) fn new(logical_bus_id: usize, sample_rate: u32) -> Self {
         Self {
             logical_bus_id,
-            owner,
+            owner: None,
             scratch: BusChainBlockScratch::new(),
-            #[cfg(feature = "routing-tree-executor")]
-            routing_tree_spread_state: None,
+            routing_tree_spread_state: super::render_routing::FxBusOutputSpreadState::new(
+                sample_rate,
+            ),
         }
-    }
-
-    pub(super) fn cost_units(&self) -> u16 {
-        self.owner.as_ref().map_or(0, BusChainOwner::cost_units)
     }
 
     pub(super) fn silence(&mut self) {
         if let Some(owner) = self.owner.as_mut() {
             owner.silence();
         }
-        if let Some(spread) = self.routing_tree_spread_state.as_mut() {
-            spread.silence();
-        }
-    }
-
-    pub(super) fn within_worker_capacity(&self) -> bool {
-        self.cost_units() <= SOURCE_WORKER_MAX_COST_UNITS
+        self.routing_tree_spread_state.silence();
     }
 }
 

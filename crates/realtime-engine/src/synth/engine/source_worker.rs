@@ -4,7 +4,6 @@ use super::routing_tree::worker::RoutingTreeOutputBlock;
 use super::source_worker_health::{SourceWorkerHealth, SourceWorkerHealthState};
 use super::source_worker_load::SourceWorkerLoad;
 use super::source_worker_protocol::{RoutingTreeWork, WorkStamp};
-use super::SynthEngine;
 use crossbeam_channel::{Receiver, Sender};
 use std::sync::Arc;
 #[cfg(any(test, feature = "test-support"))]
@@ -25,12 +24,10 @@ pub struct SourceWorkerRuntime {
     next_sequence: u64,
     expected_stamp: Option<WorkStamp>,
     in_flight_mask: u8,
-    completed_mask: u8,
     sample_rate: u32,
     lookahead_frames: usize,
     routing_output_spares: [RoutingTreeOutputBlock; SOURCE_WORKER_COUNT],
     routing_output_stamp: Option<WorkStamp>,
-    routing_output_ready: bool,
     routing_tree_reprime_pending: bool,
     routing_absolute_deadline: Option<Instant>,
     #[cfg(any(test, feature = "test-support"))]
@@ -60,21 +57,6 @@ impl SourceWorkerRuntime {
         self.home_txs.iter().all(Sender::is_full)
     }
 
-    fn lease_home(&self, parity: usize) -> Option<OwnerLease> {
-        let owner = self.home_rxs[parity].try_recv().ok()?;
-        Some(OwnerLease {
-            owner: Some(owner),
-            parity,
-            home_tx: self.home_txs[parity].clone(),
-            fault_tx: self.fault_txs[parity].clone(),
-            health: Arc::clone(&self.health),
-        })
-    }
-
-    fn home_is_empty(&self, parity: usize) -> bool {
-        !self.home_txs[parity].is_full()
-    }
-
     fn latch_dispatch_failure(&self) {
         self.health.latch(SourceWorkerHealth::DispatchFailed);
     }
@@ -91,8 +73,6 @@ impl SourceWorkerRuntime {
 mod mailboxes;
 
 mod deadlines;
-
-mod quantum;
 
 #[cfg(test)]
 mod controls;
@@ -118,8 +98,6 @@ mod routing_tree_pipeline;
 
 #[cfg(feature = "routing-tree-executor")]
 pub(super) mod carrier_transfer;
-#[cfg(feature = "routing-tree-executor")]
-mod carrier_transfer_bus;
 #[cfg(feature = "routing-tree-executor")]
 mod lease;
 #[cfg(feature = "routing-tree-executor")]

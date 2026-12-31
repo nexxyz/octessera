@@ -1,276 +1,120 @@
+use super::super::super::types::BUS_COUNT;
 use super::super::bus_chain_owner::BusChainCarrier;
-use super::super::routing_tree::state::source_voices_away;
+use super::super::routing_tree::state;
 use super::super::SynthEngine;
-use super::carrier_transfer_bus::combine_bus_carriers;
 use super::lease::OwnerLease;
 use super::lifecycle::OwnerEnvelope;
-use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
 
-struct OwnerReturnData {
-    parity: usize,
-    routing_tree: Option<super::super::routing_tree::worker::RoutingTreeOwnerData>,
-}
-
-pub(super) fn with_both_source_owners_for_routing_tree_controls<R>(
+/// Gives the engine everything the two owners hold while `operation` runs, then hands it back
+/// out by the assignment the operation left.
+pub(super) fn with_owner_state_home<R>(
     engine: &mut SynthEngine,
-    first: &mut OwnerLease,
-    second: &mut OwnerLease,
-    operation: impl FnOnce(
-        &mut SynthEngine,
-        &mut [Option<BusChainCarrier>; super::super::super::types::BUS_COUNT],
-    ) -> Result<R, ()>,
-) -> Result<R, ()> {
-    with_both_source_owners_inner(engine, first, second, |engine, carriers| {
-        if !super::super::routing_tree::state::sync_routing_tree_spread_states_to_engine(
-            engine, carriers,
-        ) {
-            return Err(());
-        }
-        let result = operation(engine, carriers);
-        if !super::super::routing_tree::state::sync_routing_tree_spread_states_to_carriers(
-            engine, carriers,
-        ) {
-            return Err(());
-        }
-        result
-    })?
-}
-
-fn with_both_source_owners_inner<R>(
-    engine: &mut SynthEngine,
-    first: &mut OwnerLease,
-    second: &mut OwnerLease,
-    operation: impl FnOnce(
-        &mut SynthEngine,
-        &mut [Option<BusChainCarrier>; super::super::super::types::BUS_COUNT],
-    ) -> R,
-) -> Result<R, ()> {
-    let Some(first_owner) = first.take_owner() else {
-        return Err(());
+    leases: &mut [OwnerLease; 2],
+    operation: impl FnOnce(&mut SynthEngine) -> Result<R, ()>,
+) -> Option<R> {
+    let [Some(first), Some(second)] = leases.each_mut().map(|lease| lease.owner.as_mut()) else {
+        return None;
     };
-    let Some(second_owner) = second.take_owner() else {
-        first.restore_owner(first_owner);
-        return Err(());
-    };
-    if !valid_owner_pair(engine, &first_owner, &second_owner) {
-        first.restore_owner(first_owner);
-        second.restore_owner(second_owner);
-        return Err(());
-    }
-    let Some(assignment) = engine.routing_tree_assignment() else {
-        first.restore_owner(first_owner);
-        second.restore_owner(second_owner);
-        return Err(());
-    };
-    let Some(first_routing_tree) = first_owner.routing_tree.as_ref() else {
-        first.restore_owner(first_owner);
-        second.restore_owner(second_owner);
-        return Err(());
-    };
-    let Some(second_routing_tree) = second_owner.routing_tree.as_ref() else {
-        first.restore_owner(first_owner);
-        second.restore_owner(second_owner);
-        return Err(());
-    };
-    if !super::super::routing_tree::state::preflight_owner_state(
-        engine,
-        &assignment,
-        first_routing_tree,
-        second_routing_tree,
-    ) {
-        first.restore_owner(first_owner);
-        second.restore_owner(second_owner);
-        return Err(());
-    }
-    let OwnerEnvelope {
-        parity: first_parity,
-        bus_carriers: first_carriers,
-        routing_tree: mut first_routing_tree,
-    } = first_owner;
-    let OwnerEnvelope {
-        parity: second_parity,
-        bus_carriers: second_carriers,
-        routing_tree: mut second_routing_tree,
-    } = second_owner;
-    let mut bus_carriers = combine_bus_carriers(first_carriers, second_carriers);
-    let operation_result = catch_unwind(AssertUnwindSafe(|| {
-        install_bus_chain_owners_after_check(engine, &mut bus_carriers);
-        let Some(first_routing_tree) = first_routing_tree.as_mut() else {
-            panic!("routing-tree owner state missing");
-        };
-        let Some(second_routing_tree) = second_routing_tree.as_mut() else {
-            panic!("routing-tree owner state missing");
-        };
-        if !super::super::routing_tree::state::move_owner_state_to_engine(
+    if !engine.bus_mix.chains.is_empty()
+        || !buses_match_workers(first, second, engine.bus_mix.pan_pos.len())
+        || !state::move_owner_state_to_engine(
             engine,
-            first_routing_tree,
-            second_routing_tree,
-        ) {
-            panic!("routing-tree owner state transfer failed");
+            &mut first.routing_tree,
+            &mut second.routing_tree,
+        )
+    {
+        return None;
+    }
+    for bus in 0..BUS_COUNT {
+        let carrier = first.bus_carriers[bus]
+            .as_mut()
+            .or(second.bus_carriers[bus].as_mut())?;
+        if let Some(chain) = carrier.owner.take() {
+            engine.bus_mix.chains.push(chain);
         }
-        let result = operation(engine, &mut bus_carriers);
-        let Some(assignment) = engine.routing_tree_assignment() else {
-            panic!("routing-tree assignment missing after control");
-        };
-        if !super::super::routing_tree::state::move_engine_state_to_owners(
+    }
+    swap_spread_states(engine, first, second);
+    let result = operation(engine);
+    swap_spread_states(engine, first, second);
+    hand_out_engine_state(engine, first, second)?;
+    result.ok()
+}
+
+/// Moves the engine's voices, Play FX and bus chains to the worker each belongs to.
+pub(in crate::synth::engine) fn hand_out_engine_state(
+    engine: &mut SynthEngine,
+    first: &mut OwnerEnvelope,
+    second: &mut OwnerEnvelope,
+) -> Option<()> {
+    let assignment = engine.routing_tree_assignment()?;
+    let chains = &engine.bus_mix.chains;
+    if chains.len() > BUS_COUNT
+        || chains
+            .iter()
+            .enumerate()
+            .any(|(bus, chain)| chain.logical_bus_id != bus)
+        || !state::move_engine_state_to_owners(
             engine,
             &assignment,
-            first_routing_tree,
-            second_routing_tree,
-        ) {
-            panic!("routing-tree owner state transfer failed");
-        }
-        let carriers = take_bus_chain_owners(engine, &mut bus_carriers);
-        (result, carriers)
-    }));
-    let first_data = OwnerReturnData {
-        parity: first_parity,
-        routing_tree: first_routing_tree,
-    };
-    let second_data = OwnerReturnData {
-        parity: second_parity,
-        routing_tree: second_routing_tree,
-    };
-    match operation_result {
-        Ok((result, true)) => {
-            restore_owner_pair(first, second, first_data, second_data, bus_carriers);
-            Ok(result)
-        }
-        Ok((_, false)) => {
-            let _ = take_bus_chain_owners(engine, &mut bus_carriers);
-            restore_owner_pair(first, second, first_data, second_data, bus_carriers);
-            Err(())
-        }
-        Err(payload) => {
-            let _ = take_bus_chain_owners(engine, &mut bus_carriers);
-            restore_owner_pair(first, second, first_data, second_data, bus_carriers);
-            resume_unwind(payload);
-        }
+            &mut first.routing_tree,
+            &mut second.routing_tree,
+        )
+    {
+        return None;
     }
-}
-
-fn valid_owner_pair(engine: &SynthEngine, first: &OwnerEnvelope, second: &OwnerEnvelope) -> bool {
-    first.parity == 0
-        && second.parity == 1
-        && source_voices_away(engine)
-        && engine.bus_mix.chains.is_empty()
-        && engine.bus_mix.pan_pos.len() <= super::super::super::types::BUS_COUNT
-        && valid_bus_carrier_pair(first, second, engine.bus_mix.pan_pos.len())
-}
-
-fn valid_bus_carrier_pair(first: &OwnerEnvelope, second: &OwnerEnvelope, bus_count: usize) -> bool {
-    (0..super::super::super::types::BUS_COUNT).all(|logical_bus_id| {
-        if usize::from(first.bus_carriers[logical_bus_id].is_some())
-            + usize::from(second.bus_carriers[logical_bus_id].is_some())
-            != 1
-        {
-            return false;
-        }
-        let carrier = first.bus_carriers[logical_bus_id]
-            .as_ref()
-            .or_else(|| second.bus_carriers[logical_bus_id].as_ref());
-        let Some(carrier) = carrier else {
-            return false;
-        };
-        if carrier.logical_bus_id != logical_bus_id || !carrier.within_worker_capacity() {
-            return false;
-        }
-        let actual_parity = if first.bus_carriers[logical_bus_id].is_some() {
-            first.parity
+    let mut chains = engine.bus_mix.chains.drain(..);
+    for bus in 0..BUS_COUNT {
+        let mut carrier = first.bus_carriers[bus]
+            .take()
+            .or_else(|| second.bus_carriers[bus].take())?;
+        carrier.owner = chains.next();
+        let worker = bus_worker(&carrier, bus);
+        let owner = if worker == first.parity {
+            &mut *first
         } else {
-            second.parity
+            &mut *second
         };
-        let expected_parity = carrier
-            .owner
-            .as_ref()
-            .and_then(|owner| owner.assigned_worker)
-            .unwrap_or(logical_bus_id % 2);
-        carrier.owner.is_some() == (logical_bus_id < bus_count)
-            && actual_parity == expected_parity
-            && carrier
-                .owner
-                .as_ref()
-                .and_then(|owner| owner.assigned_worker)
-                .is_none_or(|assigned_worker| assigned_worker == actual_parity)
-    })
+        owner.bus_carriers[bus] = Some(carrier);
+    }
+    Some(())
 }
 
-fn install_bus_chain_owners_after_check(
+/// Whether every bus is with exactly one owner, the one whose worker runs it, and has its chain
+/// if it is one of the `bus_count` in use.
+fn buses_match_workers(first: &OwnerEnvelope, second: &OwnerEnvelope, bus_count: usize) -> bool {
+    bus_count <= BUS_COUNT
+        && (0..BUS_COUNT).all(|bus| {
+            let (carrier, parity) = match (&first.bus_carriers[bus], &second.bus_carriers[bus]) {
+                (Some(carrier), None) => (carrier, first.parity),
+                (None, Some(carrier)) => (carrier, second.parity),
+                _ => return false,
+            };
+            carrier.logical_bus_id == bus
+                && carrier.owner.is_some() == (bus < bus_count)
+                && bus_worker(carrier, bus) == parity
+        })
+}
+
+/// A bus without FX has no worker of its own and alternates between the two.
+fn bus_worker(carrier: &BusChainCarrier, bus: usize) -> usize {
+    carrier
+        .owner
+        .as_ref()
+        .and_then(|chain| chain.assigned_worker)
+        .unwrap_or(bus % 2)
+}
+
+fn swap_spread_states(
     engine: &mut SynthEngine,
-    carriers: &mut [Option<BusChainCarrier>; super::super::super::types::BUS_COUNT],
+    first: &mut OwnerEnvelope,
+    second: &mut OwnerEnvelope,
 ) {
-    for carrier in carriers.iter_mut().flatten() {
-        if let Some(owner) = carrier.owner.take() {
-            engine.bus_mix.chains.push(owner);
-        }
+    let carriers = first
+        .bus_carriers
+        .iter_mut()
+        .zip(&mut second.bus_carriers)
+        .filter_map(|(first, second)| first.as_mut().or(second.as_mut()));
+    for (carrier, state) in carriers.zip(&mut engine.bus_mix.output_spread_state) {
+        std::mem::swap(&mut carrier.routing_tree_spread_state, state);
     }
-}
-
-fn take_bus_chain_owners(
-    engine: &mut SynthEngine,
-    carriers: &mut [Option<BusChainCarrier>; super::super::super::types::BUS_COUNT],
-) -> bool {
-    if engine.bus_mix.chains.len() > super::super::super::types::BUS_COUNT {
-        return false;
-    }
-    let mut seen = [false; super::super::super::types::BUS_COUNT];
-    if engine.bus_mix.chains.iter().any(|owner| {
-        let Some(seen) = seen.get_mut(owner.logical_bus_id) else {
-            return true;
-        };
-        if *seen {
-            return true;
-        }
-        *seen = true;
-        false
-    }) {
-        return false;
-    }
-    let mut owners = std::mem::take(&mut engine.bus_mix.chains);
-    for owner in owners.drain(..) {
-        let logical_bus_id = owner.logical_bus_id;
-        let carrier = carriers[logical_bus_id]
-            .as_mut()
-            .expect("validated bus carrier");
-        debug_assert!(carrier.owner.is_none());
-        carrier.owner = Some(owner);
-    }
-    engine.bus_mix.chains = owners;
-    true
-}
-
-fn restore_owner_pair(
-    first: &mut OwnerLease,
-    second: &mut OwnerLease,
-    first_data: OwnerReturnData,
-    second_data: OwnerReturnData,
-    mut carriers: [Option<BusChainCarrier>; super::super::super::types::BUS_COUNT],
-) {
-    let mut first_carriers = std::array::from_fn(|_| None);
-    let mut second_carriers = std::array::from_fn(|_| None);
-    for (logical_bus_id, carrier) in carriers.iter_mut().enumerate() {
-        let Some(carrier) = carrier.take() else {
-            continue;
-        };
-        let parity = carrier
-            .owner
-            .as_ref()
-            .and_then(|owner| owner.assigned_worker)
-            .unwrap_or(logical_bus_id % 2);
-        if parity == first_data.parity {
-            first_carriers[logical_bus_id] = Some(carrier);
-        } else {
-            second_carriers[logical_bus_id] = Some(carrier);
-        }
-    }
-    first.restore_owner(OwnerEnvelope {
-        parity: first_data.parity,
-        bus_carriers: first_carriers,
-        routing_tree: first_data.routing_tree,
-    });
-    second.restore_owner(OwnerEnvelope {
-        parity: second_data.parity,
-        bus_carriers: second_carriers,
-        routing_tree: second_data.routing_tree,
-    });
 }

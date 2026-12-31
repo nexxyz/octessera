@@ -3,57 +3,35 @@ use super::lifecycle::OwnerEnvelope;
 use crossbeam_channel::Sender;
 use std::sync::Arc;
 
+/// An owner out of its home mailbox. One that is dropped instead of returned home goes to fault
+/// escrow, so the audio thread never frees it, and ends the workers' health.
 pub(super) struct OwnerLease {
     pub(super) owner: Option<OwnerEnvelope>,
-    pub(super) parity: usize,
     pub(super) home_tx: Sender<OwnerEnvelope>,
     pub(super) fault_tx: Sender<OwnerEnvelope>,
     pub(super) health: Arc<SourceWorkerHealthState>,
 }
 
 impl OwnerLease {
-    pub(super) fn take_owner(&mut self) -> Option<OwnerEnvelope> {
-        self.owner.take()
-    }
-
-    pub(super) fn restore_owner(&mut self, owner: OwnerEnvelope) {
-        self.owner = Some(owner);
-    }
-
-    pub(super) fn return_home(&mut self) {
-        let Some(owner) = self.owner.take() else {
-            return;
-        };
-        match self.home_tx.try_send(owner) {
-            Ok(()) => {}
-            Err(error) => {
-                self.health.latch(SourceWorkerHealth::CompletionFailed);
-                self.return_fault_owner(error.into_inner());
-            }
-        }
-    }
-
-    pub(super) fn return_fault(&mut self) {
-        let Some(owner) = self.owner.take() else {
-            return;
-        };
-        self.health.latch(SourceWorkerHealth::CompletionFailed);
-        self.return_fault_owner(owner);
-    }
-
-    fn return_fault_owner(&mut self, owner: OwnerEnvelope) {
-        match self.fault_tx.try_send(owner) {
-            Ok(()) => {}
-            Err(error) => {
-                self.health.latch(SourceWorkerHealth::CompletionFailed);
-                self.owner = Some(error.into_inner());
-            }
+    pub(super) fn return_home(mut self) {
+        if let Some(owner) = self.owner.take() {
+            self.owner = self
+                .home_tx
+                .try_send(owner)
+                .err()
+                .map(|error| error.into_inner());
         }
     }
 }
 
 impl Drop for OwnerLease {
     fn drop(&mut self) {
-        self.return_fault();
+        let Some(owner) = self.owner.take() else {
+            return;
+        };
+        self.health.latch(SourceWorkerHealth::CompletionFailed);
+        if let Err(error) = self.fault_tx.try_send(owner) {
+            self.owner = Some(error.into_inner());
+        }
     }
 }

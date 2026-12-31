@@ -1,26 +1,20 @@
+use super::super::bus_chain_owner::BusChainCarrier;
 use super::super::mix_stage::{stage_mix_block, MixStageBlock, MixStageBus, MixStageContext};
-use super::super::render_routing::FxBusOutputSpreadState;
-use super::super::source_worker::lifecycle::OwnerEnvelope;
 use super::worker::{RoutingTreeOwnerData, RoutingTreeWorkerContext};
 use crate::synth::tempo_clock::Beat;
 use crate::synth::types::BUS_COUNT;
 use crate::synth::voice_pool::PooledVoice;
 
 pub(super) fn stage_components(
-    owner: &mut OwnerEnvelope,
+    worker: u8,
+    bus_carriers: &mut [Option<BusChainCarrier>; BUS_COUNT],
     routing: &mut RoutingTreeOwnerData,
     context: &RoutingTreeWorkerContext,
     frames: usize,
     tempo: Beat,
 ) -> Result<(), ()> {
-    let worker = owner.parity as u8;
     let mut buses: [Option<MixStageBus<'_>>; BUS_COUNT] = std::array::from_fn(|_| None);
-    for (bus, carrier) in owner
-        .bus_carriers
-        .iter_mut()
-        .enumerate()
-        .take(context.bus_count)
-    {
+    for (bus, carrier) in bus_carriers.iter_mut().enumerate().take(context.bus_count) {
         if context.bus_worker[bus] != worker {
             continue;
         }
@@ -30,13 +24,10 @@ pub(super) fn stage_components(
         let Some(chain) = carrier.owner.as_mut() else {
             continue;
         };
-        let spread = carrier
-            .routing_tree_spread_state
-            .get_or_insert_with(|| FxBusOutputSpreadState::new(context.sample_rate));
         buses[bus] = Some(MixStageBus {
             chain,
             scratch: &mut carrier.scratch,
-            spread,
+            spread: &mut carrier.routing_tree_spread_state,
         });
     }
     for frame in 0..frames {
@@ -77,35 +68,26 @@ pub(super) fn stage_components(
         },
         &mut buses,
     )?;
-    routing.output.active_synth_voices = routing
-        .source_bank
-        .as_ref()
-        .map(|bank| bank.synth.iter().filter(|voice| voice.active).count())
-        .unwrap_or(0);
-    routing.output.active_sample_voices = routing
-        .source_bank
-        .as_ref()
-        .map(|bank| bank.sample.iter().filter(|voice| voice.active).count())
-        .unwrap_or(0);
-    routing.output.sounding_voices = routing.source_bank.as_ref().map_or(0, |bank| {
-        bank.synth
+    let bank = &routing.source_bank;
+    routing.output.active_synth_voices = bank.synth.iter().filter(|voice| voice.active).count();
+    routing.output.active_sample_voices = bank.sample.iter().filter(|voice| voice.active).count();
+    routing.output.sounding_voices = bank
+        .synth
+        .iter()
+        .filter(|voice| is_sounding(*voice))
+        .count()
+        + bank
+            .sample
             .iter()
             .filter(|voice| is_sounding(*voice))
-            .count()
-            + bank
-                .sample
-                .iter()
-                .filter(|voice| is_sounding(*voice))
-                .count()
-    });
+            .count();
     routing.output.active_preview_sample_voices = routing
         .preview_sample_voices
         .iter()
         .filter(|voice| voice.is_some())
         .count();
     routing.output.active_momentary_fx = routing.momentary_fx.len();
-    routing.output.active_bus_fx_slots = owner
-        .bus_carriers
+    routing.output.active_bus_fx_slots = bus_carriers
         .iter()
         .filter_map(|carrier| carrier.as_ref().and_then(|carrier| carrier.owner.as_ref()))
         .map(|chain| chain.active_slot_count)

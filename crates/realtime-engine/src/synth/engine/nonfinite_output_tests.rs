@@ -249,11 +249,7 @@ fn routing_tree_retires_held_play_fx_a_nan_reached() {
     assert!(engine.momentary_fx.is_empty());
     assert!(runtime.collect_wait_for_test(&mut engine));
     let owners = runtime.take_home_owners_for_test().expect("worker owners");
-    let routings = || {
-        owners
-            .iter()
-            .filter_map(|owner| owner.routing_tree.as_ref())
-    };
+    let routings = || owners.iter().map(|owner| &owner.routing_tree);
     assert!(routings().all(|routing| routing.momentary_fx.is_empty()));
     let worker_retired: usize = routings()
         .map(|routing| routing.retired_momentary_fx.iter().flatten().count())

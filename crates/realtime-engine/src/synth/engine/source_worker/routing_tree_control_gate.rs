@@ -1,7 +1,8 @@
-use super::super::routing_tree::worker::RoutingTreeWorkerContext;
 use super::super::source_worker_health::SourceWorkerHealth;
 use super::super::SynthEngine;
-use super::carrier_transfer;
+use super::carrier_transfer::with_owner_state_home;
+use super::lease::OwnerLease;
+use super::routing_tree_pipeline::reassert_routing_tree_bus_assignments;
 use super::SourceWorkerRuntime;
 
 impl SourceWorkerRuntime {
@@ -11,53 +12,23 @@ impl SourceWorkerRuntime {
         effective_sample_clock: u64,
         apply: impl FnOnce(&mut SynthEngine) -> Result<R, ()>,
     ) -> Option<R> {
-        if self.in_flight_mask != 0
-            || self.completed_mask != 0
+        if self.expected_stamp.is_some()
             || !self.home_is_ready()
             || self.health.status() != SourceWorkerHealth::Healthy
         {
             return None;
         }
-        let mut first = self.lease_home(0)?;
-        let Some(mut second) = self.lease_home(1) else {
-            first.return_fault();
-            return None;
-        };
-        let Some(assignment) = engine.routing_tree_assignment() else {
-            first.return_fault();
-            second.return_fault();
-            return None;
-        };
-        let Some(context) =
-            RoutingTreeWorkerContext::from_engine(engine, &assignment, effective_sample_clock)
-        else {
-            first.return_fault();
-            second.return_fault();
-            return None;
-        };
-        super::routing_tree_pipeline::reassert_routing_tree_bus_assignments(
-            &mut first,
-            &mut second,
-            &context,
+        let assignment = engine.routing_tree_assignment()?;
+        let mut leases = self.lease_homes()?;
+        reassert_routing_tree_bus_assignments(
+            &mut leases,
+            &assignment,
+            engine.bus_mix.pan_pos.len(),
         );
-        let result = carrier_transfer::with_both_source_owners_for_routing_tree_controls(
-            engine,
-            &mut first,
-            &mut second,
-            |engine, _| {
-                engine.with_routing_tree_source_event_sample_clock(effective_sample_clock, apply)
-            },
-        );
-        match result {
-            Ok(result) => {
-                first.return_home();
-                second.return_home();
-                Some(result)
-            }
-            Err(()) => {
-                self.latch_completion_failure();
-                None
-            }
-        }
+        let result = with_owner_state_home(engine, &mut leases, |engine| {
+            engine.with_routing_tree_source_event_sample_clock(effective_sample_clock, apply)
+        })?;
+        leases.into_iter().for_each(OwnerLease::return_home);
+        Some(result)
     }
 }

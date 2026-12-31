@@ -6,7 +6,7 @@ pub(in crate::synth::engine) struct OwnerEnvelope {
     pub(in crate::synth::engine) bus_carriers: [Option<
         super::super::bus_chain_owner::BusChainCarrier,
     >; super::super::super::types::BUS_COUNT],
-    pub(in crate::synth::engine) routing_tree: Option<RoutingTreeOwnerData>,
+    pub(in crate::synth::engine) routing_tree: RoutingTreeOwnerData,
 }
 
 pub(in crate::synth::engine) struct RoutingTreeWork {

@@ -29,8 +29,4 @@ impl SourceWorkerRuntime {
                 .expect("routing-tree deadline overflow"),
         );
     }
-
-    pub(super) fn clear_routing_absolute_deadline(&mut self) {
-        self.routing_absolute_deadline = None;
-    }
 }

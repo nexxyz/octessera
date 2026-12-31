@@ -29,14 +29,12 @@ fn routing_tree_completed_preview_and_momentary_payloads_retire_with_fifo_owners
     let owners = runtime.take_home_owners_for_test().expect("worker owners");
     let retired_preview = owners
         .iter()
-        .filter_map(|owner| owner.routing_tree.as_ref())
-        .flat_map(|owner| owner.retired_preview_samples.iter())
+        .flat_map(|owner| owner.routing_tree.retired_preview_samples.iter())
         .flatten()
         .count();
     let retired_momentary = owners
         .iter()
-        .filter_map(|owner| owner.routing_tree.as_ref())
-        .flat_map(|owner| owner.retired_momentary_fx.iter())
+        .flat_map(|owner| owner.routing_tree.retired_momentary_fx.iter())
         .flatten()
         .count();
     assert_eq!(retired_preview, 1);
@@ -114,14 +112,11 @@ fn second_worker_sample_buffers(runtime: &SourceWorkerRuntime) -> usize {
     let owners = runtime.take_home_owners_for_test().expect("worker owners");
     let held = owners[1]
         .routing_tree
-        .as_ref()
-        .and_then(|routing| routing.source_bank.as_ref())
-        .map_or(0, |bank| {
-            bank.sample
-                .iter()
-                .filter(|voice| voice.buffer.is_some())
-                .count()
-        });
+        .source_bank
+        .sample
+        .iter()
+        .filter(|voice| voice.buffer.is_some())
+        .count();
     runtime.return_home_owners_for_test(owners);
     held
 }

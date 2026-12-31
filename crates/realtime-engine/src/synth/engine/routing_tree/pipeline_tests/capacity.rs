@@ -232,7 +232,7 @@ fn recovered_profile(
     engine: &mut SynthEngine,
 ) -> crate::synth::SynthProfileSnapshot {
     runtime
-        .with_recovered_owners(engine, |engine| engine.profile_snapshot())
+        .with_controls_ready(engine, |engine| engine.profile_snapshot())
         .expect("recovered source owners")
 }
 

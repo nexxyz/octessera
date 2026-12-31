@@ -92,7 +92,7 @@ fn routing_tree_deadline_clears_after_recovery() {
     runtime.set_pause_for_parity_for_test(0, false);
     runtime.set_deadline_for_test(Duration::from_secs(1));
     let recovery_deadline = Instant::now() + Duration::from_secs(1);
-    while !runtime.refresh_recovery(&mut engine) {
+    while !runtime.collect_wait_for_test(&mut engine) {
         assert!(Instant::now() < recovery_deadline);
         thread::yield_now();
     }

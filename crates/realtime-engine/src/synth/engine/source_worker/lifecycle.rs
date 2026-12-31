@@ -59,12 +59,10 @@ impl SourceWorkerLifecycle {
             next_sequence: 0,
             expected_stamp: None,
             in_flight_mask: 0,
-            completed_mask: 0,
             sample_rate,
             lookahead_frames,
             routing_output_spares: std::array::from_fn(|_| RoutingTreeOutputBlock::new()),
             routing_output_stamp: None,
-            routing_output_ready: false,
             routing_tree_reprime_pending: false,
             routing_absolute_deadline: None,
             #[cfg(any(test, feature = "test-support"))]

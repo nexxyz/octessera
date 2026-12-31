@@ -32,6 +32,15 @@ impl RoutingTreeSourceBank {
         })
     }
 
+    /// The slot of every active voice.
+    pub(super) fn active_slots(&self) -> impl Iterator<Item = usize> + '_ {
+        let synth = self.synth.iter().filter(|voice| voice.active);
+        let sample = self.sample.iter().filter(|voice| voice.active);
+        synth
+            .map(|voice| voice.instrument_slot as usize)
+            .chain(sample.map(|voice| voice.instrument_slot as usize))
+    }
+
     /// Moves `other`'s voices and rings here. A finished sample voice left in `other` hands its
     /// buffer to `retired`, so the audio thread never drops it and it does not stay pinned there.
     pub(super) fn merge_from(

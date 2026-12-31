@@ -42,7 +42,7 @@ impl RoutingTreeAssignment {
         }
     }
 
-    pub(super) fn worker_for_bus(&self, bus: usize) -> Option<usize> {
+    pub(in crate::synth::engine) fn worker_for_bus(&self, bus: usize) -> Option<usize> {
         self.plan
             .bus_component
             .get(bus)

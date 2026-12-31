@@ -1,3 +1,5 @@
+use super::super::super::super::routing_tree::worker::RoutingTreeOwnerData;
+use super::super::super::super::SynthEngine;
 use super::*;
 use crossbeam_channel::bounded;
 
@@ -6,7 +8,7 @@ fn completion(parity: usize) -> CompletedEnvelope {
         owner: OwnerEnvelope {
             parity,
             bus_carriers: std::array::from_fn(|_| None),
-            routing_tree: None,
+            routing_tree: RoutingTreeOwnerData::new(&SynthEngine::new(48_000)),
         },
         stamp: super::super::super::super::source_worker_protocol::WorkStamp {
             quantum_sequence: 1,

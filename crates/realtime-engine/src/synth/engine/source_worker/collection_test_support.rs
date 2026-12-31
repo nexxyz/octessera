@@ -1,3 +1,5 @@
+use super::super::source_worker_protocol::SourceWorkerRenderDisposition;
+use super::super::SynthEngine;
 use super::*;
 
 impl SourceWorkerRuntime {
@@ -11,27 +13,11 @@ impl SourceWorkerRuntime {
     }
 
     pub(crate) fn collect_wait_for_test(&mut self, engine: &mut SynthEngine) -> bool {
-        self.collect_routing_tree_or_recovery(engine, true)
-    }
-
-    fn collect_routing_tree_or_recovery(&mut self, engine: &mut SynthEngine, wait: bool) -> bool {
         if self.health.status().is_recovering() {
-            self.refresh_recovery(engine)
+            self.refresh_recovery_disposition(engine)
+                == SourceWorkerRenderDisposition::RecoveredReady
         } else {
-            self.collect_routing_tree_for_test(engine, wait)
-                .unwrap_or(false)
+            self.expected_stamp.is_some() && self.collect_routing_tree_output(engine).is_some()
         }
-    }
-
-    fn collect_routing_tree_for_test(
-        &mut self,
-        engine: &mut SynthEngine,
-        wait: bool,
-    ) -> Option<bool> {
-        if self.expected_stamp.is_some() {
-            return Some(self.collect_routing_tree_output(engine, wait).is_some());
-        }
-        let _ = (engine, wait);
-        None
     }
 }

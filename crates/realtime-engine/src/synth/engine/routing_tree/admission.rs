@@ -29,12 +29,9 @@ impl SynthEngine {
     ) -> R {
         let previous = self.routing_tree_source_event_sample_clock;
         self.routing_tree_source_event_sample_clock = Some(sample_clock);
-        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| apply(self)));
+        let result = apply(self);
         self.routing_tree_source_event_sample_clock = previous;
-        match result {
-            Ok(result) => result,
-            Err(payload) => std::panic::resume_unwind(payload),
-        }
+        result
     }
 
     pub(in crate::synth::engine) fn enable_routing_tree(&mut self) -> bool {

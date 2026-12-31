@@ -1,110 +1,63 @@
+use super::super::source_worker_health::SourceWorkerHealth;
 use super::lease::OwnerLease;
-use super::CompletedEnvelope;
-use super::SourceWorkerHealth;
-use super::*;
+use super::{CompletedEnvelope, OwnerEnvelope, SourceWorkerRuntime, SOURCE_WORKER_COUNT};
 use crossbeam_channel::TryRecvError;
+use std::sync::Arc;
+use std::time::Instant;
 
 impl SourceWorkerRuntime {
-    pub(super) fn accept_completion(
-        &mut self,
-        channel_parity: usize,
-        completion: CompletedEnvelope,
-    ) {
-        let parity = completion.owner.parity;
-        let worker_mask = worker_mask(parity);
-        let expected = self.completion_is_valid(channel_parity, &completion);
-        if parity >= SOURCE_WORKER_COUNT || !expected {
-            self.latch_failed_completion(&completion);
-            self.in_flight_mask &= !worker_mask;
-            self.return_owner(completion.owner, false, channel_parity);
-            return;
+    /// Waits until both workers have answered or `deadline` passes, which is a miss.
+    pub(super) fn collect_wave(&mut self, deadline: Instant) -> Option<()> {
+        while self.in_flight_mask != 0 {
+            self.accept_available_completions();
+            if self.in_flight_mask != 0 && Instant::now() >= deadline {
+                if self.health.status() == SourceWorkerHealth::Healthy {
+                    self.health.latch(SourceWorkerHealth::DeadlineMiss);
+                }
+                return None;
+            }
         }
-        self.in_flight_mask &= !worker_mask;
-        self.completed_mask |= worker_mask;
-        self.quantum_busy_ns[parity] = completion.dsp_duration_ns;
-        self.return_owner(completion.owner, true, parity);
+        (self.health.status() == SourceWorkerHealth::Healthy).then_some(())
     }
 
-    pub(super) fn latch_failed_completion(&self, completion: &CompletedEnvelope) {
-        self.health.latch(if completion.render_ok {
-            SourceWorkerHealth::CompletionFailed
-        } else {
-            SourceWorkerHealth::WorkerExited
-        });
-    }
-
-    pub(super) fn completion_is_valid(
-        &self,
-        channel_parity: usize,
-        completion: &CompletedEnvelope,
-    ) -> bool {
-        let parity = completion.owner.parity;
-        let worker_mask = worker_mask(parity);
-        parity < SOURCE_WORKER_COUNT
-            && channel_parity == parity
-            && self.in_flight_mask & worker_mask != 0
-            && self.expected_stamp == Some(completion.stamp)
-            && completion.render_ok
-    }
-
-    pub(super) fn reclaim_available(&mut self, _engine: &mut SynthEngine) {
-        if self.health.status().is_recovering() {
-            return;
-        }
+    pub(super) fn accept_available_completions(&mut self) {
         for parity in 0..SOURCE_WORKER_COUNT {
-            if !self.home_is_empty(parity) {
+            let worker_mask = 1 << parity;
+            if self.in_flight_mask & worker_mask == 0 {
                 continue;
             }
             match self.done_rxs[parity].try_recv() {
                 Ok(completion) => self.accept_completion(parity, completion),
-                Err(TryRecvError::Empty) => {}
-                Err(TryRecvError::Disconnected) => {
-                    self.latch_completion_failure();
-                    self.in_flight_mask &= !(1 << parity);
-                }
+                Err(TryRecvError::Empty) => continue,
+                Err(TryRecvError::Disconnected) => self.latch_completion_failure(),
             }
+            self.in_flight_mask &= !worker_mask;
         }
     }
 
-    pub(super) fn return_owner(&self, owner: OwnerEnvelope, home: bool, fallback_parity: usize) {
-        let Some(mut lease) = self.owner_lease(owner, fallback_parity) else {
-            self.health.latch(SourceWorkerHealth::CompletionFailed);
-            return;
-        };
-        if home {
+    fn accept_completion(&mut self, parity: usize, completion: CompletedEnvelope) {
+        let lease = self.lease(parity, completion.owner);
+        if !completion.render_ok {
+            self.health.latch(SourceWorkerHealth::WorkerExited);
+        } else if self.expected_stamp == Some(completion.stamp) {
+            self.quantum_busy_ns[parity] = completion.dsp_duration_ns;
             lease.return_home();
-        } else {
-            lease.return_fault();
         }
     }
 
-    pub(super) fn owner_lease(
-        &self,
-        owner: OwnerEnvelope,
-        fallback_parity: usize,
-    ) -> Option<OwnerLease> {
-        let parity = if owner.parity < SOURCE_WORKER_COUNT {
-            owner.parity
-        } else {
-            fallback_parity
-        };
-        if parity >= SOURCE_WORKER_COUNT {
-            return None;
-        }
-        Some(OwnerLease {
+    pub(super) fn lease_homes(&self) -> Option<[OwnerLease; SOURCE_WORKER_COUNT]> {
+        let first = self.home_rxs[0].try_recv().ok()?;
+        let first = self.lease(0, first);
+        let second = self.home_rxs[1].try_recv().ok()?;
+        Some([first, self.lease(1, second)])
+    }
+
+    fn lease(&self, parity: usize, owner: OwnerEnvelope) -> OwnerLease {
+        OwnerLease {
             owner: Some(owner),
-            parity,
             home_tx: self.home_txs[parity].clone(),
             fault_tx: self.fault_txs[parity].clone(),
             health: Arc::clone(&self.health),
-        })
-    }
-}
-
-fn worker_mask(parity: usize) -> u8 {
-    if parity < SOURCE_WORKER_COUNT {
-        1 << parity
-    } else {
-        0b11
+        }
     }
 }

@@ -1,9 +1,12 @@
+use super::super::routing_tree::executor::RoutingTreeAssignment;
 use super::super::routing_tree::worker::RoutingTreeWorkerContext;
 use super::super::source_worker_health::SourceWorkerHealth;
-use super::super::source_worker_protocol::{RoutingTreeWork, SourceWorkerRenderDisposition};
+use super::super::source_worker_protocol::{
+    RoutingTreeWork, SourceWorkerRenderDisposition, WorkStamp,
+};
 use super::super::{SynthEngine, BLOCK_SLOT_SCRATCH_FRAMES};
-use super::{OwnerLease, SourceWorkerRuntime, SOURCE_WORKER_COUNT};
-use crossbeam_channel::TrySendError;
+use super::{OwnerLease, SourceWorkerRuntime};
+use std::time::{Duration, Instant};
 
 impl SourceWorkerRuntime {
     pub(in crate::synth::engine) fn prime_routing_tree(
@@ -14,15 +17,9 @@ impl SourceWorkerRuntime {
         if !self.dispatch_routing_tree(engine, frames, engine.sample_clock) {
             return false;
         }
-        let primed = self
-            .collect_routing_tree_output_with_deadline(
-                engine,
-                true,
-                std::time::Instant::now() + std::time::Duration::from_secs(1),
-            )
-            .is_some();
-        self.clear_routing_absolute_deadline();
-        primed
+        self.routing_absolute_deadline = None;
+        self.collect_routing_tree_output_by(engine, Instant::now() + Duration::from_secs(1))
+            .is_some()
     }
 
     pub(in crate::synth::engine) fn render_routing_tree_persistent_block<F>(
@@ -46,31 +43,24 @@ impl SourceWorkerRuntime {
             return SourceWorkerRenderDisposition::Fatal;
         }
         if self.health.status() != SourceWorkerHealth::Healthy {
-            self.reclaim_available(engine);
+            self.accept_available_completions();
             return if self.health.status().is_recovering() {
                 SourceWorkerRenderDisposition::Recovering
             } else {
                 self.routing_tree_failure_disposition()
             };
         }
-        if (self.in_flight_mask != 0 || self.completed_mask != 0)
-            && self.collect_routing_tree_output(engine, true).is_none()
-        {
+        if self.expected_stamp.is_some() && self.collect_routing_tree_output(engine).is_none() {
             return self.routing_tree_failure_disposition();
         }
-        let recovered = self.routing_tree_reprime_pending;
-        self.routing_tree_reprime_pending = false;
-        let dispatch_sample_clock = if recovered {
+        let dispatch_sample_clock = if std::mem::take(&mut self.routing_tree_reprime_pending) {
             engine.sample_clock
         } else {
             engine.sample_clock.saturating_add(frames as u64)
         };
-        if self.routing_output_ready {
+        let output_stamp = self.routing_output_stamp.take();
+        if let Some(_output_stamp) = output_stamp {
             let outputs = &self.routing_output_spares;
-            let Some(_output_stamp) = self.routing_output_stamp else {
-                self.latch_completion_failure();
-                return SourceWorkerRenderDisposition::Fatal;
-            };
             for frame in 0..frames {
                 left[frame] = outputs[0].left[frame] + outputs[1].left[frame];
                 right[frame] = outputs[0].right[frame] + outputs[1].right[frame];
@@ -89,8 +79,6 @@ impl SourceWorkerRuntime {
             }
             engine.finish_master_block(frames, left, right);
         }
-        let output_ready = std::mem::take(&mut self.routing_output_ready);
-        self.routing_output_stamp = None;
         if apply_controls.is_some()
             || engine.instrument_param_glides.moves_sample_voices()
             || engine.device_budget_overrun
@@ -111,7 +99,7 @@ impl SourceWorkerRuntime {
         } else {
             engine.advance_instrument_param_glides(frames);
         }
-        if !output_ready {
+        if output_stamp.is_none() {
             if !self.dispatch_routing_tree(engine, frames, dispatch_sample_clock) {
                 return self.routing_tree_failure_disposition();
             }
@@ -123,7 +111,7 @@ impl SourceWorkerRuntime {
             return SourceWorkerRenderDisposition::Fatal;
         }
         if !self.dispatch_routing_tree(engine, frames, dispatch_sample_clock) {
-            self.reclaim_available(engine);
+            self.accept_available_completions();
             return self.routing_tree_failure_disposition();
         }
         engine.advance_dispatched_mix_gain_ramps(frames);
@@ -136,9 +124,8 @@ impl SourceWorkerRuntime {
         frames: usize,
         base_sample_clock: u64,
     ) -> bool {
-        self.clear_routing_absolute_deadline();
-        if self.in_flight_mask != 0
-            || self.completed_mask != 0
+        self.routing_absolute_deadline = None;
+        if self.expected_stamp.is_some()
             || !self.home_is_ready()
             || !engine.routing_tree_assignment_is_valid()
         {
@@ -157,31 +144,26 @@ impl SourceWorkerRuntime {
         };
         let sequence = self.next_sequence;
         self.next_sequence = self.next_sequence.wrapping_add(1);
-        let dispatch_started_at = std::time::Instant::now();
-        let stamp = super::super::source_worker_protocol::WorkStamp {
+        let dispatch_started_at = Instant::now();
+        let stamp = WorkStamp {
             quantum_sequence: sequence,
             frames,
             base_sample_clock,
         };
         self.expected_stamp = Some(stamp);
-        let Some(mut first) = self.lease_home(0) else {
+        let Some(mut leases) = self.lease_homes() else {
             self.latch_dispatch_failure();
             return false;
         };
-        let Some(mut second) = self.lease_home(1) else {
-            first.return_fault();
-            self.latch_dispatch_failure();
-            return false;
-        };
-        reassert_routing_tree_bus_assignments(&mut first, &mut second, &context);
-        if !routing_owner_pair_valid(&first, &second, &context) {
-            first.return_fault();
-            second.return_fault();
+        reassert_routing_tree_bus_assignments(&mut leases, &assignment, context.bus_count);
+        if !buses_match_context(&leases, &context) {
+            drop(leases);
             self.latch_invalid_block();
             return false;
         }
-        let first_sent = self.send_routing_tree_work(&mut first, stamp, context);
-        let second_sent = self.send_routing_tree_work(&mut { second }, stamp, context);
+        let [first, second] = leases;
+        let first_sent = self.send_routing_tree_work(0, first, stamp, context);
+        let second_sent = self.send_routing_tree_work(1, second, stamp, context);
         #[cfg(any(test, feature = "test-support"))]
         if first_sent && second_sent {
             if let Some(probe) = self.routing_tree_probe.as_ref() {
@@ -191,20 +173,18 @@ impl SourceWorkerRuntime {
         let sent = first_sent && second_sent && self.health.status() == SourceWorkerHealth::Healthy;
         if sent {
             self.set_routing_absolute_deadline(dispatch_started_at, frames);
-        } else {
-            self.clear_routing_absolute_deadline();
         }
         sent
     }
 
     fn send_routing_tree_work(
         &mut self,
-        lease: &mut OwnerLease,
-        stamp: super::super::source_worker_protocol::WorkStamp,
+        parity: usize,
+        mut lease: OwnerLease,
+        stamp: WorkStamp,
         context: RoutingTreeWorkerContext,
     ) -> bool {
-        let Some(owner) = lease.take_owner() else {
-            self.latch_dispatch_failure();
+        let Some(owner) = lease.owner.take() else {
             return false;
         };
         let work = RoutingTreeWork {
@@ -212,76 +192,40 @@ impl SourceWorkerRuntime {
             owner,
             context,
         };
-        let parity = lease.parity;
-        match self.work_txs[parity].try_send(work) {
-            Ok(()) => {
-                self.in_flight_mask |= 1 << parity;
-                true
-            }
-            Err(TrySendError::Full(RoutingTreeWork { owner, .. }))
-            | Err(TrySendError::Disconnected(RoutingTreeWork { owner, .. })) => {
-                lease.restore_owner(owner);
-                lease.return_fault();
-                self.latch_dispatch_failure();
-                false
-            }
+        if let Err(error) = self.work_txs[parity].try_send(work) {
+            lease.owner = Some(error.into_inner().owner);
+            return false;
         }
+        self.in_flight_mask |= 1 << parity;
+        true
     }
 
-    pub(super) fn collect_routing_tree_output(
-        &mut self,
-        engine: &mut SynthEngine,
-        wait: bool,
-    ) -> Option<()> {
+    pub(super) fn collect_routing_tree_output(&mut self, engine: &mut SynthEngine) -> Option<()> {
         let Some(deadline) = self.routing_absolute_deadline.take() else {
             self.latch_completion_failure();
             return None;
         };
-        self.collect_routing_tree_output_with_deadline(engine, wait, deadline)
+        self.collect_routing_tree_output_by(engine, deadline)
     }
 
-    fn collect_routing_tree_output_with_deadline(
+    fn collect_routing_tree_output_by(
         &mut self,
         engine: &mut SynthEngine,
-        wait: bool,
-        deadline: std::time::Instant,
+        deadline: Instant,
     ) -> Option<()> {
-        self.clear_routing_absolute_deadline();
-        let stamp = self.expected_stamp?;
-        self.collect_wave_with_deadline(engine, wait, deadline)?;
-        if self.completed_mask != 0b11 || !self.home_is_ready() {
-            self.latch_completion_failure();
-            return None;
+        self.collect_wave(deadline)?;
+        let mut leases = self.lease_homes()?;
+        for (lease, spare) in leases.iter_mut().zip(&mut self.routing_output_spares) {
+            std::mem::swap(&mut lease.owner.as_mut()?.routing_tree.output, spare);
         }
-        let mut first = self.lease_home(0)?;
-        let mut second = self.lease_home(1)?;
-        if !routing_output_is_valid(first.owner.as_ref()?)
-            || !routing_output_is_valid(second.owner.as_ref()?)
-        {
-            first.return_fault();
-            second.return_fault();
-            self.latch_completion_failure();
-            return None;
-        }
-        std::mem::swap(
-            &mut first.owner.as_mut()?.routing_tree.as_mut()?.output,
-            &mut self.routing_output_spares[0],
-        );
-        std::mem::swap(
-            &mut second.owner.as_mut()?.routing_tree.as_mut()?.output,
-            &mut self.routing_output_spares[1],
-        );
-        first.return_home();
-        second.return_home();
-        self.completed_mask = 0;
-        self.routing_output_stamp = Some(stamp);
-        self.routing_output_ready = true;
+        leases.into_iter().for_each(OwnerLease::return_home);
+        self.routing_output_stamp = self.expected_stamp.take();
         engine.observe_worker_utilization(self.load.observe_quantum(self.quantum_busy_ns));
         Some(())
     }
 
     fn routing_tree_failure_disposition(&mut self) -> SourceWorkerRenderDisposition {
-        self.clear_routing_absolute_deadline();
+        self.routing_absolute_deadline = None;
         if self.health.status() == SourceWorkerHealth::DeadlineMiss {
             SourceWorkerRenderDisposition::NewlyMissed
         } else {
@@ -308,70 +252,30 @@ impl SourceWorkerRuntime {
     }
 }
 
-fn routing_owner_pair_valid(
-    first: &OwnerLease,
-    second: &OwnerLease,
-    context: &RoutingTreeWorkerContext,
-) -> bool {
-    let Some(first) = first.owner.as_ref() else {
-        return false;
-    };
-    let Some(second) = second.owner.as_ref() else {
-        return false;
-    };
-    [first, second]
-        .iter()
-        .enumerate()
-        .all(|(parity, owner)| owner.parity == parity && owner.routing_tree.is_some())
-        && (0..context.bus_count).all(|bus| {
-            let first_carrier = first.bus_carriers[bus].as_ref();
-            let second_carrier = second.bus_carriers[bus].as_ref();
-            let Some((carrier, parity)) = first_carrier
-                .map(|carrier| (carrier, 0))
-                .or_else(|| second_carrier.map(|carrier| (carrier, 1)))
-            else {
-                return false;
-            };
-            first_carrier.is_some() != second_carrier.is_some()
-                && parity == usize::from(context.bus_worker[bus])
-                && carrier.logical_bus_id == bus
-                && carrier.routing_tree_spread_state.is_some()
-                && carrier
-                    .owner
+/// Whether each bus in use is only with the worker the context gives it to.
+fn buses_match_context(leases: &[OwnerLease; 2], context: &RoutingTreeWorkerContext) -> bool {
+    leases.iter().enumerate().all(|(parity, lease)| {
+        lease.owner.as_ref().is_some_and(|owner| {
+            (0..context.bus_count).all(|bus| {
+                let is_here = owner.bus_carriers[bus]
                     .as_ref()
-                    .is_some_and(|owner| owner.assigned_worker == Some(parity))
+                    .is_some_and(|carrier| carrier.owner.is_some());
+                is_here == (usize::from(context.bus_worker[bus]) == parity)
+            })
         })
+    })
 }
 
 pub(super) fn reassert_routing_tree_bus_assignments(
-    first: &mut OwnerLease,
-    second: &mut OwnerLease,
-    context: &RoutingTreeWorkerContext,
+    leases: &mut [OwnerLease; 2],
+    assignment: &RoutingTreeAssignment,
+    bus_count: usize,
 ) {
-    for bus in 0..context.bus_count {
-        let worker = usize::from(context.bus_worker[bus]);
-        if worker >= SOURCE_WORKER_COUNT {
-            continue;
-        }
-        let carrier = first
-            .owner
-            .as_mut()
-            .and_then(|owner| owner.bus_carriers[bus].as_mut())
-            .or_else(|| {
-                second
-                    .owner
-                    .as_mut()
-                    .and_then(|owner| owner.bus_carriers[bus].as_mut())
-            });
-        if let Some(chain) = carrier.and_then(|carrier| carrier.owner.as_mut()) {
-            chain.assigned_worker = Some(worker);
+    for owner in leases.iter_mut().filter_map(|lease| lease.owner.as_mut()) {
+        for (bus, carrier) in owner.bus_carriers.iter_mut().enumerate().take(bus_count) {
+            if let Some(chain) = carrier.as_mut().and_then(|carrier| carrier.owner.as_mut()) {
+                chain.assigned_worker = assignment.worker_for_bus(bus);
+            }
         }
     }
-}
-
-fn routing_output_is_valid(owner: &super::owner::OwnerEnvelope) -> bool {
-    owner.routing_tree.as_ref().is_some_and(|routing| {
-        routing.output.left.len() >= BLOCK_SLOT_SCRATCH_FRAMES
-            && routing.output.right.len() >= BLOCK_SLOT_SCRATCH_FRAMES
-    })
 }

@@ -72,21 +72,16 @@ impl SourceWorkerRuntime {
 /// The owner's parity, its routing bank's synth and sample lanes, and the first sample buffer
 /// those lanes hold, so a test can tell whether the same owner came back.
 fn owner_identity(owner: &OwnerEnvelope) -> SourceWorkerOwnerIdentity {
-    let bank = owner
-        .routing_tree
-        .as_ref()
-        .and_then(|routing| routing.source_bank.as_deref());
+    let bank = &owner.routing_tree.source_bank;
     (
         owner.parity,
-        bank.map_or(0, |bank| (&*bank.synth) as *const _ as usize),
-        bank.map_or(0, |bank| (&*bank.sample) as *const _ as usize),
-        bank.and_then(|bank| {
-            bank.sample.iter().find_map(|voice| {
-                voice
-                    .buffer
-                    .as_ref()
-                    .map(|buffer| std::sync::Arc::as_ptr(&buffer.samples) as *const f32 as usize)
-            })
+        (&*bank.synth) as *const _ as usize,
+        (&*bank.sample) as *const _ as usize,
+        bank.sample.iter().find_map(|voice| {
+            voice
+                .buffer
+                .as_ref()
+                .map(|buffer| std::sync::Arc::as_ptr(&buffer.samples) as *const f32 as usize)
         }),
     )
 }

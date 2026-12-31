@@ -281,7 +281,7 @@ fn routing_tree_blocks_carry_a_sample_filter_glide_to_the_sounding_voice() {
     }
     assert!(runtime.collect_wait_for_test(&mut engine));
     let cutoff = runtime
-        .with_recovered_owners(&mut engine, |engine| {
+        .with_controls_ready(&mut engine, |engine| {
             engine
                 .sample_voice_pool
                 .lane(lane)

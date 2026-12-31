@@ -102,10 +102,9 @@ impl RoutingTreeOutputBlock {
 pub(in crate::synth::engine) struct RoutingTreeOwnerData {
     pub(super) scratch: RoutingTreeWorkerScratch,
     pub(in crate::synth::engine) output: RoutingTreeOutputBlock,
-    pub(in crate::synth::engine) source_bank: Option<Box<RoutingTreeSourceBank>>,
+    pub(in crate::synth::engine) source_bank: Box<RoutingTreeSourceBank>,
     pub(in crate::synth::engine) preview_sample_voices:
         [Option<PreviewSampleVoice>; PREVIEW_AUDITION_SLOTS],
-    pub(super) preview_sample_orders: [u64; PREVIEW_AUDITION_SLOTS],
     pub(in crate::synth::engine) momentary_fx: Vec<MomentaryFxState>,
     pub(super) retired_preview_samples: [Option<PreviewSampleVoice>; PREVIEW_AUDITION_SLOTS],
     pub(in crate::synth::engine) retired_momentary_fx:
@@ -115,13 +114,12 @@ pub(in crate::synth::engine) struct RoutingTreeOwnerData {
 }
 
 impl RoutingTreeOwnerData {
-    pub(super) fn new(engine: &SynthEngine) -> Self {
+    pub(in crate::synth::engine) fn new(engine: &SynthEngine) -> Self {
         Self {
             scratch: RoutingTreeWorkerScratch::new(),
             output: RoutingTreeOutputBlock::new(),
-            source_bank: Some(RoutingTreeSourceBank::empty()),
+            source_bank: RoutingTreeSourceBank::empty(),
             preview_sample_voices: std::array::from_fn(|_| None),
-            preview_sample_orders: [0; PREVIEW_AUDITION_SLOTS],
             momentary_fx: Vec::with_capacity(super::super::control::MOMENTARY_FX_CAPACITY),
             retired_preview_samples: std::array::from_fn(|_| None),
             retired_momentary_fx: std::array::from_fn(|_| None),
@@ -215,22 +213,22 @@ pub(in crate::synth::engine) fn render_owner(
     if owner.parity >= ROUTING_TREE_WORKER_COUNT || context.bus_count > BUS_COUNT {
         return Err(());
     }
-    for carrier in owner.bus_carriers.iter_mut().flatten() {
+    let OwnerEnvelope {
+        parity,
+        bus_carriers,
+        routing_tree: routing,
+    } = owner;
+    for carrier in bus_carriers.iter_mut().flatten() {
         if carrier.owner.is_some() && !carrier.scratch.prepare(stamp.frames) {
             return Err(());
         }
     }
-    let Some(mut routing) = owner.routing_tree.take() else {
-        return Err(());
-    };
     if routing.fx_silence_generation != context.fx_silence_generation {
         routing.fx_silence_generation = context.fx_silence_generation;
-        for carrier in owner.bus_carriers.iter_mut().flatten() {
+        for carrier in bus_carriers.iter_mut().flatten() {
             carrier.silence();
         }
-        if let Some(bank) = routing.source_bank.as_mut() {
-            bank.end_poisoned_voices();
-        }
+        routing.source_bank.end_poisoned_voices();
         super::super::retired_state::retire_momentary_states(
             &mut routing.momentary_fx,
             &mut routing.retired_momentary_fx,
@@ -238,7 +236,7 @@ pub(in crate::synth::engine) fn render_owner(
     }
     if routing.fx_cut_generation != context.fx_cut_generation {
         routing.fx_cut_generation = context.fx_cut_generation;
-        for carrier in owner.bus_carriers.iter_mut().flatten() {
+        for carrier in bus_carriers.iter_mut().flatten() {
             carrier.silence();
         }
         super::super::retired_state::cut_momentary_states(
@@ -246,67 +244,40 @@ pub(in crate::synth::engine) fn render_owner(
             &mut routing.retired_momentary_fx,
         );
     }
-    let result = if !routing.scratch.prepare(stamp.frames) || !routing.output.prepare(stamp.frames)
-    {
-        Err(())
-    } else {
-        let Some(source_bank) = routing.source_bank.as_mut() else {
-            return Err(());
-        };
-        render_routing_tree_sources(
-            source_bank,
-            stamp.frames,
-            stamp.base_sample_clock,
-            &context.synth_context,
-            context.sample_rate,
-            &mut routing.scratch.source,
-            &mut routing.scratch.slot_out,
-        );
-        if !valid_source_residency(owner, &routing, &context) {
-            Err(())
-        } else {
-            render_preview_sample_voices_block_into(
-                &mut routing.preview_sample_voices,
-                stamp.frames,
-                &mut routing.scratch.preview_out,
-                &mut routing.scratch.preview_active,
-                &mut routing.retired_preview_samples,
-            );
-            super::component_renderer::stage_components(
-                owner,
-                &mut routing,
-                &context,
-                stamp.frames,
-                context.tempo_clock.beat_at(stamp.base_sample_clock),
-            )
-        }
-    };
-    owner.routing_tree = Some(routing);
-    result
-}
-
-fn valid_source_residency(
-    owner: &OwnerEnvelope,
-    routing: &RoutingTreeOwnerData,
-    context: &RoutingTreeWorkerContext,
-) -> bool {
-    let Some(source) = routing.source_bank.as_ref() else {
-        return false;
-    };
-    source
-        .synth
-        .iter()
-        .filter(|voice| voice.active)
-        .all(|voice| {
-            let slot = voice.instrument_slot as usize;
-            slot < INSTRUMENT_SLOT_COUNT && context.slot_worker[slot] == owner.parity as u8
-        })
-        && source
-            .sample
-            .iter()
-            .filter(|voice| voice.active)
-            .all(|voice| {
-                let slot = voice.instrument_slot as usize;
-                slot < INSTRUMENT_SLOT_COUNT && context.slot_worker[slot] == owner.parity as u8
-            })
+    if !routing.scratch.prepare(stamp.frames) || !routing.output.prepare(stamp.frames) {
+        return Err(());
+    }
+    render_routing_tree_sources(
+        &mut routing.source_bank,
+        stamp.frames,
+        stamp.base_sample_clock,
+        &context.synth_context,
+        context.sample_rate,
+        &mut routing.scratch.source,
+        &mut routing.scratch.slot_out,
+    );
+    let voices_are_ours = routing.source_bank.active_slots().all(|slot| {
+        context
+            .slot_worker
+            .get(slot)
+            .is_some_and(|worker| usize::from(*worker) == *parity)
+    });
+    if !voices_are_ours {
+        return Err(());
+    }
+    render_preview_sample_voices_block_into(
+        &mut routing.preview_sample_voices,
+        stamp.frames,
+        &mut routing.scratch.preview_out,
+        &mut routing.scratch.preview_active,
+        &mut routing.retired_preview_samples,
+    );
+    super::component_renderer::stage_components(
+        *parity as u8,
+        bus_carriers,
+        routing,
+        &context,
+        stamp.frames,
+        context.tempo_clock.beat_at(stamp.base_sample_clock),
+    )
 }
