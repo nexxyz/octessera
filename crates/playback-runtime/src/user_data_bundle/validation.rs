@@ -94,7 +94,7 @@ pub(super) fn unique_names<'a>(names: impl IntoIterator<Item = &'a str>) -> Resu
     Ok(())
 }
 
-pub(super) fn manifest_shape(bundle: &UserDataBundle) -> Result<(), String> {
+fn manifest_shape(bundle: &UserDataBundle) -> Result<(), String> {
     if bundle.manifest.len() > USER_DATA_MAX_MANIFEST_ENTRIES {
         return Err("user-data bundle manifest is too large".into());
     }

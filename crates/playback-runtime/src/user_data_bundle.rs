@@ -289,16 +289,6 @@ pub fn decode_user_data_bundle(
     }
     let bundle: UserDataBundle = serde_json::from_slice(bytes)
         .map_err(|error| format!("user-data bundle fields are invalid: {error}"))?;
-    if bundle.kind != USER_DATA_BUNDLE_KIND {
-        return Err("unsupported user-data bundle kind".into());
-    }
-    if bundle.schema_version != USER_DATA_BUNDLE_SCHEMA_VERSION {
-        return Err(format!(
-            "unsupported user-data schema version {}",
-            bundle.schema_version
-        ));
-    }
-    validation::manifest_shape(&bundle)?;
     validate_user_data_bundle(&bundle, canonical_defaults)?;
     Ok(bundle)
 }
