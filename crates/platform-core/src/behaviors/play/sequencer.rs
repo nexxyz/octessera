@@ -358,7 +358,8 @@ impl BehaviorWorld for SequencerState {
     }
 }
 
-/// Brings the page in view onto the canvas and shows it. A save without `pages` (single-page, or from before pages) holds page 1, 1 in `tiles`.
+/// Brings the page in view onto the canvas and shows it. A save without `pages` (single-page, or
+/// from before pages) holds page 1, 1 in `tiles`.
 fn normalized(mut state: SequencerState) -> SequencerState {
     state.levels = fitted(&state.tiles, &state.levels);
     if state.pages.is_none() {
