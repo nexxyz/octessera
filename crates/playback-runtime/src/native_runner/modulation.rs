@@ -95,7 +95,7 @@ impl NativeRunner {
             // A wheel can rest between two options, a tile's place cannot.
             let normalized = if axis.wheel().is_some() {
                 let held = self.modulation_process.held_normalized(source);
-                option_hysteresis(&binding, held, normalized)
+                option_hysteresis(&self.binding_as_offered(&binding), held, normalized)
             } else {
                 normalized
             };

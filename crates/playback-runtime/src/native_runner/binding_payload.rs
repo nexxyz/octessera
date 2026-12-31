@@ -1,3 +1,4 @@
+use super::fx_param_specs::{fx_param_spec, fx_slot_param_key};
 use super::modulation::keys::{
     parse_fx_bus_binding_key, parse_global_fx_binding_key, parse_link_binding_key,
 };
@@ -113,6 +114,12 @@ pub(super) fn sanitize_binding_user_range(binding: &mut NativeParamBinding) {
         binding.user_min = None;
         binding.user_max = None;
         return;
+    }
+    if let Some(whole) =
+        fx_slot_param_key(&binding.key).and_then(|(fx_type, field)| fx_param_spec(fx_type, field))
+    {
+        binding.min = Some(f64::from(whole.min));
+        binding.max = Some(f64::from(whole.max));
     }
     let Some(target_min) = binding.min else {
         return;

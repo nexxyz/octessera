@@ -185,6 +185,7 @@ mod midi_results;
 mod midi_settings;
 mod missing_samples;
 mod note_set_selection;
+mod offered_choices;
 mod oled_sleep;
 mod outbox;
 mod overlays;

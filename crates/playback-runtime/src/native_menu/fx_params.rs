@@ -54,15 +54,7 @@ pub(crate) fn fx_param_row(
     params: &serde_json::Value,
     spec: &FxParam,
 ) -> NativeMenuItem {
-    if spec.key == "depthMs" {
-        fx_number_item(
-            prefix,
-            params,
-            &mod_delay_depth_spec(slot_type, params, spec),
-        )
-    } else {
-        fx_number_item(prefix, params, spec)
-    }
+    fx_number_item(prefix, params, &fx_param_offered(slot_type, params, spec))
 }
 
 /// A Mode row: `Time Mode` for `timeMode`, choosing the fixed unit or `note`.
@@ -81,16 +73,24 @@ fn timing_mode_item(
     )
 }
 
-/// Vibrato, Chorus and Flanger Depth stops where Base + Depth reaches the engine's longest delay.
-fn mod_delay_depth_spec(slot_type: &str, params: &serde_json::Value, depth: &FxParam) -> FxParam {
+/// `spec` with the range its row offers beside `params`: Vibrato, Chorus and Flanger Depth stops
+/// where Base + Depth reaches the engine's longest delay.
+pub(crate) fn fx_param_offered(
+    slot_type: &str,
+    params: &serde_json::Value,
+    spec: &FxParam,
+) -> FxParam {
+    if spec.key != "depthMs" {
+        return FxParam { ..*spec };
+    }
     let base = fx_param_specs(slot_type)
         .iter()
-        .find(|spec| spec.key == "baseMs")
-        .map_or(0.0, |spec| fx_param_number(params, spec.key, spec.default));
-    let cap = ((f64::from(MOD_DELAY_MAX_MS) - base) * depth.scale).round() as i32;
+        .find(|row| row.key == "baseMs")
+        .map_or(0.0, |row| fx_param_number(params, row.key, row.default));
+    let cap = ((f64::from(MOD_DELAY_MAX_MS) - base) * spec.scale).round() as i32;
     FxParam {
-        max: depth.max.min(cap).max(depth.min),
-        ..*depth
+        max: spec.max.min(cap).max(spec.min),
+        ..*spec
     }
 }
 

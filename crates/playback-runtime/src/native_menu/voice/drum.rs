@@ -23,9 +23,6 @@ pub(super) fn drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Nat
     let style = selected_index(&DRUM_SOUNDS, sound);
     let defaults = drum_voice_default(DRUM_SOUNDS[style]).expect("fixed drum sound");
     let voice_key = format!("{prefix}.drum.voices.{selected_voice}");
-    let voice_labels = (0..8)
-        .map(|index| format!("V{}: {}", index + 1, sound_label(voice_sound(drum, index))))
-        .collect();
     let levels_enabled = pads.velocity_levels_enabled;
     let mut children = vec![
         factory_load_group(
@@ -37,7 +34,7 @@ pub(super) fn drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Nat
         enum_item_from_strings(
             "Voice",
             format!("{prefix}.drum.voice"),
-            voice_labels,
+            drum_voice_labels(drum),
             selected_voice,
         ),
         group(
@@ -135,6 +132,13 @@ fn velocity_levels_group(pads: &NativeDrumPads, prefix: &str) -> NativeMenuItem 
             )
         });
     group("Vel Levels", std::iter::once(switch).chain(rows).collect())
+}
+
+/// The choices of the Voice row, each voice named after its sound.
+pub(crate) fn drum_voice_labels(drum: &serde_json::Value) -> Vec<String> {
+    (0..8)
+        .map(|index| format!("V{}: {}", index + 1, sound_label(voice_sound(drum, index))))
+        .collect()
 }
 
 fn drum_voice(drum: &serde_json::Value, index: usize) -> Option<&serde_json::Value> {

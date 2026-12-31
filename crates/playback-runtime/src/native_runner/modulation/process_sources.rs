@@ -261,6 +261,7 @@ impl ModulationProcessState {
     /// The value the held source on `key` plays, LFOs aside; None when nothing holds it.
     pub(in crate::native_runner) fn held_value(
         &self,
+        runner: &NativeRunner,
         key: &str,
         curve: crate::native_menu::NumberCurve,
     ) -> Option<Value> {
@@ -274,7 +275,8 @@ impl ModulationProcessState {
             )),
             HeldValue::NumericDelta(_) => return None,
             HeldValue::DiscreteNormalized(normalized) => {
-                super::value::quantize_binding_value(normalized as f32, &held.binding, curve)
+                let offered = runner.binding_as_offered(&held.binding);
+                super::value::quantize_binding_value(normalized as f32, &offered, curve)
             }
         })
     }

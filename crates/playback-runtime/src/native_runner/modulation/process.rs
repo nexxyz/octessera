@@ -1,3 +1,4 @@
+use super::super::offered_choices::row_bounded_by;
 use super::super::timing_rows::{timing_group, TimingSection};
 use super::super::{NativeParamBinding, NativeRunner, Value};
 use super::process_application::{
@@ -94,7 +95,9 @@ impl ModulationProcessState {
             }
             if let Some((binding, normalized)) = sources.choice {
                 let curve = runner.target_curve(key);
-                let value = super::value::quantize_binding_value(normalized as f32, binding, curve);
+                let offered = runner.binding_as_offered(binding);
+                let value =
+                    super::value::quantize_binding_value(normalized as f32, &offered, curve);
                 resolved.insert(key.clone(), (binding.clone(), value));
             }
             if let Some(lfo) = sources.lfo {
@@ -150,6 +153,7 @@ impl ModulationProcessState {
                     .iter()
                     .flat_map(|key| fixed_rows_of_mode_key(key)),
             )
+            .chain(changed_keys.iter().filter_map(|key| row_bounded_by(key)))
             .collect::<Vec<_>>();
         if !redirtied.is_empty() {
             for prefix in &redirtied {

@@ -19,6 +19,7 @@ use crate::native_menu::{FactoryLoadKind, PlatformAction};
 use crate::native_runner::{InstrumentType, NativeInstrumentSlot, NativeSampleBrowser};
 use crate::timing_units::{note_unit_selection_index, NOTE_UNIT_OPTIONS};
 use drum::drum_group;
+pub(crate) use drum::drum_voice_labels;
 use fm::fm_group;
 use midi::midi_group;
 pub(super) use midi_drum::gm_percussion_name;

@@ -10,6 +10,7 @@ use super::super::fx_timing_params::{apply_fx_param_value, audio_params_for_fx, 
 use super::super::menu_catch_up::StaleRows;
 use super::super::modulation::process::fixed_rows_of_mode_key;
 use super::super::modulation::value::apply_fx_slot_type_value;
+use super::super::offered_choices::row_bounded_by;
 use super::super::timing_rows::{mode_value, timing_group, TimingSection};
 use super::super::{derive_bus_name, NativeRunner, PAN_POSITION_COUNT};
 use crate::native_menu::is_valid_fx_bus_slot_type;
@@ -173,6 +174,9 @@ impl NativeRunner {
             for fixed in fixed_rows_of_mode_key(key) {
                 self.land_held_values_under(&fixed);
             }
+        }
+        if let Some(bounded) = row_bounded_by(key) {
+            self.land_held_values_under(&bounded);
         }
         true
     }

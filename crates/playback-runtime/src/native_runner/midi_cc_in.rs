@@ -279,7 +279,7 @@ impl NativeRunner {
         };
         let source = ModulationSourceId::midi_cc(slot).expect("validated MIDI CC slot");
         let held = self.modulation_process.held_normalized(source);
-        let normalized = option_hysteresis(&binding, held, normalized);
+        let normalized = option_hysteresis(&self.binding_as_offered(&binding), held, normalized);
         self.set_runtime_source_input(source, binding, normalized)
     }
 

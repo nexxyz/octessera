@@ -1,4 +1,5 @@
-use super::{sound_listening::ListenTo, NativeRunner};
+use super::sound_listening::{listen_to_key, ListenTo};
+use super::NativeRunner;
 
 impl NativeRunner {
     pub(super) fn apply_layer_behavior_selection(
@@ -32,6 +33,7 @@ impl NativeRunner {
             layer.behavior_id = behavior_id.to_string();
             layer.listen_to = ListenTo::start_of(behavior);
         }
+        self.rebase_and_recompose_modulation_key(&listen_to_key(layer_index));
         self.apply_behavior_link_defaults(layer_index, behavior);
         self.set_layer_behavior_config(layer_index, next_config);
         self.count_layer_in_time(layer_index);

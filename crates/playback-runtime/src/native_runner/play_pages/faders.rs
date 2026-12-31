@@ -199,7 +199,7 @@ impl NativeRunner {
             return;
         };
         let curve = self.bound_key_curve(&binding.key);
-        let value = fader_row_value(y, &binding, curve);
+        let value = fader_row_value(y, &self.binding_as_offered(&binding), curve);
         let label = self.aux_key_label_with_target(&binding.key);
         match self.set_bound_key_value(&binding.key, &value) {
             Ok(BoundEdit::Shown(shown)) => self.show_toast(format!("{head}: {label} {shown}")),
@@ -274,10 +274,13 @@ impl NativeRunner {
         for (x, sides) in self.faders.sliders.iter().enumerate().take(sliders) {
             let row = sides[usize::from(shifted)].as_ref().and_then(|binding| {
                 let item = self.bound_key_item(&binding.key)?;
-                let held = self
-                    .modulation_process
-                    .held_value(&binding.key, value_curve(&item.value));
-                fader_value_row(&item.value, held.as_ref(), binding)
+                let held = self.modulation_process.held_value(
+                    self,
+                    &binding.key,
+                    value_curve(&item.value),
+                );
+                let offered = self.binding_as_offered(binding);
+                fader_value_row(&item.value, held.as_ref(), &offered)
             });
             for y in 0..GRID_HEIGHT {
                 let value = match row {

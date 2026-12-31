@@ -21,19 +21,34 @@ impl NativeRunner {
     ) -> Option<NativeMenuItem> {
         let layer = self.layers.get(layer_index)?;
         let form = layer.engine.behavior().hears()?;
-        let choices = ListenTo::choices(form);
         let current = layer.listen_to.heard_as(form);
         Some(NativeMenuItem {
             label: "Listen To".into(),
             breadcrumb: None,
             key: Some(listen_to_key(layer_index)),
             value: NativeMenuValue::Enum {
-                selected: choices.iter().position(|choice| *choice == current)?,
-                options: choices.into_iter().map(ListenTo::wire_name).collect(),
+                selected: ListenTo::choices(form)
+                    .iter()
+                    .position(|choice| *choice == current)?,
+                options: self.listen_to_choices(layer_index)?,
             },
             children: vec![],
             pick: NativeMenuPick::None,
         })
+    }
+
+    /// What the Listen To row of layer `layer_index` offers; None when its behavior does not listen.
+    pub(in crate::native_runner) fn listen_to_choices(
+        &self,
+        layer_index: usize,
+    ) -> Option<Vec<String>> {
+        let form = self.layers.get(layer_index)?.engine.behavior().hears()?;
+        Some(
+            ListenTo::choices(form)
+                .into_iter()
+                .map(ListenTo::wire_name)
+                .collect(),
+        )
     }
 
     /// Lets layer `layer_index` listen to the choice named `name`; whether that changed it. A
