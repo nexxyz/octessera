@@ -273,6 +273,8 @@ impl NativeRunner {
         self.set_xy_runtime_sources_with(normalized, XyTake::Never)
     }
 
+    /// Sets the XY sources to `normalized`; one whose setting is not smooth goes to where its axis
+    /// glides at once, so no value nobody tapped plays on the way.
     fn set_xy_runtime_sources_with(&mut self, normalized: [f32; 2], take: XyTake) -> bool {
         let take = match take {
             XyTake::Always => true,
@@ -280,19 +282,27 @@ impl NativeRunner {
             XyTake::Never => false,
         };
         let mut changed = false;
-        for (source, binding, normalized) in [
+        let glides = [&self.xy.x_glide, &self.xy.y_glide]
+            .map(|glide| glide.as_ref().map(|glide| glide.target));
+        for (source, binding, normalized, target) in [
             (
                 ModulationSourceId::play_x(),
                 self.xy.x_binding.clone(),
                 normalized[0],
+                glides[0],
             ),
             (
                 ModulationSourceId::play_y(),
                 self.xy.y_binding.clone(),
                 normalized[1],
+                glides[1],
             ),
         ] {
             if let Some(binding) = binding {
+                let normalized = match target {
+                    Some(target) if !super::target::is_smooth(&binding) => target,
+                    _ => normalized,
+                };
                 if take || self.modulation_process.has_source(source) {
                     changed |=
                         self.set_runtime_source_input(source, binding, f64::from(normalized));

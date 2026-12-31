@@ -65,6 +65,14 @@ pub(super) fn target_kind_for_binding(
     Ok((mode, expected))
 }
 
+/// Whether `binding` moves a smooth number, rather than a choice, a switch or a stepped number.
+pub(super) fn is_smooth(binding: &super::super::NativeParamBinding) -> bool {
+    matches!(
+        target_kind_for_binding(binding),
+        Ok((TargetMode::Numeric, _))
+    )
+}
+
 fn classify_global_key(key: &str) -> Option<(TargetValueKind, TargetMode, Endpoint)> {
     let (value_kind, mode) = match key {
         "transport.bpm" | "transport.swingA" | "transport.swingB" => {

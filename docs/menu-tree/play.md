@@ -563,7 +563,10 @@ which [Step Rate](link.md#events-and-scanning) moves, and while the layer scans 
 - `Glide` (saved as `smoothingMs`) is `Off` at 0, otherwise 1–5000 ms on the curved time steps
   from [Numeric steps](../menu-and-controls-spec.md#numeric-steps). Raw markers follow the press immediately, while
   each mapped normalized axis glides independently from its current value without overshoot, before
-  target range/step conversion. Elapsed time is monotonic. `sample-hold` lets an active glide finish
+  target range/step conversion. Only smooth settings glide, such as Volume, Cutoff or a Mix: a page, a
+  choice, a switch or a number that steps, such as MIDI Channel, Delay Time or any layer setting, takes
+  the pressed value at once (and the center's with `reset-center`), so a pressed page brings in no page
+  between. Elapsed time is monotonic. `sample-hold` lets an active glide finish
   after release; `reset-center` moves the marker to center at once and glides mapped axes to 0.5.
 - Shift + press latches that position: after release the marker and the axes stay there even with
   `reset-center` (with `sample-hold` it behaves like the normal hold), and the glide runs as usual.
