@@ -233,9 +233,12 @@ fn midi_input_failure_uses_concise_native_oled_presentation() {
     );
     assert!(!visible_composition.contains("MIDI OPERATION FAILED MIDI LIST INPUTS"));
     let typed_error = runtime.last_status().unwrap().error.as_ref().unwrap();
-    assert_eq!(typed_error.message.as_deref(), Some(raw_detail));
-    assert_eq!(typed_error.request_id.as_deref(), Some("midi-inputs-1"));
-    assert_eq!(typed_error.revision, Some(7));
+    assert_eq!(typed_error.facts.message.as_deref(), Some(raw_detail));
+    assert_eq!(
+        typed_error.facts.request_id.as_deref(),
+        Some("midi-inputs-1")
+    );
+    assert_eq!(typed_error.facts.revision, Some(7));
     assert_eq!(snapshot["runtimeError"]["domain"], "midi");
     assert_eq!(snapshot["runtimeError"]["code"], "operation_failed");
     assert_eq!(snapshot["runtimeError"]["operation"], "midi_list_inputs");

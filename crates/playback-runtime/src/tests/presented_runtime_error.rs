@@ -354,7 +354,7 @@ fn two_latched_errors_dismiss_one_top_error_at_a_time() {
     );
     assert_eq!(runtime.latched_errors().len(), 1);
     assert_eq!(
-        runtime.latched_errors()[0].operation,
+        runtime.latched_errors()[0].facts.operation,
         RuntimeOperation::Store
     );
     assert_eq!(

@@ -100,7 +100,7 @@ pub(crate) fn publish_initial_scene(
     if let Some(error) = playback
         .latched_errors()
         .iter()
-        .find(|error| error.domain != RuntimeErrorDomain::Midi)
+        .find(|error| error.facts.domain != RuntimeErrorDomain::Midi)
     {
         return Err(format!("initial snapshot has a runtime error: {error:?}"));
     }

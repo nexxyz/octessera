@@ -1,7 +1,7 @@
 use crate::tests::support::{canonical_oled_snapshot, FakeHost};
 use crate::{
     PlaybackRuntime, RunnerMessage, RuntimeConfig, RuntimeErrorCode, RuntimeErrorDomain,
-    RuntimeErrorMetadata, RuntimeOperation, RuntimePresentationMetrics, RuntimeRecovery,
+    RuntimeErrorFacts, RuntimeOperation, RuntimePresentationMetrics, RuntimeRecovery,
 };
 use std::time::{Duration, Instant};
 
@@ -51,14 +51,14 @@ fn native_state_reads_normalized_metrics_without_revising_or_serializing_oled() 
 #[test]
 fn native_error_matches_wire_names_and_existing_status_priority_through_recovery() {
     let mut runtime = PlaybackRuntime::new(RuntimeConfig::default());
-    let latched = RuntimeErrorMetadata::new(
+    let latched = RuntimeErrorFacts::new(
         RuntimeErrorDomain::Storage,
         RuntimeErrorCode::OperationFailed,
         RuntimeOperation::StoreSaveDefault,
-        RuntimeRecovery::RetainLastGood,
         Some("disk full".into()),
     )
-    .with_identity(Some("save-42".into()), Some(7));
+    .with_identity(Some("save-42".into()), Some(7))
+    .into_metadata(RuntimeRecovery::RetainLastGood);
     runtime.latch_error(latched.clone());
     let (_, error) = runtime.native_presentation_state();
     let error = error.unwrap();

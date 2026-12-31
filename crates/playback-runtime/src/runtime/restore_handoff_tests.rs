@@ -273,8 +273,8 @@ fn invalid_or_missing_system_fails_restore_without_a_patch_request_or_ack() {
             0
         );
         let error = runtime.last_status().unwrap().error.as_ref().unwrap();
-        assert_eq!(error.domain, RuntimeErrorDomain::Storage);
-        assert_eq!(error.operation, RuntimeOperation::StoreLoadSystem);
+        assert_eq!(error.facts.domain, RuntimeErrorDomain::Storage);
+        assert_eq!(error.facts.operation, RuntimeOperation::StoreLoadSystem);
         assert_eq!(error.recovery, RuntimeRecovery::RetainLastGood);
         assert_eq!(
             runtime.last_status().unwrap().transport,
@@ -314,15 +314,15 @@ fn rejected_or_unmatched_restore_patch_is_typed_nonfatal_and_never_acks() {
         assert_eq!(runtime.config().bpm, old_bpm);
         assert_eq!(host.inner.silence_calls, 0);
         let error = runtime.last_status().unwrap().error.as_ref().unwrap();
-        assert_eq!(error.domain, RuntimeErrorDomain::Storage);
-        assert_eq!(error.operation, RuntimeOperation::StoreLoadDefault);
+        assert_eq!(error.facts.domain, RuntimeErrorDomain::Storage);
+        assert_eq!(error.facts.operation, RuntimeOperation::StoreLoadDefault);
         assert_eq!(error.recovery, RuntimeRecovery::RetainLastGood);
         let patch_request = requests_for(&host, RuntimeOperation::StoreLoadDefault)[0];
         assert_eq!(
-            error.request_id.as_deref(),
+            error.facts.request_id.as_deref(),
             Some(patch_request.request_id.as_str())
         );
-        assert_eq!(error.revision, patch_request.revision);
+        assert_eq!(error.facts.revision, patch_request.revision);
         assert_eq!(
             runtime.last_snapshot().unwrap()["display"]["title"],
             "Restore failed"

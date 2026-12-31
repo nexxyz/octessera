@@ -263,15 +263,18 @@ fn midi_disable_send_failure_aligns_runtime_gate_and_clears_owned_notes() {
     assert!(!runtime.config().midi_out_enabled);
     assert!(!runtime.has_scheduled_midi());
     let error = runtime.latched_errors().last().unwrap();
-    assert_eq!(error.domain, RuntimeErrorDomain::Midi);
-    assert_eq!(error.operation, RuntimeOperation::MidiMessage);
+    assert_eq!(error.facts.domain, RuntimeErrorDomain::Midi);
+    assert_eq!(error.facts.operation, RuntimeOperation::MidiMessage);
     assert_eq!(error.recovery, RuntimeRecovery::RetainLastGood);
     let presented_error = runtime
         .last_status()
         .and_then(|status| status.error.as_ref())
         .unwrap();
-    assert_eq!(presented_error.domain, RuntimeErrorDomain::Midi);
-    assert_eq!(presented_error.operation, RuntimeOperation::MidiMessage);
+    assert_eq!(presented_error.facts.domain, RuntimeErrorDomain::Midi);
+    assert_eq!(
+        presented_error.facts.operation,
+        RuntimeOperation::MidiMessage
+    );
     assert_eq!(presented_error.recovery, RuntimeRecovery::RetainLastGood);
 }
 

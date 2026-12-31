@@ -63,16 +63,14 @@ fn runtime_errors_decorate_presentations_and_preserve_last_good_state() {
         )
         .unwrap();
 
-    let error = RuntimeErrorMetadata {
-        domain: RuntimeErrorDomain::Storage,
-        code: RuntimeErrorCode::OperationFailed,
-        operation: RuntimeOperation::StoreLoadDefault,
-        recovery: RuntimeRecovery::RetainLastGood,
-        request_id: Some("load-default-1".into()),
-        revision: Some(4),
-        message: Some("disk full".into()),
-        preset_name: None,
-    };
+    let error = RuntimeErrorFacts::new(
+        RuntimeErrorDomain::Storage,
+        RuntimeErrorCode::OperationFailed,
+        RuntimeOperation::StoreLoadDefault,
+        Some("disk full".into()),
+    )
+    .with_identity(Some("load-default-1".into()), Some(4))
+    .into_metadata(RuntimeRecovery::RetainLastGood);
     runtime
         .ingest_runner_messages(
             vec![RunnerMessage::RuntimeStatus {
@@ -152,7 +150,7 @@ fn runtime_errors_decorate_presentations_and_preserve_last_good_state() {
         message: "permission denied".into(),
     });
     assert_eq!(
-        runtime.latched_errors()[0].operation,
+        runtime.latched_errors()[0].facts.operation,
         RuntimeOperation::SampleList
     );
     runtime.ingest_runtime_result(&RuntimeStoreResult::SampleListResult {
@@ -276,7 +274,7 @@ fn safety_operation_continues_to_external_midi_when_internal_silence_fails() {
     assert!(runtime
         .latched_errors()
         .iter()
-        .any(|error| error.domain == RuntimeErrorDomain::Audio));
+        .any(|error| error.facts.domain == RuntimeErrorDomain::Audio));
 }
 
 #[test]
@@ -307,11 +305,11 @@ fn malformed_snapshot_is_typed_safe_and_requests_stop_without_panicking() {
         Some(&json!({ "trusted": true }))
     );
     assert_eq!(
-        runtime.latched_errors()[0].operation,
+        runtime.latched_errors()[0].facts.operation,
         RuntimeOperation::Snapshot
     );
     assert_eq!(
-        runtime.latched_errors()[0].domain,
+        runtime.latched_errors()[0].facts.domain,
         RuntimeErrorDomain::Serialization
     );
     assert_eq!(host.midi_messages.len(), 32);
@@ -325,13 +323,14 @@ fn malformed_snapshot_is_typed_safe_and_requests_stop_without_panicking() {
 fn fault_clear_requires_matching_request_and_revision_identity() {
     let mut runtime = PlaybackRuntime::new(RuntimeConfig::default());
     let make_error = |revision| {
-        RuntimeErrorMetadata::operation_failed(
+        RuntimeErrorFacts::new(
             RuntimeErrorDomain::Audio,
+            RuntimeErrorCode::OperationFailed,
             RuntimeOperation::AudioCommand,
-            RuntimeRecovery::RetainLastGood,
-            "audio queue failed".into(),
+            Some("audio queue failed".into()),
         )
         .with_identity(Some("audio-request".into()), Some(revision))
+        .into_metadata(RuntimeRecovery::RetainLastGood)
     };
 
     runtime.latch_error(make_error(1));
@@ -343,7 +342,7 @@ fn fault_clear_requires_matching_request_and_revision_identity() {
     );
 
     assert_eq!(runtime.latched_errors().len(), 1);
-    assert_eq!(runtime.latched_errors()[0].revision, Some(2));
+    assert_eq!(runtime.latched_errors()[0].facts.revision, Some(2));
     runtime.ingest_runtime_result(&RuntimeStoreResult::OperationSucceeded {
         operation: RuntimeOperation::AudioCommand,
         request_id: Some("audio-request".into()),
@@ -381,11 +380,11 @@ fn identified_audio_prep_failure_retains_last_good_snapshot() {
 
     assert_eq!(runtime.last_good_snapshot(), Some(&snapshot));
     assert_eq!(
-        runtime.latched_errors()[0].operation,
+        runtime.latched_errors()[0].facts.operation,
         RuntimeOperation::AudioCommand
     );
     assert_eq!(
-        runtime.latched_errors()[0].code,
+        runtime.latched_errors()[0].facts.code,
         RuntimeErrorCode::InvalidPayload
     );
     assert_eq!(

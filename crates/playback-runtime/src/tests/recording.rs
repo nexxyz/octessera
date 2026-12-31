@@ -109,15 +109,17 @@ fn failed_reboot_recording_finalization_clears_lifecycle_and_keeps_transition_fa
         .unwrap();
 
     assert!(runtime.latched_errors().iter().any(|error| {
-        error.operation == crate::RuntimeOperation::RuntimeDispatch
+        error.facts.operation == crate::RuntimeOperation::RuntimeDispatch
             && error
+                .facts
                 .message
                 .as_deref()
                 .is_some_and(|message| message.contains("stop finalize failed"))
     }));
     assert!(runtime.latched_errors().iter().any(|error| {
-        error.operation == crate::RuntimeOperation::Recording
+        error.facts.operation == crate::RuntimeOperation::Recording
             && error
+                .facts
                 .message
                 .as_deref()
                 .is_some_and(|message| message.contains("stop finalize failed"))

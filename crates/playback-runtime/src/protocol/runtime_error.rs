@@ -124,24 +124,12 @@ pub enum RuntimeRecovery {
     StopAndSilence,
 }
 
+/// What went wrong and how the runtime goes on from it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RuntimeErrorMetadata {
-    pub domain: RuntimeErrorDomain,
-    pub code: RuntimeErrorCode,
-    pub operation: RuntimeOperation,
+    #[serde(flatten)]
+    pub facts: RuntimeErrorFacts,
     pub recovery: RuntimeRecovery,
-    #[serde(default, skip_serializing_if = "Option::is_none", rename = "requestId")]
-    pub request_id: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub revision: Option<u64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub message: Option<String>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        rename = "presetName"
-    )]
-    pub preset_name: Option<String>,
 }
 
 impl RuntimeErrorMetadata {
@@ -152,16 +140,7 @@ impl RuntimeErrorMetadata {
         recovery: RuntimeRecovery,
         message: Option<String>,
     ) -> Self {
-        Self {
-            domain,
-            code,
-            operation,
-            recovery,
-            request_id: None,
-            revision: None,
-            message,
-            preset_name: None,
-        }
+        RuntimeErrorFacts::new(domain, code, operation, message).into_metadata(recovery)
     }
 
     pub fn operation_failed(
@@ -177,42 +156,6 @@ impl RuntimeErrorMetadata {
             recovery,
             Some(message),
         )
-    }
-
-    pub fn log_line(&self) -> String {
-        format!(
-            "runtime error: domain={} code={} operation={} message={}",
-            enum_text(&self.domain),
-            enum_text(&self.code),
-            enum_text(&self.operation),
-            self.message.as_deref().unwrap_or("-"),
-        )
-    }
-
-    pub fn with_identity(mut self, request_id: Option<String>, revision: Option<u64>) -> Self {
-        self.request_id = request_id;
-        self.revision = revision;
-        self
-    }
-
-    pub fn with_context(
-        mut self,
-        domain: RuntimeErrorDomain,
-        operation: RuntimeOperation,
-        recovery: RuntimeRecovery,
-        request_id: Option<String>,
-        revision: Option<u64>,
-    ) -> Self {
-        self.domain = domain;
-        self.operation = operation;
-        self.recovery = recovery;
-        if request_id.is_some() {
-            self.request_id = request_id;
-        }
-        if revision.is_some() {
-            self.revision = revision;
-        }
-        self
     }
 }
 
@@ -274,15 +217,19 @@ impl RuntimeErrorFacts {
         }
     }
 
-    /// Journals an error the runner creates itself; errors latched by the runtime are journaled there.
-    pub fn logged(self) -> Self {
-        eprintln!(
+    pub fn log_line(&self) -> String {
+        format!(
             "runtime error: domain={} code={} operation={} message={}",
             enum_text(&self.domain),
             enum_text(&self.code),
             enum_text(&self.operation),
             self.message.as_deref().unwrap_or("-"),
-        );
+        )
+    }
+
+    /// Journals an error the runner creates itself; errors latched by the runtime are journaled there.
+    pub fn logged(self) -> Self {
+        eprintln!("{}", self.log_line());
         self
     }
 
@@ -318,14 +265,8 @@ impl RuntimeErrorFacts {
 
     pub fn into_metadata(self, recovery: RuntimeRecovery) -> RuntimeErrorMetadata {
         RuntimeErrorMetadata {
-            domain: self.domain,
-            code: self.code,
-            operation: self.operation,
+            facts: self,
             recovery,
-            request_id: self.request_id,
-            revision: self.revision,
-            message: self.message,
-            preset_name: self.preset_name,
         }
     }
 }

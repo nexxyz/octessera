@@ -14,6 +14,7 @@ fn a_failed_preset_save_carries_the_preset_name_into_its_error_facts() {
     assert_eq!(
         facts
             .into_metadata(RuntimeRecovery::RetainLastGood)
+            .facts
             .preset_name
             .as_deref(),
         Some("Pad Wash")
@@ -88,18 +89,17 @@ fn a_full_audio_queue_fails_the_send_and_a_disconnected_one_stops_the_audio_thre
 
 #[test]
 fn a_latched_error_logs_its_domain_code_operation_and_full_message() {
-    let error = RuntimeErrorMetadata::new(
+    let error = RuntimeErrorFacts::new(
         RuntimeErrorDomain::Audio,
         RuntimeErrorCode::OperationFailed,
         RuntimeOperation::AudioThread,
-        RuntimeRecovery::StopAndSilence,
         Some("device lost".into()),
     );
     assert_eq!(
         error.log_line(),
         "runtime error: domain=audio code=operation_failed operation=audio_thread message=device lost"
     );
-    let without_message = RuntimeErrorMetadata {
+    let without_message = RuntimeErrorFacts {
         message: None,
         ..error
     };

@@ -196,7 +196,7 @@ fn partial_oled_presentation_fails_closed_without_losing_non_oled_snapshot_state
         ] if snapshot["display"]["title"] == "Partial candidate"
             && snapshot["nonOledState"]["still"] == "available"
             && snapshot["oledFrameRevision"] == previous_revision
-            && status.error.as_ref().is_some_and(|error| error.domain
+            && status.error.as_ref().is_some_and(|error| error.facts.domain
                 == crate::RuntimeErrorDomain::Serialization)
     ));
     assert_eq!(runtime.last_good_snapshot(), Some(&partial));

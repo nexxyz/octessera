@@ -72,8 +72,8 @@ fn ordinary_invalid_default_load_returns_typed_failure_without_clearing_store_er
         .unwrap();
 
     let error = runtime.last_status().unwrap().error.as_ref().unwrap();
-    assert_eq!(error.domain, RuntimeErrorDomain::Storage);
-    assert_eq!(error.operation, RuntimeOperation::StoreLoadDefault);
+    assert_eq!(error.facts.domain, RuntimeErrorDomain::Storage);
+    assert_eq!(error.facts.operation, RuntimeOperation::StoreLoadDefault);
     assert_eq!(error.recovery, crate::RuntimeRecovery::RetainLastGood);
     assert_eq!(runner.capture_config_snapshot().into_payload(), before);
     assert_eq!(host.acknowledge_count, 0);
@@ -101,6 +101,7 @@ fn ordinary_invalid_default_load_returns_typed_failure_without_clearing_store_er
             .error
             .as_ref()
             .unwrap()
+            .facts
             .operation,
         RuntimeOperation::StoreListPresets
     );
@@ -166,6 +167,7 @@ fn native_runner_send_and_runtime_handoff_share_local_patch_rejection() {
             .error
             .as_ref()
             .unwrap()
+            .facts
             .operation,
         RuntimeOperation::StoreLoadDefault
     );

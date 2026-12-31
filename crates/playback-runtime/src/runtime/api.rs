@@ -2,8 +2,9 @@ use super::{
     CoreRunner, HostAdapter, PlaybackRuntime, RuntimeConfig, RuntimeDispatchInput, RuntimeIngest,
 };
 use crate::protocol::{
-    HostMessage, RunnerMessage, RuntimeErrorDomain, RuntimeErrorMetadata, RuntimeOperation,
-    RuntimeRecovery, RuntimeStatus, RuntimeStoreResult, RuntimeTransportState, SyncSource,
+    HostMessage, RunnerMessage, RuntimeErrorDomain, RuntimeErrorFacts, RuntimeErrorMetadata,
+    RuntimeOperation, RuntimeRecovery, RuntimeStatus, RuntimeStoreResult, RuntimeTransportState,
+    SyncSource,
 };
 use serde_json::Value;
 use std::time::Duration;
@@ -132,6 +133,7 @@ impl PlaybackRuntime {
     /// concise MIDI input-list failure, which keeps the menu frame.
     pub fn shows_full_screen_error(&self) -> bool {
         self.latched_errors.last().is_some_and(|error| {
+            let error = &error.facts;
             !crate::protocol::is_midi_input_list_failure(
                 &error.domain,
                 &error.code,
@@ -146,9 +148,9 @@ impl PlaybackRuntime {
     }
 
     pub fn latch_error(&mut self, error: RuntimeErrorMetadata) {
-        eprintln!("{}", error.log_line());
+        eprintln!("{}", error.facts.log_line());
         self.latched_errors
-            .retain(|current| !same_error_identity(current, &error));
+            .retain(|current| !same_error_identity(&current.facts, &error.facts));
         self.latched_errors.push(error);
         self.refresh_presentations();
     }
@@ -164,11 +166,12 @@ impl PlaybackRuntime {
         revision: Option<u64>,
     ) {
         let previous_len = self.latched_errors.len();
-        self.latched_errors.retain(|error| {
-            error.operation != operation
-                || error.request_id.as_deref() != request_id
-                || error.revision != revision
-        });
+        self.latched_errors
+            .retain(|RuntimeErrorMetadata { facts: error, .. }| {
+                error.operation != operation
+                    || error.request_id.as_deref() != request_id
+                    || error.revision != revision
+            });
         if self.latched_errors.len() != previous_len {
             self.refresh_presentations();
         }
@@ -350,7 +353,7 @@ fn is_status(message: &RunnerMessage) -> bool {
     matches!(message, RunnerMessage::RuntimeStatus { .. })
 }
 
-fn same_error_identity(left: &RuntimeErrorMetadata, right: &RuntimeErrorMetadata) -> bool {
+fn same_error_identity(left: &RuntimeErrorFacts, right: &RuntimeErrorFacts) -> bool {
     left.operation == right.operation
         && left.request_id == right.request_id
         && left.revision == right.revision

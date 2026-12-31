@@ -6,7 +6,7 @@ use super::WorkerTestHost;
 use crate::types::encode_runtime_responses;
 use playback_runtime::{
     CoreRunner, HostMessage, NativeRunner, NativeRunnerConfig, PlaybackRuntime, RunnerMessage,
-    RuntimeConfig, RuntimeErrorCode, RuntimeErrorDomain, RuntimeErrorMetadata, RuntimeOperation,
+    RuntimeConfig, RuntimeErrorCode, RuntimeErrorDomain, RuntimeErrorFacts, RuntimeOperation,
     RuntimeRecovery, SyncSource,
 };
 use serde_json::json;
@@ -26,16 +26,16 @@ fn worker_emits_typed_fault_over_fresh_trusted_snapshot() {
         .unwrap();
     playback.ingest_runner_messages(seed, &mut host).unwrap();
 
-    playback.latch_error(RuntimeErrorMetadata {
-        domain: RuntimeErrorDomain::Audio,
-        code: RuntimeErrorCode::OperationFailed,
-        operation: RuntimeOperation::AudioCommand,
-        recovery: RuntimeRecovery::RetainLastGood,
-        request_id: Some("audio-request".into()),
-        revision: Some(9),
-        message: Some("queue full".into()),
-        preset_name: None,
-    });
+    playback.latch_error(
+        RuntimeErrorFacts::new(
+            RuntimeErrorDomain::Audio,
+            RuntimeErrorCode::OperationFailed,
+            RuntimeOperation::AudioCommand,
+            Some("queue full".into()),
+        )
+        .with_identity(Some("audio-request".into()), Some(9))
+        .into_metadata(RuntimeRecovery::RetainLastGood),
+    );
     let fresh = runner
         .send(HostMessage::TransportPulseStep {
             pulses: 1,

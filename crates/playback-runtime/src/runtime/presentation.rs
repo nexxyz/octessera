@@ -92,7 +92,7 @@ impl PlaybackRuntime {
                 return;
             };
             snapshot.insert("runtimeError".into(), error);
-            if let Some(error) = self.latched_errors.last() {
+            if let Some(RuntimeErrorMetadata { facts: error, .. }) = self.latched_errors.last() {
                 if is_midi_input_list_failure(&error.domain, &error.code, &error.operation) {
                     rehydrate_midi_input_display(&mut snapshot);
                 }

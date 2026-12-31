@@ -315,6 +315,7 @@ pub(super) fn audio_overload_message() -> HostMessage {
 }
 
 pub(super) fn oled_error_metadata(error: &RuntimeErrorMetadata) -> OledRuntimeErrorMetadata {
+    let error = &error.facts;
     OledRuntimeErrorMetadata {
         domain: Some(error.domain.clone()),
         code: Some(error.code.clone()),

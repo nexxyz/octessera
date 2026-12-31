@@ -107,11 +107,14 @@ fn invalid_system_load_latches_typed_error_after_native_rejection_without_distur
         .unwrap();
 
     let error = runtime.last_status().unwrap().error.as_ref().unwrap();
-    assert_eq!(error.domain, RuntimeErrorDomain::Storage);
-    assert_eq!(error.code, RuntimeErrorCode::OperationFailed);
-    assert_eq!(error.operation, RuntimeOperation::StoreLoadSystem);
-    assert_eq!(error.request_id.as_deref(), Some("load-missing-system"));
-    assert_eq!(error.revision, Some(18));
+    assert_eq!(error.facts.domain, RuntimeErrorDomain::Storage);
+    assert_eq!(error.facts.code, RuntimeErrorCode::OperationFailed);
+    assert_eq!(error.facts.operation, RuntimeOperation::StoreLoadSystem);
+    assert_eq!(
+        error.facts.request_id.as_deref(),
+        Some("load-missing-system")
+    );
+    assert_eq!(error.facts.revision, Some(18));
     assert_eq!(error.recovery, RuntimeRecovery::RetainLastGood);
     assert_eq!(runtime.last_status().unwrap().transport, before.transport);
     assert_eq!(
@@ -153,6 +156,7 @@ fn invalid_system_load_latches_typed_error_after_native_rejection_without_distur
             .error
             .as_ref()
             .unwrap()
+            .facts
             .request_id
             .as_deref(),
         Some("load-missing-system")
@@ -221,6 +225,7 @@ fn stale_and_wrong_revision_system_results_are_ignored() {
             .error
             .as_ref()
             .unwrap()
+            .facts
             .request_id
             .as_deref(),
         Some("system-old")
@@ -253,6 +258,7 @@ fn stale_and_wrong_revision_system_results_are_ignored() {
             .error
             .as_ref()
             .unwrap()
+            .facts
             .request_id
             .as_deref(),
         Some("system-old")
@@ -334,6 +340,7 @@ fn valid_system_load_applies_once_and_duplicate_cannot_clear_newer_failure() {
             .error
             .as_ref()
             .unwrap()
+            .facts
             .request_id
             .as_deref(),
         Some("system-newer-failure")
@@ -371,14 +378,14 @@ fn identified_system_runtime_failure_preserves_typed_error_facts() {
         .unwrap();
 
     let error = runtime.last_status().unwrap().error.as_ref().unwrap();
-    assert_eq!(error.domain, RuntimeErrorDomain::Storage);
-    assert_eq!(error.code, RuntimeErrorCode::InvalidPayload);
-    assert_eq!(error.operation, RuntimeOperation::StoreSaveSystem);
+    assert_eq!(error.facts.domain, RuntimeErrorDomain::Storage);
+    assert_eq!(error.facts.code, RuntimeErrorCode::InvalidPayload);
+    assert_eq!(error.facts.operation, RuntimeOperation::StoreSaveSystem);
     assert_eq!(
-        error.request_id.as_deref(),
+        error.facts.request_id.as_deref(),
         Some("system-save-adapter-failure")
     );
-    assert_eq!(error.revision, Some(7));
+    assert_eq!(error.facts.revision, Some(7));
     assert!(output.messages.iter().any(|message| matches!(message,
         RunnerMessage::Snapshot { snapshot }
             if snapshot["runtimeError"]["code"] == "invalid_payload"
@@ -416,8 +423,11 @@ fn system_save_results_leave_a_pending_default_restart_request_available() {
             .unwrap();
         if !ok {
             let error = runtime.last_status().unwrap().error.as_ref().unwrap();
-            assert_eq!(error.operation, RuntimeOperation::StoreSaveSystem);
-            assert_eq!(error.request_id.as_deref(), Some("system-save-result"));
+            assert_eq!(error.facts.operation, RuntimeOperation::StoreSaveSystem);
+            assert_eq!(
+                error.facts.request_id.as_deref(),
+                Some("system-save-result")
+            );
         }
         runtime
             .dispatch_host_message(
@@ -442,6 +452,7 @@ fn system_save_results_leave_a_pending_default_restart_request_available() {
                     .error
                     .as_ref()
                     .unwrap()
+                    .facts
                     .operation,
                 RuntimeOperation::StoreSaveSystem
             );

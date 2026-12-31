@@ -420,16 +420,16 @@ fn runtime_error_metadata_json_uses_stable_typed_fields() {
         pending_resync: false,
         sync_source: SyncSource::Internal,
         message: Some("disk full".into()),
-        error: Some(RuntimeErrorMetadata {
-            domain: RuntimeErrorDomain::Storage,
-            code: RuntimeErrorCode::OperationFailed,
-            operation: RuntimeOperation::StoreSaveDefault,
-            recovery: RuntimeRecovery::RetainLastGood,
-            request_id: Some("req-7".into()),
-            revision: Some(3),
-            message: Some("disk full".into()),
-            preset_name: None,
-        }),
+        error: Some(
+            RuntimeErrorFacts::new(
+                RuntimeErrorDomain::Storage,
+                RuntimeErrorCode::OperationFailed,
+                RuntimeOperation::StoreSaveDefault,
+                Some("disk full".into()),
+            )
+            .with_identity(Some("req-7".into()), Some(3))
+            .into_metadata(RuntimeRecovery::RetainLastGood),
+        ),
     };
 
     assert_eq!(
