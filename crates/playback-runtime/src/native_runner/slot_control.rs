@@ -3,8 +3,9 @@
 //! so a filter goes back where it went and only if it moved.
 
 use super::lane_sources::LaneKind;
+use super::link_events::LinkEvent;
 use super::link_retarget::target_slots;
-use super::modulation::tile_routing::{lane_average, lane_values};
+use super::modulation::tile_routing::{lane_average, lane_values, LayerLanes, TilePlace};
 use super::modulation::RoutedMusicalEvents;
 use super::{NativeInstrumentSlot, NativeRunner, INSTRUMENT_COUNT};
 use platform_core::MusicalEvent;
@@ -16,6 +17,17 @@ pub(super) enum ControlValue {
     Resonance(u8),
     /// A 14-bit share of the slot's Bend Range.
     Bend(u16),
+}
+
+impl ControlValue {
+    /// Its place in a list of Cutoff, Res and Bend.
+    fn kind(self) -> usize {
+        match self {
+            Self::Cutoff(_) => 0,
+            Self::Resonance(_) => 1,
+            Self::Bend(_) => 2,
+        }
+    }
 }
 
 /// Cutoff, Res or Bend = value on slot n.
@@ -118,15 +130,24 @@ impl NativeRunner {
         }
         let values: Vec<_> = lane_values(layer.played_tile, layer.lanes()).collect();
         for value in values {
-            let wanted = match value {
-                ControlValue::Cutoff(_) => kinds[0],
-                ControlValue::Resonance(_) => kinds[1],
-                ControlValue::Bend(_) => false,
-            };
+            let wanted = kinds.get(value.kind()) == Some(&true);
             for slot in slots_of(slots).filter(|_| wanted) {
                 let slot = slot as u8;
                 self.send_filter(SlotControl { slot, value });
             }
+        }
+    }
+
+    /// Layer `index`'s hits still waiting on a Delay Stamp land with the Cutoff, Res and Bend
+    /// (`kinds`) its lanes give now for the tile of the press each rides with, and without one no
+    /// lane gives any more.
+    pub(super) fn waiting_hits_follow(&mut self, index: usize, kinds: [bool; 3]) {
+        if kinds == [false; 3] {
+            return;
+        }
+        let lanes = self.layers[index].lanes();
+        for entry in &mut self.delayed_link_events[index] {
+            follow_lanes(&mut entry.events, lanes, kinds);
         }
     }
 
@@ -256,6 +277,25 @@ impl NativeRunner {
             }
         }
         self.leave_channels(left);
+    }
+}
+
+fn follow_lanes(events: &mut Vec<LinkEvent>, lanes: LayerLanes<'_>, kinds: [bool; 3]) {
+    let mut tile = None;
+    for index in (0..events.len()).rev() {
+        match &mut events[index] {
+            LinkEvent::Press(press) => tile = Some(TilePlace::of_intent(&press.intent)),
+            LinkEvent::Control(control) if kinds[control.value.kind()] => {
+                let kind = control.value.kind();
+                match lane_values(tile, lanes).find(|value| value.kind() == kind) {
+                    Some(value) => control.value = value,
+                    None => {
+                        events.remove(index);
+                    }
+                }
+            }
+            _ => {}
+        }
     }
 }
 

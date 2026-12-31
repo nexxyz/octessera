@@ -1,7 +1,7 @@
 //! Where a filter that Link's lanes move goes when its instrument, its MIDI port, its lane or its wheel
 //! goes, or another patch comes.
 
-use super::midi_note_in::{send_note, MIDI_OUT_CHANNEL, MIDI_SLOT};
+use super::midi_note_in::{press_play, send_note, MIDI_OUT_CHANNEL, MIDI_SLOT};
 use super::wheels::{on_slot, on_wire, send, switch, wheels_runner};
 use super::*;
 use crate::native_runner::lane_sources::LaneKind;
@@ -304,4 +304,60 @@ fn a_connected_midi_out_gets_the_held_bend_once() {
         });
         assert_eq!(bends.count(), 1, "picked {picked}: {arrived:?}");
     }
+}
+
+/// `runner` playing layer 1's key of tile 1/1, its first hit sounded and its Retrig hits waiting.
+fn with_hits_waiting(runner: &mut NativeRunner, heard: u8) {
+    runner.layers[0].link.stamp_every_tile("0", 3);
+    runner.refresh_all_layer_links();
+    runner.rebuild_menu();
+    press_play(runner);
+    let mut played = send_note(runner, [0x90, 60, 100]);
+    for _ in 0..48 {
+        if on_slot(&played, 0, heard).is_some() {
+            break;
+        }
+        played = internal_pulses(runner, 1);
+    }
+    assert!(on_slot(&played, 0, heard).is_some());
+    assert!(!runner.delayed_link_events[0].is_empty());
+}
+
+/// Hits still waiting after a lane went off bring back neither its filter nor its bend.
+#[test]
+fn a_waiting_hit_lands_without_the_value_of_a_lane_switched_off() {
+    for (lane, controller, rest) in [
+        ("filterCutoff", FILTER_CUTOFF_CC, None),
+        ("bend", BEND_MSB, Some(64)),
+    ] {
+        let mut runner = wheels_runner();
+        let x = &mut runner.layers[0].link.x;
+        for lane in [&mut x.filter_cutoff, &mut x.bend] {
+            (lane.enabled, lane.from, lane.to) = (true, 120, 120);
+        }
+        with_hits_waiting(&mut runner, controller);
+        let off = switch(
+            &mut runner,
+            &format!("layers.0.link.x.{lane}.enabled"),
+            false,
+        );
+        assert_eq!(on_slot(&off, 0, controller), rest, "{lane}: {off:?}");
+        let landed = internal_pulses(&mut runner, 24);
+        assert_eq!(on_slot(&landed, 0, controller), None, "{lane}");
+    }
+}
+
+/// A wheel's lane edited while hits wait gives them what it gives the slot at once.
+#[test]
+fn a_waiting_hit_lands_with_an_edited_wheel_lanes_new_value() {
+    let mut runner = wheels_runner();
+    send(&mut runner, &[0xB0, 1, 127]);
+    with_hits_waiting(&mut runner, FILTER_CUTOFF_CC);
+    let key = "layers.0.link.modWheel.filterCutoff.to";
+    runner.catch_up_menu();
+    assert!(runner.menu.set_number_value_for_key(key, 30));
+    runner.apply_or_schedule_menu_key(key).unwrap();
+    let mut heard = runner.messages_without_snapshot().unwrap();
+    heard.extend(internal_pulses(&mut runner, 24));
+    assert_eq!(on_slot(&heard, 0, FILTER_CUTOFF_CC), Some(30));
 }

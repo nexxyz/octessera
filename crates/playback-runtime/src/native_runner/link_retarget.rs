@@ -94,6 +94,16 @@ impl LinkRouting {
         self.gate != TriggerProbabilityMode::Zero && after.gate == TriggerProbabilityMode::Zero
     }
 
+    /// Of Cutoff, Res and Bend, those whose lanes are all off by `after`, or for the first two their
+    /// wheels' lanes.
+    fn lanes_gone(&self, after: &Self) -> [bool; 3] {
+        let wheel_gone = |kind: usize| {
+            let filter = |routing: &Self| routing.wheel_filters.get(kind).copied().flatten();
+            filter(self).is_some() && filter(after).is_none()
+        };
+        [0, 1, 2].map(|kind| self.lanes_on[kind] && !after.lanes_on[kind] || wheel_gone(kind))
+    }
+
     /// The instrument slots the On, Hold and Off rows play notes on, as a bit mask.
     pub(super) fn target_slots(&self) -> u16 {
         noted_slots(&self.rows)
@@ -137,26 +147,31 @@ impl NativeRunner {
                 let changed = before.wheel_filters[kind] != after.wheel_filters[kind];
                 let slots = if changed { u16::MAX } else { entered };
                 self.send_layer_filters(index, slots, [kind == 0, kind == 1]);
+                self.waiting_hits_follow(index, [0, 1, 2].map(|of| changed && of == kind));
             }
         }
-        self.give_back_left_lanes(&before, &after);
+        self.give_back_left_lanes(index, &before, &after);
     }
 
-    /// Lanes that moved a filter or bend before and not after let go of it on every slot the layer
-    /// played, and the others on the slots it no longer plays.
-    pub(super) fn give_back_left_lanes(&mut self, before: &LinkRouting, after: &LinkRouting) {
+    /// Lanes that moved a filter or bend of layer `index` before and not after let go of it on every
+    /// slot the layer played and in its waiting hits, and the others on the slots it no longer plays.
+    pub(super) fn give_back_left_lanes(
+        &mut self,
+        index: usize,
+        before: &LinkRouting,
+        after: &LinkRouting,
+    ) {
+        let gone = before.lanes_gone(after);
+        self.waiting_hits_follow(index, gone);
         let left = before.target_slots() & !after.target_slots();
-        let let_go = |kind: usize, off: bool| match (before.lanes_on[kind], off) {
-            (false, _) => 0,
-            (true, true) => before.target_slots(),
-            (true, false) => left,
-        };
-        self.let_filters_go([0, 1].map(|kind| {
-            let wheel_left =
-                before.wheel_filters[kind].is_some() && after.wheel_filters[kind].is_none();
-            let_go(kind, wheel_left || !after.lanes_on[kind])
-        }));
-        for slot in slots_of(let_go(2, !after.lanes_on[2])) {
+        let [cutoff, resonance, bend] =
+            [0, 1, 2].map(|kind| match (before.lanes_on[kind], gone[kind]) {
+                (false, _) => 0,
+                (true, true) => before.target_slots(),
+                (true, false) => left,
+            });
+        self.let_filters_go([cutoff, resonance]);
+        for slot in slots_of(bend) {
             if !self.bend_lane_reaches(slot) {
                 self.forget_lane_bend(slot);
             }

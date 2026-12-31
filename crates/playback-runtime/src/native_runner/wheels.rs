@@ -4,12 +4,10 @@
 //! when its keyboard goes; where it stands is live only, no part of the patch.
 
 use super::lane_sources::{LaneKind, WHEELS};
-use super::link_events::LinkEvent;
 use super::link_retarget::{target_slots, LinkRouting};
 use super::midi_cc_in::cc_normalized;
 use super::modulation::source::ModulationAxis;
-use super::modulation::tile_routing::{lane_values, wheel_bend, LayerLanes, TilePlace};
-use super::slot_control::ControlValue;
+use super::modulation::tile_routing::wheel_bend;
 use super::{NativeRunner, INSTRUMENT_COUNT, LAYER_COUNT};
 use crate::runtime::{MidiControlChange, CHANNEL_PRESSURE, PITCH_BEND};
 
@@ -75,20 +73,10 @@ impl NativeRunner {
     fn send_wheel_filter(&mut self, layer_index: usize, wheel: ModulationAxis) {
         let layer = &self.layers[layer_index];
         let own = layer.link.lanes(wheel).map(|lane| lane.enabled);
-        let follows = |value: &ControlValue| match value {
-            ControlValue::Cutoff(_) => own[LaneKind::FilterCutoff as usize],
-            ControlValue::Resonance(_) => own[LaneKind::FilterResonance as usize],
-            ControlValue::Bend(_) => false,
-        };
-        let kinds =
+        let [cutoff, resonance] =
             [LaneKind::FilterCutoff, LaneKind::FilterResonance].map(|kind| own[kind as usize]);
-        self.send_layer_filters(layer_index, u16::MAX, kinds);
-        let lanes = self.layers[layer_index].lanes();
-        if let Some(waiting) = self.delayed_link_events.get_mut(layer_index) {
-            for entry in waiting {
-                follow_wheels(&mut entry.events, lanes, follows);
-            }
-        }
+        self.send_layer_filters(layer_index, u16::MAX, [cutoff, resonance]);
+        self.waiting_hits_follow(layer_index, [cutoff, resonance, false]);
     }
 
     /// The share of its Bend Range the wheels bend each instrument by: every layer whose notes go
@@ -139,43 +127,8 @@ impl NativeRunner {
             let before = LinkRouting::of(layer);
             layer.wheels = WheelPositions::default();
             let after = LinkRouting::of(layer);
-            let lanes = layer.lanes();
-            if let Some(waiting) = self.delayed_link_events.get_mut(index) {
-                for entry in waiting {
-                    follow_wheels(&mut entry.events, lanes, |value| {
-                        !matches!(value, ControlValue::Bend(_))
-                    });
-                }
-            }
-            self.give_back_left_lanes(&before, &after);
+            self.give_back_left_lanes(index, &before, &after);
         }
         self.queue_slot_bends();
-    }
-}
-
-/// Gives the filter values in `events` that `follows` names the value `lanes` have now for the
-/// tile of the press each rides with, and drops one no lane gives any more.
-fn follow_wheels(
-    events: &mut Vec<LinkEvent>,
-    lanes: LayerLanes<'_>,
-    follows: impl Fn(&ControlValue) -> bool,
-) {
-    let mut tile = None;
-    for index in (0..events.len()).rev() {
-        match &mut events[index] {
-            LinkEvent::Press(press) => tile = Some(TilePlace::of_intent(&press.intent)),
-            LinkEvent::Control(control) if follows(&control.value) => {
-                let kind = std::mem::discriminant(&control.value);
-                let now =
-                    lane_values(tile, lanes).find(|value| std::mem::discriminant(value) == kind);
-                match now {
-                    Some(value) => control.value = value,
-                    None => {
-                        events.remove(index);
-                    }
-                }
-            }
-            _ => {}
-        }
     }
 }

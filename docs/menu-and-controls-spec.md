@@ -1877,7 +1877,8 @@ is one of the keys under test.
     old patch's lanes moved.
     A slot another layer still holds a filter value for goes to that value instead, and a slot
     another layer's Bend lane still reaches keeps its bend. A lane whose layer has played no tile
-    yet holds none. Only a filter that was sent goes back. A MIDI channel gets each CC at 64 once,
+    yet holds none. Only a filter that was sent goes back. A Delay or Retrig hit still waiting when
+    the lane goes off lands without its value, so nothing comes back after it. A MIDI channel gets each CC at 64 once,
     however many of its slots the lane leaves, or the value last sent to a slot that stays on that
     channel (a MIDI Inst., a MIDI Drum, or an internal slot's Send MIDI copy); an internal slot
     still forgets its own value then. `Send MIDI` going from `all` to `midi` gives the copies'
