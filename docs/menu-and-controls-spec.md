@@ -451,7 +451,7 @@ Aux mappings modal:
   list, parameter picker, help, confirm dialog, or assignment overlay.
 - Breadcrumbs show the current page label in full and its ancestors short, fitted to the 15
   OLED title columns. Short forms: `Build`/`B`, `Link`/`L`, `Shape`/`S`, `Play`/`P`,
-  `System`/`SYS`; the root menu's breadcrumb names the active layer, `L<n>: <layer name>` (`L3: raindrops`, an empty layer `L7: none`); ancestor labels starting `Layer N` or `Bus N` shorten to `LN`/`BN`. Instrument
+  `System`/`SYS`; the root menu's breadcrumb names the active layer, `L<n>: <layer name>` (`L3: raindrops`, an empty layer `L8: none`); ancestor labels starting `Layer N` or `Bus N` shorten to `LN`/`BN`. Instrument
   pages use the instrument's type name without its route (`I1: Synth`, `I1: MIDI Inst.`), while
   the Shape menu rows `I1`..`I8` keep the route (`I1: Synth direct`). When the path does not fit, ancestors
   drop from the left behind `../` (`../Synth/Filter`, `../Filter Env`); if even `../` plus the page

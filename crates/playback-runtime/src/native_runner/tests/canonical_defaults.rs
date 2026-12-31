@@ -222,6 +222,7 @@ fn factory_instruments_are_their_named_presets() {
         (3, "fm", "fm", "swell_bass", fm_default_config()),
         (4, "fm", "fm", "glass", fm_default_config()),
         (5, "drum", "drum", "default", drum_default_config()),
+        (6, "fm", "fm", "tine_ep", fm_default_config()),
     ] {
         let mut preset = instrument_preset_config(family, id, defaults).unwrap();
         let saved = &instruments[slot][block];

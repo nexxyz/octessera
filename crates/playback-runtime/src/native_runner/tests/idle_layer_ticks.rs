@@ -1,11 +1,14 @@
 use super::*;
 
-/// The factory patch with its Raindrops layer emptied (Life, two Sequencers, a Looper and a gated
+/// The factory patch with its Raindrops and Keys layers emptied (Life, two Sequencers, a Looper and a gated
 /// Twinkle over three `none` layers) with swing,
 /// Link delays and retrigs, an arp, shared and seeded probability and a scanning `none` layer.
 fn mixed_patch_runner() -> NativeRunner {
     let mut payload: Value = crate::pi_default_config();
-    payload["runtimeConfig"]["layers"][5] = payload["runtimeConfig"]["layers"][6].clone();
+    let empty = payload["runtimeConfig"]["layers"][7].clone();
+    for layer in [5, 6] {
+        payload["runtimeConfig"]["layers"][layer] = empty.clone();
+    }
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.apply_config_payload(payload).unwrap();
     runner.test_set_midi_enabled(true);

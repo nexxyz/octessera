@@ -17,7 +17,7 @@ Root (group)
 └── System (group)
 ```
 
-Short breadcrumb forms are `B`, `L`, `S`, `P`, and `SYS`. The root menu's breadcrumb names the active layer, for example `L3: raindrops` (an empty layer reads `L7: none`).
+Short breadcrumb forms are `B`, `L`, `S`, `P`, and `SYS`. The root menu's breadcrumb names the active layer, for example `L3: raindrops` (an empty layer reads `L8: none`).
 
 ## Section trees
 

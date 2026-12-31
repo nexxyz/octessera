@@ -31,7 +31,7 @@ is *Fn*. Here are [all the keys](desktop-simulator.md#keyboard-and-mouse).
 ## 2. Press Play
 
 Press *Play*. Five little worlds start at once, each on its own layer with its
-own instrument. A sixth is still asleep:
+own instrument. A sixth is still asleep, and a seventh waits for your hands:
 
 | Layer | Behavior | What you hear |
 |---|---|---|
@@ -41,6 +41,7 @@ own instrument. A sixth is still asleep:
 | 4 | `sequencer` | A bass line on the Swell Bass FM voice |
 | 5 | `twinkle` | A sky of stars on FM Glass, asleep for now |
 | 6 | `raindrops` | Drops falling onto the synth drum kit, so a stray tom or rim shot lands whenever one hits the bottom |
+| 7 | `keys` | Nothing until you play it: a soft electric piano, FM Tine EP |
 
 ## 3. Touch it
 
@@ -53,6 +54,15 @@ something. That's the deal with `life`.
 
 Want to start over? *Shift* + *Back* swaps the colony for three lonely cells.
 (Step 9 gets the original back.)
+
+Fancy playing something yourself? Hold *Fn* and press the seventh tile up in the
+left-hand column. Layer 7 is a little electric piano spread over the whole grid.
+Each tile to the right is the next note, black keys included, and every grid row
+goes on where the one below it stopped. The bottom left tile is a low C, and
+middle C is the leftmost tile of the fourth grid row up. It sounds for as long as
+you hold a tile.
+
+*Fn* and the bottom tile bring you back to Layer 1.
 
 ## 4. Wake the stars
 

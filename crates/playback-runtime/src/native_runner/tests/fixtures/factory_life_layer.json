@@ -640,6 +640,7 @@
       "width": 8
     },
     "stepRate": "1/16",
-    "seeded": false
+    "seeded": false,
+    "listenTo": "off"
   }
 }

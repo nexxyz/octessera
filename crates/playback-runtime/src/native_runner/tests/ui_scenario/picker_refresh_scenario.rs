@@ -85,8 +85,8 @@ pub(super) fn run() {
     );
 }
 
-/// The factory patch leaves L7 and L8 at `none`, with no Build targets. Once the Build menu
-/// gives them and L1 new behaviors, every picker with Build targets offers the new behaviors'
+/// The factory patch leaves L8 at `none`, with no Build targets. Once the Build menu gives it, L7
+/// and L1 new behaviors, every picker with Build targets offers the new behaviors'
 /// parameters, and L1 no longer offers its old life's, without a Load System.
 pub(super) fn run_behavior_change() {
     let mut device = DeviceDriver::new();

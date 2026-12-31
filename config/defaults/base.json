@@ -1757,6 +1757,43 @@
       },
       {
         "autoName": true,
+        "fm": {
+          "amp": {
+            "gainPct": 80,
+            "velocitySensitivityPct": 100
+          },
+          "ampEnv": {
+            "attackMs": 2,
+            "decayMs": 1600,
+            "releaseMs": 450,
+            "sustainPct": 20
+          },
+          "filter": {
+            "cutoffHz": 20000,
+            "envAmountPct": 0,
+            "keyTrackingPct": 0,
+            "resonance": 0,
+            "type": "lowpass"
+          },
+          "filterEnv": {
+            "attackMs": 5,
+            "decayMs": 120,
+            "releaseMs": 180,
+            "sustainPct": 70
+          },
+          "index": 35,
+          "indexEnv": {
+            "attackMs": 0,
+            "decayMs": 700,
+            "releaseMs": 300,
+            "sustainPct": 10
+          },
+          "modMixPct": 0,
+          "modShapePct": 20,
+          "ratio": "1",
+          "ratioFineCents": 0,
+          "velocityToIndexPct": 70
+        },
         "midi": {
           "channel": 7,
           "enabled": false,
@@ -1765,10 +1802,10 @@
         "mixer": {
           "pan": 16,
           "route": "direct",
-          "volume": 100
+          "volume": 70
         },
-        "name": "None",
-        "noteBehavior": "oneshot",
+        "name": "FM",
+        "noteBehavior": "hold",
         "noteOff": "ignore",
         "bendRange": 2,
         "vibrato": {
@@ -1940,7 +1977,7 @@
           "tuneCents": 0,
           "tuneSemis": 0
         },
-        "type": "none",
+        "type": "fm",
         "velocityCurve": "linear",
         "velocityScalePct": 100
       },
@@ -2777,7 +2814,8 @@
             "width": 8
           },
           "stepRate": "1/16",
-          "seeded": false
+          "seeded": false,
+          "listenTo": "off"
         }
       },
       {
@@ -2856,7 +2894,8 @@
             "width": 8
           },
           "seeded": false,
-          "stepRate": "1/8"
+          "stepRate": "1/8",
+          "listenTo": "off"
         },
         "link": {
           "arp": {
@@ -3476,7 +3515,8 @@
             ]
           },
           "seeded": false,
-          "stepRate": "1/16"
+          "stepRate": "1/16",
+          "listenTo": "off"
         },
         "link": {
           "arp": {
@@ -4051,7 +4091,8 @@
             "width": 8
           },
           "seeded": false,
-          "stepRate": "1/1"
+          "stepRate": "1/1",
+          "listenTo": "off"
         },
         "link": {
           "arp": {
@@ -4697,7 +4738,8 @@
             ]
           },
           "seeded": true,
-          "stepRate": "1/8"
+          "stepRate": "1/8",
+          "listenTo": "off"
         },
         "link": {
           "arp": {
@@ -5341,7 +5383,8 @@
             ]
           },
           "seeded": true,
-          "stepRate": "1/16"
+          "stepRate": "1/16",
+          "listenTo": "off"
         },
         "link": {
           "arp": {
@@ -5843,8 +5886,214 @@
       {
         "autoName": true,
         "build": {
-          "behaviorId": "none",
-          "seeded": false
+          "keys": {
+            "quantize": "immediate"
+          },
+          "behaviorId": "keys",
+          "savedState": {
+            "heldTiles": [
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "quantize": "immediate",
+            "tiles": [
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "triggerTypes": [
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none",
+              "none"
+            ]
+          },
+          "stepRate": "1/8",
+          "seeded": false,
+          "listenTo": "off"
         },
         "link": {
           "arp": {
@@ -5907,12 +6156,12 @@
           },
           "notePreview": false,
           "pitch": {
-            "highestNote": 74,
+            "highestNote": 99,
             "lowestNote": 36,
             "outOfRange": "clamp",
-            "root": "D",
-            "scale": "major_pentatonic",
-            "startingNote": 60,
+            "root": "C",
+            "scale": "chromatic",
+            "startingNote": 36,
             "mode": "scale",
             "tileStamp": {
               "note": 60
@@ -5983,8 +6232,8 @@
               null,
               null
             ],
-            "xSteps": 0,
-            "ySteps": 1
+            "xSteps": 1,
+            "ySteps": 8
           },
           "scanAxis": "columns",
           "scanDirection": "forward",
@@ -6315,7 +6564,7 @@
             }
           }
         },
-        "name": "none",
+        "name": "keys",
         "paramMods": {
           "intensity": [
             null,
@@ -6347,7 +6596,8 @@
         "autoName": true,
         "build": {
           "behaviorId": "none",
-          "seeded": false
+          "seeded": false,
+          "listenTo": "off"
         },
         "link": {
           "arp": {

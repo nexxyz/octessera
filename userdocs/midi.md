@@ -53,6 +53,11 @@ Want a proper keyboard, black keys and all? Under `Link > Lx > Note Mapping`, se
 **Scale** to Chromatic, **X Steps** to 8 and **High Note** all the way up. The
 grid then holds 64 notes in a row, starting at **1st Note**.
 
+The demo patch has one ready: Layer 7 is an electric piano with a tile for every
+key from C2 to D#7 (MIDI notes 36 to 99, middle C is C4). Set your keyboard to
+channel 7 and play. On channel 1 you'd be dropping cells into the `life` colony
+instead, which is fun too, but not a piano.
+
 Some instruments treat keys differently:
 
 - **Drum** plays its kit on the standard drum notes: kick 36, snare 38, closed

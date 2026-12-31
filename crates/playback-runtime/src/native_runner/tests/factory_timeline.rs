@@ -1,3 +1,4 @@
+use super::midi_note_in::{audio, note_off, note_on, send_note};
 use super::*;
 use platform_core::MusicalEvent;
 
@@ -142,4 +143,32 @@ pub(crate) fn the_factory_variant_plays_its_pinned_timeline() {
         &factory_variant_timeline(),
         include_str!("fixtures/factory_variant_timeline.txt"),
     );
+}
+
+/// The factory patch's Keys layer is a keyboard over the whole grid: each tile to the right is the
+/// next semitone and each grid row goes on where the one below it stopped, from C2 to D#7, with C4
+/// at the left of the fourth grid row. A MIDI key on channel 7 presses the same tile.
+#[test]
+fn the_factory_keys_layer_plays_a_semitone_a_tile_by_hand_and_by_keyboard() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner
+        .apply_config_payload(crate::pi_default_config())
+        .unwrap();
+    runner.test_set_midi_enabled(true);
+    runner.active_layer_index = 6;
+    for tile in 0..GRID_WIDTH * GRID_HEIGHT {
+        let (x, y) = (tile % GRID_WIDTH, tile / GRID_WIDTH);
+        let note = 36 + tile as u8;
+        let presses = [note_on(6, note, 96, None)];
+        let releases = [note_off(6, note)];
+        let down = device_input(&mut runner, json!({ "type": "grid_press", "x": x, "y": y }));
+        let up = device_input(
+            &mut runner,
+            json!({ "type": "grid_release", "x": x, "y": y }),
+        );
+        assert_eq!(audio(&down), presses, "tile {x},{y}");
+        assert_eq!(audio(&up), releases, "tile {x},{y}");
+        assert_eq!(audio(&send_note(&mut runner, [0x96, note, 96])), presses);
+        assert_eq!(audio(&send_note(&mut runner, [0x86, note, 0])), releases);
+    }
 }

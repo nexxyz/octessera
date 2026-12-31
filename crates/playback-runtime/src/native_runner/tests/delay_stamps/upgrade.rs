@@ -136,8 +136,8 @@ fn the_0815_shipped_defaults_load_as_todays() {
     // 0.9.5 moved the factory patch's MIDI channels from 1 to each slot's number and its Sampler
     // Gain from 286% to 100%, the same recorded level; 0.9.6 moved the factory Ducks to Threshold
     // 0.3, Amount 55% and Release 100 ms; the default Scan Unit, unheard on a layer that does not
-    // scan, became 1/8 after 0.10.0; the boards' stores are normalized by hand, so an old
-    // default only differs there.
+    // scan, became 1/8 after 0.10.0, when the empty L7 and I7 became a Keys layer on an FM; the
+    // boards' stores are normalized by hand, so an old default only differs there.
     let loaded = |old: &Value| {
         let mut loaded =
             super::super::super::with_added_keys(&super::super::super::without_retired_keys(old));
@@ -157,6 +157,11 @@ fn the_0815_shipped_defaults_load_as_todays() {
             if instrument["type"] != "sampler" {
                 instrument["sample"]["baseVelocity"] = json!(96);
                 instrument["sample"]["velocityLevelsEnabled"] = json!(true);
+            }
+        }
+        if loaded["runtimeConfig"]["layers"][6]["build"]["behaviorId"] == "none" {
+            for part in ["layers", "instruments"] {
+                loaded["runtimeConfig"][part][6] = today["runtimeConfig"][part][6].clone();
             }
         }
         for layer in loaded["runtimeConfig"]["layers"].as_array_mut().unwrap() {
