@@ -1,34 +1,33 @@
 use super::{
     UserDataBundle, UserDataManifestEntry, UserDataManifestEntryKind, UserDataMediaKind,
-    UserDataMediaReference, UserDataMusicalState, UserDataPreset, USER_DATA_MAX_ITEM_BYTES,
-    USER_DATA_MAX_MANIFEST_ENTRIES,
+    UserDataMediaReference, USER_DATA_MAX_ITEM_BYTES, USER_DATA_MAX_MANIFEST_ENTRIES,
 };
-use serde::ser::{Error, SerializeMap};
 use serde::{Serialize, Serializer};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
+use std::collections::BTreeMap;
 
 pub(super) fn manifest(bundle: &UserDataBundle) -> Result<Vec<UserDataManifestEntry>, String> {
     let mut entries = vec![
         json_entry(
             "metadata.json",
             UserDataManifestEntryKind::Metadata,
-            &serde_json::to_value(&bundle.metadata).map_err(|error| error.to_string())?,
+            &bundle.metadata,
         )?,
         json_entry(
             "state/current.json",
             UserDataManifestEntryKind::CurrentState,
-            &bundle.current_state.patch,
+            &KeySorted(&bundle.current_state.patch),
         )?,
         json_entry(
             "state/default.json",
             UserDataManifestEntryKind::DefaultState,
-            &bundle.default_state.patch,
+            &KeySorted(&bundle.default_state.patch),
         )?,
         json_entry(
             "preferences/delta.json",
             UserDataManifestEntryKind::Preferences,
-            &serde_json::to_value(&bundle.preferences).map_err(|error| error.to_string())?,
+            &bundle.preferences,
         )?,
     ];
     entries.extend(
@@ -39,7 +38,7 @@ pub(super) fn manifest(bundle: &UserDataBundle) -> Result<Vec<UserDataManifestEn
                 json_entry(
                     &format!("presets/{}.json", preset.display_name),
                     UserDataManifestEntryKind::Preset,
-                    &preset.patch,
+                    &KeySorted(&preset.patch),
                 )
             })
             .collect::<Result<Vec<_>, _>>()?,
@@ -64,7 +63,7 @@ pub(super) fn manifest(bundle: &UserDataBundle) -> Result<Vec<UserDataManifestEn
 }
 
 pub(super) fn bundle_bytes(bundle: &UserDataBundle) -> Result<Vec<u8>, String> {
-    serde_json::to_vec(&SortedBundle(bundle)).map_err(|error| error.to_string())
+    serde_json::to_vec(bundle).map_err(|error| error.to_string())
 }
 
 pub(super) fn json_bytes(value: &Value) -> Result<Vec<u8>, String> {
@@ -92,9 +91,9 @@ pub(super) fn media_sort_key(reference: &UserDataMediaReference) -> (&'static st
 fn json_entry(
     path: &str,
     kind: UserDataManifestEntryKind,
-    value: &Value,
+    value: &impl Serialize,
 ) -> Result<UserDataManifestEntry, String> {
-    let bytes = json_bytes(value)?;
+    let bytes = serde_json::to_vec(value).map_err(|error| error.to_string())?;
     if bytes.len() > USER_DATA_MAX_ITEM_BYTES {
         return Err(format!("manifest entry `{path}` is too large"));
     }
@@ -106,71 +105,15 @@ fn json_entry(
     })
 }
 
-/// The bundle's bytes with every object's keys sorted, written straight from the bundle: the
-/// patches (nearly all of it) are never copied into a second tree.
-struct SortedBundle<'a>(&'a UserDataBundle);
-
-struct SortedPreset<'a>(&'a UserDataPreset);
-
-impl Serialize for SortedPreset<'_> {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let UserDataPreset {
-            display_name,
-            patch,
-        } = self.0;
-        let mut map = serializer.serialize_map(Some(2))?;
-        map.serialize_entry("displayName", display_name)?;
-        map.serialize_entry("patch", &KeySorted(patch))?;
-        map.end()
-    }
+pub(super) fn key_sorted<S: Serializer>(value: &Value, serializer: S) -> Result<S::Ok, S::Error> {
+    KeySorted(value).serialize(serializer)
 }
 
-struct SortedState<'a>(&'a UserDataMusicalState);
-
-impl Serialize for SortedState<'_> {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let UserDataMusicalState { patch } = self.0;
-        let mut map = serializer.serialize_map(Some(1))?;
-        map.serialize_entry("patch", &KeySorted(patch))?;
-        map.end()
-    }
-}
-
-impl Serialize for SortedBundle<'_> {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let UserDataBundle {
-            kind,
-            schema_version,
-            metadata,
-            manifest,
-            presets,
-            current_state,
-            default_state,
-            preferences,
-            media_included,
-            media,
-        } = self.0;
-        let small = |value: Result<Value, serde_json::Error>| value.map_err(S::Error::custom);
-        let mut map = serializer.serialize_map(Some(10))?;
-        map.serialize_entry("currentState", &SortedState(current_state))?;
-        map.serialize_entry("defaultState", &SortedState(default_state))?;
-        map.serialize_entry("kind", kind)?;
-        let manifest = small(serde_json::to_value(manifest))?;
-        map.serialize_entry("manifest", &KeySorted(&manifest))?;
-        let media = small(serde_json::to_value(media))?;
-        map.serialize_entry("media", &KeySorted(&media))?;
-        map.serialize_entry("mediaIncluded", media_included)?;
-        let metadata = small(serde_json::to_value(metadata))?;
-        map.serialize_entry("metadata", &KeySorted(&metadata))?;
-        let preferences = small(serde_json::to_value(preferences))?;
-        map.serialize_entry("preferences", &KeySorted(&preferences))?;
-        map.serialize_entry(
-            "presets",
-            &presets.iter().map(SortedPreset).collect::<Vec<_>>(),
-        )?;
-        map.serialize_entry("schemaVersion", schema_version)?;
-        map.end()
-    }
+pub(super) fn key_sorted_entries<S: Serializer>(
+    entries: &BTreeMap<String, Value>,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    serializer.collect_map(entries.iter().map(|(key, value)| (key, KeySorted(value))))
 }
 
 /// Serializes a value with every object's keys in sorted order, without copying the tree.

@@ -40,12 +40,14 @@ pub struct UserDataBundleMetadata {
 pub struct UserDataPreset {
     #[serde(rename = "displayName")]
     pub display_name: String,
+    #[serde(serialize_with = "format::key_sorted")]
     pub patch: Value,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct UserDataMusicalState {
+    #[serde(serialize_with = "format::key_sorted")]
     pub patch: Value,
 }
 
@@ -60,13 +62,12 @@ pub enum UserDataMediaKind {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct UserDataMediaReference {
-    pub id: String,
-    pub kind: UserDataMediaKind,
     #[serde(rename = "displayName")]
     pub display_name: String,
-    pub size: u64,
-    #[serde(rename = "sha256")]
+    pub id: String,
+    pub kind: UserDataMediaKind,
     pub sha256: String,
+    pub size: u64,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -83,18 +84,17 @@ pub enum UserDataManifestEntryKind {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct UserDataManifestEntry {
-    pub path: String,
     pub kind: UserDataManifestEntryKind,
-    pub size: u64,
-    #[serde(rename = "sha256")]
+    pub path: String,
     pub sha256: String,
+    pub size: u64,
 }
 
 /// `preferences::shape` rejects unknown keys; serde's `deny_unknown_fields` would reject every key
 /// of a flattened map.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct UserPreferenceDelta {
-    #[serde(flatten)]
+    #[serde(flatten, serialize_with = "format::key_sorted_entries")]
     pub values: BTreeMap<String, Value>,
 }
 
@@ -113,23 +113,25 @@ impl UserPreferenceDelta {
     }
 }
 
+/// The bundle's fields and those of everything in it stand in the order of their wire names, so
+/// its bytes have every object's keys sorted.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct UserDataBundle {
-    pub kind: String,
-    #[serde(rename = "schemaVersion")]
-    pub schema_version: u64,
-    pub metadata: UserDataBundleMetadata,
-    pub manifest: Vec<UserDataManifestEntry>,
-    pub presets: Vec<UserDataPreset>,
     #[serde(rename = "currentState")]
     pub current_state: UserDataMusicalState,
     #[serde(rename = "defaultState")]
     pub default_state: UserDataMusicalState,
-    pub preferences: UserPreferenceDelta,
+    pub kind: String,
+    pub manifest: Vec<UserDataManifestEntry>,
+    pub media: Vec<UserDataMediaReference>,
     #[serde(rename = "mediaIncluded")]
     pub media_included: bool,
-    pub media: Vec<UserDataMediaReference>,
+    pub metadata: UserDataBundleMetadata,
+    pub preferences: UserPreferenceDelta,
+    pub presets: Vec<UserDataPreset>,
+    #[serde(rename = "schemaVersion")]
+    pub schema_version: u64,
 }
 
 pub fn is_safe_user_data_name(name: &str) -> bool {
