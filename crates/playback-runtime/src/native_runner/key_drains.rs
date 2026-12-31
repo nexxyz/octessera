@@ -33,7 +33,11 @@ impl NativeRunner {
     pub(super) fn play_landed_keys(&mut self, events: &mut RoutedMusicalEvents) {
         let bpm = self.clock_bpm();
         play_keys(
-            (&mut self.held_keys, &mut self.slot_bends),
+            (
+                &mut self.held_keys,
+                &mut self.slot_bends,
+                &mut self.slot_filters,
+            ),
             &self.instruments,
             bpm,
             events,

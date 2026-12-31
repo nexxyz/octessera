@@ -633,8 +633,8 @@ change; only the distance per detent does.
   and pedal up, as a MIDI In pick does. A One-Shot note's Gate note-off still waiting goes to the old port
   too, not later to the new one. Every bend on the old port goes to center, a MIDI Inst.'s and the
   Send MIDI copies', and every filter a lane moved there back to 64 (CC 74 and CC 71). A bend still
-  played, such as a wheel held up, and the filters the lanes give go to the new port once it is
-  connected. A device setting that moves no MIDI port (USB Audio, HDMI audio)
+  played, such as a wheel held up, and the filters last sent go to the new port once it is
+  connected, and to a lost one that comes back. A device setting that moves no MIDI port (USB Audio, HDMI audio)
   leaves held and waiting notes alone.
 - Picking another MIDI In (or Disconnect) lets every held Notes In key up at once and the wheels
   rest, as its key-up will never come; an unplugged MIDI In does the same through the host's All
@@ -1875,10 +1875,13 @@ is one of the keys under test.
     An instrument that changes its type or MIDI channel, or whose MIDI toggle goes off, gives them
     back where it played and gets them where it plays now, and a patch load gives back every one the
     old patch's lanes moved.
-    Each kind is kept on a slot another layer's lane of that kind still reaches. A MIDI channel
-    gets each CC at 64 once, however many of its slots the lane leaves, and none while a lane of
-    that kind still plays another slot on that channel (a MIDI Inst., a MIDI Drum, or an internal
-    slot's Send MIDI copy); an internal slot still forgets its own value then.
+    A slot another layer still holds a filter value for goes to that value instead, and a slot
+    another layer's Bend lane still reaches keeps its bend. A lane whose layer has played no tile
+    yet holds none. Only a filter that was sent goes back. A MIDI channel gets each CC at 64 once,
+    however many of its slots the lane leaves, or the value last sent to a slot that stays on that
+    channel (a MIDI Inst., a MIDI Drum, or an internal slot's Send MIDI copy); an internal slot
+    still forgets its own value then. `Send MIDI` going from `all` to `midi` gives the copies'
+    gear its filter back the same way, and back to `all` sends the ones held again.
   - Each value lane applies its curve after `Grid Offs`: `linear` maps position `t` directly,
     `curve` uses the quadratic ease-in `t²`. Both clamp `t` to `0..1`, hit `From` and `To` exactly,
     and stay inside the inclusive range between them, including when `From > To`.

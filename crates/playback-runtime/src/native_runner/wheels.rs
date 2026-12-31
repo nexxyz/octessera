@@ -129,7 +129,7 @@ impl NativeRunner {
 
     /// The lanes of the wheels at rest: the instruments get their bend and filter back, their
     /// filter as the lanes still moving it play it, if any.
-    pub(super) fn rest_wheel_lanes(&mut self, channel: Option<u8>) {
+    fn rest_wheel_lanes(&mut self, channel: Option<u8>) {
         for index in 0..self.layers.len() {
             let layer = &mut self.layers[index];
             if channel.is_some_and(|channel| usize::from(channel) != index) || !layer.wheels.moved()
@@ -148,8 +148,6 @@ impl NativeRunner {
                 }
             }
             self.give_back_left_lanes(&before, &after);
-            let left = |kind: usize| before.wheel_filters[kind].is_some();
-            self.resend_filters(before.target_slots(), [left(0), left(1)]);
         }
         self.queue_slot_bends();
     }

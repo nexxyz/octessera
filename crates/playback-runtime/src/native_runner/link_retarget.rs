@@ -9,6 +9,7 @@
 use super::algorithm::LayerClock;
 use super::lane_sources::LaneKind;
 use super::modulation::tile_routing::lane_average;
+use super::slot_control::slots_of;
 use super::{
     ArpMode, NativeLayer, NativeLinkLayer, NativeRunner, ScanAxis, ScanDirection, ScanLanes,
     ScanMapping, ScanMode, TriggerAction, TriggerProbabilityMode,
@@ -130,42 +131,43 @@ impl NativeRunner {
         }
         self.drop_presses_without_a_part(index);
         self.queue_slot_bends();
-        self.give_back_left_lanes(&before, &after);
         let entered = after.target_slots() & !before.target_slots();
-        let changed = |kind: usize| before.wheel_filters[kind] != after.wheel_filters[kind];
-        self.resend_filters(after.target_slots(), [changed(0), changed(1)]);
-        let wheel = |kind: usize| after.wheel_filters[kind].is_some() && !changed(kind);
-        self.resend_filters(entered, [wheel(0), wheel(1)]);
+        for kind in 0..2 {
+            if after.wheel_filters[kind].is_some() {
+                let changed = before.wheel_filters[kind] != after.wheel_filters[kind];
+                let slots = if changed { u16::MAX } else { entered };
+                self.send_layer_filters(index, slots, [kind == 0, kind == 1]);
+            }
+        }
+        self.give_back_left_lanes(&before, &after);
     }
 
-    /// Lanes that moved a filter or bend before and not after, and the slots their layer no longer
-    /// plays, give those back.
+    /// Lanes that moved a filter or bend before and not after let go of it on every slot the layer
+    /// played, and the others on the slots it no longer plays.
     pub(super) fn give_back_left_lanes(&mut self, before: &LinkRouting, after: &LinkRouting) {
-        let off = |kind: usize| before.lanes_on[kind] && !after.lanes_on[kind];
-        if off(0) || off(1) || off(2) {
-            self.neutralize_lanes(before.target_slots(), [off(0), off(1), off(2)]);
-        }
         let left = before.target_slots() & !after.target_slots();
-        let kept = |kind: usize| before.lanes_on[kind] && after.lanes_on[kind];
-        if left != 0 && (kept(0) || kept(1) || kept(2)) {
-            self.neutralize_lanes(left, [kept(0), kept(1), kept(2)]);
+        let let_go = |kind: usize, off: bool| match (before.lanes_on[kind], off) {
+            (false, _) => 0,
+            (true, true) => before.target_slots(),
+            (true, false) => left,
+        };
+        self.let_filters_go([0, 1].map(|kind| {
+            let wheel_left =
+                before.wheel_filters[kind].is_some() && after.wheel_filters[kind].is_none();
+            let_go(kind, wheel_left || !after.lanes_on[kind])
+        }));
+        for slot in slots_of(let_go(2, !after.lanes_on[2])) {
+            if !self.bend_lane_reaches(slot) {
+                self.forget_lane_bend(slot);
+            }
         }
     }
 
-    /// A lane switched off, or the `slots` its layer no longer plays, give the values their lanes
-    /// left on them back, each of Filter Cutoff, Filter Res and Bend `lanes_off` names.
-    fn neutralize_lanes(&mut self, slots: u16, lanes_off: [bool; 3]) {
-        let reached = [0, 1, 2].map(|kind| self.lane_reached_slots(kind));
-        self.give_back_controls(slots, lanes_off, reached);
-    }
-
-    /// The slots a lane of `kind` (Filter Cutoff, Filter Res, Bend) reaches on any layer.
-    pub(super) fn lane_reached_slots(&self, kind: usize) -> u16 {
-        self.layers
-            .iter()
-            .map(LinkRouting::of)
-            .filter(|routing| routing.lanes_on[kind])
-            .fold(0u16, |mask, routing| mask | routing.target_slots())
+    fn bend_lane_reaches(&self, slot: usize) -> bool {
+        self.layers.iter().any(|layer| {
+            target_slots(&layer.link) >> slot & 1 == 1
+                && layer.lanes().averaged_on(LaneKind::Bend).next().is_some()
+        })
     }
 
     /// A layer that picks `behavior` takes its play style's scan setup and Note Preview: a grid

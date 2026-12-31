@@ -138,7 +138,7 @@ impl SlotBends {
         share: u16,
         out: &mut RoutedMusicalEvents,
     ) {
-        if slot >= INSTRUMENT_COUNT {
+        if !instruments.get(slot).is_some_and(takes_bend) {
             return;
         }
         let own = self.slot_bend_fraction(instruments, slot);
@@ -210,6 +210,13 @@ impl SlotBends {
         send_bend(want, mirrors || current.share != want.share, audio, midi);
         true
     }
+}
+
+/// Whether a bend is heard on `instrument`: any type but Off and MIDI Drum, a MIDI Inst. while its
+/// MIDI Inst. toggle is on.
+fn takes_bend(instrument: &NativeInstrumentSlot) -> bool {
+    let kind = instrument.kind;
+    kind.can_bend() && (!kind.is_midi() || instrument.midi_output_channel().is_some())
 }
 
 /// Where `slot`'s bend goes and at what position, and whether Send MIDI copies it: an internal

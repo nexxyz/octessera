@@ -5,7 +5,7 @@ use super::midi_note_in::{send_note, MIDI_OUT_CHANNEL, MIDI_SLOT};
 use super::wheels::{on_slot, on_wire, send, switch, wheels_runner};
 use super::*;
 use crate::native_runner::lane_sources::LaneKind;
-use realtime_engine::synth::{FILTER_CUTOFF_CC, FORGET_FILTER_CC};
+use realtime_engine::synth::{BEND_MSB, FILTER_CUTOFF_CC, FORGET_FILTER_CC};
 
 const CUTOFF_KEY: &str = "layers.0.link.modWheel.filterCutoff.enabled";
 
@@ -25,6 +25,21 @@ fn wheel_up_on(slot: usize) -> NativeRunner {
     };
     assert_eq!(heard, Some(100));
     runner
+}
+
+/// MIDI Out connects.
+fn connect(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
+    let connected = HostMessage::RuntimeResult {
+        result: crate::RuntimeStoreResult::MidiStatus {
+            ok: true,
+            message: None,
+            selected_out_id: Some("out-2".into()),
+            selected_in_id: None,
+            port: Some(crate::protocol::MidiPortDirection::Out),
+            answers_pick: true,
+        },
+    };
+    runner.send(connected).unwrap()
 }
 
 fn pick(runner: &mut NativeRunner, key: &str, value: &str) -> Vec<RunnerMessage> {
@@ -175,17 +190,118 @@ fn picking_another_midi_out_leaves_no_filter_on_the_old_gear() {
         assert_eq!(on_wire(&left, channel, FILTER_CUTOFF_CC), Some(64));
         assert_eq!(on_slot(&left, slot as u8, FILTER_CUTOFF_CC), None);
         assert_eq!(on_slot(&left, slot as u8, FORGET_FILTER_CC), None);
-        let connected = HostMessage::RuntimeResult {
-            result: crate::RuntimeStoreResult::MidiStatus {
-                ok: true,
-                message: None,
-                selected_out_id: Some("out-2".into()),
-                selected_in_id: None,
-                port: Some(crate::protocol::MidiPortDirection::Out),
-                answers_pick: true,
-            },
-        };
-        let arrived = runner.send(connected).unwrap();
+        let arrived = connect(&mut runner);
         assert_eq!(on_wire(&arrived, channel, FILTER_CUTOFF_CC), Some(100));
+    }
+}
+
+/// With the X lane on too but no tile played yet, nothing holds a value once the wheel rests, so the
+/// gear gets its filter back.
+#[test]
+fn a_wheel_at_rest_leaves_no_filter_to_a_lane_no_tile_has_played() {
+    let mut runner = wheels_runner();
+    let link = &mut runner.layers[0].link;
+    for event in [&mut link.activate, &mut link.stable, &mut link.deactivate] {
+        event.slot = MIDI_SLOT;
+    }
+    link.x.filter_cutoff.enabled = true;
+    runner.rebuild_menu();
+    let up = send(&mut runner, &[0xB0, 1, 0]);
+    assert_eq!(on_wire(&up, MIDI_OUT_CHANNEL, FILTER_CUTOFF_CC), Some(0));
+    let panic = crate::native_menu::PlatformAction::MidiPanic;
+    runner.execute_platform_action(panic).unwrap();
+    let rested = runner.messages_without_snapshot().unwrap();
+    assert_eq!(
+        on_wire(&rested, MIDI_OUT_CHANNEL, FILTER_CUTOFF_CC),
+        Some(64),
+        "{rested:?}"
+    );
+}
+
+/// An edited wheel lane is heard although another layer's tile lane moves the same instrument.
+#[test]
+fn an_edited_wheel_lane_is_heard_over_another_layers_tile_lane() {
+    let mut runner = wheels_runner();
+    let other = &mut runner.layers[1].link;
+    for event in [&mut other.activate, &mut other.stable] {
+        event.slot = 0;
+    }
+    let x = &mut other.x.filter_cutoff;
+    (x.enabled, x.from, x.to) = (true, 20, 20);
+    runner.refresh_all_layer_links();
+    runner.rebuild_menu();
+    let played = send_note(&mut runner, [0x91, 60, 100]);
+    assert_eq!(on_slot(&played, 0, FILTER_CUTOFF_CC), Some(20));
+    let up = send(&mut runner, &[0xB0, 1, 127]);
+    assert_eq!(on_slot(&up, 0, FILTER_CUTOFF_CC), Some(127));
+    runner.catch_up_menu();
+    let key = "layers.0.link.modWheel.filterCutoff.to";
+    assert!(runner.menu.set_number_value_for_key(key, 81));
+    runner.apply_or_schedule_menu_key(key).unwrap();
+    let edited = runner.messages_without_snapshot().unwrap();
+    assert_eq!(on_slot(&edited, 0, FILTER_CUTOFF_CC), Some(81));
+}
+
+/// Two MIDI Inst. on one channel: when one moves away, the channel goes to the filter of the other.
+#[test]
+fn a_channel_goes_to_the_filter_of_the_instrument_that_stays() {
+    let mut runner = wheel_up_on(MIDI_SLOT);
+    let stays = MIDI_SLOT + 1;
+    runner.instruments[stays] = runner.instruments[MIDI_SLOT].clone();
+    let other = &mut runner.layers[1].link;
+    for event in [&mut other.activate, &mut other.stable] {
+        event.slot = stays;
+    }
+    let x = &mut other.x.filter_cutoff;
+    (x.enabled, x.from, x.to) = (true, 20, 20);
+    runner.refresh_all_layer_links();
+    runner.rebuild_menu();
+    let played = send_note(&mut runner, [0x91, 60, 100]);
+    assert_eq!(
+        on_wire(&played, MIDI_OUT_CHANNEL, FILTER_CUTOFF_CC),
+        Some(20)
+    );
+    send(&mut runner, &[0xB0, 1, 104]);
+    let moved = pick(
+        &mut runner,
+        &format!("instruments.{MIDI_SLOT}.type"),
+        "synth",
+    );
+    assert_eq!(
+        on_wire(&moved, MIDI_OUT_CHANNEL, FILTER_CUTOFF_CC),
+        Some(20),
+        "{moved:?}"
+    );
+}
+
+/// The bend a wheel holds reaches the gear once MIDI Out connects, once: when the same port comes
+/// back, and when a bend was queued between the pick and the answer.
+#[test]
+fn a_connected_midi_out_gets_the_held_bend_once() {
+    for picked in [false, true] {
+        let mut runner = wheel_up_on(MIDI_SLOT);
+        send(&mut runner, &[0xE0, 127, 127]);
+        if picked {
+            let pick = crate::native_menu::PlatformAction::MidiOutput(Some("out-2".into()));
+            runner.execute_platform_action(pick).unwrap();
+            runner.queue_slot_bends();
+            let left = runner.messages_without_snapshot().unwrap();
+            assert_eq!(on_wire(&left, MIDI_OUT_CHANNEL, BEND_MSB), Some(64));
+        }
+        let arrived = connect(&mut runner);
+        let events = arrived.iter().flat_map(|message| match message {
+            RunnerMessage::MidiEvents { events } => events.clone(),
+            _ => Vec::new(),
+        });
+        let bends = events.filter(|event| {
+            matches!(
+                event,
+                MusicalEvent::Cc {
+                    controller: BEND_MSB,
+                    ..
+                }
+            )
+        });
+        assert_eq!(bends.count(), 1, "picked {picked}: {arrived:?}");
     }
 }

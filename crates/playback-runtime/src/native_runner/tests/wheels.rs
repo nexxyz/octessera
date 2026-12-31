@@ -9,7 +9,6 @@ use crate::native_runner::modulation::source::ModulationSourceId;
 use crate::MidiControlChange;
 use realtime_engine::synth::{
     bend_position, BEND_LSB, BEND_MSB, FILTER_CUTOFF_CC, FILTER_RESONANCE_CC, FORGET_FILTER_CC,
-    MIRROR_BEND_MSB,
 };
 
 const PITCH_WHEEL: u8 = 0xE0;
@@ -269,14 +268,9 @@ fn a_waiting_retrig_hit_lands_with_the_wheels_new_filter() {
 #[test]
 fn moving_midi_out_centers_the_old_gear_and_bends_the_new_one() {
     let bend = |events: &[RunnerMessage]| on_wire(events, MIDI_OUT_CHANNEL, BEND_MSB);
-    let copied = |messages: &[RunnerMessage]| {
-        let events = messages.iter().filter_map(|message| match message {
-            RunnerMessage::MusicalEvents { events } => Some(events.clone()),
-            _ => None,
-        });
-        last_cc(events.flatten().collect(), 0, MIRROR_BEND_MSB)
-    };
+    let copied = |events: &[RunnerMessage]| on_wire(events, 0, BEND_MSB);
     let mut runner = wheels_runner();
+    runner.midi.send_instruments = MidiSendInstruments::All;
     runner.layers[0].link.stable.action = TriggerAction::NoteOn;
     runner.layers[0].link.stable.slot = MIDI_SLOT;
     let up = send(&mut runner, &[PITCH_WHEEL, 127, 127]);

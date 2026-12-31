@@ -82,9 +82,8 @@ impl RoutedMusicalEvents {
         for key in std::mem::take(&mut self.keys) {
             match key {
                 KeyEvent::Control(control) => {
-                    if let Some(place) = control.place(instruments) {
-                        control.send_filter(place, &mut self);
-                    }
+                    let mut filters = crate::native_runner::slot_control::SlotFilters::default();
+                    filters.send(control, instruments, &mut self);
                 }
                 key => held.play([key], land, |_, _| false, &mut self),
             }

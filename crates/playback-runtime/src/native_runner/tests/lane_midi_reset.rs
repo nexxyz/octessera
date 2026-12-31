@@ -1,9 +1,12 @@
 //! A Filter lane giving MIDI gear its CC back at 64 when it switches off or its layer leaves:
-//! once per MIDI channel, and not while another lane still plays that channel.
+//! once per MIDI channel, or at the value another lane still plays there.
 
+use super::bound_behavior_actions::select_layer;
 use super::midi_note_in::audio;
 use super::*;
+use crate::native_runner::lane_sources::LaneKind;
 use crate::native_runner::midi_drum::NativeMidiDrumPad;
+use crate::native_runner::modulation::tile_routing::lane_average;
 
 const CHANNEL: u8 = 9;
 
@@ -46,6 +49,37 @@ fn set_filter_lane(link: &mut NativeLinkLayer, controller: u8, enabled: bool) {
         74 => link.x.filter_cutoff.enabled = enabled,
         _ => link.x.filter_resonance.enabled = enabled,
     }
+}
+
+/// Layer `layer` plays and lets go of a tile in column `x`; what its X lanes, 0 to 127, then give.
+fn tap(runner: &mut NativeRunner, layer: usize, x: usize) -> u8 {
+    select_layer(runner, layer);
+    for kind in ["grid_press", "grid_release"] {
+        device_input(runner, json!({ "type": kind, "x": x, "y": 3 }));
+    }
+    select_layer(runner, 0);
+    runner.messages_without_snapshot().unwrap();
+    runner.catch_up_menu();
+    let link = &runner.layers[layer].link;
+    let tile = runner.layers[layer].played_tile;
+    let kind = if link.x.filter_cutoff.enabled {
+        LaneKind::FilterCutoff
+    } else {
+        LaneKind::FilterResonance
+    };
+    lane_average(tile, runner.layers[layer].lanes(), kind).unwrap()
+}
+
+/// Layer 0, whose Tile Off Inst is slot 1, plays a tile there and then one on slot 0; what the first
+/// gave.
+fn tap_on_both(runner: &mut NativeRunner) -> u8 {
+    let key = "layers.0.link.mapping.activate.slot";
+    runner.edit_menu_key(key, 1).unwrap();
+    let first = tap(runner, 0, 6);
+    runner.edit_menu_key(key, -1).unwrap();
+    assert_eq!(runner.layers[0].link.activate.slot, 0);
+    assert_ne!(tap(runner, 0, 2), first);
+    first
 }
 
 fn switch_off(runner: &mut NativeRunner, controller: u8) -> Vec<RunnerMessage> {
@@ -144,22 +178,30 @@ fn a_midi_drum_with_its_midi_toggle_off_gets_no_filter_cc() {
     }
 }
 
-/// A Filter lane leaving a MIDI Drum sends its channel no 64 while another layer's lane of that
-/// kind still plays a MIDI Inst. on the same channel; a lane leaving both sends one 64.
+/// A Filter lane leaving a MIDI Drum leaves its channel to the value another layer's lane of that
+/// kind plays on a MIDI Inst. there; a lane leaving both sends one 64.
 #[test]
-fn a_shared_midi_channel_gets_one_filter_64_and_none_while_another_lane_plays_it() {
+fn a_shared_midi_channel_gets_one_filter_64_or_the_value_of_the_lane_that_stays() {
     for controller in [74, 71] {
         let mut runner = shared_channel_runner();
         set_filter_lane(&mut runner.layers[0].link, controller, true);
         set_filter_lane(&mut runner.layers[1].link, controller, true);
         runner.rebuild_menu();
+        let stays = tap(&mut runner, 1, 6);
+        assert_ne!(tap(&mut runner, 0, 2), stays);
         let messages = switch_off(&mut runner, controller);
-        assert!(midi_filter_ccs(&messages).is_empty(), "{controller}");
+        assert_eq!(
+            midi_filter_ccs(&messages),
+            vec![(CHANNEL, controller, stays)],
+            "{controller}"
+        );
 
         let mut runner = shared_channel_runner();
         runner.layers[0].link.deactivate.slot = 1;
+        runner.layers[0].link.deactivate.action = TriggerAction::NoteOn;
         set_filter_lane(&mut runner.layers[0].link, controller, true);
         runner.rebuild_menu();
+        tap_on_both(&mut runner);
         let messages = switch_off(&mut runner, controller);
         assert_eq!(
             midi_filter_ccs(&messages),
@@ -170,20 +212,19 @@ fn a_shared_midi_channel_gets_one_filter_64_and_none_while_another_lane_plays_it
 }
 
 /// A layer that leaves the MIDI Drum but keeps its Filter lane on the MIDI Inst. sharing the
-/// drum's channel sends that channel no 64: the lane still plays the gear there. With the MIDI
+/// drum's channel leaves that channel at the lane's value: it still plays the gear there. With the MIDI
 /// Inst. on another channel the same move gives the drum's channel its 64.
 #[test]
-fn a_layer_leaving_one_slot_of_a_channel_it_still_plays_sends_no_filter_64() {
+fn a_layer_leaving_one_slot_of_a_channel_leaves_it_to_the_slot_it_still_plays() {
     for controller in [74, 71] {
-        for (inst_channel, expected) in [
-            (CHANNEL, vec![]),
-            (CHANNEL + 1, vec![(CHANNEL, controller, 64)]),
-        ] {
+        for (inst_channel, stays) in [(CHANNEL, true), (CHANNEL + 1, false)] {
             let mut runner = shared_channel_runner();
             runner.instruments[1].midi_channel = inst_channel + 1;
             runner.layers[0].link.deactivate.slot = 1;
+            runner.layers[0].link.deactivate.action = TriggerAction::NoteOn;
             set_filter_lane(&mut runner.layers[0].link, controller, true);
             runner.rebuild_menu();
+            let played = tap_on_both(&mut runner);
             for key in [
                 "layers.0.link.mapping.activate.slot",
                 "layers.0.link.mapping.stable.slot",
@@ -194,17 +235,17 @@ fn a_layer_leaving_one_slot_of_a_channel_it_still_plays_sends_no_filter_64() {
             let messages = runner.messages_without_snapshot().unwrap();
             assert_eq!(
                 midi_filter_ccs(&messages),
-                expected,
+                vec![(CHANNEL, controller, if stays { played } else { 64 })],
                 "{controller} {inst_channel}"
             );
         }
     }
 }
 
-/// An internal slot whose Filter lane leaves forgets its CC, but its Send MIDI copy channel gets
-/// no 64 while another layer's lane plays a MIDI Inst. on that channel.
+/// An internal slot whose Filter lane leaves forgets its CC, but its Send MIDI copy channel goes to
+/// the value another layer's lane plays on a MIDI Inst. there.
 #[test]
-fn a_send_midi_copy_channel_another_lane_plays_gets_no_filter_64() {
+fn a_send_midi_copy_channel_goes_to_the_value_another_lane_plays_there() {
     let mut runner = shared_channel_runner();
     runner.midi.send_instruments = MidiSendInstruments::All;
     runner.instruments[0].kind = InstrumentType::Synth;
@@ -212,6 +253,8 @@ fn a_send_midi_copy_channel_another_lane_plays_gets_no_filter_64() {
     set_filter_lane(&mut runner.layers[0].link, 74, true);
     set_filter_lane(&mut runner.layers[1].link, 74, true);
     runner.rebuild_menu();
+    let stays = tap(&mut runner, 1, 6);
+    tap(&mut runner, 0, 2);
     let messages = switch_off(&mut runner, 74);
     let slot_ccs: Vec<(u8, u8)> = audio(&messages)
         .into_iter()
@@ -225,5 +268,5 @@ fn a_send_midi_copy_channel_another_lane_plays_gets_no_filter_64() {
         })
         .collect();
     assert_eq!(slot_ccs, vec![(135, 74)]);
-    assert!(midi_filter_ccs(&messages).is_empty());
+    assert_eq!(midi_filter_ccs(&messages), vec![(0, 74, stays)]);
 }

@@ -416,8 +416,7 @@ pub struct NativeRunner {
     midi_cc_mappings: [midi_cc_in::NativeMidiCcMapping; midi_cc_in::MIDI_CC_SLOT_COUNT],
     midi_cc_learn: Option<midi_cc_in::MidiCcLearn>,
     slot_bends: slot_bend::SlotBends,
-    /// Where each slot's filter plays, for the next move to give it back there.
-    filter_places: slot_control::FilterPlaces,
+    slot_filters: slot_control::SlotFilters,
     played_bends: played_bends::PlayedBends,
     live_keys: Vec<live_keys::LiveKey>,
     tile_holders: tile_holders::TileHolders,

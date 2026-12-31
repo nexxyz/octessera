@@ -119,7 +119,7 @@ impl NativeRunner {
             midi_cc_mappings: super::midi_cc_in::default_midi_cc_mappings(),
             midi_cc_learn: None,
             slot_bends: Default::default(),
-            filter_places: super::slot_control::filter_places(&seed.instruments),
+            slot_filters: Default::default(),
             played_bends: Default::default(),
             live_keys: Vec::with_capacity(16),
             tile_holders: Default::default(),

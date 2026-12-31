@@ -1,3 +1,4 @@
+use super::bound_behavior_actions::select_layer;
 use super::midi_note_in::audio;
 use super::*;
 use realtime_engine::synth::{bend_position, BEND_LSB, BEND_MSB};
@@ -138,22 +139,30 @@ fn moving_a_lane_layer_to_another_instrument_gives_the_old_one_its_filter_back()
     );
 }
 
-/// Switching a Filter lane off leaves the filter alone on an instrument another layer's Filter
-/// lane still plays.
+/// Switching a Filter lane off leaves the filter to the value another layer's Filter lane plays
+/// on the instrument.
 #[test]
-fn a_filter_lane_switched_off_keeps_the_filter_another_layers_lane_plays() {
+fn a_filter_lane_switched_off_leaves_the_filter_another_layers_lane_plays() {
     let mut runner = lane_runner();
     let other = &mut runner.layers[1].link;
     other.activate.slot = 0;
     other.stable.slot = 0;
     other.deactivate.slot = 0;
     other.x.filter_cutoff.enabled = true;
+    runner.refresh_all_layer_links();
+    runner.rebuild_menu();
+    select_layer(&mut runner, 1);
+    let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 6, "y": 3 }));
+    let stays = controllers(&press, &[74]);
+    assert_eq!(stays.len(), 1);
+    select_layer(&mut runner, 0);
     device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
+    runner.catch_up_menu();
     let key = "layers.0.link.x.filterCutoff.enabled";
     assert!(runner.menu.set_bool_value_for_key(key, false));
     runner.apply_or_schedule_menu_key(key).unwrap();
     let messages = runner.messages_without_snapshot().unwrap();
-    assert!(controllers(&messages, &[135]).is_empty());
+    assert_eq!(controllers(&messages, &[74, 135]), stays);
 }
 
 /// Switching a Res lane off forgets only Res on an instrument another layer's Cutoff lane plays,

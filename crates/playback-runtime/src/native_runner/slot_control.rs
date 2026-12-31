@@ -1,12 +1,12 @@
 //! What Link moves on an instrument slot besides its keys: its filter's Cutoff and Res and its
-//! bend. Where a filter value goes, in the engine and on the wire, and how a slot gives one back
-//! when no Link lane sends it any more or its instrument moves, is worked out here; the bend is
-//! `slot_bend`'s.
+//! bend. What a slot's filter was last sent and where is kept here, as `slot_bend` does for its bend,
+//! so a filter goes back where it went and only if it moved.
 
+use super::lane_sources::LaneKind;
 use super::link_retarget::target_slots;
-use super::modulation::tile_routing::lane_values;
+use super::modulation::tile_routing::{lane_average, lane_values};
 use super::modulation::RoutedMusicalEvents;
-use super::{NativeInstrumentSlot, NativeRunner, INSTRUMENT_COUNT};
+use super::{MidiSendInstruments, NativeInstrumentSlot, NativeRunner, INSTRUMENT_COUNT};
 use platform_core::MusicalEvent;
 use realtime_engine::synth::{FILTER_CUTOFF_CC, FILTER_RESONANCE_CC, FORGET_FILTER_CC};
 
@@ -25,256 +25,257 @@ pub(super) struct SlotControl {
     pub(super) value: ControlValue,
 }
 
-/// Where a control plays: in the engine, or on this MIDI channel.
+/// Where a filter plays: in the engine, or on this MIDI channel.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum ControlPlace {
+enum FilterPlace {
     Engine,
     Midi(u8),
 }
 
-impl SlotControl {
-    /// Where the control plays as its slot is now; None on a slot that has no use for it: an Off
-    /// slot, MIDI Inst. or MIDI Drum, and for a bend also a MIDI Drum that is on.
-    pub(super) fn place(self, instruments: &[NativeInstrumentSlot]) -> Option<ControlPlace> {
-        let instrument = instruments.get(usize::from(self.slot))?;
-        if matches!(self.value, ControlValue::Bend(_)) && !instrument.kind.can_bend() {
-            return None;
-        }
-        control_place(instrument)
-    }
+/// A filter value sent to a slot, and where; nowhere on an Off slot, which plays it once it is an
+/// instrument again.
+#[derive(Clone, Copy, Debug)]
+struct SentFilter {
+    place: Option<FilterPlace>,
+    value: u8,
+}
 
-    /// Whether it moves Cutoff (0) or Res (1); none for a bend.
-    fn filter_kind(self) -> Option<usize> {
-        match self.value {
-            ControlValue::Cutoff(_) => Some(0),
-            ControlValue::Resonance(_) => Some(1),
-            ControlValue::Bend(_) => None,
-        }
-    }
+const FILTER_CCS: [u8; 2] = [FILTER_CUTOFF_CC, FILTER_RESONANCE_CC];
+/// Where gear's filter rests.
+const MIDDLE: u8 = 64;
 
-    /// Sends a filter value to `place`; a bend goes through the slot's bend instead.
-    pub(super) fn send_filter(self, place: ControlPlace, out: &mut RoutedMusicalEvents) {
-        let (controller, value) = match self.value {
-            ControlValue::Cutoff(value) => (FILTER_CUTOFF_CC, value),
-            ControlValue::Resonance(value) => (FILTER_RESONANCE_CC, value),
+/// The Cutoff and Res last sent to each slot; none until one was and once it is given back.
+#[derive(Clone, Debug, Default)]
+pub(super) struct SlotFilters([[Option<SentFilter>; 2]; INSTRUMENT_COUNT]);
+
+impl SlotFilters {
+    /// Sends `control`, a Cutoff or Res, to its slot; a bend goes through the slot's bend instead.
+    pub(super) fn send(
+        &mut self,
+        control: SlotControl,
+        instruments: &[NativeInstrumentSlot],
+        out: &mut RoutedMusicalEvents,
+    ) {
+        let (kind, value) = match control.value {
+            ControlValue::Cutoff(value) => (0, value),
+            ControlValue::Resonance(value) => (1, value),
             ControlValue::Bend(_) => return,
         };
-        let (lane, channel) = match place {
-            ControlPlace::Engine => (&mut out.audio, self.slot),
-            ControlPlace::Midi(channel) => (&mut out.midi, channel),
+        let slot = usize::from(control.slot);
+        let Some(instrument) = instruments.get(slot) else {
+            return;
         };
-        lane.push(MusicalEvent::Cc {
-            channel,
-            controller,
-            value,
-        });
+        let place = filter_place(instrument);
+        self.0[slot][kind] = Some(SentFilter { place, value });
+        match place {
+            Some(FilterPlace::Engine) => out.audio.push(cc(control.slot, FILTER_CCS[kind], value)),
+            Some(FilterPlace::Midi(channel)) => out.midi.push(cc(channel, FILTER_CCS[kind], value)),
+            None => {}
+        }
+    }
+
+    /// The MIDI channel, controller and value of every filter gear hears: a MIDI Inst.'s or MIDI
+    /// Drum's on its channel and, while Send MIDI copies them (`copies`), an internal slot's on its
+    /// own number.
+    fn on_gear(&self, copies: bool) -> impl DoubleEndedIterator<Item = (u8, u8, u8)> + '_ {
+        self.0.iter().enumerate().flat_map(move |(slot, kinds)| {
+            kinds.iter().zip(FILTER_CCS).filter_map(move |(sent, cc)| {
+                let sent = (*sent)?;
+                Some((gear_channel(slot, sent.place?, copies)?, cc, sent.value))
+            })
+        })
     }
 }
 
-fn control_place(instrument: &NativeInstrumentSlot) -> Option<ControlPlace> {
+fn filter_place(instrument: &NativeInstrumentSlot) -> Option<FilterPlace> {
     if instrument.kind.is_midi() {
-        return instrument.midi_output_channel().map(ControlPlace::Midi);
+        return instrument.midi_output_channel().map(FilterPlace::Midi);
     }
     let sounds = instrument.kind.sounds_internally();
-    sounds.then_some(ControlPlace::Engine)
+    sounds.then_some(FilterPlace::Engine)
 }
 
-/// Where each slot's filter plays; none for an Off slot.
-pub(super) type FilterPlaces = [Option<ControlPlace>; INSTRUMENT_COUNT];
-
-pub(super) fn filter_places(instruments: &[NativeInstrumentSlot]) -> FilterPlaces {
-    std::array::from_fn(|slot| control_place(instruments.get(slot)?))
-}
-
-/// The MIDI channel gear hears a filter of `slot` at `place` on: a MIDI Inst.'s or MIDI Drum's own,
-/// or an internal slot's own number while Send MIDI copies it (`copied`).
-fn filter_wire(slot: usize, place: ControlPlace, copied: u16) -> Option<u8> {
+fn gear_channel(slot: usize, place: FilterPlace, copies: bool) -> Option<u8> {
     match place {
-        ControlPlace::Engine => (copied >> slot & 1 == 1).then_some(slot as u8),
-        ControlPlace::Midi(channel) => Some(channel),
+        FilterPlace::Engine => copies.then_some(slot as u8),
+        FilterPlace::Midi(channel) => Some(channel),
     }
 }
 
 impl NativeRunner {
-    /// The `slots` give the controls `gives_back` names, of Cutoff, Res and Bend, back, each
-    /// unless a lane still reaches the slot with that control (`reached`, a slot mask each):
-    /// Cutoff and Res forget their CC on an internal slot, and Bend goes back to the slot's own
-    /// bend. Gear on a MIDI channel gets that CC, 74 or 71, at 64, the middle, once per channel,
-    /// from a MIDI Inst. or MIDI Drum on it or an internal slot Send MIDI copies there, and not
-    /// while a lane still sends that control to another slot on that channel. An Off slot gets no
-    /// filter CC.
-    pub(super) fn give_back_controls(
-        &mut self,
-        slots: u16,
-        gives_back: [bool; 3],
-        reached: [u16; 3],
-    ) {
-        let copied = self.midi_internal_note_channels();
-        let places = filter_places(&self.instruments);
-        let mut busy = self.driven_channels([reached[0], reached[1]], copied);
-        for slot in slots_of(slots) {
-            let free = |kind: usize| gives_back[kind] && reached[kind] >> slot & 1 == 0;
-            self.neutralize_filter(slot, places[slot], [free(0), free(1)], &mut busy, copied);
-            if free(2) {
-                self.forget_lane_bend(slot);
-            }
-        }
-    }
-
-    /// The MIDI channels the slots a Cutoff or Res lane reaches (`reached`, a slot mask each) send it
-    /// on.
-    fn driven_channels(&self, reached: [u16; 2], copied: u16) -> [u16; 2] {
-        let places = filter_places(&self.instruments);
-        reached.map(|reached| {
-            slots_of(reached)
-                .filter_map(|slot| filter_wire(slot, places[slot]?, copied))
-                .fold(0u16, |channels, channel| channels | 1 << channel)
-        })
-    }
-
-    /// Gives `slot`'s Cutoff and Res back at `place`, each if `gives_back` names it: an internal slot
-    /// forgets it, and its MIDI channel gets it at 64 unless that channel is in `busy`, which takes
-    /// the channels reset; an internal slot's 64 goes out as its Send MIDI copy.
-    fn neutralize_filter(
-        &mut self,
-        slot: usize,
-        place: Option<ControlPlace>,
-        gives_back: [bool; 2],
-        busy: &mut [u16; 2],
-        copied: u16,
-    ) {
-        let Some(place) = place else {
-            return;
-        };
+    fn send_filter(&mut self, control: SlotControl) {
         let out = &mut self.pending_note_offs;
-        for kind in (0..2).filter(|kind| gives_back[*kind]) {
-            let controller = [FILTER_CUTOFF_CC, FILTER_RESONANCE_CC][kind];
-            let wire =
-                filter_wire(slot, place, copied).filter(|channel| busy[kind] >> channel & 1 == 0);
-            busy[kind] |= wire.map_or(0, |channel| 1 << channel);
-            let middle = wire.map(|channel| middle(channel, controller));
-            if place == ControlPlace::Engine {
-                out.audio.extend(middle);
-                out.audio.push(MusicalEvent::Cc {
-                    channel: slot as u8,
-                    controller: FORGET_FILTER_CC,
-                    value: controller,
-                });
-            } else {
-                out.midi.extend(middle);
-            }
-        }
+        self.slot_filters.send(control, &self.instruments, out);
     }
 
-    /// An instrument that moved to another type or MIDI channel gives the filter lanes moved back
-    /// where it was, and plays it where it is now.
-    pub(super) fn move_filters(&mut self) {
-        let places = filter_places(&self.instruments);
-        if places == self.filter_places {
-            return;
-        }
-        let left = std::mem::replace(&mut self.filter_places, places);
-        let reached = [0, 1].map(|kind| self.lane_reached_slots(kind));
-        let copied = self.midi_internal_note_channels();
-        let mut busy = self.driven_channels(reached, copied);
-        let moved = (0..INSTRUMENT_COUNT).filter(|slot| left[*slot] != places[*slot]);
-        let moved = moved.fold(0u16, |slots, slot| slots | 1 << slot);
-        for slot in slots_of(moved) {
-            let lanes = [0, 1].map(|kind| reached[kind] >> slot & 1 == 1);
-            self.neutralize_filter(slot, left[slot], lanes, &mut busy, copied);
-        }
-        self.resend_filters(moved, [true; 2]);
-    }
-
-    /// A patch load: every filter a lane moved goes back, before the lanes and instruments go.
-    pub(super) fn give_back_every_filter(&mut self) {
-        let copied = self.midi_internal_note_channels();
-        let places = filter_places(&self.instruments);
-        let reached = [0, 1].map(|kind| self.lane_reached_slots(kind));
-        let mut busy = [0; 2];
-        for slot in slots_of(reached[0] | reached[1]) {
-            let lanes = reached.map(|slots| slots >> slot & 1 == 1);
-            self.neutralize_filter(slot, places[slot], lanes, &mut busy, copied);
-        }
-    }
-
-    /// Sends the Cutoff and Res (`kinds`) every layer's lanes play now again to those of `slots` its
-    /// notes go to.
-    pub(super) fn resend_filters(&mut self, slots: u16, kinds: [bool; 2]) {
-        for layer in 0..self.layers.len() {
-            self.send_layer_filters(layer, slots, kinds);
-        }
-    }
-
-    /// Sends the Cutoff and Res (`kinds`) layer `index`'s lanes play now to those of `slots` its
-    /// notes go to.
+    /// Sends the Cutoff and Res (`kinds`) layer `index`'s lanes play now, for its last tile and its
+    /// wheels, to those of `slots` its notes go to.
     pub(super) fn send_layer_filters(&mut self, index: usize, slots: u16, kinds: [bool; 2]) {
-        for control in self.layer_filters(index, slots, kinds) {
-            if let Some(place) = control.place(&self.instruments) {
-                control.send_filter(place, &mut self.pending_note_offs);
-            }
-        }
-    }
-
-    /// The Cutoff and Res (`kinds`) layer `index`'s lanes play for its last tile and its wheels, on
-    /// each of `slots` its notes go to.
-    fn layer_filters(&self, index: usize, slots: u16, kinds: [bool; 2]) -> Vec<SlotControl> {
         let layer = &self.layers[index];
         let slots = slots & target_slots(&layer.link);
-        if slots == 0 {
-            return Vec::new();
+        if slots == 0 || kinds == [false; 2] {
+            return;
         }
-        lane_values(layer.played_tile, layer.lanes())
-            .flat_map(|value| {
-                slots_of(slots).map(move |slot| SlotControl {
-                    slot: slot as u8,
-                    value,
-                })
-            })
-            .filter(|control| control.filter_kind().is_some_and(|kind| kinds[kind]))
-            .collect()
-    }
-
-    /// MIDI Out moves to another port: gear on the old one gets every filter a lane moved back at 64
-    /// first. The engine's own filters stay.
-    pub(super) fn center_filters_on_old_midi_out(&mut self) {
-        let copied = self.midi_internal_note_channels();
-        let reached = [0, 1].map(|kind| self.lane_reached_slots(kind));
-        for (channels, controller) in self
-            .driven_channels(reached, copied)
-            .into_iter()
-            .zip([FILTER_CUTOFF_CC, FILTER_RESONANCE_CC])
-        {
-            let channels = (0..16).filter(|channel| channels >> channel & 1 == 1);
-            let middles = channels.map(|channel| middle(channel, controller));
-            self.pending_note_offs.midi.extend(middles);
+        let values: Vec<_> = lane_values(layer.played_tile, layer.lanes()).collect();
+        for value in values {
+            let wanted = match value {
+                ControlValue::Cutoff(_) => kinds[0],
+                ControlValue::Resonance(_) => kinds[1],
+                ControlValue::Bend(_) => false,
+            };
+            for slot in slots_of(slots).filter(|_| wanted) {
+                let slot = slot as u8;
+                self.send_filter(SlotControl { slot, value });
+            }
         }
     }
 
-    /// MIDI Out is connected: its gear gets the filters lanes play now.
-    pub(super) fn send_filters_to_new_midi_out(&mut self) {
-        let copied = self.midi_internal_note_channels();
-        for layer in 0..self.layers.len() {
-            for control in self.layer_filters(layer, u16::MAX, [true; 2]) {
-                let wire = control.place(&self.instruments);
-                let wire = wire.and_then(|at| filter_wire(usize::from(control.slot), at, copied));
-                if let Some(channel) = wire {
-                    let gear = ControlPlace::Midi(channel);
-                    control.send_filter(gear, &mut self.pending_note_offs);
+    /// A lane let go of the Cutoff and Res of `slots` (a mask each): each that was moved goes to the
+    /// value a layer still holds for it, or back if none does.
+    pub(super) fn let_filters_go(&mut self, slots: [u16; 2]) {
+        let mut left = [0; 2];
+        for (kind, slots) in slots.into_iter().enumerate() {
+            for slot in slots_of(slots) {
+                if self.slot_filters.0[slot][kind].is_none() {
+                    continue;
+                }
+                match self.held_filter(slot, kind) {
+                    Some(value) => self.send_filter(filter_control(slot, kind, value)),
+                    None => self.give_filter_back(slot, kind, &mut left),
                 }
             }
         }
+        self.leave_channels(left);
+    }
+
+    /// The Cutoff (0) or Res (1) the lanes of the layers that play `slot` hold for it; the last
+    /// layer's, which sends last in a step too.
+    fn held_filter(&self, slot: usize, kind: usize) -> Option<u8> {
+        let lanes = [LaneKind::FilterCutoff, LaneKind::FilterResonance][kind];
+        let mut playing = self
+            .layers
+            .iter()
+            .rev()
+            .filter(|layer| target_slots(&layer.link) >> slot & 1 == 1);
+        playing.find_map(|layer| lane_average(layer.played_tile, layer.lanes(), lanes))
+    }
+
+    /// An instrument that moved to another type or MIDI channel takes its filter along and gives it
+    /// back where it was.
+    pub(super) fn move_filters(&mut self) {
+        let mut left = [0; 2];
+        for slot in 0..INSTRUMENT_COUNT {
+            for kind in 0..2 {
+                let Some(sent) = self.slot_filters.0[slot][kind] else {
+                    continue;
+                };
+                if sent.place != filter_place(&self.instruments[slot]) {
+                    self.give_filter_back(slot, kind, &mut left);
+                    self.send_filter(filter_control(slot, kind, sent.value));
+                }
+            }
+        }
+        self.leave_channels(left);
+    }
+
+    /// A patch load: every filter goes back, before the lanes and instruments go.
+    pub(super) fn give_back_every_filter(&mut self) {
+        let mut left = [0; 2];
+        for slot in 0..INSTRUMENT_COUNT {
+            for kind in 0..2 {
+                self.give_filter_back(slot, kind, &mut left);
+            }
+        }
+        self.leave_channels(left);
+    }
+
+    /// `slot`'s Cutoff (0) or Res (1) goes back where it was sent: the engine returns to the
+    /// instrument's own, and the MIDI channel gear heard it on joins `left`.
+    fn give_filter_back(&mut self, slot: usize, kind: usize, left: &mut [u16; 2]) {
+        let sent = self.slot_filters.0[slot][kind].take();
+        let Some(place) = sent.and_then(|sent| sent.place) else {
+            return;
+        };
+        if place == FilterPlace::Engine {
+            let forget = cc(slot as u8, FORGET_FILTER_CC, FILTER_CCS[kind]);
+            self.pending_note_offs.audio.push(forget);
+        }
+        if let Some(channel) = gear_channel(slot, place, self.sends_copies()) {
+            left[kind] |= 1 << channel;
+        }
+    }
+
+    /// A filter left these MIDI channels (`left`, a mask each for Cutoff and Res): each gets the value
+    /// of a slot that stays on it, or the middle.
+    fn leave_channels(&mut self, left: [u16; 2]) {
+        let copies = self.sends_copies();
+        for (channels, controller) in left.into_iter().zip(FILTER_CCS) {
+            for channel in (0..16).filter(|channel| channels >> channel & 1 == 1) {
+                let mut heard = self.slot_filters.on_gear(copies).rev();
+                let stays = heard.find(|(on, cc, _)| (*on, *cc) == (channel, controller));
+                let value = stays.map_or(MIDDLE, |(_, _, value)| value);
+                let out = &mut self.pending_note_offs;
+                out.midi.push(cc(channel, controller, value));
+            }
+        }
+    }
+
+    fn sends_copies(&self) -> bool {
+        self.midi.send_instruments == MidiSendInstruments::All
+    }
+
+    /// MIDI Out moves to another port: the old one's gear gets every filter back and every bend, a
+    /// MIDI Inst.'s and Send MIDI's copies, to center. What was sent stays known, for the new port.
+    pub(super) fn rest_old_midi_out(&mut self) {
+        self.play_all_on_gear(false);
+    }
+
+    /// MIDI Out is connected: its gear gets every filter and bend held now, once.
+    pub(super) fn play_on_new_midi_out(&mut self) {
+        self.queue_slot_bends();
+        self.play_all_on_gear(true);
+    }
+
+    fn play_all_on_gear(&mut self, held: bool) {
+        let copied = self.midi_internal_note_channels();
+        let filters = self.slot_filters.on_gear(self.sends_copies());
+        let out = &mut self.pending_note_offs.midi;
+        out.extend(filters.map(|(channel, controller, value)| {
+            cc(channel, controller, if held { value } else { MIDDLE })
+        }));
+        self.slot_bends.play_on_gear(copied, held, out);
+    }
+
+    /// Send MIDI changes: gear that heard an internal slot's copy gets its filter back, and gear that
+    /// hears one from now on gets the one held, as `runtime::internal_note_mirror` does with bends.
+    pub(super) fn set_send_instruments(&mut self, instruments: MidiSendInstruments) {
+        self.midi.send_instruments = instruments;
+        let mut copied = [0; 2];
+        for (slot, kinds) in self.slot_filters.0.iter().enumerate() {
+            for (kind, sent) in kinds.iter().enumerate() {
+                if sent.is_some_and(|sent| sent.place == Some(FilterPlace::Engine)) {
+                    copied[kind] |= 1 << slot;
+                }
+            }
+        }
+        self.leave_channels(copied);
     }
 }
 
-fn middle(channel: u8, controller: u8) -> MusicalEvent {
+fn filter_control(slot: usize, kind: usize, value: u8) -> SlotControl {
+    let slot = slot as u8;
+    let value = [ControlValue::Cutoff, ControlValue::Resonance][kind](value);
+    SlotControl { slot, value }
+}
+
+fn cc(channel: u8, controller: u8, value: u8) -> MusicalEvent {
     MusicalEvent::Cc {
         channel,
         controller,
-        value: 64,
+        value,
     }
 }
 
-fn slots_of(mask: u16) -> impl Iterator<Item = usize> {
+pub(super) fn slots_of(mask: u16) -> impl Iterator<Item = usize> {
     (0..INSTRUMENT_COUNT).filter(move |slot| mask >> slot & 1 == 1)
 }

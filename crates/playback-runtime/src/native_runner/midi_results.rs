@@ -98,8 +98,7 @@ impl NativeRunner {
         let label = match port {
             MidiPortDirection::Out => {
                 if connected {
-                    self.queue_slot_bends();
-                    self.send_filters_to_new_midi_out();
+                    self.play_on_new_midi_out();
                 }
                 "MIDI Out"
             }

@@ -6,14 +6,14 @@ use super::key_sound::{lets_up, plays_pads};
 use super::modulation::RoutedMusicalEvents;
 use super::note_gate::{holds_keys, land_press};
 use super::slot_bend::SlotBends;
-use super::slot_control::ControlValue;
+use super::slot_control::{ControlValue, SlotFilters};
 use super::NativeInstrumentSlot;
 use crate::protocol::PadHit;
 
 /// Plays `events`, whose keys have landed, through the held keys and the slots' bends into their
 /// output lanes, every release of a key before its presses, after merging the tick's duplicates.
 pub(super) fn play_keys(
-    (held_keys, slot_bends): (&mut HeldKeys, &mut SlotBends),
+    (held_keys, slot_bends, slot_filters): (&mut HeldKeys, &mut SlotBends, &mut SlotFilters),
     instruments: &[NativeInstrumentSlot],
     bpm: f64,
     events: &mut RoutedMusicalEvents,
@@ -29,13 +29,10 @@ pub(super) fn play_keys(
         let Some(KeyEvent::Control(control)) = keys.next() else {
             continue;
         };
-        let Some(place) = control.place(instruments) else {
-            continue;
-        };
         if let ControlValue::Bend(share) = control.value {
             slot_bends.play_lane_bend(instruments, usize::from(control.slot), share, events);
         } else {
-            control.send_filter(place, events);
+            slot_filters.send(control, instruments, events);
         }
     }
 }

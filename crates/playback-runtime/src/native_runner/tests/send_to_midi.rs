@@ -1,3 +1,4 @@
+use super::bound_behavior_actions::select_layer;
 use super::device_config_apply::{board_runner, reload_system_payload, save_setting_payload};
 use super::*;
 use crate::native_help::resolve_native_help;
@@ -108,6 +109,27 @@ fn notes(messages: &[Vec<u8>]) -> Vec<Vec<u8>> {
         .filter(|message| matches!(message.first(), Some(status) if status & 0xE0 == 0x80))
         .cloned()
         .collect()
+}
+
+/// The CC 74s channel 1 got.
+fn cutoffs(messages: Vec<Vec<u8>>) -> Vec<u8> {
+    let cutoffs = messages.iter().filter(|message| message[..2] == [0xB0, 74]);
+    cutoffs.map(|message| message[2]).collect()
+}
+
+/// Send MIDI off again gives the gear that heard an internal slot's copy its filter back, and on again
+/// the one the lane still holds.
+#[test]
+fn send_midi_off_gives_the_copys_gear_its_filter_back() {
+    let mut rig = Rig::new("synth");
+    rig.turn_send_to_midi(1);
+    rig.press_tile();
+    let held = cutoffs(rig.take_midi());
+    assert_eq!(held.len(), 1);
+    rig.turn_send_to_midi(-1);
+    assert_eq!(cutoffs(rig.take_midi()), [64]);
+    rig.turn_send_to_midi(1);
+    assert_eq!(cutoffs(rig.take_midi()), held);
 }
 
 #[test]
@@ -266,34 +288,39 @@ fn filter_lanes_switched_off_send_an_internal_slots_midi_copy_its_middle() {
     assert_eq!(filter_ccs, vec![vec![0xB0, 74, 64], vec![0xB0, 71, 64]]);
 }
 
-/// Under Send MIDI `all`, a Cutoff lane switched off sends the internal slot's MIDI copy no 64
-/// while another layer's Cutoff lane still reaches the slot.
+/// Under Send MIDI `all`, a Cutoff lane switched off leaves the internal slot's MIDI copy to the
+/// value another layer's Cutoff lane plays there.
 #[test]
-fn a_filter_lane_switched_off_sends_no_midi_copy_middle_while_another_layer_plays_it() {
+fn a_filter_lane_switched_off_leaves_the_midi_copy_to_the_value_another_layer_plays() {
     let mut rig = Rig::new("synth");
     let other = &mut rig.runner.layers[1].link;
     other.activate.slot = 0;
     other.stable.slot = 0;
     other.deactivate.slot = 0;
     other.x.filter_cutoff.enabled = true;
+    rig.runner.refresh_all_layer_links();
     rig.runner.rebuild_menu();
     rig.turn_send_to_midi(1);
+    rig.runner.menu.state.editing = false;
+    select_layer(&mut rig.runner, 1);
+    rig.input(json!({ "type": "grid_press", "x": 6, "y": 3 }));
+    let stays = cutoffs(rig.take_midi());
+    assert_eq!(stays.len(), 1);
+    select_layer(&mut rig.runner, 0);
     rig.press_tile();
-    rig.take_midi();
+    assert_ne!(cutoffs(rig.take_midi()), stays);
+    rig.runner.catch_up_menu();
     let key = "layers.0.link.x.filterCutoff.enabled";
     assert!(rig.runner.menu.set_bool_value_for_key(key, false));
     rig.runner.apply_or_schedule_menu_key(key).unwrap();
     rig.input(json!({ "type": "other" }));
-    assert!(!rig
-        .take_midi()
-        .iter()
-        .any(|message| message[0] == 0xB0 && message[1] == 74));
+    assert_eq!(cutoffs(rig.take_midi()), stays);
 }
 
 /// Under Send MIDI `all`, with no other lane on the copy's channel, a Cutoff lane switched off
-/// tells the engine 64 and then forgets the CC, and MIDI out gets the copy's 64 once.
+/// has the engine forget the CC, and MIDI out gets the copy's 64 once.
 #[test]
-fn a_filter_lane_switched_off_sends_the_engine_64_then_forget_and_one_midi_copy() {
+fn a_filter_lane_switched_off_sends_the_engine_a_forget_and_one_midi_copy_64() {
     let mut rig = Rig::new("synth");
     rig.turn_send_to_midi(1);
     rig.press_tile();
@@ -316,7 +343,7 @@ fn a_filter_lane_switched_off_sends_the_engine_64_then_forget_and_one_midi_copy(
             _ => None,
         })
         .collect();
-    assert_eq!(slot_ccs, vec![(74, 64), (135, 74)]);
+    assert_eq!(slot_ccs, vec![(135, 74)]);
     let copies: Vec<Vec<u8>> = rig
         .take_midi()
         .into_iter()

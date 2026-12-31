@@ -1,12 +1,30 @@
 //! Bends coming to rest: Panic, a patch load, Reset, Clone and a Bend lane switched off put a
 //! slot's bend back where it starts, Stop takes an internal slot's lane bend back to its own bend,
-//! and Panic sends every bend again for gear that lost it.
+//! Panic sends every bend again for gear that lost it, and gear on MIDI out has every bend go to center
+//! or come again as MIDI Out moves to another port.
 
-use super::bend_wire::{cc_pair_on, send_bend};
-use super::{wanted_bend, CENTER};
+use super::bend_wire::cc_pair;
+use super::{takes_bend, wanted_bend, SlotBends, CENTER};
 use crate::native_runner::NativeRunner;
-use platform_core::INSTRUMENT_COUNT;
-use realtime_engine::synth::{MIRROR_BEND_LSB, MIRROR_BEND_MSB};
+use platform_core::{MusicalEvent, INSTRUMENT_COUNT};
+
+impl SlotBends {
+    /// Sends every bend off center gear hears, a MIDI Inst.'s and Send MIDI's copies on the `copied`
+    /// channels, to it again (`held`), or takes it to center.
+    pub(in crate::native_runner) fn play_on_gear(
+        &self,
+        copied: u16,
+        held: bool,
+        out: &mut Vec<MusicalEvent>,
+    ) {
+        for sent in self.sent.iter().flatten() {
+            if sent.share != CENTER && (sent.external || copied >> sent.channel & 1 == 1) {
+                let position = if held { sent.share } else { CENTER };
+                out.extend(cc_pair(sent.channel, position));
+            }
+        }
+    }
+}
 
 impl NativeRunner {
     /// A Bend lane switched off: `slot` goes back to its own bend.
@@ -37,38 +55,14 @@ impl NativeRunner {
         }
     }
 
-    /// Panic: every slot that can bend (any type but Off and MIDI Drum, a MIDI Inst. while its
-    /// MIDI Inst. toggle is on) sends its bend again on the next queue, whatever went last, so
+    /// Panic: every slot that can bend sends its bend again on the next queue, whatever went last, so
     /// gear that lost it hears it.
     pub(in crate::native_runner) fn resend_all_bends(&mut self) {
         for slot in 0..INSTRUMENT_COUNT {
-            let instrument = &self.instruments[slot];
-            let can_bend = instrument.kind.can_bend()
-                && (!instrument.kind.is_midi() || instrument.midi_output_channel().is_some());
+            let can_bend = takes_bend(&self.instruments[slot]);
             if let Some(sent) = self.slot_bends.sent[slot].as_mut().filter(|_| can_bend) {
                 sent.position = u16::MAX;
                 sent.share = u16::MAX;
-            }
-        }
-    }
-
-    /// MIDI Out moves to another port: every bend on it, a MIDI Inst.'s and Send MIDI's copies, goes
-    /// to center first, and so does every filter a lane moved. The bends themselves stay, so the next
-    /// queue bends the new gear.
-    pub(in crate::native_runner) fn rest_old_midi_out(&mut self) {
-        self.center_filters_on_old_midi_out();
-        let out = &mut self.pending_note_offs;
-        for sent in self.slot_bends.sent.iter_mut().flatten() {
-            if sent.share == CENTER {
-                continue;
-            }
-            sent.share = CENTER;
-            if sent.external {
-                sent.position = CENTER;
-                send_bend(*sent, false, &mut out.audio, &mut out.midi);
-            } else {
-                let copy = cc_pair_on(sent.channel, CENTER, MIRROR_BEND_MSB, MIRROR_BEND_LSB);
-                out.audio.extend(copy);
             }
         }
     }
