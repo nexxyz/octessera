@@ -6,7 +6,6 @@ mod host_adapter_store;
 mod orange_construction;
 
 use crate::audio::AudioService;
-use crate::audio_event::{musical_event_to_engine_event, tempo_anchor_to_engine_event};
 use crate::host_audio_command::send_audio_command;
 use crate::midi_host::RuntimeOutputSink;
 use crate::pi_host_core::{
@@ -19,9 +18,9 @@ use crate::platform_service::{
 };
 use crate::power_lifecycle::PowerAction;
 use playback_runtime::{
-    AudioOutputSet, HostAdapter, HostMessage, MusicalEvent as RuntimeMusicalEvent, PadEvent,
-    RuntimeAdapterError, RuntimeAudioCommand, RuntimePlatformEffect, RuntimePlatformRequest,
-    RuntimeStoreResult, UsbDataRole,
+    musical_engine_event, AudioOutputSet, HostAdapter, HostMessage,
+    MusicalEvent as RuntimeMusicalEvent, PadEvent, RuntimeAdapterError, RuntimeAudioCommand,
+    RuntimePlatformEffect, RuntimePlatformRequest, RuntimeStoreResult, UsbDataRole,
 };
 use rodio_engine_source::EngineEvent;
 use std::path::PathBuf;
@@ -271,7 +270,7 @@ impl HostAdapter for PiHostAdapter {
         let Some(audio) = &self.audio else {
             return Ok(());
         };
-        audio.send_realtime(musical_event_to_engine_event(event, at))?;
+        audio.send_realtime(musical_engine_event(event, at))?;
         #[cfg(feature = "profiling")]
         if let Some(probe) = self.note_sent_probe.as_mut() {
             probe.observe(event);
@@ -292,7 +291,7 @@ impl HostAdapter for PiHostAdapter {
         anchor: &playback_runtime::TempoAnchor,
         at: Option<Instant>,
     ) -> Result<(), RuntimeAdapterError> {
-        self.send_runtime_engine_event(tempo_anchor_to_engine_event(anchor, at))
+        self.send_runtime_engine_event(anchor.engine_event(at))
     }
 
     fn handle_platform_effect(

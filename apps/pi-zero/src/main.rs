@@ -8,7 +8,6 @@ mod seesaw_io;
 
 mod audio;
 mod audio_engine_owner;
-mod audio_event;
 mod audio_priority;
 mod audio_recording;
 mod audio_route;

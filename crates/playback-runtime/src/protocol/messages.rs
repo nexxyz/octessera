@@ -54,10 +54,13 @@ pub enum TempoAnchor {
 }
 
 impl TempoAnchor {
-    /// The anchor as the engine's tempo clock takes it.
-    pub fn engine_anchor(self) -> realtime_engine::synth::TempoAnchor {
+    /// The anchor as the internal engine takes it, for its tempo clock at `at`.
+    pub fn engine_event(
+        self,
+        at: Option<std::time::Instant>,
+    ) -> realtime_engine::synth::EngineEvent {
         use realtime_engine::synth::TempoAnchor as Engine;
-        match self {
+        let anchor = match self {
             Self::Snap { bpm, pulse } => Engine::Snap {
                 bpm: bpm as f32,
                 pulse: pulse as f64,
@@ -67,7 +70,8 @@ impl TempoAnchor {
                 pulse: pulse as f64,
             },
             Self::Tempo { bpm } => Engine::Tempo { bpm: bpm as f32 },
-        }
+        };
+        realtime_engine::synth::EngineEvent::TempoAnchor { anchor, at }
     }
 }
 

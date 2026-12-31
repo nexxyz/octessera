@@ -1,8 +1,8 @@
 use super::factory_sound_renders::read_sample;
 use super::*;
-use crate::{clamp_musical_event, ClampedMusicalEvent, PadEvent};
+use crate::{musical_engine_event, PadEvent};
 use realtime_engine::synth::{
-    normalize_audio_config, SampleSlotConfig, SynthEngine, SAMPLE_SLOTS_PER_INSTRUMENT,
+    normalize_audio_config, EngineEvent, SampleSlotConfig, SynthEngine, SAMPLE_SLOTS_PER_INSTRUMENT,
 };
 
 const RATE: u32 = 48_000;
@@ -67,17 +67,20 @@ fn play_factory(audible: &[usize], bus: usize, bars: u32) -> (Vec<f32>, Vec<f32>
                 RunnerMessage::MusicalEvents { events } => {
                     for event in events {
                         for engine in [&mut dry, &mut ducked] {
-                            match clamp_musical_event(event) {
-                                ClampedMusicalEvent::NoteOn {
-                                    channel,
+                            match musical_engine_event(event, None) {
+                                EngineEvent::NoteOn {
+                                    instrument_slot,
                                     note,
                                     velocity,
                                     duration_ms,
-                                } => engine.note_on(channel, note, velocity, duration_ms),
-                                ClampedMusicalEvent::NoteOff { channel, note } => {
-                                    engine.note_off(channel, note)
-                                }
-                                ClampedMusicalEvent::Cc { .. } => {}
+                                    ..
+                                } => engine.note_on(instrument_slot, note, velocity, duration_ms),
+                                EngineEvent::NoteOff {
+                                    instrument_slot,
+                                    note,
+                                    ..
+                                } => engine.note_off(instrument_slot, note),
+                                _ => {}
                             }
                         }
                     }

@@ -1,6 +1,5 @@
 mod host_adapter_audio;
 mod host_adapter_drum;
-mod host_adapter_musical;
 mod host_adapter_platform_effects;
 mod host_adapter_recording;
 mod host_adapter_store;
@@ -14,7 +13,7 @@ use crate::midi::{MidiInputHandler, MidiInputSlot};
 use crate::recording::DesktopRecording;
 pub(crate) use host_adapter_audio::audio_queue_error;
 use playback_runtime::{
-    DeferredDefaultSave, HostAdapter, HostMessage, MomentaryFxTypes,
+    musical_engine_event, DeferredDefaultSave, HostAdapter, HostMessage, MomentaryFxTypes,
     MusicalEvent as RuntimeMusicalEvent, NativeRunner, PlaybackRuntime, RuntimeAdapterError,
     RuntimeAudioCommand, RuntimeErrorCode, RuntimeIngest, RuntimeOperation, RuntimePlatformRequest,
     RuntimeStoreResult, TimedMidiSender,
@@ -224,7 +223,10 @@ impl HostAdapter for DesktopPlaybackHostAdapter {
         event: &RuntimeMusicalEvent,
         at: Option<Instant>,
     ) -> Result<(), RuntimeAdapterError> {
-        self.handle_runtime_musical_event(event, at)
+        self.send_engine_event(
+            musical_engine_event(event, at),
+            RuntimeOperation::MusicalEvent,
+        )
     }
 
     fn handle_pad_event(
@@ -240,7 +242,7 @@ impl HostAdapter for DesktopPlaybackHostAdapter {
         anchor: &playback_runtime::TempoAnchor,
         at: Option<Instant>,
     ) -> Result<(), RuntimeAdapterError> {
-        self.handle_runtime_tempo_anchor(anchor, at)
+        self.send_engine_event(anchor.engine_event(at), RuntimeOperation::MusicalEvent)
     }
 
     fn handle_platform_effect(

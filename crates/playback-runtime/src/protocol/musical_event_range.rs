@@ -9,58 +9,40 @@ use std::time::Instant;
 pub(crate) const MIN_NOTE_DURATION_MS: u32 = 10;
 pub(crate) const MAX_NOTE_DURATION_MS: u32 = 86_400_000;
 
-/// A musical event inside the engine's ranges; a note-on always carries its duration. A controller
-/// passes as it is: the engine ignores the numbers it does not know.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ClampedMusicalEvent {
-    NoteOn {
-        channel: u8,
-        note: u8,
-        velocity: u8,
-        duration_ms: u32,
-    },
-    NoteOff {
-        channel: u8,
-        note: u8,
-    },
-    Cc {
-        channel: u8,
-        controller: u8,
-        value: u8,
-    },
-}
-
-pub fn clamp_musical_event(event: &MusicalEvent) -> ClampedMusicalEvent {
-    let channel = |channel: u8| channel.min((INSTRUMENT_SLOT_COUNT - 1) as u8);
+/// The event as the internal engine takes it, sounding at `at`, inside the engine's ranges; a note-on
+/// always carries its duration. A controller passes as it is: the engine ignores the numbers it
+/// does not know.
+pub fn musical_engine_event(event: &MusicalEvent, at: Option<Instant>) -> EngineEvent {
+    let slot = |channel: u8| channel.min((INSTRUMENT_SLOT_COUNT - 1) as u8);
     match *event {
-        MusicalEvent::NoteOff {
-            channel: slot,
-            note,
-        } => ClampedMusicalEvent::NoteOff {
-            channel: channel(slot),
+        MusicalEvent::NoteOff { channel, note } => EngineEvent::NoteOff {
+            instrument_slot: slot(channel),
             note: note.min(127),
+            at,
         },
         MusicalEvent::NoteOn {
-            channel: slot,
+            channel,
             note,
             velocity,
             duration_ms,
-        } => ClampedMusicalEvent::NoteOn {
-            channel: channel(slot),
+        } => EngineEvent::NoteOn {
+            instrument_slot: slot(channel),
             note: note.min(127),
             velocity: velocity.min(127),
             duration_ms: duration_ms
                 .unwrap_or(MAX_NOTE_DURATION_MS)
                 .clamp(MIN_NOTE_DURATION_MS, MAX_NOTE_DURATION_MS),
+            at,
         },
         MusicalEvent::Cc {
-            channel: slot,
+            channel,
             controller,
             value,
-        } => ClampedMusicalEvent::Cc {
-            channel: channel(slot),
+        } => EngineEvent::Cc {
+            instrument_slot: slot(channel),
             controller,
             value: value.min(127),
+            at,
         },
     }
 }

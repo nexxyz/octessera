@@ -2,13 +2,13 @@
 //! real engine once per form, else with levels raised by hand.
 
 use super::{ListenTo, SoundListening};
+use crate::musical_engine_event;
 use crate::native_menu::NativeMenuValue;
 use crate::native_runner::tests::*;
 use crate::native_runner::*;
-use crate::{clamp_musical_event, ClampedMusicalEvent};
 use platform_core::grid_index;
 use realtime_engine::synth::{
-    normalize_audio_config, MixerRoute, SignalSource, SignalTap, SynthEngine,
+    normalize_audio_config, EngineEvent, MixerRoute, SignalSource, SignalTap, SynthEngine,
     DEFAULT_AUDIO_SAMPLE_RATE,
 };
 
@@ -97,14 +97,16 @@ impl Rig {
             match message {
                 RunnerMessage::MusicalEvents { events } => {
                     for event in events {
-                        if let ClampedMusicalEvent::NoteOn {
-                            channel,
+                        if let EngineEvent::NoteOn {
+                            instrument_slot,
                             note,
                             velocity,
                             duration_ms,
-                        } = clamp_musical_event(event)
+                            ..
+                        } = musical_engine_event(event, None)
                         {
-                            self.engine.note_on(channel, note, velocity, duration_ms);
+                            self.engine
+                                .note_on(instrument_slot, note, velocity, duration_ms);
                         }
                     }
                 }

@@ -38,8 +38,8 @@ pub use bluetooth::{
     RuntimeBluetoothPairing, RuntimeBluetoothStatus,
 };
 pub use messages::{ClockArrival, HostMessage, PadEvent, PadHit, RunnerMessage, TempoAnchor};
+pub use musical_event_range::musical_engine_event;
 pub(crate) use musical_event_range::MIN_NOTE_DURATION_MS;
-pub use musical_event_range::{clamp_musical_event, ClampedMusicalEvent};
 pub use platform::{
     DefaultSaveMode, PresetSaveMode, RuntimePlatformEffect, RuntimePlatformRequest,
 };
