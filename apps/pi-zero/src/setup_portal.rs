@@ -156,9 +156,11 @@ impl SetupPortalService {
                 }
             }
         }
-        if session.last_status.as_ref().is_some_and(|last| {
-            last == &current || status_rank(&current.phase) < status_rank(&last.phase)
-        }) {
+        if session
+            .last_status
+            .as_ref()
+            .is_some_and(|last| last == &current || current.phase.rank() < last.phase.rank())
+        {
             return None;
         }
         if let Ok(mut state) = self.state.lock() {
@@ -167,7 +169,7 @@ impl SetupPortalService {
             }
         }
         let message = status_message(&session, current.clone());
-        if is_terminal(&current.phase) {
+        if current.phase.is_terminal() {
             self.remove_pending();
         }
         Some(message)
@@ -281,30 +283,6 @@ pub(crate) fn start_failure_message(
         }
         .with_identity(request.request_id.clone(), request.revision),
     }
-}
-
-fn status_rank(phase: &RuntimeSetupPortalPhase) -> u8 {
-    match phase {
-        RuntimeSetupPortalPhase::Starting => 0,
-        RuntimeSetupPortalPhase::PortalReady => 1,
-        RuntimeSetupPortalPhase::Finalizing => 2,
-        RuntimeSetupPortalPhase::Succeeded
-        | RuntimeSetupPortalPhase::Stopped
-        | RuntimeSetupPortalPhase::Failed
-        | RuntimeSetupPortalPhase::TimedOut
-        | RuntimeSetupPortalPhase::Unsupported => 3,
-    }
-}
-
-fn is_terminal(phase: &RuntimeSetupPortalPhase) -> bool {
-    matches!(
-        phase,
-        RuntimeSetupPortalPhase::Succeeded
-            | RuntimeSetupPortalPhase::Stopped
-            | RuntimeSetupPortalPhase::Failed
-            | RuntimeSetupPortalPhase::TimedOut
-            | RuntimeSetupPortalPhase::Unsupported
-    )
 }
 
 #[cfg(test)]

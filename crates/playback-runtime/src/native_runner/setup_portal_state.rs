@@ -39,9 +39,9 @@ impl NativeRunner {
                 }
             }
             if current.request_id == request_id
-                && (status_rank(&status.phase) < status_rank(&current.status.phase)
-                    || (is_setup_terminal(&current.status.phase)
-                        && is_setup_terminal(&status.phase)
+                && (status.phase.rank() < current.status.phase.rank()
+                    || (current.status.phase.is_terminal()
+                        && status.phase.is_terminal()
                         && current.status.phase != status.phase))
             {
                 return;
@@ -129,7 +129,7 @@ impl NativeRunner {
         self.display
             .setup_portal
             .as_ref()
-            .is_some_and(|setup| !setup.visible && !is_setup_terminal(&setup.status.phase))
+            .is_some_and(|setup| !setup.visible && !setup.status.phase.is_terminal())
     }
 }
 
@@ -137,29 +137,5 @@ fn stops_hotspot(phase: &RuntimeSetupPortalPhase) -> bool {
     matches!(
         phase,
         RuntimeSetupPortalPhase::Starting | RuntimeSetupPortalPhase::PortalReady
-    )
-}
-
-fn status_rank(phase: &RuntimeSetupPortalPhase) -> u8 {
-    match phase {
-        RuntimeSetupPortalPhase::Starting => 0,
-        RuntimeSetupPortalPhase::PortalReady => 1,
-        RuntimeSetupPortalPhase::Finalizing => 2,
-        RuntimeSetupPortalPhase::Succeeded
-        | RuntimeSetupPortalPhase::Stopped
-        | RuntimeSetupPortalPhase::Failed
-        | RuntimeSetupPortalPhase::TimedOut
-        | RuntimeSetupPortalPhase::Unsupported => 3,
-    }
-}
-
-fn is_setup_terminal(phase: &RuntimeSetupPortalPhase) -> bool {
-    matches!(
-        phase,
-        RuntimeSetupPortalPhase::Succeeded
-            | RuntimeSetupPortalPhase::Stopped
-            | RuntimeSetupPortalPhase::Failed
-            | RuntimeSetupPortalPhase::TimedOut
-            | RuntimeSetupPortalPhase::Unsupported
     )
 }

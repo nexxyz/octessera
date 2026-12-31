@@ -1,8 +1,5 @@
 use super::{RuntimeErrorCode, USER_DATA_TRANSFER_CODE_ALPHABET};
-use serde::de::{MapAccess, Visitor};
-use serde::ser::SerializeStruct;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
-use std::fmt::{Display, Formatter};
 
 pub const SETUP_PORTAL_SUFFIX_MAX_CHARS: usize = 4;
 const SETUP_PORTAL_PASSPHRASE_GROUP_CHARS: usize = 4;
@@ -18,6 +15,22 @@ pub enum RuntimeSetupPortalPhase {
     Failed,
     TimedOut,
     Unsupported,
+}
+
+impl RuntimeSetupPortalPhase {
+    /// How far the setup has come; every way it can end ranks the same.
+    pub fn rank(&self) -> u8 {
+        match self {
+            Self::Starting => 0,
+            Self::PortalReady => 1,
+            Self::Finalizing => 2,
+            _ => 3,
+        }
+    }
+
+    pub fn is_terminal(&self) -> bool {
+        !matches!(self, Self::Starting | Self::PortalReady | Self::Finalizing)
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -49,26 +62,43 @@ impl From<RuntimeSetupPortalErrorCode> for RuntimeErrorCode {
     }
 }
 
-impl Display for RuntimeSetupPortalErrorCode {
-    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str(match self {
-            Self::OperationFailed => "operation_failed",
-            Self::Unavailable => "unavailable",
-            Self::InvalidPayload => "invalid_payload",
-            Self::Unsupported => "unsupported",
-            Self::RadioRestartRequired => "radio_restart_required",
-        })
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// `remote = "Self"` keeps the derived conversions apart, so the trait impls below can validate.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(remote = "Self", rename_all = "camelCase", deny_unknown_fields)]
 pub struct RuntimeSetupPortalStatus {
     pub phase: RuntimeSetupPortalPhase,
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub disposition: Option<RuntimeSetupPortalDisposition>,
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub portal_suffix: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub portal_passphrase: Option<String>,
     pub reboot_required: bool,
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub error_code: Option<RuntimeSetupPortalErrorCode>,
+}
+
+/// A field may be left out, but an explicit null is an error.
+fn present<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
 }
 
 impl RuntimeSetupPortalStatus {
@@ -87,91 +117,31 @@ impl RuntimeSetupPortalStatus {
                 );
             }
         }
-        match self.phase {
-            RuntimeSetupPortalPhase::Starting => {
-                if self.disposition.is_none()
-                    || self.portal_suffix.is_some()
-                    || self.error_code.is_some()
-                {
-                    return Err(
-                        "starting setup portal status requires disposition and cannot contain suffix or error".into(),
-                    );
-                }
-            }
-            RuntimeSetupPortalPhase::PortalReady => {
-                if self.disposition.is_some() || self.error_code.is_some() {
-                    return Err(
-                        "portal_ready setup portal status cannot contain disposition or error"
-                            .into(),
-                    );
-                }
-                if self.portal_suffix.is_none() {
-                    return Err("portal_ready setup portal status requires portalSuffix".into());
-                }
-            }
-            RuntimeSetupPortalPhase::Finalizing => {
-                if self.disposition.is_some()
-                    || self.portal_suffix.is_some()
-                    || self.error_code.is_some()
-                {
-                    return Err("finalizing setup portal status contains an invalid field".into());
-                }
-            }
-            RuntimeSetupPortalPhase::Succeeded | RuntimeSetupPortalPhase::Stopped => {
-                if self.disposition.is_some()
-                    || self.portal_suffix.is_some()
-                    || self.error_code.is_some()
-                {
-                    return Err("setup portal completion status contains an invalid field".into());
-                }
-            }
-            RuntimeSetupPortalPhase::Failed => {
-                if self.disposition.is_some() || self.portal_suffix.is_some() {
-                    return Err(
-                        "failed setup portal status cannot contain disposition or suffix".into(),
-                    );
-                }
-                if !matches!(
-                    self.error_code,
-                    Some(RuntimeSetupPortalErrorCode::OperationFailed)
-                        | Some(RuntimeSetupPortalErrorCode::Unavailable)
-                        | Some(RuntimeSetupPortalErrorCode::InvalidPayload)
-                        | Some(RuntimeSetupPortalErrorCode::RadioRestartRequired)
-                ) {
-                    return Err("failed setup portal status requires a permitted errorCode".into());
-                }
-            }
-            RuntimeSetupPortalPhase::TimedOut => {
-                if self.disposition.is_some() || self.portal_suffix.is_some() {
-                    return Err(
-                        "timed_out setup portal status cannot contain disposition or suffix".into(),
-                    );
-                }
-                if !matches!(
-                    self.error_code,
-                    Some(RuntimeSetupPortalErrorCode::Unavailable)
-                ) {
-                    return Err(
-                        "timed_out setup portal status requires unavailable errorCode".into(),
-                    );
-                }
-            }
-            RuntimeSetupPortalPhase::Unsupported => {
-                if self.disposition.is_some() || self.portal_suffix.is_some() {
-                    return Err(
-                        "unsupported setup portal status cannot contain disposition or suffix"
-                            .into(),
-                    );
-                }
-                if !matches!(
-                    self.error_code,
-                    Some(RuntimeSetupPortalErrorCode::Unsupported)
-                ) {
-                    return Err(
-                        "unsupported setup portal status requires unsupported errorCode".into(),
-                    );
-                }
-            }
+        if self.disposition.is_some() != (self.phase == RuntimeSetupPortalPhase::Starting) {
+            return Err("only and every starting setup portal status contains disposition".into());
+        }
+        if self.portal_suffix.is_some() != (self.phase == RuntimeSetupPortalPhase::PortalReady) {
+            return Err(
+                "only and every portal_ready setup portal status contains portalSuffix".into(),
+            );
+        }
+        use RuntimeSetupPortalErrorCode as Code;
+        let error_code_fits = match self.phase {
+            RuntimeSetupPortalPhase::Failed => matches!(
+                self.error_code,
+                Some(
+                    Code::OperationFailed
+                        | Code::Unavailable
+                        | Code::InvalidPayload
+                        | Code::RadioRestartRequired
+                )
+            ),
+            RuntimeSetupPortalPhase::TimedOut => self.error_code == Some(Code::Unavailable),
+            RuntimeSetupPortalPhase::Unsupported => self.error_code == Some(Code::Unsupported),
+            _ => self.error_code.is_none(),
+        };
+        if !error_code_fits {
+            return Err("setup portal errorCode does not fit its phase".into());
         }
         Ok(())
     }
@@ -211,130 +181,16 @@ fn validate_portal_suffix(value: &str) -> Result<(), String> {
 }
 
 impl Serialize for RuntimeSetupPortalStatus {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: Serializer,
-    {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         self.validate().map_err(serde::ser::Error::custom)?;
-        let mut state = serializer.serialize_struct("RuntimeSetupPortalStatus", 6)?;
-        state.serialize_field("phase", &self.phase)?;
-        if let Some(disposition) = &self.disposition {
-            state.serialize_field("disposition", disposition)?;
-        }
-        if let Some(portal_suffix) = &self.portal_suffix {
-            state.serialize_field("portalSuffix", portal_suffix)?;
-        }
-        if let Some(portal_passphrase) = &self.portal_passphrase {
-            state.serialize_field("portalPassphrase", portal_passphrase)?;
-        }
-        state.serialize_field("rebootRequired", &false)?;
-        if let Some(error_code) = &self.error_code {
-            state.serialize_field("errorCode", error_code)?;
-        }
-        state.end()
+        Self::serialize(self, serializer)
     }
 }
 
 impl<'de> Deserialize<'de> for RuntimeSetupPortalStatus {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: Deserializer<'de>,
-    {
-        deserializer.deserialize_struct(
-            "RuntimeSetupPortalStatus",
-            &[
-                "phase",
-                "disposition",
-                "portalSuffix",
-                "portalPassphrase",
-                "rebootRequired",
-                "errorCode",
-            ],
-            RuntimeSetupPortalStatusVisitor,
-        )
-    }
-}
-
-struct RuntimeSetupPortalStatusVisitor;
-
-impl<'de> Visitor<'de> for RuntimeSetupPortalStatusVisitor {
-    type Value = RuntimeSetupPortalStatus;
-
-    fn expecting(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str("a typed setup portal status")
-    }
-
-    fn visit_map<M>(self, mut map: M) -> Result<Self::Value, M::Error>
-    where
-        M: MapAccess<'de>,
-    {
-        let mut phase = None;
-        let mut disposition = None;
-        let mut portal_suffix = None;
-        let mut portal_passphrase = None;
-        let mut reboot_required = None;
-        let mut error_code = None;
-        while let Some(field) = map.next_key::<RuntimeSetupPortalStatusField>()? {
-            match field {
-                RuntimeSetupPortalStatusField::Phase => {
-                    if phase.is_some() {
-                        return Err(serde::de::Error::duplicate_field("phase"));
-                    }
-                    phase = Some(map.next_value()?);
-                }
-                RuntimeSetupPortalStatusField::Disposition => {
-                    if disposition.is_some() {
-                        return Err(serde::de::Error::duplicate_field("disposition"));
-                    }
-                    disposition = Some(map.next_value()?);
-                }
-                RuntimeSetupPortalStatusField::PortalSuffix => {
-                    if portal_suffix.is_some() {
-                        return Err(serde::de::Error::duplicate_field("portalSuffix"));
-                    }
-                    portal_suffix = Some(map.next_value()?);
-                }
-                RuntimeSetupPortalStatusField::PortalPassphrase => {
-                    if portal_passphrase.is_some() {
-                        return Err(serde::de::Error::duplicate_field("portalPassphrase"));
-                    }
-                    portal_passphrase = Some(map.next_value()?);
-                }
-                RuntimeSetupPortalStatusField::RebootRequired => {
-                    if reboot_required.is_some() {
-                        return Err(serde::de::Error::duplicate_field("rebootRequired"));
-                    }
-                    reboot_required = Some(map.next_value()?);
-                }
-                RuntimeSetupPortalStatusField::ErrorCode => {
-                    if error_code.is_some() {
-                        return Err(serde::de::Error::duplicate_field("errorCode"));
-                    }
-                    error_code = Some(map.next_value()?);
-                }
-            }
-        }
-        let status = RuntimeSetupPortalStatus {
-            phase: phase.ok_or_else(|| serde::de::Error::missing_field("phase"))?,
-            disposition,
-            portal_suffix,
-            portal_passphrase,
-            reboot_required: reboot_required
-                .ok_or_else(|| serde::de::Error::missing_field("rebootRequired"))?,
-            error_code,
-        };
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let status = Self::deserialize(deserializer)?;
         status.validate().map_err(serde::de::Error::custom)?;
         Ok(status)
     }
-}
-
-#[derive(Deserialize)]
-#[serde(field_identifier, rename_all = "camelCase")]
-enum RuntimeSetupPortalStatusField {
-    Phase,
-    Disposition,
-    PortalSuffix,
-    PortalPassphrase,
-    RebootRequired,
-    ErrorCode,
 }
