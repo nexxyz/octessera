@@ -24,15 +24,8 @@ impl NativeRunner {
         &mut self,
         runtime: &RuntimeConfigDto,
     ) -> Result<(), String> {
-        self.apply_sound_payload(runtime)?;
-        self.dsp_config = runtime.dsp.unwrap_or_default();
-        self.apply_runtime_transport_payload(runtime);
-        apply_mixer_payload(
-            runtime.mixer.as_ref(),
-            &mut self.fx_buses,
-            &mut self.global_fx,
-        );
-        self.apply_ui_payload(runtime);
+        self.apply_patch_runtime_payload(runtime)?;
+        self.apply_display_payload(runtime);
         self.apply_midi_payload(runtime);
         self.apply_usb_payload(runtime);
         self.apply_recording_payload(runtime);
@@ -93,12 +86,6 @@ impl NativeRunner {
                 self.voice_stealing_mode = mode;
             }
         }
-    }
-
-    fn apply_ui_payload(&mut self, runtime: &RuntimeConfigDto) {
-        self.apply_display_payload(runtime);
-        self.apply_aux_mapping_payload(runtime);
-        self.apply_runtime_transport_payload(runtime);
     }
 
     pub(in crate::native_runner) fn apply_display_payload(&mut self, runtime: &RuntimeConfigDto) {

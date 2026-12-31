@@ -235,6 +235,7 @@ mod synth_config;
 mod system_info;
 mod system_persistence;
 pub(crate) mod system_scalars;
+mod system_settings;
 #[cfg(any(test, feature = "test-support"))]
 mod test_support;
 pub(crate) mod timing_rows;

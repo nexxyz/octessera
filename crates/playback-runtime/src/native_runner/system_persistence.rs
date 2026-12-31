@@ -3,6 +3,7 @@ use serde_json::{json, Value};
 use std::sync::Arc;
 
 use super::restart_settings::DefaultSaveScope;
+use super::system_settings::SystemSettings;
 use super::NativeRunner;
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -199,64 +200,10 @@ impl SystemPersistenceState {
     }
 
     pub(super) fn system_document(runner: &NativeRunner) -> Result<Value, String> {
-        let runtime = json!({
-            "masterVolume": runner.display.ui.master_volume,
-            "sampleFavouriteDirs": runner.sample_favourite_dirs,
-            "hdmi": {
-                "mode": runner.display.hdmi.mode.wire_name(),
-                "showGridlines": runner.display.hdmi.show_gridlines,
-                "cycleMeasures": runner.display.hdmi.cycle_measures,
-            },
-            "bluetooth": { "enabled": runner.bluetooth.enabled, "audio": runner.bluetooth.audio },
-            "wifi": { "enabled": runner.wifi_enabled },
-            "ghostTiles": runner.display.ui.ghost_tiles,
-            "auxAutoHints": runner.display.ui.aux_auto_hints,
-            "auxManualHints": runner.display.ui.aux_manual_hints,
-            "numericDisplayMode": runner.display.ui.numeric_display_mode,
-            "mainFont": runner.display.ui.main_font,
-            "smallFont": runner.display.ui.small_font,
-            "homeVisual": runner.display.ui.home_visual,
-            "perfViewOnBack": runner.display.ui.perf_view_on_back,
-            "perfViewAtBoot": runner.display.ui.perf_view_at_boot,
-            "dimTimerSeconds": runner.display.ui.dim_timer_seconds,
-            "screenSleepSeconds": runner.display.ui.screen_sleep_seconds,
-            "displayBrightness": runner.display.ui.display_brightness,
-            "dsp": runner.dsp_config,
-            "gridBrightness": runner.display.ui.grid_brightness,
-            "buttonBrightness": runner.display.ui.button_brightness,
-            "autoSaveDefault": runner.auto_save_default,
-            "rollingBackups": runner.rolling_backups,
-            "auxAutoMapEnabled": runner.aux_auto_map_enabled,
-            "auxPriority": runner.aux_priority,
-            "midi": {
-                "enabled": runner.midi.enabled,
-                "outId": runner.midi.output_id,
-                "inId": runner.midi.input_id,
-                "syncMode": match runner.transport.sync_source {
-                    super::SyncSource::Internal => "internal",
-                    super::SyncSource::External => "external",
-                },
-                "clockOutEnabled": runner.midi.clock_out_enabled,
-                "respondToStartStop": runner.midi.respond_to_start_stop,
-                "sendInstruments": runner.midi.send_instruments,
-                "notesIn": runner.midi.notes_in,
-                "notesInTranspose": runner.midi.notes_in_transpose,
-            },
-            "usb": {
-                "dataRole": runner.audio_io.usb_data_role,
-                "midiOutEnabled": runner.audio_io.midi_to_computer,
-            },
-            "audioOutputs": runner.audio_io.audio_outputs.as_value(),
-            "sound": {
-                "optimizeFor": runner.audio_io.audio_optimization,
-                "voiceStealingMode": runner.voice_stealing_mode,
-            },
-            "recording": { "maxMinutes": runner.audio_io.recording_max_minutes },
-        });
         Ok(json!({
             "kind": "octessera.system",
             "schemaVersion": 1,
-            "runtimeConfig": runtime,
+            "runtimeConfig": SystemSettings::capture(runner).fields(),
         }))
     }
 

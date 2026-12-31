@@ -20,46 +20,16 @@ pub struct NativeConfigSnapshot {
     swing_a: u8,
     swing_b: u8,
     xy_release: String,
-    sample_favourite_dirs: Vec<String>,
-    hdmi_mode: NativeHdmiMode,
-    hdmi_show_gridlines: bool,
-    hdmi_cycle_measures: u8,
-    bluetooth_enabled: bool,
-    bluetooth_audio: bool,
-    wifi_enabled: bool,
     instruments: Vec<NativeInstrumentSlot>,
     fx_buses: Vec<NativeFxBus>,
     global_fx: [super::FxSlot; platform_core::GLOBAL_FX_SLOT_COUNT],
-    master_volume: u8,
     random_seed: u16,
     bend_glide_ms: u16,
     launch_at: super::LaunchAt,
-    voice_stealing_mode: VoiceStealingMode,
-    audio_io: super::audio_io_settings::NativeAudioIoSettings,
-    dsp_config: DspRuntimeConfig,
-    ghost_tiles: bool,
-    aux_auto_hints: bool,
-    aux_manual_hints: bool,
-    numeric_display_mode: String,
-    main_font: String,
-    small_font: String,
-    home_visual: String,
-    perf_view_on_back: bool,
-    perf_view_at_boot: bool,
-    dim_timer_seconds: u16,
-    screen_sleep_seconds: u16,
-    display_brightness: u8,
-    grid_brightness: u8,
-    button_brightness: u8,
-    auto_save_default: bool,
-    rolling_backups: bool,
-    aux_auto_map_enabled: bool,
-    aux_priority: AuxPriority,
     play_mode: PlayMode,
     aux_bindings: Vec<Option<NativeAuxBinding>>,
     shift_aux_bindings: Vec<Option<NativeAuxBinding>>,
-    midi: super::midi_settings::NativeMidiSettings,
-    sync_source: SyncSource,
+    system: super::system_settings::SystemSettings,
 }
 
 struct NativeLayerConfigSnapshot {
@@ -112,7 +82,7 @@ impl NativeConfigSnapshot {
     }
 
     pub fn into_payload(self) -> Value {
-        json!({
+        let mut payload = json!({
             "kind": CONFIG_KIND,
             "schemaVersion": CONFIG_SCHEMA_VERSION,
             "revision": self.revision,
@@ -149,75 +119,27 @@ impl NativeConfigSnapshot {
                     "swingB": self.swing_b
                 },
                 "xyRelease": self.xy_release,
-                "sampleFavouriteDirs": self.sample_favourite_dirs,
-                "hdmi": {
-                    "mode": self.hdmi_mode.wire_name(),
-                    "showGridlines": self.hdmi_show_gridlines,
-                    "cycleMeasures": self.hdmi_cycle_measures
-                },
-                "bluetooth": { "enabled": self.bluetooth_enabled, "audio": self.bluetooth_audio },
-                "wifi": { "enabled": self.wifi_enabled },
                 "instruments": self.instruments.iter().map(instrument_audio_payload).collect::<Vec<_>>(),
                 "mixer": super::snapshot::audio_settings::mixer_payload(
                     &self.fx_buses,
                     &self.global_fx,
                     super::fx_slot_payload,
                 ),
-                "masterVolume": self.master_volume,
                 "randomSeed": self.random_seed,
                 "bendGlideMs": self.bend_glide_ms,
                 "launchAt": self.launch_at,
-                "sound": {
-                    "voiceStealingMode": self.voice_stealing_mode,
-                    "optimizeFor": self.audio_io.audio_optimization
-                },
-                "dsp": self.dsp_config,
-                "ghostTiles": self.ghost_tiles,
-                "auxAutoHints": self.aux_auto_hints,
-                "auxManualHints": self.aux_manual_hints,
-                "numericDisplayMode": self.numeric_display_mode,
-                "mainFont": self.main_font,
-                "smallFont": self.small_font,
-                "homeVisual": self.home_visual,
-                "perfViewOnBack": self.perf_view_on_back,
-                "perfViewAtBoot": self.perf_view_at_boot,
-                "dimTimerSeconds": self.dim_timer_seconds,
-                "screenSleepSeconds": self.screen_sleep_seconds,
-                "displayBrightness": self.display_brightness,
-                "gridBrightness": self.grid_brightness,
-                "buttonBrightness": self.button_brightness,
-                "autoSaveDefault": self.auto_save_default,
-                "rollingBackups": self.rolling_backups,
-                "auxAutoMapEnabled": self.aux_auto_map_enabled,
-                "auxPriority": self.aux_priority,
                 "playMode": self.play_mode,
                 "auxBindings": aux_bindings_payload(&self.aux_bindings),
                 "shiftAuxBindings": aux_bindings_payload(&self.shift_aux_bindings),
-                "midi": {
-                    "enabled": self.midi.enabled,
-                    "outId": self.midi.output_id,
-                    "inId": self.midi.input_id,
-                    "syncMode": match self.sync_source {
-                        SyncSource::Internal => "internal",
-                        SyncSource::External => "external",
-                    },
-                    "clockOutEnabled": self.midi.clock_out_enabled,
-                    "respondToStartStop": self.midi.respond_to_start_stop,
-                    "sendInstruments": self.midi.send_instruments,
-                    "notesIn": self.midi.notes_in,
-                    "notesInTranspose": self.midi.notes_in_transpose
-                },
-                "usb": {
-                    "dataRole": self.audio_io.usb_data_role.as_str(),
-                    "midiOutEnabled": self.audio_io.midi_to_computer
-                },
-                "audioOutputs": self.audio_io.audio_outputs.as_value(),
-                "recording": {
-                    "maxMinutes": self.audio_io.recording_max_minutes
-                }
             },
             "system": { "playMode": self.play_mode }
-        })
+        });
+        if let (Value::Object(runtime), Value::Object(system)) =
+            (&mut payload["runtimeConfig"], self.system.fields())
+        {
+            runtime.extend(system);
+        }
+        payload
     }
 
     fn capture(runner: &NativeRunner) -> Self {
@@ -273,46 +195,16 @@ impl NativeConfigSnapshot {
             swing_a: runner.transport.swing_a,
             swing_b: runner.transport.swing_b,
             xy_release: runner.xy.release.clone(),
-            sample_favourite_dirs: runner.sample_favourite_dirs.clone(),
-            hdmi_mode: runner.display.hdmi.mode,
-            hdmi_show_gridlines: runner.display.hdmi.show_gridlines,
-            hdmi_cycle_measures: runner.display.hdmi.cycle_measures,
-            bluetooth_enabled: runner.bluetooth.enabled,
-            bluetooth_audio: runner.bluetooth.audio,
-            wifi_enabled: runner.wifi_enabled,
             instruments: runner.instruments.clone(),
             fx_buses: runner.fx_buses.clone(),
             global_fx: runner.global_fx.clone(),
-            master_volume: runner.display.ui.master_volume,
             random_seed: runner.random_seed,
             bend_glide_ms: runner.played_bends.glide_ms,
             launch_at: runner.launch_at,
-            voice_stealing_mode: runner.voice_stealing_mode,
-            audio_io: runner.audio_io,
-            dsp_config: runner.dsp_config,
-            ghost_tiles: runner.display.ui.ghost_tiles,
-            aux_auto_hints: runner.display.ui.aux_auto_hints,
-            aux_manual_hints: runner.display.ui.aux_manual_hints,
-            numeric_display_mode: runner.display.ui.numeric_display_mode.clone(),
-            main_font: runner.display.ui.main_font.clone(),
-            small_font: runner.display.ui.small_font.clone(),
-            home_visual: runner.display.ui.home_visual.clone(),
-            perf_view_on_back: runner.display.ui.perf_view_on_back,
-            perf_view_at_boot: runner.display.ui.perf_view_at_boot,
-            dim_timer_seconds: runner.display.ui.dim_timer_seconds,
-            screen_sleep_seconds: runner.display.ui.screen_sleep_seconds,
-            display_brightness: runner.display.ui.display_brightness,
-            grid_brightness: runner.display.ui.grid_brightness,
-            button_brightness: runner.display.ui.button_brightness,
-            auto_save_default: runner.auto_save_default,
-            rolling_backups: runner.rolling_backups,
-            aux_auto_map_enabled: runner.aux_auto_map_enabled,
-            aux_priority: runner.aux_priority,
             play_mode: runner.play_mode,
             aux_bindings: runner.aux_bindings.clone(),
             shift_aux_bindings: runner.shift_aux_bindings.clone(),
-            midi: runner.midi.clone(),
-            sync_source: runner.transport.sync_source.clone(),
+            system: super::system_settings::SystemSettings::capture(runner),
         }
     }
 }
