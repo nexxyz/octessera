@@ -209,8 +209,7 @@ impl PlaybackRuntime {
         request_id: Option<String>,
         revision: Option<u64>,
     ) {
-        let error = self.adapter_error_metadata(
-            error,
+        let error = error.into_metadata(
             domain,
             operation,
             RuntimeRecovery::RetainLastGood,

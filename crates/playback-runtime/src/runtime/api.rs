@@ -2,9 +2,8 @@ use super::{
     CoreRunner, HostAdapter, PlaybackRuntime, RuntimeConfig, RuntimeDispatchInput, RuntimeIngest,
 };
 use crate::protocol::{
-    HostMessage, RunnerMessage, RuntimeAdapterError, RuntimeErrorDomain, RuntimeErrorMetadata,
-    RuntimeOperation, RuntimeRecovery, RuntimeStatus, RuntimeStoreResult, RuntimeTransportState,
-    SyncSource,
+    HostMessage, RunnerMessage, RuntimeErrorDomain, RuntimeErrorMetadata, RuntimeOperation,
+    RuntimeRecovery, RuntimeStatus, RuntimeStoreResult, RuntimeTransportState, SyncSource,
 };
 use serde_json::Value;
 use std::time::Duration;
@@ -57,18 +56,6 @@ impl PlaybackRuntime {
 
     pub fn set_config(&mut self, config: RuntimeConfig) {
         self.config = config;
-    }
-
-    pub(super) fn adapter_error_metadata(
-        &self,
-        error: RuntimeAdapterError,
-        domain: RuntimeErrorDomain,
-        operation: RuntimeOperation,
-        recovery: RuntimeRecovery,
-        request_id: Option<String>,
-        revision: Option<u64>,
-    ) -> RuntimeErrorMetadata {
-        error.into_metadata(domain, operation, recovery, request_id, revision)
     }
 
     pub fn request_next_snapshot(&mut self) {
@@ -223,8 +210,7 @@ impl PlaybackRuntime {
             .flush_scheduled_midi(host)
             .and_then(|()| self.send_idle_clocks(host));
         if let Err(error) = sent {
-            let metadata = self.adapter_error_metadata(
-                error,
+            let metadata = error.into_metadata(
                 RuntimeErrorDomain::Midi,
                 RuntimeOperation::MidiMessage,
                 RuntimeRecovery::StopAndSilence,
@@ -340,8 +326,7 @@ impl PlaybackRuntime {
     ) -> Result<RuntimeIngest, String> {
         let mut output = self.ingest_core_messages_without_runner(messages, host)?;
         if let Err(error) = self.flush_scheduled_midi(host) {
-            let metadata = self.adapter_error_metadata(
-                error,
+            let metadata = error.into_metadata(
                 RuntimeErrorDomain::Midi,
                 RuntimeOperation::MidiMessage,
                 RuntimeRecovery::StopAndSilence,

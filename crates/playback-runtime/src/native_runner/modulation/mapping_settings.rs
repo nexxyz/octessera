@@ -10,6 +10,7 @@ use super::super::play_pages::faders::FADER_COUNT;
 use super::super::played_bends::{BEND_GLIDE_KEY, MAX_BEND_GLIDE_MS};
 use super::super::{normalize_xy_smoothing_ms, LaunchAt, NativeParamBinding, NativeRunner, Value};
 use super::source::{ModulationAxis, ModulationSourceId};
+use super::target::indexed_key;
 use super::target::TargetValueKind;
 use super::value::{apply_bool_value, apply_string_value, apply_u8_value};
 use crate::timing_units::LFO_PERIOD_OPTIONS;
@@ -40,7 +41,7 @@ enum Setting {
 
 impl Setting {
     fn parse(key: &str) -> Option<Self> {
-        if let Some((index, field)) = indexed(key, "linkLfos.") {
+        if let Some((index, field)) = indexed_key(key, "linkLfos.") {
             ModulationSourceId::global_lfo(index).ok()?;
             return match field {
                 "enabled" => Some(Self::LfoEnabled(index)),
@@ -49,7 +50,7 @@ impl Setting {
                 _ => None,
             };
         }
-        if let Some((slot, "invert")) = indexed(key, "midiCc.") {
+        if let Some((slot, "invert")) = indexed_key(key, "midiCc.") {
             return ModulationSourceId::midi_cc(slot)
                 .is_ok()
                 .then_some(Self::MidiCcInvert(slot));
@@ -63,7 +64,7 @@ impl Setting {
             LAUNCH_AT_KEY => return Some(Self::LaunchAt),
             _ => {}
         }
-        if let Some((column, field)) = indexed(key, "play.faders.") {
+        if let Some((column, field)) = indexed_key(key, "play.faders.") {
             let shifted = match field {
                 "invert" => false,
                 "shiftInvert" => true,
@@ -71,7 +72,7 @@ impl Setting {
             };
             return (column < FADER_COUNT).then_some(Self::FaderInvert { column, shifted });
         }
-        let (layer, lane) = indexed(key, "layers.")?;
+        let (layer, lane) = indexed_key(key, "layers.")?;
         let (axis, rest) = lane.strip_prefix("paramMods.")?.split_once('.')?;
         let axis = ModulationAxis::from_wire_name(axis)?;
         let slot = rest.strip_suffix(".invert")?.parse().ok()?;
@@ -90,13 +91,6 @@ impl Setting {
             | Self::XyInvert { .. } => TargetValueKind::Bool,
         }
     }
-}
-
-/// `prefix` then a plain index then the field: `linkLfos.2.depthPct` is `(2, "depthPct")`.
-fn indexed<'a>(key: &'a str, prefix: &str) -> Option<(usize, &'a str)> {
-    let (index, field) = key.strip_prefix(prefix)?.split_once('.')?;
-    let parsed = index.parse::<usize>().ok()?;
-    (index == parsed.to_string()).then_some((parsed, field))
 }
 
 /// The value kind of a mapping setting `key`, none for any other key.

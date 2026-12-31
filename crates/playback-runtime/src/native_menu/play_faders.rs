@@ -11,12 +11,12 @@ use super::{
     shown_while, NativeMenuAction, NativeMenuConfig, NativeMenuItem, NativeMenuModel,
     PlatformAction,
 };
+use crate::native_runner::play_pages::fader_tiles::FaderTileKind;
 use crate::native_runner::play_pages::faders::{FADER_COUNT, FADER_SIDE_FIELDS};
 use platform_core::ShownWhile;
 
 /// The Tile Map's parameter picker; a param tile steps its key like an Aux turn.
 pub(crate) const FADER_TILE_TARGET: &str = "play.faders.tile.target";
-pub(crate) const FADER_TILE_TYPES: [&str; 3] = ["none", "action", "param"];
 const TILE_MAP_KEY: &str = "play.faders.tile";
 pub(crate) const FADERS_PAGE_KEY: &str = "play.page.faders";
 
@@ -92,11 +92,12 @@ pub(super) fn faders_page_children(config: &NativeMenuConfig) -> Vec<NativeMenuI
 /// Type first; then the action pickers or the parameter picker the type needs; then Assign.
 fn tile_map_children(config: &NativeMenuConfig) -> Vec<NativeMenuItem> {
     let faders = &config.faders;
+    let types = FaderTileKind::ALL.map(FaderTileKind::wire_name);
     let mut children = vec![enum_item(
         "Type",
         "play.faders.tile.type",
-        FADER_TILE_TYPES.to_vec(),
-        selected_index(&FADER_TILE_TYPES, &faders.tile_type),
+        types.to_vec(),
+        selected_index(&types, &faders.tile_type),
     )];
     match faders.tile_type.as_str() {
         "action" => {

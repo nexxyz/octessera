@@ -203,8 +203,7 @@ impl PlaybackRuntime {
             queue.extend(ingest.follow_ups);
         }
         if let Err(error) = self.flush_scheduled_midi(host) {
-            let metadata = self.adapter_error_metadata(
-                error,
+            let metadata = error.into_metadata(
                 RuntimeErrorDomain::Midi,
                 RuntimeOperation::MidiMessage,
                 RuntimeRecovery::StopAndSilence,

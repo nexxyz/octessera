@@ -13,30 +13,17 @@ use super::super::{
     GRID_WIDTH,
 };
 use super::faders::{NativeFaders, FADER_COUNT};
-use crate::native_menu::{NativeMenuAction, FADER_TILE_TARGET, FADER_TILE_TYPES};
+use crate::native_menu::{NativeMenuAction, FADER_TILE_TARGET};
 use crate::protocol::RunnerMessage;
 
-/// What an action-column tile does: nothing, runs an action, or steps a parameter.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(in crate::native_runner) enum FaderTileKind {
-    #[default]
-    None,
-    Action,
-    Param,
-}
-
-impl FaderTileKind {
-    pub(in crate::native_runner) fn as_str(self) -> &'static str {
-        FADER_TILE_TYPES[self as usize]
-    }
-
-    fn parse(value: &str) -> Option<Self> {
-        match value {
-            "none" => Some(Self::None),
-            "action" => Some(Self::Action),
-            "param" => Some(Self::Param),
-            _ => None,
-        }
+platform_core::wire_name_enum! {
+    /// What an action-column tile does: nothing, runs an action, or steps a parameter.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub(crate) enum FaderTileKind {
+        #[default]
+        None => "none",
+        Action => "action",
+        Param => "param",
     }
 }
 
@@ -95,7 +82,7 @@ impl NativeFaders {
                     json!({
                         "x": tile.x,
                         "y": tile.y,
-                        "type": mapping.kind.as_str(),
+                        "type": mapping.kind.wire_name(),
                         "action": press_action_payload(mapping.actions[0].as_ref()),
                         "shiftAction": press_action_payload(mapping.actions[1].as_ref()),
                         "target": mapping.target,
@@ -124,7 +111,7 @@ impl NativeFaders {
 fn tile_from_payload(value: &Value) -> Option<NativeFaderTile> {
     let x = usize::try_from(value.get("x")?.as_u64()?).ok()?;
     let y = usize::try_from(value.get("y")?.as_u64()?).ok()?;
-    let kind = FaderTileKind::parse(value.get("type")?.as_str()?)?;
+    let kind = FaderTileKind::from_wire_name(value.get("type")?.as_str()?)?;
     if x >= GRID_WIDTH || y >= GRID_HEIGHT || kind == FaderTileKind::None {
         return None;
     }
@@ -297,7 +284,7 @@ impl NativeRunner {
                 Some(true)
             }
             "play.faders.tile.type" => {
-                let kind = FaderTileKind::parse(&self.menu.value_for_key(key)?)?;
+                let kind = FaderTileKind::from_wire_name(&self.menu.value_for_key(key)?)?;
                 if value_changed(&mut self.faders.draft.kind, kind) {
                     self.with_menu_config(|menu, config| menu.show_fader_tile_rows(config));
                     self.show_fader_tile_target();

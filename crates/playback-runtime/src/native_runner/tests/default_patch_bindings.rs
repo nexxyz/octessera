@@ -66,7 +66,7 @@ fn assert_every_binding_is_live(payload: Value) {
     let tiles = runner.faders.tiles.clone();
     assert!(!tiles.is_empty());
     for tile in &tiles {
-        let sides = if tile.mapping.kind.as_str() == "action" {
+        let sides = if tile.mapping.kind.wire_name() == "action" {
             tile.mapping.actions.each_ref().map(Option::is_some)
         } else {
             [tile.mapping.target.is_some(); 2]

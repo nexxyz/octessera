@@ -216,7 +216,8 @@ fn parse_fx_slot_field(field: &str) -> Option<(usize, &str)> {
     Some((slot, field))
 }
 
-fn indexed_key<'a>(key: &'a str, prefix: &str) -> Option<(usize, &'a str)> {
+/// `prefix` then a plain index then the field: `linkLfos.2.depthPct` is `(2, "depthPct")`.
+pub(super) fn indexed_key<'a>(key: &'a str, prefix: &str) -> Option<(usize, &'a str)> {
     let rest = key.strip_prefix(prefix)?;
     let (index, field) = rest.split_once('.')?;
     let parsed = index.parse::<usize>().ok()?;

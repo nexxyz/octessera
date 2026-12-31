@@ -3,7 +3,7 @@ use std::time::Instant;
 use super::launch::WaitingPresses;
 use super::{NativeRunner, BUS_COUNT, GRID_HEIGHT, INSTRUMENT_COUNT};
 
-mod fader_tiles;
+pub(crate) mod fader_tiles;
 pub(crate) mod faders;
 mod fx_tempo;
 mod launch;

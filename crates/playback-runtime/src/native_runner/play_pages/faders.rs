@@ -179,7 +179,7 @@ impl NativeFaders {
                     .map(|side| side.as_ref().map(param_binding_spec_from_native))
             }),
             action_cols: self.action_cols,
-            tile_type: self.draft.kind.as_str().into(),
+            tile_type: self.draft.kind.wire_name().into(),
             tile_actions: self.draft.actions.clone(),
             tile_target: self.draft.target.as_deref().map(aux_turn_binding_spec),
         }
