@@ -60,7 +60,7 @@ impl NativeRunner {
                 deadline = earliest_deadline(deadline, splash_until, last_snapshot_at);
             }
         }
-        if let Some(toast_expires_at) = self.display.toast_expires_at {
+        if let Some(toast_expires_at) = self.toast_shown_until() {
             deadline = earliest_deadline(deadline, toast_expires_at, last_snapshot_at);
         }
         if let Some(learn) = self.midi_cc_learn {
@@ -109,8 +109,7 @@ impl NativeRunner {
     fn modifier_hint_deadline(&self) -> Option<Instant> {
         let now = self.display.transients.now();
         let toast_active = self.display.toast.as_ref().is_some_and(|_| {
-            self.display
-                .toast_expires_at
+            self.toast_shown_until()
                 .is_none_or(|expires_at| now < expires_at)
         });
         if !(self.display.ui.fn_held
@@ -147,8 +146,7 @@ impl NativeRunner {
         let now = self.display.transients.now();
         if self.toast_holds_at_end()
             || self
-                .display
-                .toast_expires_at
+                .toast_shown_until()
                 .is_some_and(|expires_at| now >= expires_at)
         {
             return None;

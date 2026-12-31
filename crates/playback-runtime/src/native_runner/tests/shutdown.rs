@@ -309,3 +309,39 @@ fn reboot_and_shutdown_go_ahead_with_an_unsaved_patch_and_say_where_it_is_kept()
         }
     }
 }
+
+#[test]
+fn the_power_toast_lasts_as_long_as_the_shutdown_splash() {
+    for (key, title, word) in [
+        ("system.reboot", "Confirm Reboot", "Rebooting"),
+        ("system.shutdown", "Confirm Shutdown", "Shutting down"),
+    ] {
+        let start = || {
+            let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+            runner.skip_startup_splash();
+            let _ = activate_power_action(&mut runner, key, title);
+            runner.age_toast_state_for_test(20_000);
+            let shown = runner.messages_with_snapshot().unwrap();
+            let display = &snapshot_from(&shown)["display"];
+            assert_eq!(display["splash"], "shutdown");
+            assert_eq!(display["toast"], word);
+            runner
+        };
+
+        let mut runner = start();
+        let splash_until = runner.display.oled_splash_until;
+        assert_eq!(runner.toast_shown_until(), splash_until);
+        runner.display.oled_splash_until = Some(Instant::now());
+        let shown = runner.messages_with_snapshot().unwrap();
+        assert_ne!(snapshot_from(&shown)["display"]["splash"], "shutdown");
+        assert!(runner.display.toast.is_none(), "{key}");
+
+        let mut runner = start();
+        let pressed = device_input(
+            &mut runner,
+            json!({ "type": "encoder_press", "id": "main" }),
+        );
+        assert_ne!(snapshot_from(&pressed)["display"]["splash"], "shutdown");
+        assert!(runner.display.toast.is_none(), "{key}");
+    }
+}

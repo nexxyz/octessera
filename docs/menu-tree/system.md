@@ -778,7 +778,8 @@ desktop UI only renders the resulting snapshot.
   request back. Save, safety, and power-submission failures are typed and logged and never resume
   normal follow-ups incorrectly.
 - Toasts stay exactly `Rebooting`, `Restarting` (Perf. Mode app restart), and `Shutting down`; the
-  OLED frame is kept while native hardware teardown completes.
+  toast stays as long as the shutdown splash does, and the OLED frame is kept while native hardware
+  teardown completes.
 - An app restart submits no power request: the app exits with status 75 after the terminal frame,
   and both boards' `octessera.service` start it again five seconds later.
 - Raspberry uses the exact noninteractive power commands allowed by
