@@ -40,6 +40,26 @@ fn the_fft_puts_a_bin_centred_sine_into_its_bin_at_a_quarter_of_the_size() {
 }
 
 #[test]
+fn the_fft_matches_the_sum_it_stands_for() {
+    for size in [8, 16, 64] {
+        let samples: Vec<f32> = (0..size).map(|at| ((at * at) as f32 * 0.7).sin()).collect();
+        for (bin, power) in Fft::new(size).powers(&samples).iter().enumerate() {
+            let (mut re, mut im) = (0.0, 0.0);
+            for (at, sample) in samples.iter().enumerate() {
+                let turn = std::f32::consts::TAU * at as f32 / size as f32;
+                let weighted = sample * (0.5 - 0.5 * turn.cos());
+                re += weighted * (turn * bin as f32).cos();
+                im -= weighted * (turn * bin as f32).sin();
+            }
+            assert!(
+                (power - (re * re + im * im)).abs() < 1.0e-3,
+                "{size}: {bin}"
+            );
+        }
+    }
+}
+
+#[test]
 fn log_bars_light_the_band_of_a_tone_and_sit_near_zero_elsewhere() {
     let mut bands = BandLevels::new(SIZE);
     let mut levels_of = |samples: &[f32]| {

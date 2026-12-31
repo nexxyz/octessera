@@ -21,7 +21,7 @@ pub(super) struct Fft {
 
 impl Fft {
     pub(super) fn new(size: usize) -> Self {
-        assert!(size.is_power_of_two() && size >= 4);
+        assert!(size.is_power_of_two() && size >= 8);
         let half = size / 2;
         let bits = half.trailing_zeros();
         let hann = |index: usize| 0.5 - 0.5 * (TAU * index as f32 / size as f32).cos();
@@ -63,19 +63,27 @@ impl Fft {
             self.re[slot] = even * even_weight;
             self.im[slot] = odd * odd_weight;
         }
-        for (pair_re, pair_im) in self
-            .re
-            .as_chunks_mut::<2>()
-            .0
-            .iter_mut()
-            .zip(self.im.as_chunks_mut::<2>().0)
-        {
-            let [low_re, high_re] = *pair_re;
-            let [low_im, high_im] = *pair_im;
-            *pair_re = [low_re + high_re, low_re - high_re];
-            *pair_im = [low_im + high_im, low_im - high_im];
+        // The first two stages turn by quarters only, so they take no products.
+        let quads = self.re.as_chunks_mut::<4>().0.iter_mut();
+        for (re, im) in quads.zip(self.im.as_chunks_mut::<4>().0) {
+            let (sum_re, sum_im) = (re[0] + re[1], im[0] + im[1]);
+            let (gap_re, gap_im) = (re[0] - re[1], im[0] - im[1]);
+            let (high_sum_re, high_sum_im) = (re[2] + re[3], im[2] + im[3]);
+            let (high_gap_re, high_gap_im) = (re[2] - re[3], im[2] - im[3]);
+            *re = [
+                sum_re + high_sum_re,
+                gap_re + high_gap_im,
+                sum_re - high_sum_re,
+                gap_re - high_gap_im,
+            ];
+            *im = [
+                sum_im + high_sum_im,
+                gap_im - high_gap_re,
+                sum_im - high_sum_im,
+                gap_im + high_gap_re,
+            ];
         }
-        let mut span = 2;
+        let mut span = 4;
         while span < half {
             let cos = &self.stage_cos[span - 1..2 * span - 1];
             let sin = &self.stage_sin[span - 1..2 * span - 1];
@@ -99,13 +107,16 @@ impl Fft {
             }
             span *= 2;
         }
-        for (bin, power) in self.powers.iter_mut().enumerate() {
-            let mirror = (half - bin) % half;
-            let (re, im) = (self.re[bin], self.im[bin]);
-            let (mirror_re, mirror_im) = (self.re[mirror], -self.im[mirror]);
-            let (even_re, even_im) = ((re + mirror_re) * 0.5, (im + mirror_im) * 0.5);
-            let (odd_re, odd_im) = ((im - mirror_im) * 0.5, (mirror_re - re) * 0.5);
-            let (cos, sin) = self.twiddles[bin];
+        let (first_re, first_im) = (self.re[0], self.im[0]);
+        self.powers[0] = (first_re + first_im) * (first_re + first_im);
+        let bins = self.re[1..].iter().zip(&self.im[1..]);
+        let mirrors = self.re[1..].iter().rev().zip(self.im[1..].iter().rev());
+        let powers = self.powers[1..].iter_mut().zip(&self.twiddles[1..]);
+        for ((power, (cos, sin)), ((re, im), (mirror_re, mirror_im))) in
+            powers.zip(bins.zip(mirrors))
+        {
+            let (even_re, even_im) = ((re + mirror_re) * 0.5, (im - mirror_im) * 0.5);
+            let (odd_re, odd_im) = ((im + mirror_im) * 0.5, (mirror_re - re) * 0.5);
             let bin_re = even_re + odd_re * cos - odd_im * sin;
             let bin_im = even_im + odd_re * sin + odd_im * cos;
             *power = bin_re * bin_re + bin_im * bin_im;
