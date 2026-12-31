@@ -243,10 +243,12 @@ mod tests {
             .unwrap()
             .is_empty());
         assert!(crate::user_data_archive::build_export_plan(
-            &store,
-            &samples,
-            &root.join("recordings"),
-            &root.join("screen-recordings"),
+            crate::user_data_archive::UserDataDirs {
+                store: &store,
+                samples: &samples,
+                recordings: &root.join("recordings"),
+                screen_recordings: &root.join("screen-recordings"),
+            },
             false,
         )
         .is_ok());

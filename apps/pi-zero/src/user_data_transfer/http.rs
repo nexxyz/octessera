@@ -1,4 +1,4 @@
-use super::http_protocol::{read_request, respond};
+use super::http_protocol::{read_request, refuse, respond};
 use super::session::{deadline_passed, stop_if_asked_and_idle};
 use super::*;
 use std::io;
@@ -33,12 +33,7 @@ pub(super) fn run_server(inner: Arc<TransferInner>, listener: TcpListener) {
                 let _ = stream.set_read_timeout(Some(IO_TIMEOUT));
                 let _ = stream.set_write_timeout(Some(IO_TIMEOUT));
                 if !peer_allowed(&inner, peer) {
-                    respond(
-                        &mut stream,
-                        403,
-                        "application/json",
-                        br#"{"error":"local_origin_required"}"#,
-                    );
+                    refuse(&mut stream, 403, "local_origin_required");
                     continue;
                 }
                 handle_connection(&inner, &mut stream);
@@ -55,12 +50,7 @@ fn handle_connection(inner: &Arc<TransferInner>, stream: &mut TcpStream) {
     let request = match read_request(stream, REQUEST_HEAD_DEADLINE) {
         Ok(request) => request,
         Err(_) => {
-            respond(
-                stream,
-                400,
-                "application/json",
-                br#"{"error":"bad_request"}"#,
-            );
+            refuse(stream, 400, "bad_request");
             return;
         }
     };
@@ -69,12 +59,7 @@ fn handle_connection(inner: &Arc<TransferInner>, stream: &mut TcpStream) {
         .lock()
         .map_or(true, |state| deadline_passed(&state, Instant::now()))
     {
-        respond(
-            stream,
-            410,
-            "application/json",
-            br#"{"error":"session_expired"}"#,
-        );
+        refuse(stream, 410, "session_expired");
         return;
     }
     if request.headers.get("host") != Some(&expected_host(inner))
@@ -83,12 +68,7 @@ fn handle_connection(inner: &Arc<TransferInner>, stream: &mut TcpStream) {
             .get("origin")
             .is_some_and(|origin| origin != &format!("http://{}", expected_host(inner)))
     {
-        respond(
-            stream,
-            403,
-            "application/json",
-            br#"{"error":"local_origin_required"}"#,
-        );
+        refuse(stream, 403, "local_origin_required");
         return;
     }
     let transfer = matches!(
@@ -97,12 +77,7 @@ fn handle_connection(inner: &Arc<TransferInner>, stream: &mut TcpStream) {
     );
     let code = request.headers.get("x-octessera-transfer-code");
     if request.path != "/" && !authorized(inner, code, transfer) {
-        respond(
-            stream,
-            401,
-            "application/json",
-            br#"{"error":"unauthorized"}"#,
-        );
+        refuse(stream, 401, "unauthorized");
         return;
     }
     let _in_flight = transfer.then_some(InFlight(inner));
@@ -116,12 +91,7 @@ fn handle_connection(inner: &Arc<TransferInner>, stream: &mut TcpStream) {
         ("GET", "/export") => handle_export(inner, stream, request.query.as_deref()),
         ("GET", "/restore/status") => handle_restore_status(inner, stream),
         ("POST", "/restore") => handle_restore_upload(inner, stream, request.content_length),
-        _ => respond(
-            stream,
-            405,
-            "application/json",
-            br#"{"error":"method_not_allowed"}"#,
-        ),
+        _ => refuse(stream, 405, "method_not_allowed"),
     }
 }
 

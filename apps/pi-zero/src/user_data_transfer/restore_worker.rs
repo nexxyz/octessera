@@ -83,12 +83,7 @@ impl UserDataTransferService {
                     crate::user_data_restore::restore(
                         &crate::user_data_restore::LiveFilesystems,
                         &inner.store_lock,
-                        crate::user_data_restore::UserDataDirs {
-                            store: &inner.store_dir,
-                            samples: &inner.samples_dir,
-                            recordings: &inner.recordings_dir,
-                            screen_recordings: &inner.screen_recordings_dir,
-                        },
+                        inner.dirs(),
                         &worker_session,
                         pending.staged,
                     )

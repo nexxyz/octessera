@@ -1,4 +1,4 @@
-use crate::user_data_archive::{self, StagedRestore};
+use crate::user_data_archive::{self, StagedRestore, UserDataDirs};
 use serde_json::Value;
 use std::fs::{self, File};
 use std::io;
@@ -30,15 +30,6 @@ pub(crate) const EARLIER_RESTORE_UNFINISHED: &str =
 /// that put the live data back removes it, so it is left only when the live data may have changed.
 pub(crate) fn pre_restore_backup_path(staging: &Path, session: &str) -> PathBuf {
     staging.join(format!("octessera-pre-restore-{session}.oct"))
-}
-
-/// The live folders a restore replaces.
-#[derive(Clone, Copy)]
-pub(crate) struct UserDataDirs<'a> {
-    pub(crate) store: &'a Path,
-    pub(crate) samples: &'a Path,
-    pub(crate) recordings: &'a Path,
-    pub(crate) screen_recordings: &'a Path,
 }
 
 /// Holds `store_lock` only while the trees swap. The confirmed restore has already invalidated
@@ -73,13 +64,7 @@ pub(crate) fn restore(
         .ok_or_else(|| "store path has no parent".to_string())?
         .join(STAGING_DIR_NAME);
     fs::create_dir_all(&staging).map_err(io_error)?;
-    if recovery::has_leftover_session(
-        &staging,
-        store_dir,
-        samples_dir,
-        recordings_dir,
-        screen_recordings_dir,
-    ) {
+    if recovery::has_leftover_session(&staging, live) {
         return Err(EARLIER_RESTORE_UNFINISHED.into());
     }
     let backup_path = pre_restore_backup_path(&staging, session);
@@ -89,23 +74,10 @@ pub(crate) fn restore(
             backup_path.display()
         ));
     }
-    let backup_skipped_patches = write_pre_restore_backup(
-        store_dir,
-        samples_dir,
-        recordings_dir,
-        screen_recordings_dir,
-        &backup_path,
-        staged.bundle.media_included,
-    )?;
+    let backup_skipped_patches =
+        write_pre_restore_backup(live, &backup_path, staged.bundle.media_included)?;
 
-    let trees = recovery::session_trees(
-        &staging,
-        session,
-        store_dir,
-        samples_dir,
-        recordings_dir,
-        screen_recordings_dir,
-    );
+    let trees = recovery::session_trees(&staging, session, live);
     let [store_tree, samples_tree, recordings_tree, screen_recordings_tree] = &trees;
     let result = (|| {
         let _sd_card = hold_sd_card_lock(filesystems.sd_card_lock_path())?;
@@ -254,21 +226,12 @@ fn prune_pre_restore_archives(staging: &Path, kept: &Path) {
 /// media where it is, so only a media restore on a board holding more media than an archive may
 /// carry fails here, at confirm time and before anything changes. `true` when the archive had to leave out a damaged patch or preset.
 fn write_pre_restore_backup(
-    store_dir: &Path,
-    samples_dir: &Path,
-    recordings_dir: &Path,
-    screen_recordings_dir: &Path,
+    live: UserDataDirs<'_>,
     backup_path: &Path,
     include_media: bool,
 ) -> Result<bool, String> {
     let _memory = crate::audio_priority::lift_memory_lock();
-    let plan = user_data_archive::build_export_plan(
-        store_dir,
-        samples_dir,
-        recordings_dir,
-        screen_recordings_dir,
-        include_media,
-    )?;
+    let plan = user_data_archive::build_export_plan(live, include_media)?;
     for warning in &plan.warnings {
         eprintln!("Pre-restore backup: {warning}");
     }

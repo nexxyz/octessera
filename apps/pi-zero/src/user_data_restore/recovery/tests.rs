@@ -84,10 +84,12 @@ impl Boot {
     fn sweep(&self) {
         finish_interrupted_restore(
             &LiveFilesystems,
-            &self.live("store"),
-            &self.live("samples"),
-            &self.live("recordings"),
-            &self.live("screen-recordings"),
+            UserDataDirs {
+                store: &self.live("store"),
+                samples: &self.live("samples"),
+                recordings: &self.live("recordings"),
+                screen_recordings: &self.live("screen-recordings"),
+            },
         );
     }
 

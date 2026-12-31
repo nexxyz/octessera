@@ -1,6 +1,6 @@
 use crate::main_paths::{default_recordings_dir, default_screen_recordings_dir};
 use crate::platform_service::{regular_wlan0_ipv4, RegularWlan0Ipv4};
-use crate::user_data_archive::StagedRestore;
+use crate::user_data_archive::{StagedRestore, UserDataDirs};
 use playback_runtime::{
     HostMessage, RuntimePlatformRequest, RuntimeStoreResult, RuntimeUserDataRestorePhase,
     RuntimeUserDataRestoreStatus, RuntimeUserDataTransferPhase, RuntimeUserDataTransferStatus,
@@ -137,6 +137,15 @@ struct TransferInner {
 }
 
 impl TransferInner {
+    fn dirs(&self) -> UserDataDirs<'_> {
+        UserDataDirs {
+            store: &self.store_dir,
+            samples: &self.samples_dir,
+            recordings: &self.recordings_dir,
+            screen_recordings: &self.screen_recordings_dir,
+        }
+    }
+
     fn export_confirm_lifetime(&self) -> Duration {
         Duration::from_millis(self.export_confirm_ms.load(Ordering::Relaxed))
     }

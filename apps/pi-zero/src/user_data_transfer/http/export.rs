@@ -1,6 +1,6 @@
 //! The backup download: the export plan, its archive streamed to the client, and its warnings.
 
-use super::super::http_protocol::{self, respond, response_header};
+use super::super::http_protocol::{self, refuse, respond_json, response_header};
 use super::super::*;
 use crate::user_data_archive::{self, ExportPlan, MediaFile};
 use serde_json::json;
@@ -18,12 +18,7 @@ pub(super) fn handle_export(
         None => false,
         Some("media=1" | "includeMedia=1" | "includeMedia=true") => true,
         Some(_) => {
-            respond(
-                stream,
-                400,
-                "application/json",
-                br#"{"error":"invalid_query"}"#,
-            );
+            refuse(stream, 400, "invalid_query");
             return;
         }
     };
@@ -35,32 +30,24 @@ pub(super) fn handle_export(
         &client_gone,
         || serve_export(inner, stream, include_media),
     ) {
-        let body = json!({"error": refusal.code, "detail": refusal.detail});
-        respond(
+        respond_json(
             stream,
             refusal.status,
-            "application/json",
-            body.to_string().as_bytes(),
+            &json!({"error": refusal.code, "detail": refusal.detail}),
         );
     }
 }
 
 fn serve_export(inner: &Arc<TransferInner>, stream: &mut TcpStream, include_media: bool) {
     let plan = match user_export_plan(inner, include_media, || {
-        user_data_archive::export_media(
-            &inner.samples_dir,
-            &inner.recordings_dir,
-            &inner.screen_recordings_dir,
-        )
+        user_data_archive::export_media(inner.dirs())
     }) {
         Ok(plan) => plan,
         Err((status, detail)) => {
-            let body = json!({"error": "export_unavailable", "detail": detail});
-            respond(
+            respond_json(
                 stream,
                 status,
-                "application/json",
-                body.to_string().as_bytes(),
+                &json!({"error": "export_unavailable", "detail": detail}),
             );
             return;
         }
@@ -68,8 +55,11 @@ fn serve_export(inner: &Arc<TransferInner>, stream: &mut TcpStream, include_medi
     let length = match user_data_archive::archive_len(&plan) {
         Ok(length) => length,
         Err(detail) => {
-            let body = json!({"error": "export_too_large", "detail": detail});
-            respond(stream, 409, "application/json", body.to_string().as_bytes());
+            respond_json(
+                stream,
+                409,
+                &json!({"error": "export_too_large", "detail": detail}),
+            );
             return;
         }
     };

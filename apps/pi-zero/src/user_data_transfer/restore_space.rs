@@ -1,3 +1,4 @@
+use crate::user_data_archive::UserDataDirs;
 use crate::user_data_restore::Filesystems;
 use playback_runtime::USER_DATA_MAX_BUNDLE_BYTES;
 use std::fs;
@@ -18,23 +19,20 @@ pub(super) fn validate_upload_space(available: Option<u64>, length: u64) -> Resu
 
 pub(super) fn validate_free_space(
     filesystems: &dyn Filesystems,
-    store_dir: &Path,
-    samples_dir: &Path,
-    recordings_dir: &Path,
-    screen_recordings_dir: &Path,
+    dirs: UserDataDirs<'_>,
     incoming: u64,
 ) -> Result<(), String> {
     let existing = [
-        store_dir,
-        samples_dir,
-        recordings_dir,
-        screen_recordings_dir,
+        dirs.store,
+        dirs.samples,
+        dirs.recordings,
+        dirs.screen_recordings,
     ]
     .into_iter()
     .map(|dir| directory_size(filesystems, dir, dir))
     .fold(0, u64::saturating_add);
     let required = restore_space_needed(existing, incoming);
-    let Some(available) = available_space(store_dir) else {
+    let Some(available) = available_space(dirs.store) else {
         return Ok(());
     };
     if available < required {

@@ -124,6 +124,19 @@ pub(super) fn respond(stream: &mut TcpStream, status: u16, content_type: &str, b
     let _ = stream.write_all(body);
 }
 
+pub(super) fn respond_json(stream: &mut TcpStream, status: u16, body: &serde_json::Value) {
+    respond(
+        stream,
+        status,
+        "application/json",
+        body.to_string().as_bytes(),
+    );
+}
+
+pub(super) fn refuse(stream: &mut TcpStream, status: u16, error: &str) {
+    respond_json(stream, status, &serde_json::json!({ "error": error }));
+}
+
 pub(super) fn response_header(
     status: u16,
     content_type: &str,

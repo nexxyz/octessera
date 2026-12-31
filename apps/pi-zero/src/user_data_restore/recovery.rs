@@ -1,5 +1,6 @@
 use super::filesystem::remove_tree_within;
 use super::{io_error, Filesystems, LiveFilesystems, STAGING_DIR_NAME};
+use crate::user_data_archive::UserDataDirs;
 use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::fs;
@@ -21,10 +22,12 @@ pub(crate) fn finish_interrupted_restore_at_boot() {
     };
     finish_interrupted_restore(
         &LiveFilesystems,
-        &default_store_dir(),
-        &default_samples_dir(),
-        &default_recordings_dir(),
-        &default_screen_recordings_dir(),
+        UserDataDirs {
+            store: &default_store_dir(),
+            samples: &default_samples_dir(),
+            recordings: &default_recordings_dir(),
+            screen_recordings: &default_screen_recordings_dir(),
+        },
     );
 }
 
@@ -32,28 +35,18 @@ pub(crate) fn finish_interrupted_restore_at_boot() {
 /// the first old folder exists, so a session with no old folder only needs its new folders deleted;
 /// a session with one is rolled forward, tree by tree, and its old folders go once the pre-restore
 /// archive is confirmed. A failed session is left as it is and picks up again at the next boot.
-fn finish_interrupted_restore(
-    filesystems: &dyn Filesystems,
-    store: &Path,
-    samples: &Path,
-    recordings: &Path,
-    screen_recordings: &Path,
-) {
-    let Some(staging) = store.parent().map(|parent| parent.join(STAGING_DIR_NAME)) else {
+fn finish_interrupted_restore(filesystems: &dyn Filesystems, live: UserDataDirs<'_>) {
+    let Some(staging) = live
+        .store
+        .parent()
+        .map(|parent| parent.join(STAGING_DIR_NAME))
+    else {
         return;
     };
-    let live_trees = live_trees(store, samples, recordings, screen_recordings);
-    for session in leftover_sessions(&staging, &live_trees) {
-        let trees = session_trees(
-            &staging,
-            &session,
-            store,
-            samples,
-            recordings,
-            screen_recordings,
-        );
+    for session in leftover_sessions(&staging, &live_trees(live)) {
+        let trees = session_trees(&staging, &session, live);
         let archive = staging.join(format!("octessera-pre-restore-{session}.oct"));
-        if let Err(error) = recover_session(filesystems, &trees, samples, &archive) {
+        if let Err(error) = recover_session(filesystems, &trees, live.samples, &archive) {
             eprintln!("could not finish the interrupted restore {session}: {error}");
         }
     }
@@ -61,18 +54,8 @@ fn finish_interrupted_restore(
 
 /// Whether `staging` still holds a new or old folder of some session, which only the boot sweep
 /// may finish: a restore on top of it could be rolled forward over at the next boot.
-pub(super) fn has_leftover_session(
-    staging: &Path,
-    store: &Path,
-    samples: &Path,
-    recordings: &Path,
-    screen_recordings: &Path,
-) -> bool {
-    !leftover_sessions(
-        staging,
-        &live_trees(store, samples, recordings, screen_recordings),
-    )
-    .is_empty()
+pub(super) fn has_leftover_session(staging: &Path, live: UserDataDirs<'_>) -> bool {
+    !leftover_sessions(staging, &live_trees(live)).is_empty()
 }
 
 /// The new and old staging folders of one restore session for the store, samples and both media
@@ -80,29 +63,21 @@ pub(super) fn has_leftover_session(
 pub(super) fn session_trees(
     staging: &Path,
     session: &str,
-    store: &Path,
-    samples: &Path,
-    recordings: &Path,
-    screen_recordings: &Path,
+    live: UserDataDirs<'_>,
 ) -> [SessionTree; 4] {
-    live_trees(store, samples, recordings, screen_recordings).map(|(label, live)| SessionTree {
+    live_trees(live).map(|(label, live)| SessionTree {
         live: live.to_path_buf(),
         new: staging.join(format!("{}{session}", staged_prefix(label, "new"))),
         old: staging.join(format!("{}{session}", staged_prefix(label, "old"))),
     })
 }
 
-fn live_trees<'a>(
-    store: &'a Path,
-    samples: &'a Path,
-    recordings: &'a Path,
-    screen_recordings: &'a Path,
-) -> [(&'a str, &'a Path); 4] {
+fn live_trees(live: UserDataDirs<'_>) -> [(&str, &Path); 4] {
     [
-        ("store", store),
-        ("samples", samples),
-        (file_label(recordings), recordings),
-        (file_label(screen_recordings), screen_recordings),
+        ("store", live.store),
+        ("samples", live.samples),
+        (file_label(live.recordings), live.recordings),
+        (file_label(live.screen_recordings), live.screen_recordings),
     ]
 }
 

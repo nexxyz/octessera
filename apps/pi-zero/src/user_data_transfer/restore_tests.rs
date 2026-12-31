@@ -104,14 +104,7 @@ pub(super) fn restore_request(
 
 pub(super) fn restore_archive(service: &UserDataTransferService, include_media: bool) -> Vec<u8> {
     let inner = service.inner.clone();
-    let plan = build_export_plan(
-        &inner.store_dir,
-        &inner.samples_dir,
-        &inner.recordings_dir,
-        &inner.screen_recordings_dir,
-        include_media,
-    )
-    .unwrap();
+    let plan = build_export_plan(inner.dirs(), include_media).unwrap();
     let mut bytes = Vec::new();
     write_archive(&plan, &mut bytes).unwrap();
     bytes

@@ -69,10 +69,12 @@ fn asks_restore(runner: &NativeRunner) -> bool {
 
 fn upload_backup(root: &Path, port: &str, code: &str) {
     let plan = crate::user_data_archive::build_export_plan(
-        &root.join("store"),
-        &root.join("samples"),
-        &root.join("recordings"),
-        &root.join("screen-recordings"),
+        crate::user_data_archive::UserDataDirs {
+            store: &root.join("store"),
+            samples: &root.join("samples"),
+            recordings: &root.join("recordings"),
+            screen_recordings: &root.join("screen-recordings"),
+        },
         false,
     )
     .unwrap();

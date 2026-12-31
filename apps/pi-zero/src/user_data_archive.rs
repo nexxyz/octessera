@@ -67,16 +67,22 @@ pub(crate) struct ExportDocuments {
     warnings: Vec<String>,
 }
 
+/// The live folders that hold the user's data.
+#[derive(Clone, Copy)]
+pub(crate) struct UserDataDirs<'a> {
+    pub(crate) store: &'a Path,
+    pub(crate) samples: &'a Path,
+    pub(crate) recordings: &'a Path,
+    pub(crate) screen_recordings: &'a Path,
+}
+
 pub(crate) fn build_export_plan(
-    store_dir: &Path,
-    samples_dir: &Path,
-    recordings_dir: &Path,
-    screen_recordings_dir: &Path,
+    dirs: UserDataDirs<'_>,
     include_media: bool,
 ) -> Result<ExportPlan, String> {
-    let documents = read_export_documents(store_dir)?;
+    let documents = read_export_documents(dirs.store)?;
     let media = if include_media {
-        export_media(samples_dir, recordings_dir, screen_recordings_dir)?
+        export_media(dirs)?
     } else {
         Vec::new()
     };
@@ -138,19 +144,15 @@ pub(crate) fn read_export_documents(store_dir: &Path) -> Result<ExportDocuments,
 }
 
 /// Lists and hashes the samples and recordings; this reads every media file.
-pub(crate) fn export_media(
-    samples_dir: &Path,
-    recordings_dir: &Path,
-    screen_recordings_dir: &Path,
-) -> Result<Vec<MediaFile>, String> {
-    let mut media = sample_media(samples_dir)?;
+pub(crate) fn export_media(dirs: UserDataDirs<'_>) -> Result<Vec<MediaFile>, String> {
+    let mut media = sample_media(dirs.samples)?;
     media.extend(directory_media(
-        recordings_dir,
+        dirs.recordings,
         UserDataMediaKind::Audio,
         "audio recording",
     )?);
     media.extend(directory_media(
-        screen_recordings_dir,
+        dirs.screen_recordings,
         UserDataMediaKind::Screen,
         "screen recording",
     )?);
