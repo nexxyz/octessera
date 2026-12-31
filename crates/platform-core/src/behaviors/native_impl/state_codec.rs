@@ -47,9 +47,9 @@ pub fn unreadable_fields(
 }
 
 /// Whether `value` reads as the kind `loaded` has, item by item and key by key: null reads as
-/// missing, a null part of `loaded` is one the read could not take, items past the loaded ones read as its first
-/// (so an unreadable item the read left out at the end still counts), and a fraction is no whole
-/// number.
+/// missing, a null part of `loaded` is one the read could not take, items past the loaded ones
+/// read as its first (so an unreadable item the read left out at the end still counts), and a
+/// fraction is no whole number.
 fn reads_as(value: &Value, loaded: &Value) -> bool {
     match (value, loaded) {
         (Value::Null, _) => true,
