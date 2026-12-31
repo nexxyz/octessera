@@ -3,9 +3,7 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{naming_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
-use crate::behaviors::native_impl::state_codec::{
-    array_items, number_field, read_field, tile_flags,
-};
+use crate::behaviors::native_impl::state_codec::{array_items, number_field, tile_flags};
 use crate::behaviors::KeptAtRestart;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
@@ -107,7 +105,7 @@ pub fn pattern_init(kind: &str, data: Value) -> Result<PatternBehaviorState, Str
     let spec = pattern_spec(kind).ok_or_else(|| format!("unknown pattern {kind}"))?;
     let mut state = seeded(spec);
     let number = |key, default: u8, max| number_field(&data, key, u64::from(default), 0, max) as u8;
-    state.phase = read_field(&data, "phase").unwrap_or(state.phase);
+    state.phase = number_field(&data, "phase", state.phase, 0, u64::from(u32::MAX));
     state.density_pct = number("densityPct", state.density_pct, 100);
     state.variation_pct = number("variationPct", state.variation_pct, 100);
     state.cycle_length = number("cycleLength", state.cycle_length, 32);

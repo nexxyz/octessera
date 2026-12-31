@@ -268,3 +268,15 @@ fn a_press_on_a_pattern_saved_while_it_stood_still_edits_the_tile_pressed() {
         }
     }
 }
+
+#[test]
+fn every_pattern_loads_and_plays_a_step_count_past_any_it_reaches() {
+    for id in PATTERN_IDS {
+        for cycle in [4, 13, 32] {
+            let edits = json!([{ "row": 2, "step": 3, "on": true }]);
+            let save = json!({ "phase": u64::MAX, "cycleLength": cycle, "edits": edits });
+            let state = ticked(pattern_init(id, save).unwrap(), 3);
+            tick(press(state, 6, 7));
+        }
+    }
+}
