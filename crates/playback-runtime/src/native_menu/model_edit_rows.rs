@@ -14,10 +14,7 @@ use super::link::{link_instrument_options, link_mappings_mut};
 use super::link_axis::source_group;
 use super::link_sections::scanning_group;
 use super::model_root::{instrument_item, instrument_item_label};
-use super::model_search::{
-    find_item_by_key_mut, find_item_path_by_key, replace_group_children_containing_direct_key,
-    replace_group_label_containing_direct_key, update_items,
-};
+use super::model_search::update_items;
 use super::note_mapping::note_mapping_group;
 use super::play::play_fx_page_children;
 use super::play_faders::show_fader_tile_behavior_actions;
@@ -37,7 +34,7 @@ impl NativeMenuModel {
         if shown.is_some() && shown == binding {
             return;
         }
-        let Some(picker) = find_item_by_key_mut(&mut self.root, target) else {
+        let Some(picker) = self.root.item_mut(target) else {
             return;
         };
         let binding = binding.map(|binding| {
@@ -61,14 +58,10 @@ impl NativeMenuModel {
         bound_label: Option<String>,
     ) {
         let slot = ClickPickerSlot::Aux { index, shifted };
-        let mut path = Vec::new();
-        if !find_item_path_by_key(&self.root, &slot.none_key(), &mut path) {
-            return;
-        }
         let open_path = self.open_path_rows();
-        let picker = path[..path.len() - 1]
-            .iter()
-            .fold(&mut *self.root, |node, index| &mut node.children[*index]);
+        let Some(picker) = self.root.group_mut(&slot.none_key()) else {
+            return;
+        };
         show_click_binding(picker, slot, action, bound_label);
         name_click_pickers_from_menu(&mut self.root, &self.parameter_tree);
         self.reopen_path_rows(&open_path);
@@ -151,7 +144,7 @@ impl NativeMenuModel {
 
     pub fn show_play_fx_rows(&mut self, config: &NativeMenuConfig) {
         let open_path = self.open_path_rows();
-        if let Some(page) = find_item_by_key_mut(&mut self.root, "play.page.fx") {
+        if let Some(page) = self.root.item_mut("play.page.fx") {
             page.children = play_fx_page_children(config);
         }
         update_play_fx_bindings(&mut self.parameter_tree, config);
@@ -184,10 +177,10 @@ impl NativeMenuModel {
     /// The overview label shows an instrument's type and route or MIDI channel.
     pub fn show_instrument_label(&mut self, config: &NativeMenuConfig, index: usize) {
         if let Some(label) = config.instrument_labels.get(index) {
-            replace_group_label_containing_direct_key(
-                &mut self.root,
+            let label = instrument_item_label(config, index, label);
+            self.replace_group_label_containing_direct_key(
                 &format!("instruments.{index}.type"),
-                &instrument_item_label(config, index, label),
+                &label,
             );
         }
     }
@@ -253,11 +246,9 @@ impl NativeMenuModel {
         let open_path = self.open_path_rows();
         let prefix = format!("layers.{layer_index}.link");
         let scanning = scanning_group(&prefix, sense);
-        replace_group_children_containing_direct_key(
-            &mut self.root,
-            &format!("{prefix}.scanMode"),
-            &scanning.children,
-        );
+        if let Some(group) = self.root.group_mut(&format!("{prefix}.scanMode")) {
+            group.children = scanning.children;
+        }
         self.keep_open_path(&open_path);
     }
 
@@ -266,11 +257,9 @@ impl NativeMenuModel {
         let open_path = self.open_path_rows();
         let prefix = format!("layers.{layer_index}.link");
         let note_mapping = note_mapping_group(layer_index, &prefix, sense);
-        replace_group_children_containing_direct_key(
-            &mut self.root,
-            &format!("{prefix}.pitch.mode"),
-            &note_mapping.children,
-        );
+        if let Some(group) = self.root.group_mut(&format!("{prefix}.pitch.mode")) {
+            group.children = note_mapping.children;
+        }
         self.keep_open_path(&open_path);
     }
 
@@ -282,11 +271,7 @@ impl NativeMenuModel {
         for rows in &groups {
             for group in rows.children.iter().filter(|row| !row.children.is_empty()) {
                 if let Some(enabled) = group.children.first().and_then(|row| row.key.as_deref()) {
-                    replace_group_children_containing_direct_key(
-                        &mut self.root,
-                        enabled,
-                        &group.children,
-                    );
+                    self.replace_group_children_containing_direct_key(enabled, &group.children);
                 }
             }
         }

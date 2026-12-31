@@ -73,6 +73,13 @@ impl MenuTree {
             .try_fold(&mut self.root, |item, index| item.children.get_mut(*index))
     }
 
+    /// The row with `key`, for a change of what it is or of its own rows.
+    pub(super) fn item_mut(&mut self, key: &str) -> Option<&mut NativeMenuItem> {
+        let path = self.path_for(key)?;
+        path.iter()
+            .try_fold(&mut **self, |item, index| item.children.get_mut(*index))
+    }
+
     /// The group whose own rows hold `key`, for a change of its label or rows.
     pub(super) fn group_mut(&mut self, key: &str) -> Option<&mut NativeMenuItem> {
         let path = self.path_for(key)?;

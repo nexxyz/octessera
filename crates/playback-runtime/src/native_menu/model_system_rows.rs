@@ -2,7 +2,6 @@
 //! place: a full menu rebuild costs hundreds of milliseconds on the boards, almost all of it in
 //! the Link parameter pickers.
 
-use super::model_search::find_item_by_key_mut;
 use super::section_labels::SYSTEM_LABEL;
 use super::system::aux_priority_item;
 use super::system_bluetooth::bluetooth_group;
@@ -164,7 +163,7 @@ impl NativeMenuModel {
     /// being edited keeps its text cursor.
     pub fn show_preset_draft_name(&mut self, name: &str) {
         for group in ["preset.library.saveAs", "preset.library.rename"] {
-            let row = find_item_by_key_mut(&mut self.root, group).and_then(|group| {
+            let row = self.root.item_mut(group).and_then(|group| {
                 group
                     .children
                     .iter_mut()

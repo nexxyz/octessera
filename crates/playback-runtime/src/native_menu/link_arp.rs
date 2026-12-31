@@ -1,7 +1,6 @@
 //! Link > Lx > Arp: Mode, Speed, Timing and Gate, then Octaves, or in Custom the Pattern group
 //! with its grid Assign, Degrees, Direction and Length.
 
-use super::model_search::replace_group_children_containing_direct_key;
 use super::{
     action_item, group, number_item, shown_while, wire_enum_item, NativeMenuAction, NativeMenuItem,
     NativeMenuModel, PlatformAction,
@@ -72,11 +71,12 @@ impl NativeMenuModel {
     pub fn show_link_arp_rows(&mut self, layer_index: usize, arp: &NativeLinkArp) {
         let open_path = self.open_path_rows();
         let rows = arp_group(layer_index, arp, false);
-        replace_group_children_containing_direct_key(
-            &mut self.root,
-            &format!("layers.{layer_index}.link.arp.mode"),
-            &rows.children,
-        );
+        if let Some(group) = self
+            .root
+            .group_mut(&format!("layers.{layer_index}.link.arp.mode"))
+        {
+            group.children = rows.children;
+        }
         self.keep_open_path(&open_path);
     }
 }

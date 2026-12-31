@@ -4,7 +4,6 @@ use super::click_picker::{
     click_picker_group, click_picker_mut, show_click_behavior_actions, show_click_binding,
     ClickPickerSlot,
 };
-use super::model_search::{find_item_by_key_mut, find_item_path_by_key};
 use super::section_labels::PLAY_LABEL;
 use super::{
     action_item, bool_item, enum_item, group, keyed_group, number_item, selected_index,
@@ -125,7 +124,7 @@ impl NativeMenuModel {
     /// Rebuilds the Tile Map rows in place after a Type change.
     pub fn show_fader_tile_rows(&mut self, config: &NativeMenuConfig) {
         let open_path = self.open_path_rows();
-        if let Some(tile_map) = find_item_by_key_mut(&mut self.root, TILE_MAP_KEY) {
+        if let Some(tile_map) = self.root.item_mut(TILE_MAP_KEY) {
             tile_map.children = tile_map_children(config);
             name_parameter_pickers(tile_map, &self.parameter_tree);
         }
@@ -141,14 +140,10 @@ impl NativeMenuModel {
         bound_label: Option<String>,
     ) {
         let slot = ClickPickerSlot::FaderTile { shifted };
-        let mut path = Vec::new();
-        if !find_item_path_by_key(&self.root, &slot.none_key(), &mut path) {
-            return;
-        }
         let open_path = self.open_path_rows();
-        let picker = path[..path.len() - 1]
-            .iter()
-            .fold(&mut *self.root, |node, index| &mut node.children[*index]);
+        let Some(picker) = self.root.group_mut(&slot.none_key()) else {
+            return;
+        };
         show_click_binding(picker, slot, action, bound_label);
         self.reopen_path_rows(&open_path);
     }

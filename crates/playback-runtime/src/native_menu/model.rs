@@ -4,7 +4,7 @@ use super::binding_tree::{binding_spec, delay_stamp_label, name_group_switch};
 #[cfg(test)]
 use super::help::collect_help_targets;
 use super::help::menu_help_target;
-use super::model_search::{find_item_by_action, find_item_by_key_mut, replace_item_label};
+use super::model_search::{find_item_by_action, replace_item_label};
 use super::model_values::{number_from_item, value_from_item};
 use super::note_mapping::mark_selected_note_set;
 use super::{
@@ -77,20 +77,20 @@ impl NativeMenuModel {
         rename_source: Option<&str>,
     ) {
         let open_path = self.open_path_rows();
-        if let Some(load) = find_item_by_key_mut(&mut self.root, "preset.load") {
+        if let Some(load) = self.root.item_mut("preset.load") {
             load.children = super::system_saves::preset_action_children(
                 "preset.load",
                 PlatformAction::PresetLoad,
                 names,
             );
         }
-        if let Some(save_as) = find_item_by_key_mut(&mut self.root, "preset.library.saveAs") {
+        if let Some(save_as) = self.root.item_mut("preset.library.saveAs") {
             *save_as = super::system_saves::save_as_group(draft_name);
         }
-        if let Some(rename) = find_item_by_key_mut(&mut self.root, "preset.library.rename") {
+        if let Some(rename) = self.root.item_mut("preset.library.rename") {
             *rename = super::system_saves::preset_rename_group(names, draft_name, rename_source);
         }
-        if let Some(delete) = find_item_by_key_mut(&mut self.root, "preset.library.delete") {
+        if let Some(delete) = self.root.item_mut("preset.library.delete") {
             *delete = super::system_saves::preset_action_group(
                 "Delete",
                 "preset.library.delete",
@@ -164,7 +164,7 @@ impl NativeMenuModel {
     }
 
     pub fn set_item_for_key(&mut self, key: &str, item: NativeMenuItem) -> bool {
-        let Some(found) = find_item_by_key_mut(&mut self.root, key) else {
+        let Some(found) = self.root.item_mut(key) else {
             return false;
         };
         *found = item;

@@ -27,21 +27,6 @@ pub(super) fn find_item_by_action<'a>(
         .find_map(|child| find_item_by_action(child, action))
 }
 
-pub(super) fn find_item_by_key_mut<'a>(
-    node: &'a mut NativeMenuItem,
-    key: &str,
-) -> Option<&'a mut NativeMenuItem> {
-    if node.key.as_deref() == Some(key) {
-        return Some(node);
-    }
-    for child in &mut node.children {
-        if let Some(found) = find_item_by_key_mut(child, key) {
-            return Some(found);
-        }
-    }
-    None
-}
-
 pub(super) fn update_items(node: &mut NativeMenuItem, update: &mut dyn FnMut(&mut NativeMenuItem)) {
     update(node);
     for child in &mut node.children {
@@ -59,48 +44,6 @@ pub(super) fn replace_item_label(node: &mut NativeMenuItem, old: &str, new: &str
         changed |= replace_item_label(child, old, new);
     }
     changed
-}
-
-pub(super) fn replace_group_label_containing_direct_key(
-    node: &mut NativeMenuItem,
-    key: &str,
-    label: &str,
-) -> bool {
-    if node
-        .children
-        .iter()
-        .any(|child| child.key.as_deref() == Some(key))
-    {
-        node.label = label.to_string();
-        return true;
-    }
-    for child in &mut node.children {
-        if replace_group_label_containing_direct_key(child, key, label) {
-            return true;
-        }
-    }
-    false
-}
-
-pub(super) fn replace_group_children_containing_direct_key(
-    node: &mut NativeMenuItem,
-    key: &str,
-    children: &[NativeMenuItem],
-) -> bool {
-    if node
-        .children
-        .iter()
-        .any(|child| child.key.as_deref() == Some(key))
-    {
-        node.children = children.to_vec();
-        return true;
-    }
-    for child in &mut node.children {
-        if replace_group_children_containing_direct_key(child, key, children) {
-            return true;
-        }
-    }
-    false
 }
 
 pub(super) fn find_item_path_by_key(

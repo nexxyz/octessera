@@ -2,7 +2,7 @@
 //! the list once, as the shared parameter tree.
 
 use super::binding_picker_rows::{close_picker, open_picker, picker_list_entry, picker_target};
-use super::model_search::{find_item_by_key, find_item_by_key_mut, find_item_path_by_key};
+use super::model_search::{find_item_by_key, find_item_path_by_key};
 use super::{NativeMenuItem, NativeMenuModel};
 
 impl NativeMenuModel {
@@ -23,7 +23,7 @@ impl NativeMenuModel {
 
     fn close_open_picker(&mut self) {
         if let Some(previous) = self.open_picker.take() {
-            if let Some(picker) = find_item_by_key_mut(&mut self.root, &previous) {
+            if let Some(picker) = self.root.item_mut(&previous) {
                 close_picker(picker);
             }
         }
