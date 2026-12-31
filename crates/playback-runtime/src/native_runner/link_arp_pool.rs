@@ -339,8 +339,17 @@ impl ArpPool {
         if !self.closes_by(at) {
             return;
         }
+        self.retain_in_place(arp, |key| key.until.is_none_or(|until| until > at));
+    }
+
+    /// Keeps only the keys `stays` names, the pattern going on from its place.
+    pub(super) fn retain_in_place(
+        &mut self,
+        arp: &NativeLinkArp,
+        stays: impl Fn(&PoolKey) -> bool,
+    ) {
         let pass = self.pass_notes(arp);
-        self.retain(|key| key.until.is_none_or(|until| until > at));
+        self.retain(stays);
         if let Some(pass) = pass {
             self.follow(pass, arp);
         }

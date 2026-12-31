@@ -47,11 +47,9 @@ impl NativeRunner {
             return;
         };
         for pool in pools.iter_mut() {
-            let pass = pool.pass_notes(&arp);
-            pool.retain(|key| hold_arp_key(&self.live_keys, layer_index, &key.press));
-            if let Some(pass) = pass {
-                pool.follow(pass, &arp);
-            }
+            pool.retain_in_place(&arp, |key| {
+                hold_arp_key(&self.live_keys, layer_index, &key.press)
+            });
         }
     }
 
@@ -63,12 +61,8 @@ impl NativeRunner {
         for release in releases {
             let slot = usize::from(release.key.slot);
             if let Some(pool) = self.link_arp.pools[layer_index].get_mut(slot) {
-                let pass = pool.pass_notes(&arp);
                 let turn = line.turn(layer_index, release);
-                pool.retain(|key| !key.is_turn_of(release.key.note, &turn));
-                if let Some(pass) = pass {
-                    pool.follow(pass, &arp);
-                }
+                pool.retain_in_place(&arp, |key| !key.is_turn_of(release.key.note, &turn));
             }
         }
     }
@@ -122,11 +116,7 @@ impl NativeRunner {
                             .push((key.press.key.note, key.press.key.pad));
                     }
                 }
-                let pass = pool.pass_notes(&arp);
-                pool.retain(|key| !drops(&key.press));
-                if let Some(pass) = pass {
-                    pool.follow(pass, &arp);
-                }
+                pool.retain_in_place(&arp, |key| !drops(&key.press));
             }
         }
     }
@@ -144,11 +134,7 @@ impl NativeRunner {
         for (layer, pools) in self.link_arp.pools.iter_mut().enumerate() {
             let arp = self.layers[layer].link.arp;
             for pool in pools.iter_mut() {
-                let pass = pool.pass_notes(&arp);
-                pool.retain(|key| keeps(layer, &key.press));
-                if let Some(pass) = pass {
-                    pool.follow(pass, &arp);
-                }
+                pool.retain_in_place(&arp, |key| keeps(layer, &key.press));
                 for key in pool.all_keys_mut() {
                     key.until = None;
                 }
