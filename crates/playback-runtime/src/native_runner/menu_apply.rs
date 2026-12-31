@@ -81,8 +81,6 @@ mod fast_runtime;
 mod fast_structural;
 mod fast_usb;
 pub(super) mod fast_values;
-mod instrument_midi;
 mod instrument_sampler;
-mod instrument_synth;
 mod link_fx;
 mod structural;

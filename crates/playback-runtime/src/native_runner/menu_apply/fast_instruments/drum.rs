@@ -20,9 +20,6 @@ pub(super) fn apply_drum_menu_key(
         }
         return apply_drum_voice_numeric(runner, slot, key, field);
     }
-    if field == "drum.filter.type" {
-        return apply_drum_filter_type(runner, slot, key);
-    }
     if let Some(applied) = apply_drum_pad_setting(runner, slot, key, field) {
         return Some(applied);
     }
@@ -98,18 +95,6 @@ fn apply_drum_voice_numeric(
                 value: value as f32,
             });
         }
-        runner.mark_fast_autosave_dirty();
-    }
-    Some(true)
-}
-
-fn apply_drum_filter_type(runner: &mut NativeRunner, slot: usize, key: &str) -> Option<bool> {
-    let value = runner.menu.value_for_key(key)?;
-    let instrument = runner.instruments.get_mut(slot)?;
-    if instrument.drum_config["filter"]["type"] != value {
-        Arc::make_mut(&mut instrument.drum_config)["filter"]["type"] = json!(value);
-        runner.queue_instrument_slot_config(slot);
-        runner.rebase_and_recompose_modulation_key(key);
         runner.mark_fast_autosave_dirty();
     }
     Some(true)

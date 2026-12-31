@@ -47,13 +47,8 @@ impl NativeRunner {
         let slot = self.layers.get_mut(index)?;
         let before = super::super::link_retarget::LinkRouting::of(slot);
         let layer = &mut slot.link;
-        let prefix = format!("layers.{index}.link");
-        let changed = super::link_fx::apply_link_menu_group(
-            &self.menu,
-            layer,
-            &prefix,
-            suffix.strip_prefix("link.").unwrap_or_default(),
-        );
+        let field = suffix.strip_prefix("link.").unwrap_or_default();
+        let changed = super::link_fx::apply_link_menu_field(&self.menu, layer, key, field);
         if changed == Some(true) {
             if ["link.scanMode", "link.scanSections"].contains(&suffix) {
                 self.menu.show_link_scanning_rows(index, layer);
@@ -61,9 +56,8 @@ impl NativeRunner {
             if suffix == "link.arp.mode" {
                 self.menu.show_link_arp_rows(index, &layer.arp);
             }
-            let source = suffix
-                .strip_prefix("link.")
-                .and_then(|field| field.split_once('.'))
+            let source = field
+                .split_once('.')
                 .and_then(|(group, _)| ModulationAxis::from_wire_name(group));
             if source.is_some() && suffix.ends_with(".enabled") {
                 self.menu.show_link_axis_rows(index, layer);

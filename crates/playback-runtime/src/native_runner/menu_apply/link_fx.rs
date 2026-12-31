@@ -1,9 +1,7 @@
 use super::super::link_fields::{set_link_fields, LinkFieldKind};
 use super::super::modulation::value::{apply_bool_value, apply_string_value, apply_u8_value};
 use super::super::play_fx::config::{play_fx_default_params, play_fx_param_specs, PlayFxConfig};
-use super::super::{
-    parse_named_slot_index, ModulationAxis, NativeLinkLayer, NativeMenuModel, NativeRunner, Value,
-};
+use super::super::{parse_named_slot_index, NativeLinkLayer, NativeMenuModel, NativeRunner, Value};
 impl NativeRunner {
     pub(in crate::native_runner) fn apply_play_fx_menu_state(&mut self) -> bool {
         let before = self.play_fx_selected.clone();
@@ -46,56 +44,27 @@ impl NativeRunner {
     }
 }
 
-/// Re-reads every Link field of the menu group `field` sits in from the menu rows under `prefix`;
-/// a field whose row is absent keeps its value.
-pub(super) fn apply_link_menu_group(
+/// Sets Link field `field` from its menu row `key`, and reports whether it changed; None for a row
+/// that is no Link field.
+pub(super) fn apply_link_menu_field(
     menu: &NativeMenuModel,
     layer: &mut NativeLinkLayer,
-    prefix: &str,
+    key: &str,
     field: &str,
 ) -> Option<bool> {
-    let group = link_menu_group(field)?;
-    let changed = set_link_fields(layer, |path, kind, _| {
-        let field = path.field();
-        (link_menu_group(&field) == Some(group))
-            .then(|| link_menu_value(menu, &format!("{prefix}.{field}"), kind))
-            .flatten()
-    });
     // The Tile Note is what Assign stamps, not a Link field.
-    let stamp_changed = group == "pitch" && layer.note_stamps.apply_menu_state(menu, prefix);
-    Some(changed || stamp_changed)
-}
-
-/// The Link menu's row groups an edit re-reads together: Arp, Scanning with Events,
-/// Probability and Note Mapping, Delay Stamps, and each source of value lanes.
-fn link_menu_group(field: &str) -> Option<&'static str> {
-    if field.starts_with("arp.") {
-        Some("arp")
-    } else if matches!(
-        field,
-        "scanMode"
-            | "scanAxis"
-            | "scanUnit"
-            | "scanDirection"
-            | "scanSections"
-            | "scanMapping"
-            | "scanLanes"
-            | "notePreview"
-    ) || field.starts_with("mapping.")
-    {
-        Some("scan")
-    } else if field.starts_with("triggerProbability")
-        || field == "alwaysNoteOff"
-        || field.starts_with("pitch.")
-        || field == "seeded"
-    {
-        Some("pitch")
-    } else if field.starts_with("delayStamps.") {
-        Some("delayStamps")
-    } else {
-        let (source, _) = field.split_once('.')?;
-        ModulationAxis::from_wire_name(source).map(ModulationAxis::wire_name)
+    if field == "pitch.tile.note" {
+        return Some(layer.note_stamps.apply_tile_note(menu.number_for_key(key)?));
     }
+    let mut found = false;
+    let changed = set_link_fields(layer, |path, kind, _| {
+        if !path.is(field) {
+            return None;
+        }
+        found = true;
+        link_menu_value(menu, key, kind)
+    });
+    found.then_some(changed)
 }
 
 fn link_menu_value(menu: &NativeMenuModel, key: &str, kind: LinkFieldKind) -> Option<Value> {

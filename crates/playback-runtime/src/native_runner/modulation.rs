@@ -339,7 +339,7 @@ pub(super) fn param_mod_next_toggle_mode(
 pub(super) mod assignment_validation;
 pub(super) mod audio;
 mod fx;
-mod instrument;
+pub(super) mod instrument;
 pub(super) mod instrument_numeric;
 pub(super) mod keys;
 pub(super) mod mapping_settings;

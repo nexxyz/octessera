@@ -2,16 +2,15 @@ use crate::native_runner::InstrumentType;
 use crate::protocol::RuntimeAudioCommand;
 use platform_core::NoteBehavior;
 
+use super::super::modulation::instrument::set_voice_choice;
 use super::super::velocity_shape::{is_velocity_shape_field, set_velocity_shape_field};
 use super::super::voice_param_rows::sampler_row;
 use super::super::NativeRunner;
 use super::fast_values::*;
 
 mod drum;
-pub(in crate::native_runner) mod fm;
 mod glide_unison;
 mod json_voice;
-pub(in crate::native_runner) mod pluck;
 mod vibrato;
 
 impl NativeRunner {
@@ -62,11 +61,11 @@ impl NativeRunner {
                 "synth.amp.gainPct",
                 fast_instrument_synth_gain,
             ),
-            suffix if suffix.starts_with("fm.") => {
-                return fm::apply_fm_menu_key(self, index, key, suffix)
+            "fm.ratio" | "fm.filter.type" | "pluck.filter.type" | "drum.filter.type" => {
+                return json_voice::apply_json_voice_choice(self, index, key, suffix)
             }
-            suffix if suffix.starts_with("pluck.") => {
-                return pluck::apply_pluck_menu_key(self, index, key, suffix)
+            suffix if suffix.starts_with("fm.") || suffix.starts_with("pluck.") => {
+                return json_voice::apply_json_voice_number(self, index, key, suffix)
             }
             suffix if suffix.starts_with("drum.") => {
                 return drum::apply_drum_menu_key(self, index, key, suffix)
@@ -120,9 +119,11 @@ impl NativeRunner {
                 self.fast_instrument_synth_number_key(index, number_value, suffix)
             }
             suffix if suffix.starts_with("synth.") => {
-                self.fast_full_instrument_synth_key(index, key)
+                self.fast_full_instrument_synth_key(index, key, suffix)
             }
-            suffix if suffix.starts_with("midi.") => self.fast_midi_instrument_key(index, key),
+            suffix if suffix.starts_with("midi.") => {
+                self.fast_midi_instrument_key(index, key, suffix)
+            }
             _ => return None,
         };
         if changed {
@@ -154,12 +155,18 @@ impl NativeRunner {
         true
     }
 
-    pub(super) fn fast_full_instrument_synth_key(&mut self, index: usize, key: &str) -> bool {
-        let changed = {
-            let Some(instrument) = self.instruments.get_mut(index) else {
-                return false;
-            };
-            super::instrument_synth::apply_synth_menu_fields(&self.menu, index, instrument)
+    /// A Synth row the engine takes only with the whole instrument: a Wave, a filter Type or an
+    /// Octave.
+    fn fast_full_instrument_synth_key(&mut self, index: usize, key: &str, suffix: &str) -> bool {
+        let Some(instrument) = self.instruments.get_mut(index) else {
+            return false;
+        };
+        let changed = if let Some(row) = super::super::synth_numeric_field(suffix) {
+            let value = self.menu.number_for_key(key);
+            value.is_some_and(|value| store_synth_number(value, instrument, row).is_some())
+        } else {
+            let value = self.menu.value_for_key(key);
+            value.is_some_and(|value| set_voice_choice(instrument, suffix, &value))
         };
         if changed {
             self.commit_full_configuration_runtime_plan();
@@ -231,26 +238,33 @@ impl NativeRunner {
         true
     }
 
-    pub(super) fn fast_midi_instrument_key(&mut self, index: usize, _key: &str) -> bool {
-        let (changed, route_changed) = {
-            let Some(instrument) = self.instruments.get_mut(index) else {
-                return false;
-            };
-            let route = (instrument.midi_enabled, instrument.midi_channel);
-            let changed =
-                super::instrument_midi::apply_midi_menu_fields(&self.menu, index, instrument);
-            (
-                changed,
-                route != (instrument.midi_enabled, instrument.midi_channel),
-            )
+    fn fast_midi_instrument_key(&mut self, index: usize, key: &str, suffix: &str) -> bool {
+        let Some(instrument) = self.instruments.get_mut(index) else {
+            return false;
         };
-        if route_changed {
-            self.release_instrument_keys(index);
-            self.queue_slot_bends();
-            self.with_menu_config(|menu, config| menu.show_instrument_label(config, index));
-        }
+        let number = self.menu.number_for_key(key);
+        let changed = match suffix {
+            "midi.enabled" => self.menu.value_for_key(key).is_some_and(|value| {
+                let enabled = value == "true";
+                std::mem::replace(&mut instrument.midi_enabled, enabled) != enabled
+            }),
+            "midi.channel" => number.is_some_and(|value| {
+                let channel = value.clamp(1, 16) as u8;
+                std::mem::replace(&mut instrument.midi_channel, channel) != channel
+            }),
+            "midi.velocity" => number.is_some_and(|value| {
+                let velocity = value.clamp(1, 127) as u8;
+                std::mem::replace(&mut instrument.midi_velocity, velocity) != velocity
+            }),
+            _ => false,
+        };
         if changed {
-            self.rebase_and_recompose_modulation_key(_key);
+            if suffix != "midi.velocity" {
+                self.release_instrument_keys(index);
+                self.queue_slot_bends();
+                self.with_menu_config(|menu, config| menu.show_instrument_label(config, index));
+            }
+            self.rebase_and_recompose_modulation_key(key);
             self.mark_fast_autosave_dirty();
         }
         true

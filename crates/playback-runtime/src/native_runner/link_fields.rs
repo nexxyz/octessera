@@ -279,10 +279,6 @@ impl LinkFieldPath {
         field.strip_prefix(self.group) == Some(self.name)
     }
 
-    pub(super) fn field(self) -> String {
-        format!("{}{}", self.group, self.name)
-    }
-
     fn in_saved(self, link: &Value) -> Option<&Value> {
         self.group
             .split_terminator('.')

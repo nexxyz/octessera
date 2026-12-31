@@ -1,6 +1,6 @@
 use super::super::{
-    apply_instrument_numeric_binding_value, set_json_path_string, synth_string_at, value_string_at,
-    MixerRoute, Value, FILTER_TYPES, OSC_WAVEFORMS,
+    apply_instrument_numeric_binding_value, set_json_path_string, value_string_at, MixerRoute,
+    Value, FILTER_TYPES, OSC_WAVEFORMS,
 };
 use crate::native_menu::{SAMPLE_LOOP_MODES, SAMPLE_START_MAX_PCT};
 use crate::native_runner::menu_catch_up::{InstrumentRows, StaleRows};
@@ -38,6 +38,38 @@ fn apply_sample_slot_binding_value(
     }
 }
 
+/// Sets a voice's named choice (`synth.osc1.waveform`, `fm.ratio`, `drum.filter.type`), and reports
+/// whether it changed; a value its row does not offer leaves it alone.
+pub(in crate::native_runner) fn set_voice_choice(
+    instrument: &mut super::super::NativeInstrumentSlot,
+    field: &str,
+    value: &str,
+) -> bool {
+    let Some((voice, choice)) = field.split_once('.') else {
+        return false;
+    };
+    let (path, options, default) = match choice {
+        "osc1.waveform" => (&["osc1", "waveform"][..], OSC_WAVEFORMS, "saw"),
+        "osc2.waveform" => (&["osc2", "waveform"][..], OSC_WAVEFORMS, "square"),
+        "ratio" => (&["ratio"][..], &FM_RATIOS[..], "2"),
+        "filter.type" => (&["filter", "type"][..], FILTER_TYPES, "lowpass"),
+        _ => return false,
+    };
+    let (config, path) = match voice {
+        "synth" => (&mut instrument.synth_config, path),
+        "fm" => (&mut instrument.fm_config, path),
+        "pluck" => (&mut instrument.pluck_config, path),
+        "drum" => (&mut instrument.drum_config, path),
+        "sample" => (&mut instrument.sample_filter, &path[1..]),
+        _ => return false,
+    };
+    if !options.contains(&value) || value_string_at(config, path, default) == value {
+        return false;
+    }
+    set_json_path_string(Arc::make_mut(config), path, value);
+    true
+}
+
 pub(super) fn apply_instrument_binding_value(
     instrument: &mut super::super::NativeInstrumentSlot,
     field: &str,
@@ -67,71 +99,17 @@ pub(super) fn apply_instrument_binding_value(
                 return false;
             }
         }
-        "synth.osc1.waveform" => {
-            let Some(value) = value.as_str().filter(|value| OSC_WAVEFORMS.contains(value)) else {
-                return false;
-            };
-            if synth_string_at(instrument, &["osc1", "waveform"], "saw") != value {
-                set_json_path_string(
-                    Arc::make_mut(&mut instrument.synth_config),
-                    &["osc1", "waveform"],
-                    value,
-                );
-            } else {
-                return false;
-            }
-        }
-        "synth.osc2.waveform" => {
-            let Some(value) = value.as_str().filter(|value| OSC_WAVEFORMS.contains(value)) else {
-                return false;
-            };
-            if synth_string_at(instrument, &["osc2", "waveform"], "square") != value {
-                set_json_path_string(
-                    Arc::make_mut(&mut instrument.synth_config),
-                    &["osc2", "waveform"],
-                    value,
-                );
-            } else {
-                return false;
-            }
-        }
-        "synth.filter.type" => {
-            let Some(value) = value.as_str().filter(|value| FILTER_TYPES.contains(value)) else {
-                return false;
-            };
-            if synth_string_at(instrument, &["filter", "type"], "lowpass") != value {
-                set_json_path_string(
-                    Arc::make_mut(&mut instrument.synth_config),
-                    &["filter", "type"],
-                    value,
-                );
-            } else {
-                return false;
-            }
-        }
-        "fm.filter.type" | "pluck.filter.type" | "drum.filter.type" | "sample.filter.type" => {
-            let Some(value) = value.as_str().filter(|value| FILTER_TYPES.contains(value)) else {
-                return false;
-            };
-            let (config, path): (_, &[&str]) = match field {
-                "fm.filter.type" => (
-                    Arc::make_mut(&mut instrument.fm_config),
-                    &["filter", "type"],
-                ),
-                "pluck.filter.type" => (
-                    Arc::make_mut(&mut instrument.pluck_config),
-                    &["filter", "type"],
-                ),
-                "sample.filter.type" => (Arc::make_mut(&mut instrument.sample_filter), &["type"]),
-                _ => (
-                    Arc::make_mut(&mut instrument.drum_config),
-                    &["filter", "type"],
-                ),
-            };
-            if value_string_at(config, path, "lowpass") == value {
-                return false;
-            }
-            set_json_path_string(config, path, value);
+        "synth.osc1.waveform"
+        | "synth.osc2.waveform"
+        | "synth.filter.type"
+        | "fm.ratio"
+        | "fm.filter.type"
+        | "pluck.filter.type"
+        | "drum.filter.type"
+        | "sample.filter.type" => {
+            return value
+                .as_str()
+                .is_some_and(|value| set_voice_choice(instrument, field, value));
         }
         field if super::super::velocity_shape::is_velocity_shape_field(field) => {
             return super::super::velocity_shape::set_velocity_shape_field(
@@ -139,22 +117,6 @@ pub(super) fn apply_instrument_binding_value(
                 field,
                 &value,
             );
-        }
-        "fm.ratio" => {
-            let Some(value) = value.as_str().filter(|value| FM_RATIOS.contains(value)) else {
-                return false;
-            };
-            if instrument
-                .fm_config
-                .get("ratio")
-                .and_then(Value::as_str)
-                .unwrap_or("2")
-                != value
-            {
-                set_json_path_string(Arc::make_mut(&mut instrument.fm_config), &["ratio"], value);
-            } else {
-                return false;
-            }
         }
         "midi.enabled" => {
             let Some(value) = value.as_bool() else {

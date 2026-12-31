@@ -1,7 +1,7 @@
 use super::voice_param_rows::{
     synth_row, FM_TONE_ROWS, INDEX_ENV_ROWS, OSC1_ROWS, OSC2_ROWS, PLUCK_STRING_ROWS,
 };
-use super::voice_shaping_rows::{ShapingRow, AMP_ENV_ROWS, AMP_ROWS, FILTER_ENV_ROWS, FILTER_ROWS};
+use super::voice_shaping_rows::ShapingRow;
 use super::*;
 
 pub(super) fn pluck_default_config() -> Value {
@@ -57,14 +57,6 @@ pub(super) fn synth_i32_at(instrument: &NativeInstrumentSlot, path: &[&str], fal
     value_i32_at(&instrument.synth_config, path, fallback)
 }
 
-pub(super) fn synth_string_at(
-    instrument: &NativeInstrumentSlot,
-    path: &[&str],
-    fallback: &str,
-) -> String {
-    value_string_at(&instrument.synth_config, path, fallback)
-}
-
 /// The synth row the engine takes as a scalar param (`synth.osc1.levelPct`); an octave change
 /// rebuilds the slot instead.
 pub(super) fn synth_scalar_field(suffix: &str) -> Option<&'static ShapingRow> {
@@ -77,19 +69,6 @@ pub(super) fn synth_scalar_field(suffix: &str) -> Option<&'static ShapingRow> {
 /// Any plain numeric synth row (`synth.osc1.octave` included).
 pub(super) fn synth_numeric_field(suffix: &str) -> Option<&'static ShapingRow> {
     synth_row(suffix.strip_prefix("synth.")?).filter(|row| synth_config_only(row))
-}
-
-/// The plain numeric synth rows: the oscillator rows, then the shaping rows only its config
-/// holds. Gain also has a slot field.
-pub(super) fn synth_numeric_fields() -> impl Iterator<Item = &'static ShapingRow> {
-    OSC1_ROWS
-        .iter()
-        .chain(&OSC2_ROWS)
-        .chain(&FILTER_ROWS)
-        .chain(&AMP_ROWS)
-        .chain(&AMP_ENV_ROWS)
-        .chain(&FILTER_ENV_ROWS)
-        .filter(|row| synth_config_only(row))
 }
 
 fn synth_config_only(row: &ShapingRow) -> bool {

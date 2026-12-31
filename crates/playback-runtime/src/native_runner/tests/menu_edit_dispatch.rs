@@ -1,5 +1,7 @@
 use super::*;
 use crate::native_menu::{NativeMenuItem, NativeMenuValue};
+use crate::native_runner::lane_sources::LaneKind;
+use crate::native_runner::NoteMode;
 
 pub(super) fn editable_keys(node: &NativeMenuItem, out: &mut Vec<String>) {
     if let (
@@ -239,4 +241,91 @@ fn a_link_axis_invert_without_a_target_stays_off_and_its_row_says_so() {
             .as_deref(),
         Some("false")
     );
+}
+
+#[test]
+fn an_edit_applies_its_own_row_and_no_neighbor() {
+    for (edited, neighbor) in [
+        (
+            "instruments.0.synth.osc1.waveform",
+            "instruments.0.synth.osc2.waveform",
+        ),
+        (
+            "instruments.0.synth.filter.type",
+            "instruments.0.synth.osc1.octave",
+        ),
+        (
+            "instruments.0.synth.osc1.octave",
+            "instruments.0.synth.filter.type",
+        ),
+        ("instruments.1.midi.velocity", "instruments.1.midi.channel"),
+        ("instruments.1.midi.channel", "instruments.1.midi.velocity"),
+        ("layers.0.link.scanUnit", "layers.0.link.scanAxis"),
+        ("layers.1.link.pitch.lowestNote", "layers.1.link.pitch.root"),
+        ("layers.0.link.pitch.tile.note", "layers.0.link.pitch.mode"),
+        ("layers.0.link.arp.speed", "layers.0.link.arp.gatePct"),
+        (
+            "layers.0.link.x.velocity.from",
+            "layers.0.link.x.velocity.to",
+        ),
+        (
+            "layers.0.link.delayStamps.0.delay",
+            "layers.0.link.delayStamps.1.delay",
+        ),
+    ] {
+        let mut runner = runner_with_neighbor_rows();
+        let mut alone = runner_with_neighbor_rows();
+        let before = settings(&alone);
+        assert!(runner.menu.focus_item_key(neighbor), "{neighbor}");
+        let shown = runner.menu.value_for_key(neighbor);
+        let number = runner.menu.number_for_key(neighbor);
+        for delta in [1, -1] {
+            runner.menu.turn_key(neighbor, delta);
+            if (
+                runner.menu.value_for_key(neighbor),
+                runner.menu.number_for_key(neighbor),
+            ) != (shown.clone(), number)
+            {
+                break;
+            }
+        }
+        for runner in [&mut runner, &mut alone] {
+            for delta in [1, -1] {
+                if settings(runner) == before {
+                    runner.test_turn_menu_key(edited, delta);
+                }
+            }
+        }
+
+        assert_ne!(settings(&alone), before, "{edited} changes nothing");
+        assert_eq!(
+            settings(&runner),
+            settings(&alone),
+            "{edited} took {neighbor}"
+        );
+        assert_ne!(
+            (
+                runner.menu.value_for_key(neighbor),
+                runner.menu.number_for_key(neighbor)
+            ),
+            (shown, number),
+            "{neighbor} was not turned"
+        );
+    }
+}
+
+fn runner_with_neighbor_rows() -> NativeRunner {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.instruments[1].kind = InstrumentType::Midi;
+    let link = &mut runner.layers[0].link;
+    link.note_stamps.mode = NoteMode::Stamp;
+    link.scan_mode = ScanMode::Scanning;
+    link.arp.mode = ArpMode::Up;
+    link.lane_mut(ModulationAxis::X, LaneKind::Velocity).enabled = true;
+    runner.rebuild_menu();
+    runner
+}
+
+fn settings(runner: &NativeRunner) -> Value {
+    runner.config_payload()["runtimeConfig"].clone()
 }

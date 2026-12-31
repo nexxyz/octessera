@@ -5,7 +5,6 @@
 use super::led_color::LedColor;
 use super::{NativeRunner, PitchDto, GRID_HEIGHT, GRID_WIDTH};
 use crate::native_menu::format_values::format_note_with_midi;
-use crate::native_menu::NativeMenuModel;
 use serde_json::{json, Value};
 use std::sync::Arc;
 
@@ -80,13 +79,10 @@ impl NoteStamps {
         }
     }
 
-    /// Takes the Tile Note row from the menu.
-    pub(super) fn apply_menu_state(&mut self, menu: &NativeMenuModel, prefix: &str) -> bool {
-        let before = self.selected;
-        if let Some(note) = menu.number_for_key(&format!("{prefix}.pitch.tile.note")) {
-            self.selected = note.clamp(0, 127) as u8;
-        }
-        self.selected != before
+    /// Sets the Tile Note, and reports whether it changed.
+    pub(super) fn apply_tile_note(&mut self, note: i32) -> bool {
+        let note = note.clamp(0, 127) as u8;
+        std::mem::replace(&mut self.selected, note) != note
     }
 }
 
