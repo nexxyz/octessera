@@ -10,7 +10,7 @@ use crate::behaviors::native_impl::state_codec::{capped_field, tile_numbers};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{cardinal_tiles, grid_index, offset_tile, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 
 const EMPTY: u8 = 0;
@@ -18,7 +18,7 @@ const STEM: u8 = 1;
 const TIP: u8 = 2;
 const LEAF: u8 = 3;
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct VinesState {
     pub tiles: Vec<u8>,
     pub energy: Vec<u8>,
@@ -33,7 +33,7 @@ pub struct VinesState {
     pub prune_age: u8,
     #[serde(rename = "lightBiasPct")]
     pub light_bias_pct: u8,
-    #[serde(rename = "tickCounter", skip_serializing, skip_deserializing)]
+    #[serde(rename = "tickCounter", skip_serializing)]
     pub tick_counter: u64,
 }
 

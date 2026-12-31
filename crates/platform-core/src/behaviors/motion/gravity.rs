@@ -9,20 +9,20 @@ use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::{capped_field, option_field, tile_numbers};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, offset_tile, GRID_HEIGHT, GRID_WIDTH};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 
 const EMPTY: u8 = 0;
 const SAND: u8 = 1;
 const DIRS: &[&str] = &["down", "left", "up", "right"];
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct GravityState {
     pub tiles: Vec<u8>,
     pub age: Vec<u8>,
     #[serde(rename = "gravityDir")]
     pub gravity_dir: String,
-    #[serde(rename = "tickCounter", skip_serializing, skip_deserializing)]
+    #[serde(rename = "tickCounter", skip_serializing)]
     pub tick_counter: u64,
     #[serde(rename = "triggerTypes", skip_serializing)]
     pub trigger_types: Vec<TileTriggerType>,

@@ -14,7 +14,7 @@ use crate::behaviors::native_impl::state_codec::{
 use crate::behaviors::{interval_due, BehaviorWorld};
 use crate::grid::{grid_index, offset_tile, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 
 const EMPTY: u8 = 0;
@@ -24,7 +24,7 @@ const NEARLY_FULL_EMPTY_TILES: usize = 4;
 const THIN_ODDS: u32 = 3;
 const GROWING_TICKS: u16 = 8;
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct CrystalGrowthState {
     pub cells: Vec<u8>,
     pub ages: Vec<u16>,

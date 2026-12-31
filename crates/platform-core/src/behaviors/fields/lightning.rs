@@ -30,7 +30,7 @@ pub struct LeaderPos {
     pub y: usize,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct LightningState {
     pub tiles: Vec<u8>,
     pub ages: Vec<u8>,

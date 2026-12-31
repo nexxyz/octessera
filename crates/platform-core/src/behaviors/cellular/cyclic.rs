@@ -9,7 +9,7 @@ use crate::behaviors::native_impl::state_codec::{number_field, tile_numbers};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, offset_tile, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 
 /// A world where no cell has moved on for this many ticks is frozen, so it starts afresh.
@@ -19,7 +19,7 @@ const FRONT: u8 = 1;
 /// Range 2 sees 24 neighbors against Range 1's 8; each Threshold step asks for 4 times as many, as 3 times lets Threshold 1 lock into turning.
 const RANGE_2_SCALE: u8 = 4;
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct CyclicState {
     pub cells: Vec<u8>,
     pub ages: Vec<u8>,

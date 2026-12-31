@@ -184,11 +184,12 @@ fn render_and_serialization_match_legacy_contract() {
 
     let mut raw = serde_json::to_value(&state).unwrap();
     assert_eq!(raw["quantize"], "step");
-    let restored: KeysState = serde_json::from_value(raw.clone()).unwrap();
+    let restored = KeysState::restore(raw.clone()).unwrap();
     assert_eq!(restored.quantize, KeysQuantize::Step);
-    assert!(restored.tiles[3]);
+    assert!(!restored.tiles[3]);
     raw["quantize"] = serde_json::json!("bar");
-    assert!(serde_json::from_value::<KeysState>(raw).is_err());
+    let restored = KeysState::restore(raw).unwrap();
+    assert_eq!(restored.quantize, KeysQuantize::Immediate);
 }
 
 #[test]

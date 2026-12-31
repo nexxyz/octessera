@@ -9,7 +9,7 @@ use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::{array_items, field, text_field, tile_numbers};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 
 const SCALE: i32 = 1024;
@@ -17,7 +17,7 @@ const MIN_ZOOM: u16 = 4;
 const DEEPEST_ZOOM: u16 = 512;
 const MODES: &[&str] = &["mandelbrot", "julia"];
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct FractalExplorerState {
     #[serde(rename = "centerX")]
     pub center_x: i32,

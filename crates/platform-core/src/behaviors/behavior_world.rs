@@ -4,7 +4,6 @@ use crate::behavior::{
     ActionAnswer, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput,
     GridInteraction, HeardForm, StepPhase,
 };
-use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::Value;
 
@@ -16,7 +15,7 @@ pub(crate) fn interval_due(tick: usize, interval: usize, step: usize) -> bool {
 
 /// The rules of one behavior's world: how its state is built, saved, restored, stepped, touched,
 /// drawn and offered as settings. A behavior registers its state type in `native_behavior.rs`.
-pub(crate) trait BehaviorWorld: Sized + Serialize + DeserializeOwned {
+pub(crate) trait BehaviorWorld: Sized + Serialize {
     fn init(config: Value) -> Result<Self, String>;
 
     /// A saved state read field by field through `state_codec`, so one unreadable field loads at

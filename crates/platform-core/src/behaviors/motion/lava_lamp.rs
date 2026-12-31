@@ -11,7 +11,7 @@ use crate::behaviors::native_impl::tile_strength::lit_levels;
 use crate::behaviors::particle_world::bounce_axis;
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 
 const BLOBS: usize = 8;
@@ -20,7 +20,7 @@ const ACTIVATE: u8 = 80;
 /// The heat that plays loudest.
 const FULL_HEAT: u8 = 200;
 const MAX_POS: i16 = 7 * 16 + 15;
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct LavaLampState {
     pub x: Vec<i16>,
     pub y: Vec<i16>,
@@ -29,7 +29,7 @@ pub struct LavaLampState {
     pub radius: Vec<u8>,
     #[serde(rename = "activeCount")]
     pub active_count: u8,
-    #[serde(rename = "heatTicks", skip_serializing, skip_deserializing)]
+    #[serde(rename = "heatTicks", skip_serializing)]
     pub heat_ticks: u8,
     #[serde(rename = "triggerTypes", skip_serializing)]
     pub trigger_types: Vec<TileTriggerType>,
@@ -43,9 +43,9 @@ pub struct LavaLampState {
     pub heat_pct: u8,
     #[serde(rename = "mergePct")]
     pub merge_pct: u8,
-    #[serde(rename = "tickCounter", skip_serializing, skip_deserializing)]
+    #[serde(rename = "tickCounter", skip_serializing)]
     pub tick_counter: u64,
-    #[serde(rename = "lastMergeCount", skip_serializing, skip_deserializing)]
+    #[serde(rename = "lastMergeCount", skip_serializing)]
     pub last_merge_count: u8,
     /// The Blob Count set since the last step, which the next step brings the lamp to (Blob Count
     /// already says it, so a settings read sees the count asked for); saved

@@ -10,7 +10,7 @@ use crate::behaviors::native_impl::grid_transitions::{
 use crate::behaviors::native_impl::state_codec::{capped_field, tile_numbers};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{cardinal_tiles, grid_index, GRID_HEIGHT, GRID_WIDTH};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 
 const EMPTY: u8 = 0;
@@ -19,7 +19,7 @@ const A: u8 = 1;
 const B: u8 = 2;
 const DEAD: u8 = 3;
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct CoralState {
     pub tiles: Vec<u8>,
     pub ages: Vec<u8>,
@@ -31,7 +31,7 @@ pub struct CoralState {
     pub competition_pct: u8,
     #[serde(rename = "breakawayAge")]
     pub breakaway_age: u8,
-    #[serde(rename = "tickCounter", skip_serializing, skip_deserializing)]
+    #[serde(rename = "tickCounter", skip_serializing)]
     pub tick_counter: u64,
 }
 

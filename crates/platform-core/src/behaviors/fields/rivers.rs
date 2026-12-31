@@ -10,7 +10,7 @@ use crate::behaviors::native_impl::state_codec::{array_items, capped_field, tile
 use crate::behaviors::native_impl::tile_strength::lit_levels;
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{cardinal_tiles, grid_index, GRID_HEIGHT, GRID_WIDTH};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 
 const VISIBLE: u8 = 48;
@@ -26,7 +26,7 @@ const ACTIVATE: u8 = 72;
 /// A fresh world starts damp, just under visible, so its first streams gather right away.
 const DAMP: u8 = 40;
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct RiversState {
     pub height: Vec<u8>,
     pub water: Vec<u8>,
@@ -43,7 +43,7 @@ pub struct RiversState {
     pub erosion_pct: u8,
     #[serde(rename = "evaporationPct")]
     pub evaporation_pct: u8,
-    #[serde(rename = "tickCounter", skip_serializing, skip_deserializing)]
+    #[serde(rename = "tickCounter", skip_serializing)]
     pub tick_counter: u64,
 }
 

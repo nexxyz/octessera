@@ -21,7 +21,7 @@ const TOP: u8 = GRID_HEIGHT as u8 - 1;
 const COLOR_SCHEMES: &[&str] = &["classic", "lawn", "sandcourt"];
 const SAND_COURT: [u8; 3] = [120, 36, 4];
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct PongState {
     pub ball: Option<Ball>,
     /// The lowest row of the left (x=0) and right (x=7) paddle.
@@ -39,7 +39,7 @@ pub struct PongState {
     pub paddle_setting: u8,
     #[serde(rename = "colorScheme")]
     pub color_scheme: String,
-    #[serde(rename = "triggerTypes", skip_serializing, default)]
+    #[serde(rename = "triggerTypes", skip_serializing)]
     pub trigger_types: Vec<TileTriggerType>,
     /// The paddle tile the ball struck this step.
     #[serde(skip)]

@@ -8,7 +8,7 @@ use crate::behaviors::native_impl::state_codec::{number_field, tile_numbers};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, surrounding_tiles, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 
 const EMPTY: u8 = 0;
@@ -29,7 +29,7 @@ fn spread_odds(pct: u8) -> u32 {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ForestFireState {
     pub cells: Vec<u8>,
     #[serde(rename = "triggerTypes", skip_serializing)]

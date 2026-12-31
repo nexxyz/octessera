@@ -13,7 +13,7 @@ use crate::behaviors::particle_world::{
 };
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 
 const MAX_AGENTS: usize = 32;
@@ -27,7 +27,7 @@ const PRESSED_FOOD: u8 = 2;
 /// One step in this many, each way, an agent wanders off its course, so no swarm settles into a loop.
 const WANDER_ODDS: u64 = 16;
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct PhysarumState {
     pub x: Vec<i16>,
     pub y: Vec<i16>,
@@ -52,7 +52,7 @@ pub struct PhysarumState {
     pub deposit_amount: u8,
     #[serde(rename = "evaporationPct")]
     pub evaporation_pct: u8,
-    #[serde(rename = "tickCounter", skip_serializing, skip_deserializing)]
+    #[serde(rename = "tickCounter", skip_serializing)]
     pub tick_counter: u64,
     /// The count set while it ran, or a saved count still to grow to, which its next step brings
     /// it to (Agent Count already says it, so a settings read sees the count asked for).

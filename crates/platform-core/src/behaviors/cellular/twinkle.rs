@@ -11,7 +11,7 @@ use crate::behaviors::native_impl::state_codec::{
 };
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, surrounding_tiles, GRID_HEIGHT, GRID_WIDTH};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 
 const DEFAULT_DENSITY: u8 = 3;
@@ -24,11 +24,11 @@ const DEFAULT_SEED: u16 = 1;
 /// birth chance thins the sky without leaving it dark.
 const EMPTY_SKY_BIRTH_PCT: u8 = 20;
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct TwinkleState {
     pub tiles: Vec<bool>,
     pub ages: Vec<u8>,
-    #[serde(rename = "triggerTypes", default, skip_serializing, skip_deserializing)]
+    #[serde(rename = "triggerTypes", skip_serializing)]
     pub trigger_types: Vec<TileTriggerType>,
     pub density: u8,
     #[serde(rename = "birthChancePct")]

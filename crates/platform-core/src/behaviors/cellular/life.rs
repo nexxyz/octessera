@@ -11,7 +11,7 @@ use crate::behaviors::{interval_due, BehaviorWorld};
 use crate::grid::{grid_index, surrounding_tiles, GRID_HEIGHT, GRID_WIDTH};
 use rand::seq::SliceRandom;
 use rand::Rng;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 
 /// What an edit between steps plays: only the tiles it changed, none of those still lit.
@@ -25,22 +25,22 @@ fn changed_trigger_types(previous: &[bool], next: &[bool]) -> Vec<TileTriggerTyp
         .collect()
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct LifeState {
     pub width: usize,
     pub height: usize,
     pub cells: Vec<bool>,
-    #[serde(default, skip_serializing, skip_deserializing)]
+    #[serde(skip_serializing)]
     pub generation: usize,
     #[serde(rename = "randomCellsPerTick")]
     pub random_cells_per_tick: usize,
     #[serde(rename = "randomTickInterval")]
     pub random_tick_interval: usize,
-    #[serde(rename = "gliderSpawnInterval", default)]
+    #[serde(rename = "gliderSpawnInterval")]
     pub glider_spawn_interval: usize,
     #[serde(rename = "spawnStep")]
     pub spawn_step: usize,
-    #[serde(rename = "tickCounter", default, skip_serializing, skip_deserializing)]
+    #[serde(rename = "tickCounter", skip_serializing)]
     pub tick_counter: usize,
     #[serde(rename = "triggerTypes")]
     pub trigger_types: Vec<TileTriggerType>,

@@ -6,7 +6,7 @@ use crate::behavior::{BehaviorConfigItem, ShownWhile};
 use crate::behaviors::native_impl::config_items::{enum_item, number_item};
 use crate::behaviors::native_impl::state_codec::{number_field, text_field};
 use crate::palette;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::{Map, Value};
 
 /// A tile's stored level: off (unlit), then Low, Med and High.
@@ -17,7 +17,7 @@ const HIGH: u8 = 3;
 
 const MODES: &[&str] = &["on_off", "low_med_high"];
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum LevelMode {
     #[default]
@@ -25,7 +25,7 @@ pub enum LevelMode {
     LowMedHigh,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct LevelRows {
     #[serde(rename = "levelMode")]
     pub mode: LevelMode,

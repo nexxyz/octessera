@@ -30,37 +30,33 @@ use turns::{
 const MAX_ADVANCE_STEPS: usize = 64;
 const CLEAR_ALL_PAGES: &str = "clearAllPages";
 
-fn one() -> usize {
-    1
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct SequencerState {
     pub width: usize,
     pub height: usize,
     /// The page that plays, `page_x`, `page_y`.
     pub tiles: Vec<bool>,
     /// Each tile's level beside `tiles`, left out while every lit tile is at Med.
-    #[serde(default, skip_serializing_if = "all_default")]
+    #[serde(skip_serializing_if = "all_default")]
     pub levels: Vec<u8>,
     #[serde(flatten)]
     pub level_rows: LevelRows,
-    #[serde(default = "one", rename = "pagesX")]
+    #[serde(rename = "pagesX")]
     pub pages_x: usize,
-    #[serde(default = "one", rename = "pagesY")]
+    #[serde(rename = "pagesY")]
     pub pages_y: usize,
-    #[serde(default = "one", rename = "pageX")]
+    #[serde(rename = "pageX")]
     pub page_x: usize,
-    #[serde(default = "one", rename = "pageY")]
+    #[serde(rename = "pageY")]
     pub page_y: usize,
     /// Turn to the next page every this many steps; 0 is off.
-    #[serde(default, rename = "advanceSteps")]
+    #[serde(rename = "advanceSteps")]
     pub advance_steps: usize,
     /// Every drawn page. Absent in single-page saves, whose `tiles` are page 1, 1.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub pages: Option<Vec<StoredPage>>,
     /// Steps played since Play; cleared when the transport restarts.
-    #[serde(default, rename = "tickCounter")]
+    #[serde(rename = "tickCounter")]
     pub tick_counter: usize,
     /// The page the next step plays, a turn due on it aside: the one that plays, or on a page that
     /// stands still the one its turns have come to.

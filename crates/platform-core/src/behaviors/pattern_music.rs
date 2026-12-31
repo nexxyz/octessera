@@ -18,11 +18,11 @@ use edits::{toggle_edit, EditMasks, EditPositions};
 pub(crate) use lanes::groove_hit_column;
 use lanes::tile_active;
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct PatternBehaviorState {
     pub kind: String,
     pub tiles: Vec<bool>,
-    #[serde(rename = "triggerTypes", skip_serializing, skip_deserializing)]
+    #[serde(rename = "triggerTypes", skip_serializing)]
     pub trigger_types: Vec<TileTriggerType>,
     /// The step it plays next.
     pub phase: u64,
@@ -39,7 +39,7 @@ pub struct PatternBehaviorState {
     pub seed: u32,
     /// Hits pressed in or out on top of the drawn pattern, kept until a Cycle change or a new
     /// behavior.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(skip_serializing_if = "Vec::is_empty")]
     pub edits: Vec<PatternEdit>,
 }
 

@@ -27,7 +27,7 @@ const PADDLE: u8 = 3;
 const MAX_ROWS: u8 = 3;
 const ROW_SPAWNS: &[&str] = &["stable", "new"];
 const BACKGROUND: [u8; 3] = [0, 0, 24];
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct BlockoutState {
     /// The wall, top row (y=7) first.
     pub rows: Vec<BlockRow>,
@@ -51,7 +51,7 @@ pub struct BlockoutState {
     /// The paddle tile the ball struck this step.
     #[serde(skip)]
     pub struck: Option<usize>,
-    #[serde(rename = "triggerTypes", skip_serializing, default)]
+    #[serde(rename = "triggerTypes", skip_serializing)]
     pub trigger_types: Vec<TileTriggerType>,
 }
 

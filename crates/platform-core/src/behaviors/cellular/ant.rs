@@ -22,7 +22,7 @@ pub struct AntAgent {
     pub dir: u8,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct AntState {
     pub ants: Vec<AntAgent>,
     pub cells: Vec<bool>,
@@ -34,7 +34,7 @@ pub struct AntState {
     pub auto_spawn_interval: usize,
     #[serde(rename = "spawnStep")]
     pub spawn_step: usize,
-    #[serde(rename = "tickCounter", default, skip_serializing, skip_deserializing)]
+    #[serde(rename = "tickCounter", skip_serializing)]
     pub tick_counter: usize,
 }
 

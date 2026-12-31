@@ -34,7 +34,7 @@ pub struct Pulse {
     pub max_radius: usize,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct ShapesState {
     pub pulses: Vec<Pulse>,
     pub lifetimes: Vec<usize>,
@@ -49,7 +49,7 @@ pub struct ShapesState {
     pub auto_pulse_interval: usize,
     #[serde(rename = "spawnStep")]
     pub spawn_step: usize,
-    #[serde(rename = "tickCounter", default, skip_serializing)]
+    #[serde(rename = "tickCounter", skip_serializing)]
     pub tick_counter: usize,
 }
 

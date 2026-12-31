@@ -30,14 +30,14 @@ pub struct Ring {
     pub radius: usize,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct RaindropsState {
     pub drops: Vec<DropTile>,
     pub rings: Vec<Ring>,
     pub tiles: Vec<bool>,
     #[serde(rename = "triggerTypes")]
     pub trigger_types: Vec<TileTriggerType>,
-    #[serde(skip, default = "default_intensities")]
+    #[serde(skip)]
     pub intensities: [u8; TILE_COUNT],
     #[serde(rename = "autoDropInterval")]
     pub auto_drop_interval: usize,
@@ -45,7 +45,7 @@ pub struct RaindropsState {
     pub splash_radius: usize,
     #[serde(rename = "spawnStep")]
     pub spawn_step: usize,
-    #[serde(rename = "tickCounter", skip_serializing, skip_deserializing)]
+    #[serde(rename = "tickCounter", skip_serializing)]
     pub tick_counter: usize,
 }
 

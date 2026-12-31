@@ -12,7 +12,7 @@ use crate::behaviors::native_impl::tile_strength::lit_levels;
 use crate::behaviors::{interval_due, BehaviorWorld};
 use crate::grid::{cardinal_tiles, grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 
 const ACTIVATE: u8 = 96;
@@ -20,7 +20,7 @@ const VISIBLE: u8 = 8;
 /// The amount of pigment that plays loudest.
 const FULL_INK: u8 = 200;
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct InkState {
     pub ink: Vec<u8>,
     #[serde(rename = "triggerTypes", skip_serializing)]
@@ -37,7 +37,7 @@ pub struct InkState {
     pub auto_drop_interval: u8,
     #[serde(rename = "spawnStep")]
     pub spawn_step: u8,
-    #[serde(rename = "tickCounter", skip_serializing, skip_deserializing)]
+    #[serde(rename = "tickCounter", skip_serializing)]
     pub tick_counter: u64,
 }
 

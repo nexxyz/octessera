@@ -22,7 +22,7 @@ const SKIP_ONCE_SLOTS: usize = 16;
 /// An event recorded into a step still to come on this pass, which already sounded live.
 type SkipOnce = (u8, LooperEvent);
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct LooperState {
     pub tiles: Vec<bool>,
     #[serde(rename = "triggerTypes")]
@@ -40,21 +40,21 @@ pub struct LooperState {
     #[serde(skip)]
     skip_once: Vec<SkipOnce>,
     /// The tiles whose press was recorded and whose release is still to come.
-    #[serde(skip, default = "no_tiles")]
+    #[serde(skip)]
     recorded_presses: Vec<bool>,
     /// The step each recorded press still waiting for its release lies on.
-    #[serde(skip, default = "zero_per_tile")]
+    #[serde(skip)]
     recorded_press_steps: [u8; TILE_COUNT],
     /// The tiles a step pressed and then released, which go dark at the next step.
-    #[serde(skip, default = "no_tiles")]
+    #[serde(skip)]
     released_after_press: Vec<bool>,
     /// How hard the last press of each tile, live or replayed, played.
-    #[serde(skip, default = "default_intensities")]
+    #[serde(skip)]
     tile_intensities: [u8; TILE_COUNT],
 }
 
 /// Whether the looper records presses into its loop or only plays it back.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum LooperMode {
     Overdub,
@@ -326,10 +326,6 @@ pub(crate) fn set_length(state: &mut LooperState, length_steps: usize) {
     {
         *recorded &= usize::from(step) < state.length_steps;
     }
-}
-
-fn zero_per_tile() -> [u8; TILE_COUNT] {
-    [0; TILE_COUNT]
 }
 
 fn no_tiles() -> Vec<bool> {

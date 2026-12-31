@@ -8,10 +8,10 @@ use crate::behaviors::native_impl::state_codec::{capped_field, tile_numbers};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{cardinal_tiles, grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct KuramotoState {
     pub phases: Vec<u8>,
     pub frequencies: Vec<u8>,

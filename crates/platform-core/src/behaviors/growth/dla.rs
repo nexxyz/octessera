@@ -11,13 +11,12 @@ use crate::behaviors::native_impl::state_codec::{
 use crate::behaviors::{interval_due, BehaviorWorld};
 use crate::grid::{grid_index, surrounding_tiles, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct DlaState {
     pub cells: Vec<bool>,
-    #[serde(default)]
     pub ages: Vec<u16>,
     #[serde(rename = "triggerTypes")]
     pub trigger_types: Vec<TileTriggerType>,
@@ -25,9 +24,9 @@ pub struct DlaState {
     pub spawn_interval: usize,
     #[serde(rename = "spawnStep")]
     pub spawn_step: usize,
-    #[serde(default = "default_cell_life", rename = "cellLife")]
+    #[serde(rename = "cellLife")]
     pub cell_life: usize,
-    #[serde(rename = "tickCounter", default, skip_serializing)]
+    #[serde(rename = "tickCounter", skip_serializing)]
     pub tick_counter: usize,
 }
 
@@ -38,10 +37,6 @@ const WALKER_STEPS: usize = 4 * TILE_COUNT;
 /// Walkers released per spawn until one sticks.
 const WALKERS: usize = 8;
 const CENTER: (usize, usize) = (GRID_WIDTH / 2, GRID_HEIGHT / 2);
-
-fn default_cell_life() -> usize {
-    DEFAULT_CELL_LIFE
-}
 
 impl BehaviorWorld for DlaState {
     fn init(config: Value) -> Result<DlaState, String> {

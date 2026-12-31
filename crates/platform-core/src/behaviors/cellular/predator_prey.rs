@@ -9,7 +9,7 @@ use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::seq::SliceRandom;
 use rand::Rng;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 
 mod simulation;
@@ -23,7 +23,7 @@ pub(super) const PREDATOR: u8 = 3;
 /// The energy that would play loudest, in full stomachs, so a fed animal plays about the default.
 const FULL_MEALS: f32 = 1.5;
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct PredatorPreyState {
     pub tiles: Vec<u8>,
     pub energy: Vec<u8>,

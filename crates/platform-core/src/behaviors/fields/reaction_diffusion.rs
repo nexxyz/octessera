@@ -12,7 +12,7 @@ use crate::behaviors::native_impl::tile_strength::lit_levels;
 use crate::behaviors::{interval_due, BehaviorWorld};
 use crate::grid::{cardinal_tiles, grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 
 const VISIBLE: u8 = 96;
@@ -20,7 +20,7 @@ const ACTIVATE: u8 = 128;
 /// The concentration that plays loudest.
 const FULL_CONCENTRATION: u8 = 255;
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ReactionDiffusionState {
     pub a: Vec<u8>,
     pub b: Vec<u8>,
@@ -40,7 +40,7 @@ pub struct ReactionDiffusionState {
     pub seed_interval: u8,
     #[serde(rename = "spawnStep")]
     pub spawn_step: u8,
-    #[serde(rename = "tickCounter", skip_serializing, skip_deserializing)]
+    #[serde(rename = "tickCounter", skip_serializing)]
     pub tick_counter: u64,
 }
 

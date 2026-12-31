@@ -13,7 +13,7 @@ use crate::behaviors::particle_world::{
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 
 const MAX_BOIDS: usize = 24;
@@ -22,7 +22,7 @@ const SPEED: i16 = 12;
 /// The speed that plays loudest; a flock in full agreement along a diagonal passes it.
 const FULL_SPEED: f32 = 14.0;
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct BoidsState {
     pub x: Vec<i16>,
     pub y: Vec<i16>,
@@ -38,7 +38,7 @@ pub struct BoidsState {
     pub alignment_pct: u8,
     #[serde(rename = "cohesionPct")]
     pub cohesion_pct: u8,
-    #[serde(rename = "tickCounter", skip_serializing, skip_deserializing)]
+    #[serde(rename = "tickCounter", skip_serializing)]
     pub tick_counter: u64,
     /// The count asked for, which `activeCount` reaches on the next step after it is set.
     #[serde(rename = "flockSize")]

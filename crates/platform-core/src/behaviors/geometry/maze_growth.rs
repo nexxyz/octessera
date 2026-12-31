@@ -10,7 +10,7 @@ use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::{array_items, capped_field, tile_numbers};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, offset_tile, CARDINAL_OFFSETS, GRID_HEIGHT, GRID_WIDTH};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 
 const WALL: u8 = 0;
@@ -32,7 +32,7 @@ const WALKER_STARTS: [(usize, usize); 8] = [
     (5, 4),
 ];
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct MazeGrowthState {
     pub tiles: Vec<u8>,
     pub visited: Vec<u8>,
@@ -46,7 +46,7 @@ pub struct MazeGrowthState {
     pub collapse_age: u8,
     #[serde(rename = "walkerCount")]
     pub walker_count: u8,
-    #[serde(rename = "tickCounter", skip_serializing, skip_deserializing)]
+    #[serde(rename = "tickCounter", skip_serializing)]
     pub tick_counter: u64,
 }
 

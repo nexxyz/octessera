@@ -1,4 +1,5 @@
 use super::*;
+use crate::behaviors::native_impl::tile_strength::default_intensities;
 
 #[test]
 fn empty_config_seeds_deterministic_ball_and_autospawns_are_bounded() {

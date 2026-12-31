@@ -12,7 +12,7 @@ use crate::behaviors::native_impl::tile_strength::lit_levels;
 use crate::behaviors::{interval_due, BehaviorWorld};
 use crate::grid::{grid_index, offset_tile, CARDINAL_OFFSETS, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 
 const THRESHOLD: i16 = 48;
@@ -21,7 +21,7 @@ const CLAMP: i16 = 127;
 /// The swing that plays loudest.
 const FULL_SWING: u8 = 112;
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct WaveState {
     pub displacement: Vec<i16>,
     pub velocity: Vec<i16>,
@@ -39,7 +39,7 @@ pub struct WaveState {
     pub auto_impulse_interval: u8,
     #[serde(rename = "spawnStep")]
     pub spawn_step: u8,
-    #[serde(rename = "tickCounter", skip_serializing, skip_deserializing)]
+    #[serde(rename = "tickCounter", skip_serializing)]
     pub tick_counter: u64,
 }
 

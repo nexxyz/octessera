@@ -10,7 +10,7 @@ use crate::behavior::{
 };
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use crate::palette::{BLACK, BLUE, GREEN, MAGENTA, WHITE};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 use std::marker::PhantomData;
 
@@ -49,8 +49,8 @@ listeners! {
     Waveform: Wave, BLUE;
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(bound = "", default)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(bound = "")]
 pub struct ListeningState<L: Listener> {
     /// What each column shows, 0..=127.
     #[serde(skip)]

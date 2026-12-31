@@ -13,7 +13,7 @@ use crate::behaviors::particle_world::{
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 
 const MAX_PARTICLES: usize = 16;
@@ -22,7 +22,7 @@ const SPEED: i16 = 14;
 const FULL_SPEED: f32 = 26.0;
 const REPEL: &[&str] = &["off", "always"];
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct OrbitState {
     pub x: Vec<i16>,
     pub y: Vec<i16>,
@@ -48,7 +48,7 @@ pub struct OrbitState {
     pub orbit_pct: u8,
     #[serde(rename = "repelMode")]
     pub repel_mode: String,
-    #[serde(rename = "tickCounter", skip_serializing, skip_deserializing)]
+    #[serde(rename = "tickCounter", skip_serializing)]
     pub tick_counter: u64,
     /// The count asked for, which `activeCount` reaches on the next step after it is set.
     #[serde(rename = "particleCount")]

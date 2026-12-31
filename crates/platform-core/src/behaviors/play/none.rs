@@ -1,10 +1,10 @@
 use crate::behavior::{BehaviorContext, BehaviorRenderModel, DeviceInput};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::{BehaviorWorld, LitTile, PlayStyle};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct NoneState {
     pub tiles: Vec<bool>,
 }

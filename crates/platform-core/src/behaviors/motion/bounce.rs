@@ -9,9 +9,7 @@ use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, 
 use crate::behaviors::native_impl::state_codec::{
     array_items, number_field, saved_trigger_types, tile_flags,
 };
-use crate::behaviors::native_impl::tile_strength::{
-    default_intensities, loudest_on_tile, strength_intensity,
-};
+use crate::behaviors::native_impl::tile_strength::{loudest_on_tile, strength_intensity};
 use crate::behaviors::{interval_due, BehaviorWorld};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
@@ -29,13 +27,13 @@ pub struct Ball {
     pub vy: f32,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct BounceState {
     pub balls: Vec<Ball>,
     pub tiles: Vec<bool>,
     #[serde(rename = "triggerTypes")]
     pub trigger_types: Vec<TileTriggerType>,
-    #[serde(skip, default = "default_intensities")]
+    #[serde(skip)]
     pub intensities: [u8; TILE_COUNT],
     #[serde(rename = "maxBalls")]
     pub max_balls: usize,
@@ -43,7 +41,7 @@ pub struct BounceState {
     pub spawn_interval: usize,
     #[serde(rename = "spawnStep")]
     pub spawn_step: usize,
-    #[serde(rename = "tickCounter", default, skip_serializing)]
+    #[serde(rename = "tickCounter", skip_serializing)]
     pub tick_counter: usize,
 }
 

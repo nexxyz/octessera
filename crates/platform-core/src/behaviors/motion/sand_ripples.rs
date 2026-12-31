@@ -10,7 +10,7 @@ use crate::behaviors::native_impl::state_codec::{capped_field, option_field, til
 use crate::behaviors::native_impl::tile_strength::lit_levels;
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, offset_tile, GRID_HEIGHT, GRID_WIDTH};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 
 const WINDS: &[&str] = &["east", "north", "west", "south"];
@@ -20,13 +20,13 @@ const ACTIVATE: u8 = 64;
 const FULL_HEIGHT: u8 = 72;
 const RENEW_BELOW: usize = 16;
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct SandRipplesState {
     pub sand: Vec<u8>,
     pub crest: Vec<u8>,
     #[serde(rename = "windDir")]
     pub wind_dir: String,
-    #[serde(rename = "gustTicks", skip_serializing, skip_deserializing)]
+    #[serde(rename = "gustTicks", skip_serializing)]
     pub gust_ticks: u8,
     #[serde(rename = "triggerTypes", skip_serializing)]
     pub trigger_types: Vec<TileTriggerType>,
@@ -36,7 +36,7 @@ pub struct SandRipplesState {
     pub deposition_pct: u8,
     #[serde(rename = "erosionPct")]
     pub erosion_pct: u8,
-    #[serde(rename = "tickCounter", skip_serializing, skip_deserializing)]
+    #[serde(rename = "tickCounter", skip_serializing)]
     pub tick_counter: u64,
 }
 

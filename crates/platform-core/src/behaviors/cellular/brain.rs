@@ -10,13 +10,13 @@ use crate::behaviors::native_impl::state_codec::{number_field, saved_trigger_typ
 use crate::behaviors::{interval_due, BehaviorWorld};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct BrainState {
     pub cells: Vec<u8>,
-    #[serde(default, skip_serializing, skip_deserializing)]
+    #[serde(skip_serializing)]
     pub generation: usize,
     #[serde(rename = "triggerTypes")]
     pub trigger_types: Vec<TileTriggerType>,
@@ -28,7 +28,7 @@ pub struct BrainState {
     pub seed_interval: usize,
     #[serde(rename = "spawnStep")]
     pub spawn_step: usize,
-    #[serde(rename = "tickCounter", default, skip_serializing, skip_deserializing)]
+    #[serde(rename = "tickCounter", skip_serializing)]
     pub tick_counter: usize,
 }
 

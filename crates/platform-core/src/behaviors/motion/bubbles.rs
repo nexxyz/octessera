@@ -29,13 +29,13 @@ pub struct Bubble {
     pub radius: usize,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct BubblesState {
     pub bubbles: Vec<Bubble>,
     pub tiles: Vec<bool>,
     #[serde(rename = "triggerTypes")]
     pub trigger_types: Vec<TileTriggerType>,
-    #[serde(skip, default = "default_intensities")]
+    #[serde(skip)]
     pub intensities: [u8; TILE_COUNT],
     #[serde(rename = "minRadius")]
     pub min_radius: usize,
@@ -52,7 +52,7 @@ pub struct BubblesState {
     pub buoyancy: i32,
     #[serde(rename = "maxBubbles")]
     pub max_bubbles: usize,
-    #[serde(rename = "tickCounter", default, skip_serializing)]
+    #[serde(rename = "tickCounter", skip_serializing)]
     pub tick_counter: usize,
 }
 

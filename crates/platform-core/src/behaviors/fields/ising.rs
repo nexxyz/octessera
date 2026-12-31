@@ -9,7 +9,7 @@ use crate::behaviors::native_impl::state_codec::{array_items, capped_field, fiel
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{cardinal_tiles, grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::{Rng, RngCore};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 
 /// Energies and temperatures count in 1/200 of one agreeing neighbor, so every setting is a whole
@@ -60,12 +60,12 @@ fn pct_threshold(pct: u32) -> u32 {
     (u64::from(pct.min(100)) * u64::from(u32::MAX) / 100) as u32
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct IsingState {
     pub spins: Vec<i8>,
     #[serde(rename = "fieldSign")]
     pub field_sign: i8,
-    #[serde(rename = "heatTicks", skip_serializing, skip_deserializing)]
+    #[serde(rename = "heatTicks", skip_serializing)]
     pub heat_ticks: u8,
     #[serde(rename = "triggerTypes", skip_serializing)]
     pub trigger_types: Vec<TileTriggerType>,
@@ -75,7 +75,7 @@ pub struct IsingState {
     pub field_strength_pct: u8,
     #[serde(rename = "noisePct")]
     pub noise_pct: u8,
-    #[serde(rename = "tickCounter", skip_serializing, skip_deserializing)]
+    #[serde(rename = "tickCounter", skip_serializing)]
     pub tick_counter: u64,
 }
 

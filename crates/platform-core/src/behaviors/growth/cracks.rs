@@ -11,7 +11,7 @@ use crate::behaviors::native_impl::tile_strength::{default_intensities, strength
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, offset_tile, surrounding_tiles, GRID_HEIGHT, GRID_WIDTH};
 use crate::DEFAULT_TILE_INTENSITY;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 
 const CLEAR: u8 = 0;
@@ -29,18 +29,18 @@ const BREAK_ODDS: u64 = 2048;
 const FULL_STRESS: f32 = 128.0;
 const BRITTLENESS: f32 = 64.0;
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct CracksState {
     pub tiles: Vec<u8>,
     pub stress: Vec<u8>,
     #[serde(rename = "pendingShatter")]
     pub pending_shatter: bool,
-    #[serde(rename = "tickCounter", skip_serializing, skip_deserializing)]
+    #[serde(rename = "tickCounter", skip_serializing)]
     pub tick_counter: u64,
     #[serde(rename = "triggerTypes", skip_serializing)]
     pub trigger_types: Vec<TileTriggerType>,
     /// How hard each broken tile gave way, by the stress it broke under.
-    #[serde(skip, default = "default_intensities")]
+    #[serde(skip)]
     pub intensities: [u8; TILE_COUNT],
     #[serde(rename = "stressPct")]
     pub stress_pct: u8,

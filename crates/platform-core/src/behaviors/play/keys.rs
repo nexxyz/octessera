@@ -11,7 +11,7 @@ use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct KeysState {
     pub tiles: Vec<bool>,
     #[serde(rename = "triggerTypes")]
@@ -19,17 +19,17 @@ pub struct KeysState {
     #[serde(rename = "heldTiles")]
     pub held_tiles: Vec<bool>,
     /// Step quantize: tiles pressed since the last step, so a tap released before it still plays.
-    #[serde(default, skip_serializing)]
+    #[serde(skip_serializing)]
     pub pressed_tiles: Vec<bool>,
     /// Tiles whose key went down live, so their release lets it up live whatever the quantize.
-    #[serde(default, skip_serializing)]
+    #[serde(skip_serializing)]
     pub live_keys: Vec<bool>,
     /// Tiles a step struck that were down at a pause or a restart: the next step strikes them again if
     /// they still are.
-    #[serde(default, skip_serializing)]
+    #[serde(skip_serializing)]
     pub strikes_again: Vec<bool>,
     /// How hard the last press of each tile was played.
-    #[serde(skip, default = "default_intensities")]
+    #[serde(skip)]
     tile_intensities: [u8; TILE_COUNT],
     pub quantize: KeysQuantize,
 }
