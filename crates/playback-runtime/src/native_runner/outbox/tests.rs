@@ -1,5 +1,5 @@
 use super::*;
-use realtime_engine::synth::{FxParamId, SynthParamId};
+use realtime_engine::synth::{FxParamId, SynthParamId, VoiceParam};
 use std::collections::BTreeMap;
 
 fn synth(generation: u64, param: SynthParamId, value: f32) -> RuntimeAudioCommand {

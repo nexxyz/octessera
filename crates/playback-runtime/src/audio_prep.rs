@@ -84,13 +84,6 @@ pub enum AudioPrepRequest<R> {
     SamplePreview(PreviewRequest<R>),
 }
 
-#[derive(Clone, Default)]
-struct AudioGenerationState {
-    full: u64,
-    instrument: [u64; INSTRUMENT_SLOT_COUNT],
-    sample: [u64; INSTRUMENT_SLOT_COUNT],
-}
-
 /// State the enqueuing side and the worker share.
 struct AudioPrepShared<R> {
     config_revision: AtomicU64,
@@ -98,7 +91,8 @@ struct AudioPrepShared<R> {
     latest_full_sequence: AtomicU64,
     preview_generation: AtomicU64,
     preview_latest: Mutex<Option<PreviewRequest<R>>>,
-    generations: Mutex<AudioGenerationState>,
+    /// The generation each slot's sample bank was sent under; a preview goes out under it.
+    sample_generations: Mutex<[u64; INSTRUMENT_SLOT_COUNT]>,
     sample_bank_signature: Mutex<String>,
     accepted: AtomicU64,
     drained_at: AtomicU64,
@@ -106,12 +100,11 @@ struct AudioPrepShared<R> {
 
 impl<R> AudioPrepShared<R> {
     fn sample_owner_generation(&self, instrument_slot: usize) -> Result<u64, String> {
-        self.generations
+        self.sample_generations
             .lock()
             .map_err(|_| "audio generation state lock failed".to_string())
             .map(|generations| {
                 generations
-                    .sample
                     .get(instrument_slot)
                     .copied()
                     .unwrap_or_default()
@@ -165,7 +158,7 @@ fn audio_prep_channel_with_capacity<R>(
         latest_full_sequence: AtomicU64::new(0),
         preview_generation: AtomicU64::new(0),
         preview_latest: Mutex::new(None),
-        generations: Mutex::new(AudioGenerationState::default()),
+        sample_generations: Mutex::new([0; INSTRUMENT_SLOT_COUNT]),
         sample_bank_signature: Mutex::new(String::new()),
         accepted: AtomicU64::new(0),
         drained_at: AtomicU64::new(0),

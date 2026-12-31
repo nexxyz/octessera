@@ -62,8 +62,8 @@ pub(super) fn ensure_current_audio_revision(
         .ok_or(AudioPrepError::Superseded)
 }
 
-/// Sends the prepared config, then records its sample signature and raises every owner's
-/// generation to it.
+/// Sends the prepared config, then records its sample signature and raises every sample bank's
+/// generation to its own.
 pub(super) fn apply_prepared_audio_config<H: AudioPrepHost>(
     host: &H,
     shared: &AudioPrepShared<H::SampleRoot>,
@@ -80,16 +80,11 @@ pub(super) fn apply_prepared_audio_config<H: AudioPrepHost>(
         *current = signature;
     }
     let mut generations = shared
-        .generations
+        .sample_generations
         .lock()
         .map_err(|_| "audio generation state lock failed".to_string())?;
-    generations.full = generations.full.max(generation);
-    let full_generation = generations.full;
-    for current in &mut generations.instrument {
-        *current = (*current).max(full_generation);
-    }
-    for current in &mut generations.sample {
-        *current = (*current).max(full_generation);
+    for current in generations.iter_mut() {
+        *current = (*current).max(generation);
     }
     Ok(())
 }

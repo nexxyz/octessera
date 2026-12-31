@@ -18,6 +18,17 @@ impl NativeRunnerOutbox {
         }
     }
 
+    /// The epoch an update or stop of `id` names, or that of its running effect when it names none.
+    pub(super) fn momentary_epoch_of(&self, id: &str, requested: u64) -> u64 {
+        if requested != 0 {
+            return requested;
+        }
+        self.active_momentary_epochs
+            .get(id)
+            .copied()
+            .unwrap_or_default()
+    }
+
     fn allocate_momentary_epoch(&mut self) -> u64 {
         let mut candidate = self.momentary_epoch.wrapping_add(1);
         if candidate == 0 || candidate == u64::MAX {

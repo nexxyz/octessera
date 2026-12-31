@@ -1,7 +1,6 @@
-use super::super::instrument_payload_owns_sample_bank;
+use super::sound_owner::SoundOwner;
 use crate::protocol::RuntimeAudioCommand;
 use crate::protocol::RuntimePlatformEffect;
-use realtime_engine::synth::VoiceParam;
 use std::collections::BTreeMap;
 
 pub(super) fn push_audio_command(
@@ -112,83 +111,17 @@ fn scalar_command_index(
     commands: &mut Vec<RuntimeAudioCommand>,
     command: &RuntimeAudioCommand,
 ) -> Option<usize> {
-    if is_replacement(command) {
-        commands.retain(|queued| !same_replacement_owner(queued, command));
+    let replaced = SoundOwner::replaced_by(command);
+    if replaced[0].is_some() {
+        commands.retain(|queued| {
+            let owner = SoundOwner::of(queued);
+            owner.is_none() || !replaced.contains(&owner)
+        });
         return None;
     }
     commands
         .iter()
         .position(|queued| same_scalar_key(queued, command))
-}
-
-fn is_replacement(command: &RuntimeAudioCommand) -> bool {
-    matches!(
-        command,
-        RuntimeAudioCommand::SetInstrumentSlot { .. }
-            | RuntimeAudioCommand::SetFxBusSlot { .. }
-            | RuntimeAudioCommand::SetGlobalFxSlot { .. }
-    )
-}
-
-fn same_replacement_owner(left: &RuntimeAudioCommand, right: &RuntimeAudioCommand) -> bool {
-    match right {
-        RuntimeAudioCommand::SetInstrumentSlot {
-            instrument_slot: right_slot,
-            config: right_config,
-            ..
-        } => match left {
-            RuntimeAudioCommand::SetVoiceParam {
-                instrument_slot: left_slot,
-                param: VoiceParam::SampleBank(_),
-                ..
-            } => left_slot == right_slot && instrument_payload_owns_sample_bank(right_config),
-            RuntimeAudioCommand::SetInstrumentSlot {
-                instrument_slot: left_slot,
-                ..
-            }
-            | RuntimeAudioCommand::SetInstrumentMixer {
-                instrument_slot: left_slot,
-                ..
-            }
-            | RuntimeAudioCommand::SetVoiceParam {
-                instrument_slot: left_slot,
-                ..
-            } => left_slot == right_slot,
-            _ => false,
-        },
-        RuntimeAudioCommand::SetFxBusSlot {
-            bus_index: right_bus,
-            slot_index: right_slot,
-            ..
-        } => matches!(
-            left,
-            RuntimeAudioCommand::SetFxBusSlot {
-                bus_index: left_bus,
-                slot_index: left_slot,
-                ..
-            }
-            | RuntimeAudioCommand::SetFxBusParam {
-                bus_index: left_bus,
-                slot_index: left_slot,
-                ..
-            } if left_bus == right_bus && left_slot == right_slot
-        ),
-        RuntimeAudioCommand::SetGlobalFxSlot {
-            slot_index: right_slot,
-            ..
-        } => matches!(
-            left,
-            RuntimeAudioCommand::SetGlobalFxSlot {
-                slot_index: left_slot,
-                ..
-            }
-            | RuntimeAudioCommand::SetGlobalFxParam {
-                slot_index: left_slot,
-                ..
-            } if left_slot == right_slot
-        ),
-        _ => false,
-    }
 }
 
 fn same_scalar_key(left: &RuntimeAudioCommand, right: &RuntimeAudioCommand) -> bool {

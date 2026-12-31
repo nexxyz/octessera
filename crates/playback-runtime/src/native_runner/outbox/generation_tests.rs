@@ -1,6 +1,8 @@
 use super::*;
 use platform_core::{BUS_COUNT, GLOBAL_FX_SLOT_COUNT};
-use realtime_engine::synth::{FxParamId, SampleBankParamId, SynthParamId, BUS_SLOTS_PER_BUS};
+use realtime_engine::synth::{
+    FxParamId, SampleBankParamId, SynthParamId, VoiceParam, BUS_SLOTS_PER_BUS,
+};
 use std::collections::BTreeMap;
 
 fn full_config(generation: u64) -> RuntimeAudioCommand {

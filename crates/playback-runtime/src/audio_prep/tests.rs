@@ -264,11 +264,14 @@ fn an_invalid_full_config_fails_identified_without_touching_state() {
         *queue.shared.sample_bank_signature.lock().unwrap(),
         "retained"
     );
-    assert_eq!(queue.shared.generations.lock().unwrap().full, 0);
+    assert_eq!(
+        *queue.shared.sample_generations.lock().unwrap(),
+        [0; INSTRUMENT_SLOT_COUNT]
+    );
 }
 
 #[test]
-fn a_full_config_sends_its_event_and_raises_every_generation() {
+fn a_full_config_sends_its_event_and_raises_every_sample_generation() {
     let host = FakeHost::default();
     let (queue, result_rx) = running_worker(&host);
     queue
@@ -285,14 +288,9 @@ fn a_full_config_sends_its_event_and_raises_every_generation() {
         [RuntimeStoreResult::Identified { request_id, revision: Some(8), result }]
             if request_id == "audio-8" && matches!(result.as_ref(), RuntimeStoreResult::OperationSucceeded { operation: RuntimeOperation::AudioCommand, .. })
     ));
-    let generations = queue.shared.generations.lock().unwrap();
     assert_eq!(
-        (
-            generations.full,
-            generations.instrument[0],
-            generations.sample[7]
-        ),
-        (8, 8, 8)
+        *queue.shared.sample_generations.lock().unwrap(),
+        [8; INSTRUMENT_SLOT_COUNT]
     );
 }
 

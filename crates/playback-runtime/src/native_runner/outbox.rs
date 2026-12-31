@@ -1,6 +1,4 @@
-use super::instrument_payload_owns_sample_bank;
 use crate::protocol::{RuntimeAudioCommand, RuntimePlatformEffect};
-use realtime_engine::synth::VoiceParam;
 use std::collections::BTreeMap;
 
 mod coalescing;
@@ -11,18 +9,18 @@ mod momentary_epochs;
 mod momentary_tests;
 #[cfg(test)]
 mod sample_generation_tests;
+mod sound_owner;
 #[cfg(test)]
 mod tests;
+
+use sound_owner::SoundOwner;
 
 #[derive(Clone, Default)]
 pub(super) struct NativeRunnerOutbox {
     platform_effects: Vec<RuntimePlatformEffect>,
     audio_commands: Vec<RuntimeAudioCommand>,
     full_audio_generation: u64,
-    instrument_generations: BTreeMap<usize, u64>,
-    fx_bus_generations: BTreeMap<(usize, usize), u64>,
-    global_fx_generations: BTreeMap<usize, u64>,
-    sample_generations: BTreeMap<usize, u64>,
+    owner_generations: BTreeMap<SoundOwner, u64>,
     momentary_epoch: u64,
     momentary_epoch_wrapped: bool,
     active_momentary_epochs: BTreeMap<String, u64>,
@@ -83,309 +81,88 @@ impl NativeRunnerOutbox {
         }
     }
 
-    fn stamp_audio_command(&mut self, command: RuntimeAudioCommand) -> RuntimeAudioCommand {
-        match command {
+    fn stamp_audio_command(&mut self, mut command: RuntimeAudioCommand) -> RuntimeAudioCommand {
+        let owner = SoundOwner::of(&command);
+        let replaced = SoundOwner::replaced_by(&command);
+        match &mut command {
             RuntimeAudioCommand::SetAudioConfig {
                 revision,
-                request_id,
                 generation,
-                config,
+                ..
             } => {
-                let requested_generation = if generation == 0 {
-                    revision
+                let requested = if *generation == 0 {
+                    *revision
                 } else {
-                    generation
+                    *generation
                 };
-                let generation = self.full_audio_generation.max(requested_generation);
-                self.full_audio_generation = generation;
-                self.instrument_generations.clear();
-                self.sample_generations.clear();
-                self.fx_bus_generations.clear();
-                self.global_fx_generations.clear();
-                RuntimeAudioCommand::SetAudioConfig {
-                    revision,
-                    request_id,
-                    generation,
-                    config,
+                self.full_audio_generation = self.full_audio_generation.max(requested);
+                self.owner_generations.clear();
+                *generation = self.full_audio_generation;
+            }
+            RuntimeAudioCommand::SetDspConfig { generation, .. }
+            | RuntimeAudioCommand::SetMasterVolume { generation, .. } => {
+                self.full_audio_generation = self.full_audio_generation.max(*generation);
+                *generation = self.full_audio_generation;
+            }
+            RuntimeAudioCommand::SetInstrumentSlot { generation, .. }
+            | RuntimeAudioCommand::SetFxBusSlot { generation, .. }
+            | RuntimeAudioCommand::SetGlobalFxSlot { generation, .. } => {
+                *generation = self.replacement_generation(replaced, *generation);
+            }
+            RuntimeAudioCommand::SetInstrumentMixer { generation, .. }
+            | RuntimeAudioCommand::SetVoiceParam { generation, .. }
+            | RuntimeAudioCommand::SetFxBusMixer { generation, .. }
+            | RuntimeAudioCommand::SetFxBusParam { generation, .. }
+            | RuntimeAudioCommand::SetGlobalFxParam { generation, .. } => {
+                if let Some(owner) = owner {
+                    *generation = self.scalar_generation(owner, *generation);
                 }
             }
-            RuntimeAudioCommand::SetDspConfig { generation, config } => {
-                RuntimeAudioCommand::SetDspConfig {
-                    generation: self.scalar_generation(generation),
-                    config,
-                }
+            RuntimeAudioCommand::MomentaryFxStart { id, epoch, .. } => {
+                *epoch = self.resolve_momentary_start_epoch(*epoch);
+                self.active_momentary_epochs.insert(id.clone(), *epoch);
             }
-            RuntimeAudioCommand::SetMasterVolume {
-                generation,
-                volume_pct,
-            } => RuntimeAudioCommand::SetMasterVolume {
-                generation: self.scalar_generation(generation),
-                volume_pct,
-            },
-            RuntimeAudioCommand::SetInstrumentMixer {
-                instrument_slot,
-                generation,
-                volume_pct,
-                pan_pos,
-            } => RuntimeAudioCommand::SetInstrumentMixer {
-                instrument_slot,
-                generation: self.instrument_generation(instrument_slot, generation),
-                volume_pct,
-                pan_pos,
-            },
-            RuntimeAudioCommand::SetInstrumentSlot {
-                instrument_slot,
-                generation,
-                config,
-            } => {
-                let owns_sample_bank = instrument_payload_owns_sample_bank(&config);
-                let generation = self.replace_instrument_generation(
-                    instrument_slot,
-                    generation,
-                    owns_sample_bank,
-                );
-                if owns_sample_bank {
-                    self.sample_generations.insert(instrument_slot, generation);
-                }
-                RuntimeAudioCommand::SetInstrumentSlot {
-                    instrument_slot,
-                    generation,
-                    config,
-                }
-            }
-            RuntimeAudioCommand::SetFxBusMixer {
-                bus_index,
-                generation,
-                pan_pos,
-                volume_pct,
-            } => RuntimeAudioCommand::SetFxBusMixer {
-                bus_index,
-                generation: self.bus_generation(bus_index, usize::MAX, generation),
-                pan_pos,
-                volume_pct,
-            },
-            RuntimeAudioCommand::SetVoiceParam {
-                instrument_slot,
-                generation,
-                param,
-                value,
-            } => RuntimeAudioCommand::SetVoiceParam {
-                instrument_slot,
-                generation: if matches!(param, VoiceParam::SampleBank(_)) {
-                    self.sample_generation(instrument_slot, generation)
-                } else {
-                    self.instrument_generation(instrument_slot, generation)
-                },
-                param,
-                value,
-            },
-            RuntimeAudioCommand::SetFxBusParam {
-                bus_index,
-                slot_index,
-                generation,
-                param,
-                value,
-            } => RuntimeAudioCommand::SetFxBusParam {
-                bus_index,
-                slot_index,
-                generation: self.bus_generation(bus_index, slot_index, generation),
-                param,
-                value,
-            },
-            RuntimeAudioCommand::SetFxBusSlot {
-                bus_index,
-                slot_index,
-                generation,
-                fx_type,
-                params,
-            } => RuntimeAudioCommand::SetFxBusSlot {
-                bus_index,
-                slot_index,
-                generation: self.replace_bus_generation(bus_index, slot_index, generation),
-                fx_type,
-                params,
-            },
-            RuntimeAudioCommand::SetGlobalFxSlot {
-                slot_index,
-                generation,
-                fx_type,
-                params,
-            } => RuntimeAudioCommand::SetGlobalFxSlot {
-                slot_index,
-                generation: self.replace_global_generation(slot_index, generation),
-                fx_type,
-                params,
-            },
-            RuntimeAudioCommand::SetGlobalFxParam {
-                slot_index,
-                generation,
-                param,
-                value,
-            } => RuntimeAudioCommand::SetGlobalFxParam {
-                slot_index,
-                generation: self.global_generation(slot_index, generation),
-                param,
-                value,
-            },
-            RuntimeAudioCommand::MomentaryFxStart {
-                id,
-                epoch,
-                fx_type,
-                params,
-                target,
-            } => {
-                let epoch = self.resolve_momentary_start_epoch(epoch);
-                self.active_momentary_epochs.insert(id.clone(), epoch);
-                RuntimeAudioCommand::MomentaryFxStart {
-                    id,
-                    epoch,
-                    fx_type,
-                    params,
-                    target,
-                }
-            }
-            RuntimeAudioCommand::MomentaryFxUpdate { id, epoch, params } => {
-                let epoch = if epoch == 0 {
-                    self.active_momentary_epochs
-                        .get(&id)
-                        .copied()
-                        .unwrap_or_default()
-                } else {
-                    epoch
-                };
-                RuntimeAudioCommand::MomentaryFxUpdate { id, epoch, params }
+            RuntimeAudioCommand::MomentaryFxUpdate { id, epoch, .. } => {
+                *epoch = self.momentary_epoch_of(id, *epoch);
             }
             RuntimeAudioCommand::MomentaryFxStop { id, epoch } => {
-                let epoch = if epoch == 0 {
-                    self.active_momentary_epochs
-                        .get(&id)
-                        .copied()
-                        .unwrap_or_default()
-                } else {
-                    epoch
-                };
-                if self.active_momentary_epochs.get(&id) == Some(&epoch) {
-                    self.active_momentary_epochs.remove(&id);
+                *epoch = self.momentary_epoch_of(id, *epoch);
+                if self.active_momentary_epochs.get(id) == Some(epoch) {
+                    self.active_momentary_epochs.remove(id);
                 }
-                RuntimeAudioCommand::MomentaryFxStop { id, epoch }
             }
-            command => command,
+            RuntimeAudioCommand::SamplePreview { .. } => {}
         }
+        command
     }
 
-    fn scalar_generation(&mut self, generation: u64) -> u64 {
-        self.full_audio_generation = self.full_audio_generation.max(generation);
-        self.full_audio_generation
-    }
-
-    fn instrument_generation(&mut self, slot: usize, generation: u64) -> u64 {
-        let current = self
-            .instrument_generations
-            .get(&slot)
+    /// The newest generation `owner` has given out; it starts from the last full config's.
+    fn owner_generation(&self, owner: SoundOwner) -> u64 {
+        self.owner_generations
+            .get(&owner)
             .copied()
-            .unwrap_or(self.full_audio_generation);
-        let generation = current.max(generation);
-        if generation != current {
-            self.instrument_generations.insert(slot, generation);
-        }
-        generation
+            .unwrap_or(self.full_audio_generation)
     }
 
-    fn replace_instrument_generation(
-        &mut self,
-        slot: usize,
-        generation: u64,
-        owns_sample_bank: bool,
-    ) -> u64 {
-        let current = self
-            .instrument_generations
-            .get(&slot)
-            .copied()
-            .unwrap_or(self.full_audio_generation);
-        let mut next = if generation == 0 {
-            current.saturating_add(1)
-        } else {
-            generation.max(current.saturating_add(1))
-        };
-        if owns_sample_bank {
-            let sample_current = self
-                .sample_generations
-                .get(&slot)
-                .copied()
-                .unwrap_or(self.full_audio_generation);
-            next = next.max(sample_current.saturating_add(1));
+    /// A value plays on whatever its owner is now, so it goes out under the owner's generation.
+    fn scalar_generation(&mut self, owner: SoundOwner, requested: u64) -> u64 {
+        let current = self.owner_generation(owner);
+        if requested > current {
+            self.owner_generations.insert(owner, requested);
         }
-        self.instrument_generations.insert(slot, next);
+        current.max(requested)
+    }
+
+    /// A structural change is newer than everything sent before to each of the `owners` it
+    /// replaces.
+    fn replacement_generation(&mut self, owners: [Option<SoundOwner>; 2], requested: u64) -> u64 {
+        let next = owners.into_iter().flatten().fold(requested, |next, owner| {
+            next.max(self.owner_generation(owner).saturating_add(1))
+        });
+        for owner in owners.into_iter().flatten() {
+            self.owner_generations.insert(owner, next);
+        }
         next
-    }
-
-    fn sample_generation(&mut self, slot: usize, generation: u64) -> u64 {
-        let current = self
-            .sample_generations
-            .get(&slot)
-            .copied()
-            .unwrap_or(self.full_audio_generation);
-        let generation = current.max(generation);
-        if generation != current {
-            self.sample_generations.insert(slot, generation);
-        }
-        generation
-    }
-
-    fn bus_generation(&mut self, bus: usize, slot: usize, generation: u64) -> u64 {
-        let current = self
-            .fx_bus_generations
-            .get(&(bus, slot))
-            .copied()
-            .unwrap_or(self.full_audio_generation);
-        let generation = current.max(generation);
-        if generation != current {
-            self.fx_bus_generations.insert((bus, slot), generation);
-        }
-        generation
-    }
-
-    fn replace_bus_generation(&mut self, bus: usize, slot: usize, generation: u64) -> u64 {
-        let current = self
-            .fx_bus_generations
-            .get(&(bus, slot))
-            .copied()
-            .unwrap_or(self.full_audio_generation);
-        let next = if generation == 0 {
-            current.saturating_add(1)
-        } else {
-            generation.max(current.saturating_add(1))
-        };
-        self.fx_bus_generations.insert((bus, slot), next);
-        next
-    }
-
-    fn replace_global_generation(&mut self, slot: usize, generation: u64) -> u64 {
-        let current = self
-            .global_fx_generations
-            .get(&slot)
-            .copied()
-            .unwrap_or(self.full_audio_generation);
-        let next = if generation == 0 {
-            current.saturating_add(1)
-        } else {
-            generation.max(current.saturating_add(1))
-        };
-        self.global_fx_generations.insert(slot, next);
-        next
-    }
-
-    fn global_generation(&mut self, slot: usize, generation: u64) -> u64 {
-        let current = self
-            .global_fx_generations
-            .get(&slot)
-            .copied()
-            .unwrap_or(self.full_audio_generation);
-        let generation = current.max(generation);
-        if generation != current {
-            self.global_fx_generations.insert(slot, generation);
-        }
-        generation
     }
 }
 

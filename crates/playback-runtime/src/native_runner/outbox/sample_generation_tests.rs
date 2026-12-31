@@ -1,5 +1,5 @@
 use super::*;
-use realtime_engine::synth::SampleBankParamId;
+use realtime_engine::synth::{SampleBankParamId, VoiceParam};
 
 fn full_config(generation: u64) -> RuntimeAudioCommand {
     RuntimeAudioCommand::SetAudioConfig {

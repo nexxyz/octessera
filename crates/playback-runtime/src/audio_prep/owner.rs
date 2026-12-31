@@ -77,13 +77,14 @@ pub(super) fn process_owner_request<H: AudioPrepHost>(
     let Some((instrument_slot, generation)) = instrument_commit else {
         return;
     };
-    match commit_instrument_generation(shared, instrument_slot, generation, sample_owner) {
-        Err(error) => send_audio_prep_result(result_tx, audio_queue_failure(error)),
-        Ok(()) => {
-            send_missing_samples(result_tx, Some(instrument_slot), prepared.missing_samples);
-            send_loaded_samples(result_tx, instrument_slot, prepared.loaded_samples);
+    if sample_owner {
+        if let Err(error) = commit_sample_generation(shared, instrument_slot, generation) {
+            send_audio_prep_result(result_tx, audio_queue_failure(error));
+            return;
         }
     }
+    send_missing_samples(result_tx, Some(instrument_slot), prepared.missing_samples);
+    send_loaded_samples(result_tx, instrument_slot, prepared.loaded_samples);
 }
 
 fn prepare_owner<H: AudioPrepHost>(
@@ -180,30 +181,22 @@ fn prepare_instrument<H: AudioPrepHost>(
 
 /// A sampler owner forgets the full config's sample signature, so the next full config reloads
 /// its banks.
-fn commit_instrument_generation<R>(
+fn commit_sample_generation<R>(
     shared: &AudioPrepShared<R>,
     instrument_slot: usize,
     generation: u64,
-    sample_owner: bool,
 ) -> Result<(), String> {
-    if sample_owner {
-        shared
-            .sample_bank_signature
-            .lock()
-            .map_err(|_| "sample bank signature lock failed".to_string())?
-            .clear();
-    }
+    shared
+        .sample_bank_signature
+        .lock()
+        .map_err(|_| "sample bank signature lock failed".to_string())?
+        .clear();
     let mut generations = shared
-        .generations
+        .sample_generations
         .lock()
         .map_err(|_| "audio generation state lock failed".to_string())?;
-    if let Some(current) = generations.instrument.get_mut(instrument_slot) {
+    if let Some(current) = generations.get_mut(instrument_slot) {
         *current = (*current).max(generation);
-    }
-    if sample_owner {
-        if let Some(current) = generations.sample.get_mut(instrument_slot) {
-            *current = (*current).max(generation);
-        }
     }
     Ok(())
 }

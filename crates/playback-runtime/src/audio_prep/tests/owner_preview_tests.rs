@@ -91,7 +91,7 @@ fn a_current_preview_failure_is_reported_with_its_sample_code() {
 fn a_preview_event_uses_the_sample_owner_generation_not_the_preview_token() {
     let shared = shared();
     shared.preview_generation.store(1, Ordering::Release);
-    shared.generations.lock().unwrap().sample[0] = 7;
+    shared.sample_generations.lock().unwrap()[0] = 7;
     let host = FakeHost::default();
     let (result_tx, result_rx) = mpsc::channel();
 
@@ -175,16 +175,14 @@ fn an_instrument_owner_replacement_publishes_one_owner_event_and_reports_its_sam
             if paths == &["kick.wav".to_string()]
     ));
     {
-        let generations = shared.generations.lock().unwrap();
-        assert_eq!((generations.instrument[0], generations.sample[0]), (4, 4));
+        assert_eq!(shared.sample_generations.lock().unwrap()[0], 4);
     }
 
     *shared.sample_bank_signature.lock().unwrap() = "keep".into();
     process_owner_request(&host, &shared, instrument(2, 5, synth()), &result_tx);
     assert_eq!(host.sent().len(), 1);
     {
-        let generations = shared.generations.lock().unwrap();
-        assert_eq!((generations.instrument[0], generations.sample[0]), (5, 4));
+        assert_eq!(shared.sample_generations.lock().unwrap()[0], 4);
     }
     assert_eq!(*shared.sample_bank_signature.lock().unwrap(), "keep");
 
@@ -227,8 +225,7 @@ fn a_failed_owner_send_does_not_commit_owner_state() {
         &result_tx,
     );
 
-    let generations = shared.generations.lock().unwrap();
-    assert_eq!((generations.instrument[0], generations.sample[0]), (0, 0));
+    assert_eq!(shared.sample_generations.lock().unwrap()[0], 0);
     assert_eq!(*shared.sample_bank_signature.lock().unwrap(), "previous");
     assert!(matches!(
         results(&result_rx).as_slice(),
