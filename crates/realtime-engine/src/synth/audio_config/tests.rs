@@ -326,25 +326,11 @@ fn drum_default_kit_and_invalid_present_fields_are_checked_without_changing_lega
 }
 
 #[test]
-fn drum_legacy_voice_defaults_follow_sound_when_reordered_and_roundtrip() {
+fn reordered_drum_voices_roundtrip_and_a_voice_needs_every_field() {
     let defaults = DrumConfig::default();
-    let mut legacy = serde_json::to_value(&defaults).unwrap();
-    for voice in legacy["voices"].as_array_mut().unwrap() {
-        for key in ["sweepSemis", "sweepMs", "noiseMixPct", "levelPct"] {
-            voice.as_object_mut().unwrap().remove(key);
-        }
-    }
-    legacy["voices"] = serde_json::json!([
-        legacy["voices"][7],
-        legacy["voices"][6],
-        legacy["voices"][5],
-        legacy["voices"][4],
-        legacy["voices"][3],
-        legacy["voices"][2],
-        legacy["voices"][1],
-        legacy["voices"][0]
-    ]);
-    let decoded: DrumConfig = serde_json::from_value(legacy).unwrap();
+    let mut reordered = serde_json::to_value(&defaults).unwrap();
+    reordered["voices"].as_array_mut().unwrap().reverse();
+    let decoded: DrumConfig = serde_json::from_value(reordered).unwrap();
     assert_eq!(
         DrumSound::ALL.map(|sound| sound.default_voice().sweep_semis),
         [24, 3, 0, 0, 8, 6, 0, 0]
@@ -384,14 +370,17 @@ fn drum_legacy_voice_defaults_follow_sound_when_reordered_and_roundtrip() {
         decoded.voices.map(|voice| voice.level_pct)
     );
 
-    let mut missing_legacy_field = serde_json::to_value(&defaults).unwrap();
-    missing_legacy_field["voices"][0]
-        .as_object_mut()
-        .unwrap()
-        .remove("attackMs");
-    assert!(serde_json::from_value::<DrumConfig>(missing_legacy_field).is_err());
+    let voice = serde_json::to_value(defaults.voices[0]).unwrap();
+    for key in voice.as_object().unwrap().keys() {
+        let mut incomplete = serde_json::to_value(&defaults).unwrap();
+        incomplete["voices"][0].as_object_mut().unwrap().remove(key);
+        assert!(
+            serde_json::from_value::<DrumConfig>(incomplete).is_err(),
+            "{key}"
+        );
+    }
 
-    let mut malformed_new_field = serde_json::to_value(&defaults).unwrap();
-    malformed_new_field["voices"][0]["levelPct"] = serde_json::Value::Null;
-    assert!(serde_json::from_value::<DrumConfig>(malformed_new_field).is_err());
+    let mut malformed_field = serde_json::to_value(&defaults).unwrap();
+    malformed_field["voices"][0]["levelPct"] = serde_json::Value::Null;
+    assert!(serde_json::from_value::<DrumConfig>(malformed_field).is_err());
 }
