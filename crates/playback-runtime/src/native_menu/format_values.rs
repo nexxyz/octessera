@@ -84,17 +84,7 @@ fn display_value_text(key: &str, raw: String) -> String {
         };
     }
     if key.starts_with("instruments.") && key.contains(".drum.voices.") && key.ends_with(".sound") {
-        return match raw.as_str() {
-            "kick" => "Kick".into(),
-            "snare" => "Snare".into(),
-            "closed_hat" => "Closed Hat".into(),
-            "open_hat" => "Open Hat".into(),
-            "low_tom" => "Low Tom".into(),
-            "high_tom" => "High Tom".into(),
-            "clap" => "Clap".into(),
-            "rim" => "Rim".into(),
-            _ => raw,
-        };
+        return super::voice::drum_sound_label(&raw).into();
     }
     if let Some((fx_type, param)) = crate::native_runner::play_fx::config::play_fx_param_key(key) {
         return format_play_fx_param(fx_type, param, &raw);

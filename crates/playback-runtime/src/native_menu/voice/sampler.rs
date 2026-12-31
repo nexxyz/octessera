@@ -6,7 +6,7 @@ use super::super::voice_shaping_groups::{
 use super::pad_stamp_items::pad_stamp_items;
 use super::{
     action_item, bool_item, enum_item, factory_load_group, group, number_item, selected_index,
-    InstrumentMenuConfig, NativeMenuAction, NativeMenuItem,
+    velocity_levels_group, InstrumentMenuConfig, NativeMenuAction, NativeMenuItem,
 };
 use crate::native_menu::{
     sample_display_name, NativeMenuPick, NativeMenuValue, NativeSampleAvailability,
@@ -212,46 +212,16 @@ fn sample_level_group(
             1,
         ),
     ];
-    let enabled = config.slot.sample_velocity_levels_enabled;
-    let mut levels = vec![bool_item(
-        "Enabled",
-        format!("{prefix}.sample.velocityLevelsEnabled"),
-        enabled,
-    )];
-    if enabled {
-        levels.extend(
-            velocity_levels_group(
-                &format!("{prefix}.sample.velocityLevels"),
-                [
-                    config.slot.sample_velocity_high,
-                    config.slot.sample_velocity_medium,
-                    config.slot.sample_velocity_low,
-                ],
-            )
-            .children,
-        );
-    }
-    items.push(group("Vel Levels", levels));
+    items.push(velocity_levels_group(
+        &format!("{prefix}.sample"),
+        config.slot.sample_velocity_levels_enabled,
+        [
+            config.slot.sample_velocity_high,
+            config.slot.sample_velocity_medium,
+            config.slot.sample_velocity_low,
+        ],
+    ));
     group("Level", items)
-}
-
-/// The High, Medium and Low velocities stamp levels play, under `key`.
-fn velocity_levels_group(key: &str, levels: [u8; 3]) -> NativeMenuItem {
-    let rows = ["High", "Medium", "Low"].into_iter().zip(levels);
-    group(
-        "Vel Levels",
-        rows.map(|(label, level)| {
-            number_item(
-                label,
-                format!("{key}.{}", label.to_lowercase()),
-                i32::from(level),
-                1,
-                127,
-                1,
-            )
-        })
-        .collect(),
-    )
 }
 
 fn loaded_sample_item(

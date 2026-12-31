@@ -5,11 +5,10 @@ use super::super::voice_shaping_groups::{
 use super::pad_stamp_items::pad_stamp_items;
 use super::{
     action_item, bool_item, enum_item, enum_item_from_strings, factory_load_group,
-    factory_preset_choices, group, number_item, selected_index, InstrumentMenuConfig,
-    NativeMenuAction, NativeMenuItem,
+    factory_preset_choices, group, number_item, selected_index, velocity_levels_group,
+    InstrumentMenuConfig, NativeMenuAction, NativeMenuItem,
 };
 use crate::native_menu::{FactoryLoadKind, PlatformAction};
-use crate::native_runner::drum_pads::NativeDrumPads;
 use crate::native_runner::voice_param_rows::DRUM_VOICE_ROWS;
 use crate::native_runner::voice_shaping_rows::FILTER_ENV_ROWS;
 use crate::native_runner::{drum_voice_default, DRUM_SOUNDS};
@@ -64,7 +63,11 @@ pub(super) fn drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Nat
             127,
             1,
         ),
-        velocity_levels_group(pads, prefix),
+        velocity_levels_group(
+            &format!("{prefix}.drum"),
+            pads.velocity_levels_enabled,
+            [pads.velocity_high, pads.velocity_medium, pads.velocity_low],
+        ),
     ]);
     children.extend([
         action_item(
@@ -106,38 +109,16 @@ pub(super) fn drum_group(config: &InstrumentMenuConfig<'_>, prefix: &str) -> Nat
     group("Drum", children)
 }
 
-/// The Vel Levels switch, then High, Medium and Low while it is on.
-fn velocity_levels_group(pads: &NativeDrumPads, prefix: &str) -> NativeMenuItem {
-    let levels = [
-        ("High", "high", pads.velocity_high),
-        ("Medium", "medium", pads.velocity_medium),
-        ("Low", "low", pads.velocity_low),
-    ];
-    let switch = bool_item(
-        "Enabled",
-        format!("{prefix}.drum.velocityLevelsEnabled"),
-        pads.velocity_levels_enabled,
-    );
-    let rows = levels
-        .into_iter()
-        .filter(|_| pads.velocity_levels_enabled)
-        .map(|(label, level, velocity)| {
-            number_item(
-                label,
-                format!("{prefix}.drum.velocityLevels.{level}"),
-                i32::from(velocity),
-                1,
-                127,
-                1,
-            )
-        });
-    group("Vel Levels", std::iter::once(switch).chain(rows).collect())
-}
-
 /// The choices of the Voice row, each voice named after its sound.
 pub(crate) fn drum_voice_labels(drum: &serde_json::Value) -> Vec<String> {
     (0..8)
-        .map(|index| format!("V{}: {}", index + 1, sound_label(voice_sound(drum, index))))
+        .map(|index| {
+            format!(
+                "V{}: {}",
+                index + 1,
+                drum_sound_label(voice_sound(drum, index))
+            )
+        })
         .collect()
 }
 
@@ -152,7 +133,8 @@ fn voice_sound(drum: &serde_json::Value, index: usize) -> &str {
         .unwrap_or(DRUM_SOUNDS[index])
 }
 
-fn sound_label(sound: &str) -> &str {
+/// The menu name of a kit voice's Sound.
+pub(in crate::native_menu) fn drum_sound_label(sound: &str) -> &str {
     match sound {
         "kick" => "Kick",
         "snare" => "Snare",

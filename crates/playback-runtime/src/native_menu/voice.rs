@@ -19,6 +19,7 @@ use crate::native_menu::{FactoryLoadKind, PlatformAction};
 use crate::native_runner::{InstrumentType, NativeInstrumentSlot, NativeSampleBrowser};
 use crate::timing_units::{note_unit_selection_index, NOTE_UNIT_OPTIONS};
 use drum::drum_group;
+pub(super) use drum::drum_sound_label;
 pub(crate) use drum::drum_voice_labels;
 use fm::fm_group;
 use midi::midi_group;
@@ -259,44 +260,76 @@ pub(super) fn factory_preset_choices(
         .map(|preset| (preset.id.as_str(), preset.label.as_str()))
 }
 
+/// The Type row's choices, in its order.
+const INSTRUMENT_TYPES: [InstrumentType; InstrumentType::ALL.len()] = [
+    InstrumentType::None,
+    InstrumentType::Synth,
+    InstrumentType::Sampler,
+    InstrumentType::Midi,
+    InstrumentType::Fm,
+    InstrumentType::Pluck,
+    InstrumentType::Drum,
+    InstrumentType::MidiDrum,
+];
+
+fn bend_item(prefix: &str, bend_pct: i16) -> NativeMenuItem {
+    number_item(
+        "Bend",
+        format!("{prefix}.bend"),
+        i32::from(bend_pct),
+        -100,
+        100,
+        1,
+    )
+}
+
+fn name_items(prefix: &str, auto_name: bool, name: &str) -> [NativeMenuItem; 2] {
+    [
+        bool_item("Auto Label", format!("{prefix}.autoName"), auto_name),
+        text_item("Name", format!("{prefix}.name"), name, 32),
+    ]
+}
+
+/// The Vel Levels switch, then High, Medium and Low while it is on.
+fn velocity_levels_group(prefix: &str, enabled: bool, velocities: [u8; 3]) -> NativeMenuItem {
+    let switch = bool_item(
+        "Enabled",
+        format!("{prefix}.velocityLevelsEnabled"),
+        enabled,
+    );
+    let rows = [("High", "high"), ("Medium", "medium"), ("Low", "low")]
+        .into_iter()
+        .zip(velocities)
+        .filter(|_| enabled)
+        .map(|((label, level), velocity)| {
+            number_item(
+                label,
+                format!("{prefix}.velocityLevels.{level}"),
+                i32::from(velocity),
+                1,
+                127,
+                1,
+            )
+        });
+    group("Vel Levels", std::iter::once(switch).chain(rows).collect())
+}
+
 pub(super) fn instrument_group(config: InstrumentMenuConfig<'_>) -> NativeMenuItem {
     let prefix = format!("instruments.{}", config.index);
-    let type_selected = match config.slot.kind {
-        InstrumentType::None => 0,
-        InstrumentType::Synth => 1,
-        InstrumentType::Sampler => 2,
-        InstrumentType::Midi => 3,
-        InstrumentType::Fm => 4,
-        InstrumentType::Pluck => 5,
-        InstrumentType::Drum => 6,
-        InstrumentType::MidiDrum => 7,
-    };
     let mut children = vec![enum_item(
         "Type",
         format!("{prefix}.type"),
-        vec![
-            "none",
-            "synth",
-            "sampler",
-            "midi",
-            "fm",
-            "pluck",
-            "drum",
-            "midi_drum",
-        ],
-        type_selected,
+        INSTRUMENT_TYPES.map(InstrumentType::wire_name).to_vec(),
+        INSTRUMENT_TYPES
+            .iter()
+            .position(|kind| *kind == config.slot.kind)
+            .unwrap_or(0),
     )];
     if config.slot.kind == InstrumentType::None {
-        children.push(bool_item(
-            "Auto Label",
-            format!("{prefix}.autoName"),
+        children.extend(name_items(
+            &prefix,
             config.slot.auto_name,
-        ));
-        children.push(text_item(
-            "Name",
-            format!("{prefix}.name"),
             &config.slot.name,
-            32,
         ));
         return group(config.label.clone(), children);
     }
@@ -356,14 +389,7 @@ pub(super) fn instrument_group(config: InstrumentMenuConfig<'_>) -> NativeMenuIt
     ));
     children.push(type_group);
     if config.slot.kind == InstrumentType::Midi {
-        children.push(number_item(
-            "Bend",
-            format!("{prefix}.bend"),
-            i32::from(config.slot.bend_pct),
-            -100,
-            100,
-            1,
-        ));
+        children.push(bend_item(&prefix, config.slot.bend_pct));
     }
     if config.slot.kind.sounds_internally() {
         children.push(mixer_group(&config, &prefix));
@@ -379,14 +405,7 @@ pub(super) fn instrument_group(config: InstrumentMenuConfig<'_>) -> NativeMenuIt
             i32::from(crate::native_runner::slot_bend::MAX_BEND_RANGE),
             1,
         ));
-        children.push(number_item(
-            "Bend",
-            format!("{prefix}.bend"),
-            i32::from(config.slot.bend_pct),
-            -100,
-            100,
-            1,
-        ));
+        children.push(bend_item(&prefix, config.slot.bend_pct));
         children.push(vibrato_group(&prefix, &config.slot.vibrato));
         if crate::native_runner::glide_unison::glides(config.slot.kind) {
             children.push(glide_group(&prefix, &config.slot.glide_unison));
@@ -401,16 +420,10 @@ pub(super) fn instrument_group(config: InstrumentMenuConfig<'_>) -> NativeMenuIt
             config.slot.glide_unison.max_voices(),
         ));
     }
-    children.push(bool_item(
-        "Auto Label",
-        format!("{prefix}.autoName"),
+    children.extend(name_items(
+        &prefix,
         config.slot.auto_name,
-    ));
-    children.push(text_item(
-        "Name",
-        format!("{prefix}.name"),
         &config.slot.name,
-        32,
     ));
     children.push(group(
         "Slot Actions",
