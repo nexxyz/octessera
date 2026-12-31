@@ -541,8 +541,9 @@ Faders slider targets share one menu-mirrored picker.
   one wholly outside it is dropped, so the binding uses the full target range. Enum and bool bindings
   ignore user ranges.
 - Every control sweeps what its setting offers now, not what it offered when it was bound: `Listen To`
-  the choices of the layer's behavior, a Drum kit's `Voice` the voices under their current sounds, and
-  a Vibrato, Chorus or Flanger `Depth` as far as its `Base` leaves it. A Depth held by a control moves
+  the choices of the layer's behavior, a Drum kit's `Voice` the voices under their current sounds,
+  `Gate` from Off or from 10 ms as the instrument's type starts it, and a Vibrato, Chorus or Flanger
+  `Depth` as far as its `Base` leaves it. A Depth held by a control moves
   with its top when Base moves. Picking a behavior sets `Listen To` like a menu edit, so a control
   resting on it lets go until it moves again.
 - LFO target pickers list only numeric, live-safe targets and never another LFO's settings. The

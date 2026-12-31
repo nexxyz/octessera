@@ -217,6 +217,28 @@ fn a_depth_bound_or_saved_at_a_long_base_keeps_its_whole_range() {
     assert_eq!((loaded.max, loaded.user_max), (Some(400.0), Some(150.0)));
 }
 
+#[test]
+fn a_bound_gate_starts_where_the_type_picked_since_starts_it() {
+    const GATE: &str = "instruments.0.gateMs";
+    for (first, then, low) in [
+        (InstrumentType::Midi, InstrumentType::Synth, "0"),
+        (InstrumentType::Synth, InstrumentType::Midi, "10"),
+    ] {
+        let one_shot = |runner: &mut NativeRunner| {
+            runner.change_instrument_type(0, first);
+            runner.instruments[0].note_behavior = NoteBehavior::Oneshot;
+        };
+        let pick = |runner: &mut NativeRunner| {
+            assert!(runner.change_instrument_type(0, then));
+            runner.rebuild_menu();
+        };
+        assert_swept("keys", one_shot, pick, (GATE, low, "2000"));
+    }
+    let saved = json!({ "key": GATE, "kind": "number", "min": 10, "max": 2000, "userMax": 500 });
+    let loaded = param_binding_from_payload(&saved).unwrap();
+    assert_eq!((loaded.min, loaded.user_max), (Some(0.0), Some(500.0)));
+}
+
 /// Every row a picker offers, bound with one setup and swept with another: a new row whose
 /// choices follow another setting shows up here.
 #[test]
@@ -254,12 +276,28 @@ fn every_bound_row_sweeps_what_it_offers_after_the_settings_around_it_change() {
     }
     runner.rebuild_menu();
 
+    let compared = assert_offered_as_shown(&runner, &bound);
+    assert!(compared > 500, "{compared}");
+
+    for (index, kind) in kinds.into_iter().rev().enumerate().take(INSTRUMENT_COUNT) {
+        runner.change_instrument_type(index, kind);
+    }
+    runner.rebuild_menu();
+    let compared = assert_offered_as_shown(&runner, &bound);
+    assert!(compared > 500, "{compared}");
+}
+
+/// How many of the `bound` rows the menu shows now, each offering its binding what it shows.
+fn assert_offered_as_shown(
+    runner: &NativeRunner,
+    bound: &[crate::native_menu::NativeParamBindingSpec],
+) -> usize {
     let mut compared = 0;
     for spec in bound {
         let Some(row) = runner.menu.item_for_key(&spec.key) else {
             continue;
         };
-        let binding = native_binding_from_spec(spec);
+        let binding = native_binding_from_spec(spec.clone());
         let offered = runner.binding_as_offered(&binding);
         match row.value {
             NativeMenuValue::Enum { options, .. } => {
@@ -273,5 +311,5 @@ fn every_bound_row_sweeps_what_it_offers_after_the_settings_around_it_change() {
         }
         compared += 1;
     }
-    assert!(compared > 500, "{compared}");
+    compared
 }

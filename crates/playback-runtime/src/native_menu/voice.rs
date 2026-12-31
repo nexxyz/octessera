@@ -78,9 +78,21 @@ pub(super) fn factory_load_group<'c>(
     ))
 }
 
+/// The ends of the Gate row of a `kind`: it reaches Off at 0 only where the notes end on their own.
+pub(crate) fn gate_ms_offered(kind: InstrumentType) -> (u16, u16) {
+    let (min, max) = super::NOTE_GATE_MS;
+    (
+        if kind.notes_end_on_their_own() {
+            0
+        } else {
+            min
+        },
+        max,
+    )
+}
+
 /// The Gate rows a One-Shot pitched instrument and a MIDI Drum show: Gate Mode, then Gate in ms
-/// mode or Gate Note in note mode. Gate reaches Off at 0 only on a `kind` whose notes end on
-/// their own; elsewhere it starts at 10 ms, which a saved Off plays as.
+/// mode or Gate Note in note mode. Where Gate starts at 10 ms, a saved Off plays as that.
 fn gate_items(
     prefix: &str,
     gate: super::NativeMenuNoteGate,
@@ -100,12 +112,7 @@ fn gate_items(
             note_unit_selection_index(gate.note),
         )
     } else {
-        let (min, max) = super::NOTE_GATE_MS;
-        let min = if kind.notes_end_on_their_own() {
-            0
-        } else {
-            min
-        };
+        let (min, max) = gate_ms_offered(kind);
         number_item(
             "Gate",
             format!("{prefix}.gateMs"),
