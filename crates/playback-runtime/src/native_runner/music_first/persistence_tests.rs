@@ -1,5 +1,5 @@
 use super::super::*;
-use super::tests::{assert_music_only, playing, playing_default};
+use super::tests::{assert_music_only, playing_default};
 use crate::tests::support::FakeHost;
 use std::sync::Arc;
 
@@ -275,7 +275,7 @@ fn due_deferred_autosave_stays_dirty_until_separate_persistence_call() {
 
 #[test]
 fn due_music_first_save_follows_notes_without_snapshot_and_reloads_edited_value() {
-    let mut runner = playing(false);
+    let mut runner = playing_default();
     runner.auto_save_default = true;
     runner.aux_bindings[0] = Some(NativeAuxBinding {
         turn_key: Some("instruments.0.synth.osc1.levelPct".into()),
@@ -319,38 +319,13 @@ fn due_music_first_save_follows_notes_without_snapshot_and_reloads_edited_value(
     assert!(config < note);
     assert!(runner.pending.pending_autosave_payload_due_at.is_some());
     runner.patch_store.last_backup_save_at = None;
-    let save = runner.flush_due_persistence_music_first().unwrap();
-    assert!(!save
-        .iter()
-        .any(|message| matches!(message, RunnerMessage::Snapshot { .. })));
-    let payload = save
-        .iter()
-        .find_map(|message| match message {
-            RunnerMessage::PlatformEffects { effects } => {
-                effects.iter().find_map(|effect| match effect {
-                    RuntimePlatformEffect::StoreSaveDefault {
-                        payload,
-                        mode: Some(crate::DefaultSaveMode::Deferred),
-                    } => Some(payload.clone()),
-                    _ => None,
-                })
-            }
-            _ => None,
-        })
-        .expect("deferred save after host musical delivery");
-    let backup = save
-        .iter()
-        .find_map(|message| match message {
-            RunnerMessage::PlatformEffects { effects } => {
-                effects.iter().find_map(|effect| match effect {
-                    RuntimePlatformEffect::StoreSaveBackup { payload } => Some(payload),
-                    _ => None,
-                })
-            }
-            _ => None,
-        })
-        .expect("due rolling backup");
-    assert_eq!(backup, &payload);
+    let intent = runner.persistence_intent_at(Instant::now()).unwrap();
+    assert!(intent.default_eligible());
+    assert!(intent.backup_eligible());
+    let payload = runner
+        .capture_config_snapshot()
+        .into_local_patch_payload()
+        .unwrap();
     assert_eq!(
         payload["runtimeConfig"]["instruments"][0]["synth"]["osc1"]["levelPct"],
         81
@@ -363,8 +338,8 @@ fn due_music_first_save_follows_notes_without_snapshot_and_reloads_edited_value(
 }
 
 #[test]
-fn host_receives_due_audio_and_notes_before_explicit_save_serialization() {
-    let mut runner = playing(false);
+fn host_receives_due_audio_and_notes_while_the_due_save_waits_for_it() {
+    let mut runner = playing_default();
     runner.auto_save_default = true;
     runner.aux_bindings[0] = Some(NativeAuxBinding {
         turn_key: Some("instruments.0.synth.osc1.levelPct".into()),
@@ -408,14 +383,15 @@ fn host_receives_due_audio_and_notes_before_explicit_save_serialization() {
         .iter()
         .any(|command| matches!(command, RuntimeAudioCommand::SetAudioConfig { .. })));
     assert!(runner.pending.pending_autosave_payload_due_at.is_some());
-    let saved = runner.flush_due_persistence_music_first().unwrap();
-    assert!(saved.iter().any(|message| matches!(message, RunnerMessage::PlatformEffects { effects }
-        if effects.iter().any(|effect| matches!(effect, RuntimePlatformEffect::StoreSaveDefault { .. })))));
+    assert!(runner
+        .persistence_intent_at(Instant::now())
+        .unwrap()
+        .default_eligible());
 }
 
 #[test]
 fn failed_music_first_default_write_remains_dirty_and_reschedules_with_visible_error() {
-    let mut runner = playing(false);
+    let mut runner = playing_default();
     runner.auto_save_default = true;
     runner.rolling_backups = false;
     runner.mark_fast_autosave_dirty();
@@ -428,11 +404,12 @@ fn failed_music_first_default_write_remains_dirty_and_reschedules_with_visible_e
             request_snapshot: None,
         })
         .unwrap();
-    let save = runner.flush_due_persistence_music_first().unwrap();
-    assert!(save.iter().any(|message| matches!(message, RunnerMessage::PlatformEffects { effects }
-        if effects.iter().any(|effect| matches!(effect, RuntimePlatformEffect::StoreSaveDefault { .. })))));
+    assert!(runner
+        .persistence_intent_at(Instant::now())
+        .unwrap()
+        .default_eligible());
     let revision = runner.config_revision;
-    runner.register_default_write_request("failed-save", Some(revision));
+    assert!(runner.register_native_default_write("failed-save", revision, true));
     let failed = RuntimeStoreResult::RuntimeFailure {
         error: crate::RuntimeErrorFacts::new(
             crate::RuntimeErrorDomain::Storage,
@@ -455,36 +432,7 @@ fn failed_music_first_default_write_remains_dirty_and_reschedules_with_visible_e
     assert!(runner
         .persistence_intent_at(retry_due - std::time::Duration::from_millis(1))
         .is_none());
-    assert_eq!(
-        runner.persistence_intent_at(retry_due).unwrap().revision(),
-        revision
-    );
-    runner.make_deferred_work_due_now();
-    let retry = runner.flush_due_persistence_music_first().unwrap();
-    assert!(retry.iter().any(|message| matches!(message, RunnerMessage::PlatformEffects { effects }
-        if effects.iter().any(|effect| matches!(effect, RuntimePlatformEffect::StoreSaveDefault { .. })))));
-}
-
-#[test]
-fn shipped_backup_only_defaults_do_not_block_future_backups_with_stale_save_due() {
-    let mut runner = playing(false);
-    assert!(!runner.auto_save_default);
-    runner.mark_fast_autosave_dirty();
-    runner.make_deferred_work_due_now();
-    runner
-        .send_music_first(HostMessage::TransportPulseStep {
-            pulses: 0,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: None,
-        })
-        .unwrap();
-    runner.patch_store.last_backup_save_at = None;
-    let effects = runner.flush_due_persistence_music_first().unwrap();
-    assert!(effects.iter().any(|message| matches!(message, RunnerMessage::PlatformEffects { effects }
-        if effects.iter().any(|effect| matches!(effect, RuntimePlatformEffect::StoreSaveBackup { .. })))));
-    assert!(!effects.iter().any(|message| matches!(message, RunnerMessage::PlatformEffects { effects }
-        if effects.iter().any(|effect| matches!(effect, RuntimePlatformEffect::StoreSaveDefault { .. })))));
-    assert!(runner.config_dirty);
-    assert!(runner.pending.pending_autosave_payload_due_at.is_none());
+    let retry = runner.persistence_intent_at(retry_due).unwrap();
+    assert_eq!(retry.revision(), revision);
+    assert!(retry.default_eligible());
 }

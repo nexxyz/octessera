@@ -2,13 +2,9 @@ use super::super::*;
 
 /// A playing runner whose host saves its patches, as the boards do.
 pub(in crate::native_runner) fn playing_default() -> NativeRunner {
-    playing(true)
-}
-
-pub(in crate::native_runner) fn playing(host_saves_patches: bool) -> NativeRunner {
     let payload: Value = crate::pi_default_config();
     let mut runner = NativeRunner::new(NativeRunnerConfig {
-        host_saves_patches,
+        host_saves_patches: true,
         ..NativeRunnerConfig::default()
     })
     .unwrap();

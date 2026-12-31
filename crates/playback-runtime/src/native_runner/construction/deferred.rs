@@ -153,45 +153,4 @@ impl NativeRunner {
         }
         true
     }
-
-    pub fn flush_due_persistence_music_first(
-        &mut self,
-    ) -> Result<Vec<crate::protocol::RunnerMessage>, String> {
-        if self
-            .pending
-            .pending_autosave_payload_due_at
-            .is_some_and(|due_at| due_at > Instant::now())
-        {
-            return Ok(Vec::new());
-        }
-        let due = self.pending.pending_autosave_payload_due_at.take();
-        let (effects, serialization_failed) = self.pending_persistence_effects();
-        if serialization_failed {
-            return Ok(vec![
-                crate::protocol::RunnerMessage::Snapshot {
-                    snapshot: self.snapshot()?,
-                },
-                crate::protocol::RunnerMessage::RuntimeStatus {
-                    status: self.status(),
-                },
-            ]);
-        }
-        if due.is_some()
-            && self.auto_save_default
-            && !effects.iter().any(|effect| {
-                matches!(
-                    effect,
-                    crate::protocol::RuntimePlatformEffect::StoreSaveDefault { .. }
-                )
-            })
-        {
-            self.pending.pending_autosave_payload_due_at = due;
-        }
-        Ok(effects
-            .into_iter()
-            .map(|effect| crate::protocol::RunnerMessage::PlatformEffects {
-                effects: vec![effect],
-            })
-            .collect())
-    }
 }

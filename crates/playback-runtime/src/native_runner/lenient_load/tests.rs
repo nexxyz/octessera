@@ -42,7 +42,7 @@ fn autosave(runner: &mut NativeRunner) -> Option<Value> {
     runner.pending.pending_autosave_payload_due_at =
         Some(Instant::now() - Duration::from_millis(1));
     runner
-        .flush_due_persistence_music_first()
+        .flush_deferred_menu_apply()
         .unwrap()
         .into_iter()
         .find_map(|message| match message {

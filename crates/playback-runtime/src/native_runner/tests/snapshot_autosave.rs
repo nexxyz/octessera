@@ -67,6 +67,34 @@ pub(crate) fn rolling_backups_false_suppresses_backup_effects() {
     )));
 }
 
+/// With Auto Save off, as shipped, a due save writes only the backup and leaves no save due that
+/// would hold the next one back.
+#[test]
+fn a_due_save_with_auto_save_off_writes_only_the_backup_and_leaves_none_due() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner
+        .apply_config_payload(crate::pi_default_config())
+        .unwrap();
+    assert!(!runner.auto_save_default);
+    runner.mark_fast_autosave_dirty();
+    runner.make_deferred_work_due_now();
+    runner.patch_store.last_backup_save_at = None;
+
+    let messages = runner.flush_deferred_menu_apply().unwrap();
+
+    assert!(messages.iter().any(|message| matches!(
+        message,
+        RunnerMessage::PlatformEffects { effects }
+            if effects.iter().any(|effect| matches!(
+                effect,
+                RuntimePlatformEffect::StoreSaveBackup { .. }
+            ))
+    )));
+    assert_eq!(saved_defaults(&messages), Vec::<Value>::new());
+    assert!(runner.config_dirty);
+    assert!(runner.pending.pending_autosave_payload_due_at.is_none());
+}
+
 #[test]
 pub(crate) fn native_menu_edit_emits_deferred_auto_save_when_enabled() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();

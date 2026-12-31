@@ -119,7 +119,7 @@ fn local_default_autosave_backup_recovery_and_load_preserve_paths_and_system_set
     autosave_runner.pending.pending_autosave_payload_due_at =
         Some(Instant::now() - Duration::from_millis(1));
     let autosave = effect_payload(
-        autosave_runner.flush_due_persistence_music_first().unwrap(),
+        autosave_runner.flush_deferred_menu_apply().unwrap(),
         |effect| {
             matches!(
                 effect,
