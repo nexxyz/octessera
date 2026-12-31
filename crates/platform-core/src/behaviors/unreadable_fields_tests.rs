@@ -153,3 +153,58 @@ fn a_wrong_kind_page_row_of_a_single_page_sequencer_and_an_unknown_option_are_un
         Some(vec!["quantize".into()])
     );
 }
+
+/// Every value here differs from its default, so a field that took another one down with it shows.
+#[test]
+fn an_unreadable_field_of_a_game_or_a_pattern_loses_only_itself() {
+    let ball = json!({ "x": 3, "y": 4, "vx": -1, "vy": 1 });
+    let plan = json!({ "miss": true, "aim": 1 });
+    let mut blocks = vec![true; 8];
+    blocks[2] = false;
+    let rows = json!([
+        { "blocks": blocks, "hue": 2 },
+        { "blocks": blocks, "hue": 1 },
+        { "blocks": blocks, "hue": 0 },
+    ]);
+    let mut tiles = vec![false; 64];
+    tiles[9] = true;
+    let saves = [
+        (
+            "pong",
+            json!({
+                "ball": ball, "paddles": [0, 1], "plan": plan, "score": [3, 5], "servePause": 1,
+                "serveDir": -1, "cpuSkillPct": 40, "paddleSize": 2, "colorScheme": "lawn",
+            }),
+        ),
+        (
+            "blockout",
+            json!({
+                "rows": rows, "paddle": 4, "ball": ball, "plan": plan, "servePause": 1,
+                "rowsCleared": 7, "cpuSkillPct": 40, "startRows": 3, "rowSpawn": "stable",
+            }),
+        ),
+        (
+            "groove",
+            json!({
+                "kind": "groove", "tiles": tiles, "phase": 9, "densityPct": 55,
+                "variationPct": 20, "cycleLength": 12, "pattern": 77,
+                "edits": [{ "row": 2, "step": 3, "on": true }],
+            }),
+        ),
+    ];
+    for (id, saved) in saves {
+        let behavior = get_native_behavior(id).unwrap();
+        let load = |data: &Value| {
+            let state = behavior.deserialize(data.clone()).unwrap();
+            state.serialize().unwrap()
+        };
+        assert_eq!(load(&saved), saved, "{id}");
+        for key in saved.as_object().unwrap().keys() {
+            let mut edited = saved.clone();
+            edited[key.as_str()] = json!({ "not": "readable" });
+            let mut loaded = load(&edited);
+            loaded[key.as_str()] = saved[key.as_str()].clone();
+            assert_eq!(loaded, saved, "{id} without {key}");
+        }
+    }
+}

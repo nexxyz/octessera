@@ -8,11 +8,14 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
+use crate::behaviors::native_impl::state_codec::{
+    capped_field, field, number_field, option_field, read_field,
+};
 use crate::behaviors::native_impl::tile_strength::loudest_on_tile;
 use crate::behaviors::{BehaviorWorld, LitTile, PlayStyle};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use crate::palette::{WHITE, YELLOW};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 use wall::{
     add_block, block_color, break_block, fresh_wall, has_block, normalize_hues, top_row_tiles,
@@ -55,24 +58,6 @@ pub struct BlockoutState {
     pub trigger_types: Vec<TileTriggerType>,
 }
 
-#[derive(Default, Deserialize)]
-struct Config {
-    rows: Option<Vec<BlockRow>>,
-    paddle: Option<u8>,
-    ball: Option<Ball>,
-    plan: Option<CpuPlan>,
-    #[serde(rename = "servePause")]
-    serve_pause: Option<u8>,
-    #[serde(rename = "rowsCleared")]
-    rows_cleared: Option<u32>,
-    #[serde(rename = "cpuSkillPct")]
-    cpu_skill_pct: Option<u64>,
-    #[serde(rename = "startRows")]
-    start_rows: Option<u64>,
-    #[serde(rename = "rowSpawn")]
-    row_spawn: Option<String>,
-}
-
 /// Tiles one step lit up or let go on purpose, beyond the ball and paddle moving.
 #[derive(Default)]
 struct Accents {
@@ -90,7 +75,7 @@ impl BehaviorWorld for BlockoutState {
     }
 
     fn init(config: Value) -> Result<BlockoutState, String> {
-        Ok(from_value(config))
+        Ok(from_value(&config))
     }
 
     fn on_input(
@@ -219,13 +204,12 @@ impl BehaviorWorld for BlockoutState {
     }
 }
 
-fn from_value(value: Value) -> BlockoutState {
-    let config: Config = serde_json::from_value(value).unwrap_or_default();
-    let start_rows = config.start_rows.unwrap_or(3).clamp(1, u64::from(MAX_ROWS)) as u8;
-    let restored = config.paddle.is_some();
-    let rows = config
-        .rows
-        .filter(|rows| {
+/// Reads a config or save field by field. One that places the paddle goes on as saved; else the
+/// game starts with a serve.
+fn from_value(data: &Value) -> BlockoutState {
+    let start_rows = number_field(data, "startRows", 3, 1, u64::from(MAX_ROWS)) as u8;
+    let rows = read_field(data, "rows")
+        .filter(|rows: &Vec<BlockRow>| {
             rows.len() == usize::from(start_rows)
                 && rows.iter().all(|row| row.blocks.len() == GRID_WIDTH)
         })
@@ -233,25 +217,21 @@ fn from_value(value: Value) -> BlockoutState {
         .unwrap_or_else(|| fresh_wall(start_rows));
     let mut state = BlockoutState {
         rows,
-        paddle: config.paddle.unwrap_or(2).min(GRID_WIDTH as u8 - PADDLE),
-        ball: config
-            .ball
-            .filter(|ball| ball.x <= RIGHT && ball.y <= TOP)
+        paddle: capped_field(data, "paddle", 2, GRID_WIDTH as u8 - PADDLE),
+        ball: read_field(data, "ball")
+            .filter(|ball: &Ball| ball.x <= RIGHT && ball.y <= TOP)
             .map(Ball::with_unit_velocity),
-        plan: config.plan.unwrap_or_default(),
-        serve_pause: config.serve_pause.unwrap_or(0).min(SERVE_PAUSE_TICKS),
-        rows_cleared: config.rows_cleared.unwrap_or(0),
-        cpu_skill_pct: config.cpu_skill_pct.unwrap_or(80).min(100) as u8,
+        plan: read_field(data, "plan").unwrap_or_default(),
+        serve_pause: capped_field(data, "servePause", 0, SERVE_PAUSE_TICKS),
+        rows_cleared: read_field(data, "rowsCleared").unwrap_or(0),
+        cpu_skill_pct: capped_field(data, "cpuSkillPct", 80, 100),
         start_rows,
-        row_spawn: config
-            .row_spawn
-            .filter(|mode| ROW_SPAWNS.contains(&mode.as_str()))
-            .unwrap_or_else(|| "new".into()),
+        row_spawn: option_field(data, "rowSpawn", ROW_SPAWNS, "new"),
         flash: None,
         struck: None,
         trigger_types: Vec::new(),
     };
-    if !restored {
+    if field(data, "paddle").is_none() {
         serve(&mut state);
     }
     let tiles = tiles(&state);

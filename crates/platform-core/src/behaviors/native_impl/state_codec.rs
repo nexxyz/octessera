@@ -87,6 +87,11 @@ pub(crate) fn field<'a>(data: &'a Value, key: &str) -> Option<&'a Value> {
     data.get(key).filter(|value| !value.is_null())
 }
 
+/// The field `key` read whole as a `T`, or `None` when it is missing or no such value.
+pub(crate) fn read_field<'a, T: Deserialize<'a>>(data: &'a Value, key: &str) -> Option<T> {
+    field(data, key).and_then(|value| T::deserialize(value).ok())
+}
+
 /// The items of the array field `key`, or `None` when it is missing, null or not an array.
 pub(crate) fn array_items<'a>(data: &'a Value, key: &str) -> Option<&'a [Value]> {
     field(data, key)

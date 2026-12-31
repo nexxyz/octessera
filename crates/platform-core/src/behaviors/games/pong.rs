@@ -8,12 +8,15 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
+use crate::behaviors::native_impl::state_codec::{
+    capped_field, field, number_field, option_field, read_field,
+};
 use crate::behaviors::native_impl::tile_strength::loudest_on_tile;
 use crate::behaviors::{BehaviorWorld, LitTile, PlayStyle};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use crate::palette::{BEHAVIOR_DIM_GREEN, BLACK, WHITE, YELLOW};
 use rand::Rng;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 
 const RIGHT: u8 = GRID_WIDTH as u8 - 1;
@@ -49,24 +52,6 @@ pub struct PongState {
     pub paddle_size: u8,
 }
 
-#[derive(Default, Deserialize)]
-struct Config {
-    ball: Option<Ball>,
-    paddles: Option<[u8; 2]>,
-    plan: Option<CpuPlan>,
-    score: Option<[u32; 2]>,
-    #[serde(rename = "servePause")]
-    serve_pause: Option<u8>,
-    #[serde(rename = "serveDir")]
-    serve_dir: Option<i8>,
-    #[serde(rename = "cpuSkillPct")]
-    cpu_skill_pct: Option<u64>,
-    #[serde(rename = "paddleSize")]
-    paddle_size: Option<u64>,
-    #[serde(rename = "colorScheme")]
-    color_scheme: Option<String>,
-}
-
 impl BehaviorWorld for PongState {
     fn play_style() -> PlayStyle {
         PlayStyle::Game
@@ -77,7 +62,7 @@ impl BehaviorWorld for PongState {
     }
 
     fn init(config: Value) -> Result<PongState, String> {
-        Ok(from_value(config))
+        Ok(from_value(&config))
     }
 
     fn on_input(mut state: PongState, input: DeviceInput, _: &mut BehaviorContext) -> PongState {
@@ -201,36 +186,34 @@ impl BehaviorWorld for PongState {
     }
 }
 
-fn from_value(value: Value) -> PongState {
-    let config: Config = serde_json::from_value(value).unwrap_or_default();
-    let paddle_size = config.paddle_size.unwrap_or(3).clamp(2, 4) as u8;
+/// Reads a config or save field by field. One that places the paddles goes on as saved; else the
+/// game starts with a serve.
+fn from_value(data: &Value) -> PongState {
+    let paddle_size = number_field(data, "paddleSize", 3, 2, 4) as u8;
     let center = center_start(paddle_size);
-    let restored = config.paddles.is_some();
     let mut state = PongState {
-        ball: config
-            .ball
-            .filter(|ball| ball.x <= RIGHT && ball.y <= TOP)
+        ball: read_field(data, "ball")
+            .filter(|ball: &Ball| ball.x <= RIGHT && ball.y <= TOP)
             .map(Ball::with_unit_velocity),
-        paddles: config
-            .paddles
+        paddles: read_field(data, "paddles")
             .unwrap_or([center; 2])
-            .map(|start| start.min(GRID_HEIGHT as u8 - paddle_size)),
-        plan: config.plan.unwrap_or_default(),
-        score: config.score.unwrap_or_default(),
-        serve_pause: config.serve_pause.unwrap_or(0).min(SERVE_PAUSE_TICKS),
-        serve_dir: if config.serve_dir.unwrap_or(1) < 0 {
+            .map(|start: u8| start.min(GRID_HEIGHT as u8 - paddle_size)),
+        plan: read_field(data, "plan").unwrap_or_default(),
+        score: read_field(data, "score").unwrap_or_default(),
+        serve_pause: capped_field(data, "servePause", 0, SERVE_PAUSE_TICKS),
+        serve_dir: if read_field(data, "serveDir").unwrap_or(1) < 0 {
             -1
         } else {
             1
         },
-        cpu_skill_pct: config.cpu_skill_pct.unwrap_or(80).min(100) as u8,
+        cpu_skill_pct: capped_field(data, "cpuSkillPct", 80, 100),
         paddle_size,
-        color_scheme: color_scheme(config.color_scheme),
+        color_scheme: option_field(data, "colorScheme", COLOR_SCHEMES, "classic"),
         trigger_types: Vec::new(),
         struck: None,
         paddle_setting: paddle_size,
     };
-    if !restored {
+    if field(data, "paddles").is_none() {
         let dir = serve_slope(false);
         serve(&mut state, dir);
     }
@@ -326,12 +309,6 @@ fn tiles(state: &PongState) -> Vec<bool> {
 
 fn center_start(paddle_size: u8) -> u8 {
     (GRID_HEIGHT as u8 - paddle_size) / 2
-}
-
-fn color_scheme(value: Option<String>) -> String {
-    value
-        .filter(|value| COLOR_SCHEMES.contains(&value.as_str()))
-        .unwrap_or_else(|| "classic".into())
 }
 
 #[cfg(test)]

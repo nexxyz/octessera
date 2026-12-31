@@ -1,6 +1,6 @@
 use crate::behavior::BehaviorContext;
 use crate::behaviors::pattern_music::{
-    pattern_init, pattern_on_input, pattern_on_tick, pattern_restore, pattern_save, set_setting,
+    pattern_init, pattern_on_input, pattern_on_tick, pattern_save, set_setting,
 };
 use crate::behaviors::PatternBehaviorState;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
@@ -211,14 +211,14 @@ fn edits_save_and_load_and_a_rebuild_from_settings_clears_them() {
         let edited = press(press(started(id), 6, 7), 2, 1);
         let saved = pattern_save(&edited).unwrap();
         assert_eq!(saved["edits"].as_array().unwrap().len(), 2, "{id}: {saved}");
-        let loaded = pattern_restore(id, saved.clone()).unwrap();
+        let loaded = pattern_init(id, saved.clone()).unwrap();
         assert_eq!(loaded.edits, edited.edits, "{id}");
         assert_eq!(loaded.tiles, edited.tiles, "{id}");
         assert_eq!(tick(loaded).tiles, tick(edited.clone()).tiles, "{id}");
 
         let mut old_save = saved;
         old_save.as_object_mut().unwrap().remove("edits");
-        assert!(pattern_restore(id, old_save).unwrap().edits.is_empty());
+        assert!(pattern_init(id, old_save).unwrap().edits.is_empty());
         let reset = pattern_init(id, json!({ "cycleLength": 8 })).unwrap();
         assert!(reset.edits.is_empty());
         assert!(pattern_save(&reset).unwrap().get("edits").is_none(), "{id}");
@@ -256,7 +256,7 @@ fn a_press_on_a_pattern_saved_while_it_stood_still_edits_the_tile_pressed() {
         for (shown, next) in [(5, 5), (5, 6), (5, 23), (22, 16), (9, 0)] {
             let mut still = ticked(started(id), shown);
             crate::behaviors::pattern_music::stand_at(&mut still, next);
-            let loaded = pattern_restore(id, pattern_save(&still).unwrap()).unwrap();
+            let loaded = pattern_init(id, pattern_save(&still).unwrap()).unwrap();
             assert_eq!(loaded.tiles, still.tiles, "{id}");
             for (x, y) in [(2, 1), (6, 7)] {
                 let expected = press(still.clone(), x, y);

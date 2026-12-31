@@ -2,8 +2,10 @@ use crate::behavior::{
     BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput, TileTriggerType,
 };
 use crate::behaviors::native_impl::config_items::{naming_item, number_item};
-use crate::behaviors::native_impl::grid_transitions::trigger_types_from_tiles;
-use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
+use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
+use crate::behaviors::native_impl::state_codec::{
+    array_items, number_field, read_field, tile_flags,
+};
 use crate::behaviors::KeptAtRestart;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
@@ -41,21 +43,6 @@ pub struct PatternBehaviorState {
     /// behavior.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub edits: Vec<PatternEdit>,
-}
-
-#[derive(Default, Deserialize)]
-struct PatternBehaviorConfig {
-    tiles: Option<Vec<bool>>,
-    phase: Option<u64>,
-    #[serde(rename = "densityPct")]
-    density_pct: Option<Value>,
-    #[serde(rename = "variationPct")]
-    variation_pct: Option<Value>,
-    #[serde(rename = "cycleLength")]
-    cycle_length: Option<Value>,
-    #[serde(rename = "pattern")]
-    seed: Option<Value>,
-    edits: Option<Vec<Value>>,
 }
 
 #[derive(Clone, Copy)]
@@ -104,11 +91,6 @@ pub fn pattern_spec(id: &str) -> Option<PatternBehaviorSpec> {
     SPECS.iter().find(|spec| spec.id == id).copied()
 }
 
-/// A saved pattern layer restores like a configured one: its saved fields override the seeded defaults.
-pub fn pattern_restore(kind: &str, data: Value) -> Result<PatternBehaviorState, String> {
-    pattern_init(kind, data)
-}
-
 /// Saves the step after the one the grid shows, not one counted on while it stood still: a press on
 /// the loaded tiles edits the step they show.
 pub fn pattern_save(state: &PatternBehaviorState) -> Result<Value, String> {
@@ -119,43 +101,34 @@ pub fn pattern_save(state: &PatternBehaviorState) -> Result<Value, String> {
     Ok(value)
 }
 
-pub fn pattern_init(kind: &str, config: Value) -> Result<PatternBehaviorState, String> {
+/// The pattern `kind` from a config or a save, which reads like one: its fields override the
+/// seeded defaults, and it shows its saved tiles, or without them draws its own.
+pub fn pattern_init(kind: &str, data: Value) -> Result<PatternBehaviorState, String> {
     let spec = pattern_spec(kind).ok_or_else(|| format!("unknown pattern {kind}"))?;
     let mut state = seeded(spec);
-    let mut restored_tiles = false;
-    if !config.is_null() {
-        let cfg: PatternBehaviorConfig = serde_json::from_value(config).unwrap_or_default();
-        if let Some(tiles) = cfg.tiles {
-            state.tiles = tiles;
-            restored_tiles = true;
-        }
-        if let Some(phase) = cfg.phase {
-            state.phase = phase;
-        }
-        state.density_pct = number_field(cfg.density_pct, state.density_pct, 100);
-        state.variation_pct = number_field(cfg.variation_pct, state.variation_pct, 100);
-        state.cycle_length = number_field(cfg.cycle_length, state.cycle_length, 32);
-        state.seed = seed_field(cfg.seed, state.seed);
-        state.edits = cfg
-            .edits
-            .unwrap_or_default()
-            .into_iter()
-            .filter_map(|edit| serde_json::from_value(edit).ok())
-            .collect();
-    }
-    state.kind = kind.to_string();
+    let number = |key, default: u8, max| number_field(&data, key, u64::from(default), 0, max) as u8;
+    state.phase = read_field(&data, "phase").unwrap_or(state.phase);
+    state.density_pct = number("densityPct", state.density_pct, 100);
+    state.variation_pct = number("variationPct", state.variation_pct, 100);
+    state.cycle_length = number("cycleLength", state.cycle_length, 32);
+    state.seed = number_field(&data, "pattern", u64::from(state.seed), 1, 9999) as u32;
+    state.edits = array_items(&data, "edits")
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|edit| PatternEdit::deserialize(edit).ok())
+        .collect();
     normalize(&mut state);
     state.shown = state.phase.saturating_sub(1);
-    if !restored_tiles {
+    let before = if array_items(&data, "tiles").is_some() {
+        state.tiles = tile_flags(&data, "tiles");
+        state.tiles.clone()
+    } else {
         let next = std::mem::replace(&mut state.phase, state.shown);
         recompute_tiles(&mut state);
         state.phase = next;
-    }
-    state.trigger_types = if restored_tiles {
-        restored_trigger_types(&state.tiles)
-    } else {
-        trigger_types_from_tiles(&[false; TILE_COUNT], &state.tiles)
+        vec![false; TILE_COUNT]
     };
+    state.trigger_types = trigger_types_from_tiles(&before, &state.tiles);
     Ok(state)
 }
 
@@ -307,31 +280,4 @@ fn normalize(state: &mut PatternBehaviorState) {
     } else {
         state.seed.clamp(1, 9999)
     };
-}
-
-fn number_field(value: Option<Value>, default: u8, max: u8) -> u8 {
-    value
-        .and_then(|value| value.as_i64())
-        .map(|value| value.clamp(0, i64::from(max)) as u8)
-        .unwrap_or(default)
-}
-
-fn seed_field(value: Option<Value>, default: u32) -> u32 {
-    value
-        .and_then(|value| value.as_i64())
-        .map(|value| value.clamp(1, 9999) as u32)
-        .unwrap_or(default)
-}
-
-fn restored_trigger_types(tiles: &[bool]) -> Vec<TileTriggerType> {
-    tiles
-        .iter()
-        .map(|tile| {
-            if *tile {
-                TileTriggerType::Stable
-            } else {
-                TileTriggerType::None
-            }
-        })
-        .collect()
 }

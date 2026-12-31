@@ -1,7 +1,7 @@
 use super::native_impl::config_items::CLEAR_GRID;
 use super::pattern_music::{
     self, pattern_config_menu, pattern_init, pattern_on_input, pattern_on_tick,
-    pattern_render_model, pattern_restore, pattern_save,
+    pattern_render_model, pattern_save,
 };
 use super::{cellular, fields, games, geometry, growth, listening, motion};
 use super::{play, BehaviorWorld, KeptAtRestart, LitTile, Pages, PatternBehaviorState, PlayStyle};
@@ -128,7 +128,7 @@ macro_rules! native_behaviors {
             pub fn deserialize(self, data: Value) -> Result<NativeBehaviorState, String> {
                 Ok(match self {
                     $(Self::$world => NativeBehaviorState::$world(<$state>::restore(data)?),)*
-                    _ => NativeBehaviorState::Pattern(pattern_restore(self.id(), data)?),
+                    _ => NativeBehaviorState::Pattern(pattern_init(self.id(), data)?),
                 })
             }
         }
