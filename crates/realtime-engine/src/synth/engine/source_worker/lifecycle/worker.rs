@@ -69,6 +69,8 @@ fn render(
         if should_panic {
             panic!("routing-tree worker test panic");
         }
+        #[cfg(test)]
+        test_controls.delay_render();
         work.render()
     }));
     CompletedEnvelope {

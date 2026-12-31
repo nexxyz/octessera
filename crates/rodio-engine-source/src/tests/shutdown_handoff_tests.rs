@@ -247,6 +247,36 @@ fn persistent_factory_worker_schedule_failure_joins_workers_without_reaper_or_ow
     }
 }
 
+/// The items reach the ring after the reaper last looked at it, so only its last drain is left.
+#[test]
+fn the_last_drain_frees_what_the_source_retired_just_before_it_dropped() {
+    let (_tx, rx) = event_queue();
+    let (retired_tx, retired_rx) = bounded(RETIREMENT_QUEUE_CAPACITY);
+    let (shutdown_tx, shutdown_rx) = bounded(1);
+    let (drop_tx, drop_rx) = mpsc::channel();
+    let mut source = EngineSource::with_engine(
+        rx,
+        TEST_SAMPLE_RATE,
+        128,
+        None,
+        Box::new(SynthEngine::new(TEST_SAMPLE_RATE)),
+        retired_tx,
+        shutdown_tx,
+    );
+    source.set_retired_drop_probe(drop_tx);
+    for _ in 0..RETIREMENT_QUEUE_CAPACITY {
+        source.retirement.retire_event(EngineEvent::AllNotesOff);
+    }
+    assert_eq!(source.retired_backlog_len(), 0);
+    drop(source);
+    let source_state = shutdown_rx.try_recv().expect("handed over source state");
+    assert!(drop_rx.try_recv().is_err());
+
+    source_state.free_after(retired_rx);
+
+    assert_eq!(drop_rx.try_iter().count(), RETIREMENT_QUEUE_CAPACITY);
+}
+
 #[test]
 fn inline_backlog_handoff_destroys_all_callback_payloads_on_reaper() {
     let (tx, mut source, hold_retired, reaper, drop_rx) = held_inline_source();

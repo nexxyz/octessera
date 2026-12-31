@@ -1,4 +1,6 @@
+use super::super::source_worker_load::SourceWorkerLoad;
 use super::super::*;
+use std::sync::atomic::Ordering;
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -133,5 +135,48 @@ fn a_failed_worker_drops_the_stale_worker_load_cpu_guard_follows() {
     );
     assert_eq!(disposition, SourceWorkerRenderDisposition::Fatal);
     assert_eq!(engine.audio_load_status().worker_utilization, None);
+    shutdown(lifecycle, runtime);
+}
+
+#[test]
+fn the_reported_load_keeps_a_slow_worker_one_when_worker_zero_answers_last() {
+    let (mut engine, lifecycle, mut runtime) = start_runtime(48_000);
+    let delay = Duration::from_millis(500);
+    runtime.set_deadline_for_test(Duration::from_secs(10));
+    runtime.test_controls[1]
+        .render_delay_ms
+        .store(delay.as_millis() as u64, Ordering::Release);
+    runtime.set_pause_for_parity_for_test(0, true);
+    assert!(runtime.dispatch_routing_tree_for_test(&engine, 128, engine.sample_clock));
+    let answered_by = Instant::now() + Duration::from_secs(10);
+    while runtime.in_flight_mask != 1 {
+        assert!(Instant::now() < answered_by);
+        runtime.accept_available_completions();
+        thread::yield_now();
+    }
+    runtime.set_pause_for_parity_for_test(0, false);
+    assert!(runtime.collect_wait_for_test(&mut engine));
+
+    let slow_worker_alone =
+        SourceWorkerLoad::new(128, 48_000).observe_quantum([0, delay.as_nanos() as u64]);
+    let reported = engine
+        .audio_load_status()
+        .worker_utilization
+        .expect("the workers' load");
+    assert!(reported >= slow_worker_alone as f32 / 1_000_000.0);
+    shutdown(lifecycle, runtime);
+}
+
+#[test]
+fn a_completion_of_another_quantum_ends_the_workers() {
+    let (mut engine, lifecycle, mut runtime) = start_runtime(48_000);
+    runtime.set_deadline_for_test(Duration::from_secs(1));
+    assert!(runtime.dispatch_routing_tree_for_test(&engine, 128, engine.sample_clock));
+    let stamp = runtime.expected_stamp.as_mut().expect("dispatched quantum");
+    stamp.quantum_sequence += 1;
+
+    assert!(!runtime.collect_wait_for_test(&mut engine));
+
+    assert_eq!(runtime.health(), SourceWorkerHealth::CompletionFailed);
     shutdown(lifecycle, runtime);
 }

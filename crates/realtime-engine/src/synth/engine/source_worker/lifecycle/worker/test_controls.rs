@@ -10,6 +10,8 @@ pub(in super::super::super) struct WorkerTestControls {
     pub(in super::super::super) pause_entered: AtomicBool,
     panic_on_job: AtomicBool,
     #[cfg(test)]
+    pub(in super::super::super) render_delay_ms: AtomicU64,
+    #[cfg(test)]
     pub(in super::super) reverse_completion: Arc<ReverseCompletion>,
 }
 
@@ -26,6 +28,15 @@ impl WorkerTestControls {
 
     pub(in super::super) fn panic_on_next_job(&self) {
         self.panic_on_job.store(true, Ordering::Release);
+    }
+
+    /// Makes each render take at least `render_delay_ms`.
+    #[cfg(test)]
+    pub(super) fn delay_render(&self) {
+        let delay = std::time::Duration::from_millis(self.render_delay_ms.load(Ordering::Acquire));
+        if !delay.is_zero() {
+            std::thread::sleep(delay);
+        }
     }
 
     /// Counts the job, holds it while paused and tells whether it has to panic.
