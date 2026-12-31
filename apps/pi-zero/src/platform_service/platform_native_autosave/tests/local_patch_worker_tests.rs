@@ -216,7 +216,7 @@ fn native_default_completion_hands_the_runner_only_the_saved_patch_header() {
         .drain_platform_results(64)
         .into_iter()
         .find_map(|result| match result {
-            crate::platform_service::platform_native_persistence::PlatformResult::NativeDefaultCompletion(completion) => completion.prepared,
+            crate::platform_service::platform_native_persistence::PlatformResult::NativeDefaultCompletion(completion) => completion.saved.ok(),
             _ => None,
         })
         .expect("the native default completion carries the prepared header");

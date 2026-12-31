@@ -1,11 +1,13 @@
-use crate::platform_service::platform_native_persistence::{
-    NativeAutosaveWrite, NativeDefaultCompletion, PlatformResult,
+use super::platform_native_persistence::{
+    save_error, save_failure, NativeAutosaveWrite, NativeDefaultCompletion, NativeSaveError,
+    PlatformResult,
+};
+use super::platform_service_store::{
+    check_patch_before_write, default_patch_path, save_backup, save_json,
 };
 use crate::user_data_transfer::StoreWriteBarrier;
-use playback_runtime::{
-    HostMessage, NativeStoreRequest, RuntimeErrorCode, RuntimeErrorDomain, RuntimeErrorFacts,
-    RuntimeStoreResult,
-};
+use playback_runtime::{HostMessage, RuntimeStoreResult};
+use serde_json::Value;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
@@ -21,112 +23,62 @@ pub(super) fn run(
         snapshot,
         generation,
     } = write;
-    let mut results = Vec::with_capacity(2);
-    match store_lock.lock() {
-        Ok(_guard)
-            if generation == store_write_barrier.current_generation()
-                && !store_write_barrier.is_blocked() =>
-        {
-            let payload = match snapshot.into_local_patch_payload() {
-                Ok(payload) => payload,
-                Err(message) => {
-                    append_failed_results(&mut results, default, backup, &message);
-                    return results;
-                }
-            };
-            if let Some(request) = default {
-                let result = save_default(store_dir, &payload);
-                let prepared = result
-                    .as_ref()
-                    .ok()
-                    .map(|()| Arc::new(playback_runtime::saved_patch_header(&payload)));
-                let result = match result {
-                    Ok(()) => RuntimeStoreResult::SaveDefaultResult {
-                        ok: true,
-                        is_auto: Some(true),
-                    },
-                    Err((code, message)) => failure(&request, code, message),
-                }
-                .with_identity(request.request_id().into(), Some(request.revision()));
-                results.push(PlatformResult::NativeDefaultCompletion(
-                    NativeDefaultCompletion { result, prepared },
-                ));
-            }
-            if let Some(request) = backup {
-                let result = match super::platform_service_store::check_patch_before_write(
-                    store_dir, &payload,
-                )
-                .and_then(|()| {
-                    super::platform_service_store::save_backup(store_dir, &payload)
-                        .map_err(|message| (RuntimeErrorCode::OperationFailed, message))
-                }) {
-                    Ok(()) => RuntimeStoreResult::SaveBackupResult { ok: true },
-                    Err((code, message)) => failure(&request, code, message),
-                }
-                .with_identity(request.request_id().into(), Some(request.revision()));
-                results.push(PlatformResult::Legacy(HostMessage::RuntimeResult {
-                    result,
-                }));
-            }
-        }
-        Ok(_) => append_failed_results(
-            &mut results,
-            default,
-            backup,
-            "store write cancelled because restore was confirmed",
-        ),
-        Err(_) => append_failed_results(&mut results, default, backup, "pi store is unavailable"),
-    }
-    results
-}
-
-fn save_default(
-    store_dir: &Path,
-    payload: &serde_json::Value,
-) -> Result<(), (RuntimeErrorCode, String)> {
-    super::platform_service_store::check_patch_before_write(store_dir, payload)?;
-    super::platform_service_store::save_json(
-        &super::platform_service_store::default_patch_path(store_dir),
-        payload,
-    )
-    .map_err(|message| (RuntimeErrorCode::OperationFailed, message))
-}
-
-fn append_failed_results(
-    results: &mut Vec<PlatformResult>,
-    default: Option<NativeStoreRequest>,
-    backup: Option<NativeStoreRequest>,
-    message: &str,
-) {
-    if let Some(request) = default {
-        results.push(PlatformResult::NativeDefaultCompletion(
-            NativeDefaultCompletion {
-                result: failure(&request, RuntimeErrorCode::OperationFailed, message.into())
+    let written = write_store(store_lock, store_write_barrier, generation, || {
+        let payload = snapshot.into_local_patch_payload().map_err(save_error)?;
+        let default = default.is_some().then(|| save_default(store_dir, &payload));
+        let backup = backup.is_some().then(|| {
+            check_patch_before_write(store_dir, &payload)?;
+            save_backup(store_dir, &payload).map_err(save_error)
+        });
+        Ok((default, backup))
+    });
+    let (default_saved, backup_saved) = match written {
+        Ok(saved) => saved,
+        Err(error) => (Some(Err(error.clone())), Some(Err(error))),
+    };
+    let default = default.zip(default_saved).map(|(request, saved)| {
+        PlatformResult::NativeDefaultCompletion(NativeDefaultCompletion {
+            request,
+            is_auto: Some(true),
+            saved,
+        })
+    });
+    let backup = backup.zip(backup_saved).map(|(request, saved)| {
+        PlatformResult::Legacy(match saved {
+            Ok(()) => HostMessage::RuntimeResult {
+                result: RuntimeStoreResult::SaveBackupResult { ok: true }
                     .with_identity(request.request_id().into(), Some(request.revision())),
-                prepared: None,
             },
+            Err((code, message)) => save_failure(&request, code, message),
+        })
+    });
+    default.into_iter().chain(backup).collect()
+}
+
+/// Runs `write` under the store lock, unless a restore was confirmed since the save was queued.
+pub(super) fn write_store<T>(
+    store_lock: &Mutex<()>,
+    store_write_barrier: &StoreWriteBarrier,
+    generation: u64,
+    write: impl FnOnce() -> Result<T, NativeSaveError>,
+) -> Result<T, NativeSaveError> {
+    let _guard = store_lock
+        .lock()
+        .map_err(|_| save_error("pi store is unavailable".into()))?;
+    if generation != store_write_barrier.current_generation() || store_write_barrier.is_blocked() {
+        return Err(save_error(
+            "store write cancelled because restore was confirmed".into(),
         ));
     }
-    if let Some(request) = backup {
-        let result = failure(&request, RuntimeErrorCode::OperationFailed, message.into())
-            .with_identity(request.request_id().into(), Some(request.revision()));
-        results.push(PlatformResult::Legacy(HostMessage::RuntimeResult {
-            result,
-        }));
-    }
+    write()
 }
 
-fn failure(
-    request: &NativeStoreRequest,
-    code: RuntimeErrorCode,
-    message: String,
-) -> RuntimeStoreResult {
-    RuntimeStoreResult::RuntimeFailure {
-        error: RuntimeErrorFacts::new(
-            RuntimeErrorDomain::Storage,
-            code,
-            request.operation().clone(),
-            Some(message),
-        ),
-    }
+/// Writes the default patch and returns its header.
+pub(super) fn save_default(
+    store_dir: &Path,
+    payload: &Value,
+) -> Result<Arc<Value>, NativeSaveError> {
+    check_patch_before_write(store_dir, payload)?;
+    save_json(&default_patch_path(store_dir), payload).map_err(save_error)?;
+    Ok(Arc::new(playback_runtime::saved_patch_header(payload)))
 }

@@ -46,7 +46,13 @@ fn stale_preset_result_does_not_attach_catalog_or_clear_newer_rename() {
     let old_failure = finish_platform_result(
         &service,
         &mut runner,
-        PlatformResult::Legacy(failure(&old, "test retry before late completion".into())),
+        PlatformResult::NativePresetCompletion(NativePresetCompletion {
+            request: old.clone(),
+            saved: Err((
+                RuntimeErrorCode::OperationFailed,
+                "test retry before late completion".into(),
+            )),
+        }),
     )
     .unwrap();
     playback
@@ -64,12 +70,14 @@ fn stale_preset_result_does_not_attach_catalog_or_clear_newer_rename() {
         },
     );
     let stale = PlatformResult::NativePresetCompletion(NativePresetCompletion {
-        result: RuntimeStoreResult::SavePresetResult {
-            name: "OldTarget".into(),
-            outcome: "created".into(),
-        }
-        .with_identity(old.request_id().into(), Some(old.revision())),
-        names: vec!["OldTarget".into()],
+        request: old,
+        saved: Ok(NativePresetSaved {
+            result: RuntimeStoreResult::SavePresetResult {
+                name: "OldTarget".into(),
+                outcome: "created".into(),
+            },
+            names: vec!["OldTarget".into()],
+        }),
     });
     assert!(finish_platform_result(&service, &mut runner, stale).is_none());
     assert_eq!(service.native_preset_write().unwrap().request, current);

@@ -9,9 +9,8 @@ use crate::user_data_transfer::{
     production_random_source, StoreWriteBarrier, UserDataTransferService,
 };
 use playback_runtime::{
-    HostMessage, NativeManualSaveRequest, NativeStoreRequest, RuntimeOperation,
-    RuntimePlatformEffect, RuntimePlatformRequest, RuntimeSetupPortalDisposition,
-    RuntimeStoreResult,
+    HostMessage, NativeManualSaveRequest, NativeStoreRequest, RuntimePlatformEffect,
+    RuntimePlatformRequest, RuntimeSetupPortalDisposition, RuntimeStoreResult,
 };
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
@@ -266,19 +265,20 @@ impl PiPlatformService {
                 .map_err(|_| "pi store write state is unavailable".to_string())?
                 .increment(named);
         }
-        self.jobs
-            .try_send(PlatformWorkItem::Legacy(job))
-            .map_err(|error| {
-                if let Some(named) = write_kind {
-                    if let Ok(mut pending) = self.legacy_patch_writes.lock() {
-                        pending.decrement(named);
-                    }
-                }
-                match error {
-                    TrySendError::Full(_) => "pi platform service queue is full".to_string(),
-                    TrySendError::Disconnected(_) => "pi platform service stopped".to_string(),
-                }
-            })
+        let sent = self.send_work(PlatformWorkItem::Legacy(job));
+        if let (Err(_), Some(named)) = (&sent, write_kind) {
+            if let Ok(mut pending) = self.legacy_patch_writes.lock() {
+                pending.decrement(named);
+            }
+        }
+        sent
+    }
+
+    fn send_work(&self, item: PlatformWorkItem) -> Result<(), String> {
+        self.jobs.try_send(item).map_err(|error| match error {
+            TrySendError::Full(_) => "pi platform service queue is full".to_string(),
+            TrySendError::Disconnected(_) => "pi platform service stopped".to_string(),
+        })
     }
 
     #[cfg(all(test, board_not_orange))]

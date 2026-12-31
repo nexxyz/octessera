@@ -169,21 +169,17 @@ fn restore_barrier_cancels_native_default_snapshot_waiting_in_worker() {
     drop(store_guard);
 
     crate::pi_store_test_support::wait_for_store_worker(&service);
-    let result = service
+    let completion = service
         .drain_platform_results(4)
         .into_iter()
         .find_map(|result| match result {
-            PlatformResult::NativeDefaultCompletion(completion) => Some(completion.result),
+            PlatformResult::NativeDefaultCompletion(completion) => Some(completion),
             PlatformResult::NativePresetCompletion(_) => None,
             PlatformResult::Legacy(_) => None,
         })
         .unwrap();
-    assert!(matches!(
-        result,
-        RuntimeStoreResult::Identified { request_id, result, .. }
-            if request_id == request.request_id()
-                && matches!(result.as_ref(), RuntimeStoreResult::RuntimeFailure { .. })
-    ));
+    assert_eq!(completion.request, request);
+    assert!(completion.saved.is_err());
     assert!(!store.join("default.patch.json").exists());
     drop(service);
     let _ = std::fs::remove_dir_all(root);

@@ -185,19 +185,10 @@ impl PiPlatformService {
             *current = Some(request.clone());
         }
         let has_default = write.default.is_some();
-        self.jobs
-            .try_send(PlatformWorkItem::NativeAutosave { write })
-            .map_err(|error| {
+        self.send_work(PlatformWorkItem::NativeAutosave { write })
+            .inspect_err(|_| {
                 if has_default {
                     *current = None;
-                }
-                match error {
-                    std::sync::mpsc::TrySendError::Full(_) => {
-                        "pi platform service queue is full".to_string()
-                    }
-                    std::sync::mpsc::TrySendError::Disconnected(_) => {
-                        "pi platform service stopped".to_string()
-                    }
                 }
             })
     }

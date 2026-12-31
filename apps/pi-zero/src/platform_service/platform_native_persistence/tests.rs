@@ -82,7 +82,7 @@ fn malformed_current_completions_clear_pending_and_stale_success_cannot_clear_re
         .expect("store gate entered");
 
     let mut requests = Vec::new();
-    for malformed_kind in 0..3 {
+    for malformed_kind in 0..2 {
         let snapshot = runner.capture_config_snapshot();
         let request = playback
             .next_native_store_request(RuntimeOperation::StoreSaveDefault, snapshot.revision());
@@ -95,30 +95,17 @@ fn malformed_current_completions_clear_pending_and_stale_success_cannot_clear_re
             )
             .is_none()
         );
-        let (completion_revision, prepared) = match malformed_kind {
-            0 => (Some(request.revision()), None),
-            1 => (
-                Some(request.revision()),
-                Some(Arc::new(json!({"revision": 999}))),
-            ),
-            _ => (
-                None,
-                Some(Arc::new(json!({"revision": request.revision()}))),
-            ),
+        let saved = match malformed_kind {
+            0 => Ok(Arc::new(json!({"revision": 999}))),
+            _ => Err((RuntimeErrorCode::OperationFailed, "test failure".into())),
         };
         let failure = finish_platform_result(
             &adapter.core.platform_service,
             &mut runner,
             PlatformResult::NativeDefaultCompletion(NativeDefaultCompletion {
-                result: RuntimeStoreResult::Identified {
-                    result: Box::new(RuntimeStoreResult::SaveDefaultResult {
-                        ok: true,
-                        is_auto: None,
-                    }),
-                    request_id: request.request_id().into(),
-                    revision: completion_revision,
-                },
-                prepared,
+                request: request.clone(),
+                is_auto: None,
+                saved,
             }),
         )
         .expect("current malformed completion should fail visibly");
@@ -164,15 +151,9 @@ fn malformed_current_completions_clear_pending_and_stale_success_cannot_clear_re
         .is_none()
     );
     let stale_success = PlatformResult::NativeDefaultCompletion(NativeDefaultCompletion {
-        result: RuntimeStoreResult::Identified {
-            result: Box::new(RuntimeStoreResult::SaveDefaultResult {
-                ok: true,
-                is_auto: None,
-            }),
-            request_id: requests[0].request_id().into(),
-            revision: Some(requests[0].revision()),
-        },
-        prepared: Some(Arc::new(json!({"revision": requests[0].revision()}))),
+        request: requests[0].clone(),
+        is_auto: None,
+        saved: Ok(Arc::new(json!({"revision": requests[0].revision()}))),
     });
     assert!(
         finish_platform_result(&adapter.core.platform_service, &mut runner, stale_success)

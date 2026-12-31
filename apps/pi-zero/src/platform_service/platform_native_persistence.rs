@@ -33,9 +33,17 @@ pub(crate) enum PlatformResult {
     NativePresetCompletion(NativePresetCompletion),
 }
 
+pub(crate) type NativeSaveError = (RuntimeErrorCode, String);
+
+pub(super) fn save_error(message: String) -> NativeSaveError {
+    (RuntimeErrorCode::OperationFailed, message)
+}
+
 pub(crate) struct NativeDefaultCompletion {
-    pub(crate) result: RuntimeStoreResult,
-    pub(crate) prepared: Option<Arc<Value>>,
+    pub(crate) request: NativeStoreRequest,
+    pub(crate) is_auto: Option<bool>,
+    /// The header of the patch that was written.
+    pub(crate) saved: Result<Arc<Value>, NativeSaveError>,
 }
 
 #[derive(Clone)]
@@ -52,6 +60,11 @@ pub(crate) struct NativeAutosaveWrite {
 }
 
 pub(crate) struct NativePresetCompletion {
+    pub(crate) request: NativeStoreRequest,
+    pub(crate) saved: Result<NativePresetSaved, NativeSaveError>,
+}
+
+pub(crate) struct NativePresetSaved {
     pub(crate) result: RuntimeStoreResult,
     pub(crate) names: Vec<String>,
 }
@@ -73,23 +86,12 @@ impl super::PiPlatformService {
             return Err("native default save is already pending".into());
         }
         *current = Some(request.clone());
-        self.jobs
-            .try_send(super::PlatformWorkItem::NativeDefault {
-                request,
-                snapshot: Box::new(snapshot),
-                generation: self.store_write_barrier.current_generation(),
-            })
-            .map_err(|error| {
-                *current = None;
-                match error {
-                    std::sync::mpsc::TrySendError::Full(_) => {
-                        "pi platform service queue is full".to_string()
-                    }
-                    std::sync::mpsc::TrySendError::Disconnected(_) => {
-                        "pi platform service stopped".to_string()
-                    }
-                }
-            })
+        self.send_work(PlatformWorkItem::NativeDefault {
+            request,
+            snapshot: Box::new(snapshot),
+            generation: self.store_write_barrier.current_generation(),
+        })
+        .inspect_err(|_| *current = None)
     }
 
     pub(crate) fn native_default_write(&self) -> Option<NativeStoreRequest> {
@@ -115,23 +117,12 @@ impl super::PiPlatformService {
             return Err("native preset save is already pending".into());
         }
         *current = Some(write.clone());
-        self.jobs
-            .try_send(super::PlatformWorkItem::NativePreset {
-                write,
-                snapshot: Box::new(snapshot),
-                generation: self.store_write_barrier.current_generation(),
-            })
-            .map_err(|error| {
-                *current = None;
-                match error {
-                    std::sync::mpsc::TrySendError::Full(_) => {
-                        "pi platform service queue is full".to_string()
-                    }
-                    std::sync::mpsc::TrySendError::Disconnected(_) => {
-                        "pi platform service stopped".to_string()
-                    }
-                }
-            })
+        self.send_work(PlatformWorkItem::NativePreset {
+            write,
+            snapshot: Box::new(snapshot),
+            generation: self.store_write_barrier.current_generation(),
+        })
+        .inspect_err(|_| *current = None)
     }
 
     pub(crate) fn native_preset_write(&self) -> Option<NativePresetWrite> {
@@ -141,26 +132,22 @@ impl super::PiPlatformService {
             .clone()
     }
 
-    pub(crate) fn clear_native_preset_write(&self, write: &NativePresetWrite) {
-        let mut current = self
-            .native_preset_write
+    /// Whether `request` was the pending preset save, which it no longer is.
+    fn finish_native_preset_write(&self, request: &NativeStoreRequest) -> bool {
+        self.native_preset_write
             .lock()
-            .unwrap_or_else(PoisonError::into_inner);
-        if current.as_ref().is_some_and(|current| {
-            current.request == write.request && current.manual == write.manual
-        }) {
-            *current = None;
-        }
+            .unwrap_or_else(PoisonError::into_inner)
+            .take_if(|write| write.request == *request)
+            .is_some()
     }
 
-    pub(crate) fn clear_native_default_write(&self, request: &NativeStoreRequest) {
-        let mut current = self
-            .native_default_write
+    /// Whether `request` was the pending default save, which it no longer is.
+    fn finish_native_default_write(&self, request: &NativeStoreRequest) -> bool {
+        self.native_default_write
             .lock()
-            .unwrap_or_else(PoisonError::into_inner);
-        if current.as_ref() == Some(request) {
-            *current = None;
-        }
+            .unwrap_or_else(PoisonError::into_inner)
+            .take_if(|pending| pending == request)
+            .is_some()
     }
 }
 
@@ -247,11 +234,19 @@ pub(crate) fn failure(
     request: &NativeStoreRequest,
     message: String,
 ) -> playback_runtime::HostMessage {
+    save_failure(request, RuntimeErrorCode::OperationFailed, message)
+}
+
+pub(super) fn save_failure(
+    request: &NativeStoreRequest,
+    code: RuntimeErrorCode,
+    message: String,
+) -> playback_runtime::HostMessage {
     playback_runtime::HostMessage::RuntimeResult {
         result: RuntimeStoreResult::RuntimeFailure {
             error: RuntimeErrorFacts::new(
                 RuntimeErrorDomain::Storage,
-                RuntimeErrorCode::OperationFailed,
+                code,
                 request.operation().clone(),
                 Some(message),
             )

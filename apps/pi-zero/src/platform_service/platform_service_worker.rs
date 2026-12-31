@@ -1,5 +1,7 @@
+use super::platform_native_autosave_worker::{save_default, write_store};
+use super::platform_native_persistence::{save_error, NativePresetSaved, NativeSaveError};
 use super::*;
-use playback_runtime::{NativeConfigSnapshot, RuntimeErrorCode};
+use playback_runtime::NativeConfigSnapshot;
 use std::path::Path;
 use std::thread;
 
@@ -58,19 +60,16 @@ fn run(context: PlatformWorkerContext) {
                 snapshot,
                 generation,
             } => {
-                let completion = native_default_completion(
-                    &store_dir,
-                    request,
-                    snapshot,
-                    generation,
-                    &store_lock,
-                    &store_write_barrier,
-                );
+                let saved = write_store(&store_lock, &store_write_barrier, generation, || {
+                    let payload = snapshot.into_local_patch_payload().map_err(save_error)?;
+                    save_default(&store_dir, &payload)
+                });
                 if results
                     .send_platform(PlatformResult::NativeDefaultCompletion(
                         NativeDefaultCompletion {
-                            result: completion.0,
-                            prepared: completion.1,
+                            request,
+                            is_auto: None,
+                            saved,
                         },
                     ))
                     .is_err()
@@ -84,14 +83,13 @@ fn run(context: PlatformWorkerContext) {
                 snapshot,
                 generation,
             } => {
-                let result = native_preset_worker_result(
-                    &store_dir,
-                    write,
-                    snapshot,
-                    generation,
-                    &store_lock,
-                    &store_write_barrier,
-                );
+                let saved = write_store(&store_lock, &store_write_barrier, generation, || {
+                    save_native_preset(&store_dir, &write, *snapshot)
+                });
+                let result = PlatformResult::NativePresetCompletion(NativePresetCompletion {
+                    request: write.request,
+                    saved,
+                });
                 if results.send_platform(result).is_err() {
                     break;
                 }
@@ -200,145 +198,18 @@ fn decrement_legacy_patch_write(
     }
 }
 
-fn native_default_completion(
-    store_dir: &Path,
-    request: NativeStoreRequest,
-    snapshot: Box<NativeConfigSnapshot>,
-    generation: u64,
-    store_lock: &Mutex<()>,
-    store_write_barrier: &StoreWriteBarrier,
-) -> (RuntimeStoreResult, Option<Arc<serde_json::Value>>) {
-    let result = match store_lock.lock() {
-        Ok(_guard)
-            if generation == store_write_barrier.current_generation()
-                && !store_write_barrier.is_blocked() =>
-        {
-            let failed = |message: String| (RuntimeErrorCode::OperationFailed, message);
-            let saved = snapshot
-                .into_local_patch_payload()
-                .map_err(failed)
-                .and_then(|payload| {
-                    super::platform_service_store::check_patch_before_write(store_dir, &payload)?;
-                    super::platform_service_store::save_json(
-                        &super::platform_service_store::default_patch_path(store_dir),
-                        &payload,
-                    )
-                    .map_err(failed)?;
-                    Ok(payload)
-                });
-            match saved {
-                Ok(payload) => (
-                    RuntimeStoreResult::SaveDefaultResult {
-                        ok: true,
-                        is_auto: None,
-                    },
-                    Some(Arc::new(playback_runtime::saved_patch_header(&payload))),
-                ),
-                Err((code, message)) => (native_failure(&request, code, message), None),
-            }
-        }
-        Ok(_) => (
-            native_failure(
-                &request,
-                RuntimeErrorCode::OperationFailed,
-                "store write cancelled because restore was confirmed".into(),
-            ),
-            None,
-        ),
-        Err(_) => (
-            native_failure(
-                &request,
-                RuntimeErrorCode::OperationFailed,
-                "pi store is unavailable".into(),
-            ),
-            None,
-        ),
-    };
-    (
-        result
-            .0
-            .with_identity(request.request_id().to_string(), Some(request.revision())),
-        result.1,
-    )
-}
-
-fn native_failure(
-    request: &NativeStoreRequest,
-    code: RuntimeErrorCode,
-    message: String,
-) -> RuntimeStoreResult {
-    RuntimeStoreResult::RuntimeFailure {
-        error: playback_runtime::RuntimeErrorFacts::new(
-            playback_runtime::RuntimeErrorDomain::Storage,
-            code,
-            request.operation().clone(),
-            Some(message),
-        )
-        .with_preset_name(request.preset_name().map(str::to_owned)),
-    }
-}
-
-fn native_preset_worker_result(
-    store_dir: &Path,
-    write: NativePresetWrite,
-    snapshot: Box<NativeConfigSnapshot>,
-    generation: u64,
-    store_lock: &Mutex<()>,
-    store_write_barrier: &StoreWriteBarrier,
-) -> PlatformResult {
-    let completion = match store_lock.lock() {
-        Ok(_guard)
-            if generation == store_write_barrier.current_generation()
-                && !store_write_barrier.is_blocked() =>
-        {
-            save_native_preset(store_dir, &write, *snapshot)
-        }
-        Ok(_) => Err((
-            RuntimeErrorCode::OperationFailed,
-            "store write cancelled because restore was confirmed".into(),
-        )),
-        Err(_) => Err((
-            RuntimeErrorCode::OperationFailed,
-            "pi store is unavailable".into(),
-        )),
-    };
-    match completion {
-        Ok(completion) => PlatformResult::NativePresetCompletion(completion),
-        Err((code, message)) => PlatformResult::Legacy(HostMessage::RuntimeResult {
-            result: RuntimeStoreResult::RuntimeFailure {
-                error: playback_runtime::RuntimeErrorFacts::new(
-                    playback_runtime::RuntimeErrorDomain::Storage,
-                    code,
-                    RuntimeOperation::StoreSavePreset,
-                    Some(message),
-                )
-                .with_preset_name(write.request.preset_name().map(str::to_owned))
-                .with_identity(
-                    Some(write.request.request_id().into()),
-                    Some(write.request.revision()),
-                ),
-            }
-            .with_identity(
-                write.request.request_id().into(),
-                Some(write.request.revision()),
-            ),
-        }),
-    }
-}
-
 fn save_native_preset(
     store_dir: &Path,
     write: &NativePresetWrite,
     snapshot: NativeConfigSnapshot,
-) -> Result<NativePresetCompletion, (RuntimeErrorCode, String)> {
-    let failed = |message: String| (RuntimeErrorCode::OperationFailed, message);
+) -> Result<NativePresetSaved, NativeSaveError> {
     let NativeManualSaveRequest::Preset {
         name,
         mode,
         rename_from,
     } = &write.manual
     else {
-        return Err(failed(
+        return Err(save_error(
             "native preset worker received a default save".into(),
         ));
     };
@@ -346,14 +217,14 @@ fn save_native_preset(
         if source != name {
             let taken = mode.is_none()
                 && store_files::rename_target_taken(store_dir, source, name)
-                    .map_err(|error| failed(format!("Rename {source} failed: {error}")))?;
+                    .map_err(|error| save_error(format!("Rename {source} failed: {error}")))?;
             if taken {
-                return Err(failed(format!(
+                return Err(save_error(format!(
                     "Rename {source} failed: preset already exists"
                 )));
             }
             store_files::rename_preset(store_dir, source, name)
-                .map_err(|error| failed(format!("Rename {source} failed: {error}")))?;
+                .map_err(|error| save_error(format!("Rename {source} failed: {error}")))?;
         }
         RuntimeStoreResult::RenamePresetResult {
             from: source.clone(),
@@ -361,31 +232,27 @@ fn save_native_preset(
         }
     } else {
         let existed = store_files::preset_exists(store_dir, name)
-            .map_err(|error| failed(format!("Save {name} failed: {error}")))?;
+            .map_err(|error| save_error(format!("Save {name} failed: {error}")))?;
         if existed && mode.is_none() {
-            return Err(failed(format!("Save {name} failed: preset already exists")));
+            return Err(save_error(format!(
+                "Save {name} failed: preset already exists"
+            )));
         }
         let payload = snapshot
             .into_portable_patch_payload()
-            .map_err(|error| failed(format!("Save {name} failed: {error}")))?;
+            .map_err(|error| save_error(format!("Save {name} failed: {error}")))?;
         super::platform_service_store::check_patch_before_write(store_dir, &payload)
             .map_err(|(code, error)| (code, format!("Save {name} failed: {error}")))?;
         store_files::save_preset(store_dir, name, &payload)
-            .map_err(|error| failed(format!("Save {name} failed: {error}")))?;
+            .map_err(|error| save_error(format!("Save {name} failed: {error}")))?;
         RuntimeStoreResult::SavePresetResult {
             name: name.clone(),
             outcome: if existed { "overwritten" } else { "created" }.into(),
         }
     };
     let names = super::platform_service_store::list_presets(store_dir)
-        .map_err(|error| failed(format!("Preset catalog refresh failed: {error}")))?;
-    Ok(NativePresetCompletion {
-        result: result.with_identity(
-            write.request.request_id().into(),
-            Some(write.request.revision()),
-        ),
-        names,
-    })
+        .map_err(|error| save_error(format!("Preset catalog refresh failed: {error}")))?;
+    Ok(NativePresetSaved { result, names })
 }
 
 fn job_requires_store_lock(kind: &PlatformJobKind) -> bool {
