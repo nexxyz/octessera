@@ -202,7 +202,8 @@ fn an_unreadable_field_of_a_game_or_a_pattern_loses_only_itself() {
         for key in saved.as_object().unwrap().keys() {
             let mut edited = saved.clone();
             edited[key.as_str()] = json!("x");
-            let named = (key != "kind").then(|| key.clone());
+            // A pattern's kind comes with its layer, and a world without edits saves none to compare.
+            let named = (key != "kind" && key != "edits").then(|| key.clone());
             assert_eq!(
                 unreadable(behavior, &edited, true),
                 Some(named.into_iter().collect()),
