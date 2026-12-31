@@ -235,7 +235,7 @@ fn continuous_deadline_uses_attempt_time_for_a_long_row() {
 }
 
 #[test]
-fn selected_row_deadline_uses_the_auto_map_prefixed_line() {
+fn a_row_beside_aux_caps_scrolls_from_a_shorter_label_than_without_them() {
     let mut runner = runner_at(Instant::now());
     let instrument_children = &runner.menu.root.children[2].children[0].children;
     let synth_group = instrument_children
@@ -248,16 +248,18 @@ fn selected_row_deadline_uses_the_auto_map_prefixed_line() {
         .position(|item| item.label == "Filter")
         .expect("filter group should exist");
     runner.menu.state.stack = vec![2, 0, 2, filter];
-    let mut menu = runner.menu.snapshot();
-    menu.lines = vec!["Cutoff".into()];
-    menu.full_lines = vec![Some("a".repeat(DISPLAY_LINE_WIDTH))];
-    menu.line_keys = vec![Some("instruments.0.synth.filter.cutoffHz".into())];
-    menu.line_actions = vec![None];
-    menu.selected_row = Some(0);
-
-    let line = selected_menu_presentation_line(&runner, &menu)
-        .expect("selected menu line should be available");
-    assert!(line.chars().count() > DISPLAY_LINE_WIDTH);
+    let shortest_scrolling_label = |runner: &NativeRunner| {
+        let mut menu = runner.menu.snapshot();
+        let selected = menu.selected_row.expect("selected row");
+        (1..64).find(|length| {
+            menu.rows[selected].as_mut().expect("row parts").label = "a".repeat(*length);
+            selected_menu_label_overflows(runner, &menu)
+        })
+    };
+    let beside_caps = shortest_scrolling_label(&runner).expect("a long label scrolls");
+    runner.aux_auto_map_enabled = false;
+    let without_caps = shortest_scrolling_label(&runner).expect("a long label scrolls");
+    assert!(beside_caps < without_caps);
 }
 
 #[test]

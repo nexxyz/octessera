@@ -25,7 +25,6 @@ pub(in crate::native_runner) struct DisplaySnapshot {
     pub(in crate::native_runner) lines: Vec<String>,
     pub(in crate::native_runner) colors: Vec<u16>,
     pub(in crate::native_runner) bar_values: Vec<Option<NativeMenuBarValue>>,
-    pub(in crate::native_runner) full_lines: Vec<Option<String>>,
     pub(in crate::native_runner) rows: Vec<Option<OledMenuRowInput>>,
     pub(in crate::native_runner) scroll: Option<DisplayScrollMetadata>,
     pub(in crate::native_runner) selected_row: Option<usize>,
@@ -51,7 +50,6 @@ impl DisplaySnapshot {
             lines,
             colors: vec![platform_core::palette::WHITE_RGB565; line_count],
             bar_values: vec![None; line_count],
-            full_lines: vec![None; line_count],
             rows: vec![None; line_count],
             scroll: None,
             selected_row,
@@ -123,28 +121,10 @@ impl NativeRunner {
             }
         }
         if display.body_layout != OledDisplayLayout::Card {
-            display.lines = display
-                .lines
-                .into_iter()
-                .take(OLED_BODY_ROWS)
-                .enumerate()
-                .map(|(row, line)| {
-                    if display.selected_row == Some(row)
-                        && (!self.menu.state.editing || selected_link_instrument_target)
-                    {
-                        clip_display_line(
-                            &scroll_display_line_once(
-                                &line,
-                                display.full_lines.get(row).and_then(|line| line.as_deref()),
-                                self.display.menu_scroll_offset,
-                            ),
-                            DISPLAY_LINE_WIDTH,
-                        )
-                    } else {
-                        clip_display_line(&line, DISPLAY_LINE_WIDTH)
-                    }
-                })
-                .collect();
+            display.lines.truncate(OLED_BODY_ROWS);
+            for line in &mut display.lines {
+                *line = clip_display_line(line, DISPLAY_LINE_WIDTH);
+            }
             let font = OledFont::from_setting(&self.display.ui.main_font);
             if !self.menu.state.editing || selected_link_instrument_target {
                 scroll_selected_label(&mut display, self.display.menu_scroll_offset, font);
@@ -154,36 +134,11 @@ impl NativeRunner {
         }
         display.colors.truncate(display.lines.len());
         display.bar_values.truncate(display.lines.len());
-        display.full_lines.truncate(display.lines.len());
         display.rows.truncate(display.lines.len());
         display
     }
 }
 
-fn scroll_display_line_once(line: &str, full_line: Option<&str>, ticks: usize) -> String {
-    let Some(full_line) = full_line else {
-        return line.to_string();
-    };
-    let chars = full_line.chars().collect::<Vec<_>>();
-    if chars.len() <= DISPLAY_LINE_WIDTH {
-        if ticks < SELECTED_LINE_SCROLL_TICKS_PER_CHAR || full_line == line {
-            return line.to_string();
-        }
-        return full_line.to_string();
-    }
-    if ticks < SELECTED_LINE_SCROLL_TICKS_PER_CHAR {
-        return line.to_string();
-    }
-    let mut padded = chars;
-    padded.extend(SELECTED_LINE_SCROLL_GAP);
-    let offset = (ticks / SELECTED_LINE_SCROLL_TICKS_PER_CHAR - 1) % padded.len();
-    (0..DISPLAY_LINE_WIDTH)
-        .map(|index| padded[(offset + index) % padded.len()])
-        .collect()
-}
-
-/// Scrolls the selected row's label, or a picker's value, through its slot when it is wider
-/// than its room.
 /// A text row being edited shows the part of its value that keeps the cursor in view.
 fn keep_text_cursor_in_view(display: &mut DisplaySnapshot, font: OledFont) {
     let Some(index) = display.selected_row else {
@@ -202,6 +157,8 @@ fn keep_text_cursor_in_view(display: &mut DisplaySnapshot, font: OledFont) {
     }
 }
 
+/// Scrolls the selected row's label, or a picker's value, through its slot when it is wider
+/// than its room.
 fn scroll_selected_label(display: &mut DisplaySnapshot, ticks: usize, font: OledFont) {
     if ticks < SELECTED_LINE_SCROLL_TICKS_PER_CHAR {
         return;
@@ -280,7 +237,6 @@ fn menu_display(
     menu: crate::native_menu::NativeMenuSnapshot,
 ) -> DisplaySnapshot {
     let mut lines = Vec::with_capacity(menu.lines.len());
-    let mut full_lines = Vec::with_capacity(menu.lines.len());
     let mut rows = Vec::with_capacity(menu.lines.len());
     let manual = runner.manual_aux_slots();
     let focus_path = runner.menu.current_focus_path();
@@ -294,9 +250,7 @@ fn menu_display(
                 .get(row)
                 .and_then(|action| action.as_ref()),
         );
-        let (line, full_line) = menu_row_presentation(&menu, row, line.clone(), cap);
-        lines.push(line);
-        full_lines.push(full_line);
+        lines.push(with_cap_prefix(line, cap));
         rows.push(
             menu.rows
                 .get(row)
@@ -318,7 +272,6 @@ fn menu_display(
         lines,
         colors: menu.colors,
         bar_values: menu.bar_values,
-        full_lines,
         rows,
         scroll: menu.scroll.map(|scroll| DisplayScrollMetadata {
             scroll_offset: scroll.scroll_offset,
@@ -329,44 +282,15 @@ fn menu_display(
     }
 }
 
-pub(in crate::native_runner) fn selected_menu_presentation_line(
-    runner: &NativeRunner,
-    menu: &NativeMenuSnapshot,
-) -> Option<String> {
-    let row = menu.selected_row?;
-    let line = menu.lines.get(row)?.clone();
-    let cap = runner.aux_cap_for_line(
-        &runner.manual_aux_slots(),
-        &runner.menu.current_focus_path(),
-        menu.line_keys.get(row).and_then(|key| key.as_deref()),
-        menu.line_actions
-            .get(row)
-            .and_then(|action| action.as_ref()),
-    );
-    let (line, full_line) = menu_row_presentation(menu, row, line, cap);
-    Some(full_line.unwrap_or(line))
-}
-
-fn menu_row_presentation(
-    menu: &NativeMenuSnapshot,
-    row: usize,
-    line: String,
-    cap: Option<(OledAuxCap, bool)>,
-) -> (String, Option<String>) {
-    let prefix = cap.map(|(cap, press)| {
-        format!(
-            "{}{}{}",
-            if cap.shift { "S" } else { "" },
-            cap.encoder,
-            if press { '!' } else { '-' }
-        )
-    });
-    let full_line = menu
-        .full_lines
-        .get(row)
-        .and_then(|line| line.clone())
-        .map(|full_line| prefix_line(full_line, prefix.clone()));
-    (prefix_line(line, prefix), full_line)
+fn with_cap_prefix(line: &str, cap: Option<(OledAuxCap, bool)>) -> String {
+    let Some((cap, press)) = cap else {
+        return line.into();
+    };
+    let bank = if cap.shift { "S" } else { "" };
+    let separator = if press { '!' } else { '-' };
+    let body = line.trim_start_matches(' ');
+    let body = body.strip_prefix('!').filter(|_| press).unwrap_or(body);
+    format!("{bank}{}{separator}{body}", cap.encoder)
 }
 
 fn menu_row_input(
@@ -389,22 +313,6 @@ fn menu_row_input(
         preview,
         active: row.active,
     }
-}
-
-fn prefix_line(line: String, prefix: Option<String>) -> String {
-    let Some(prefix) = prefix else {
-        return line;
-    };
-    if let Some(stripped) = line.strip_prefix('!') {
-        return format!("{prefix}{stripped}");
-    }
-    let indent = line.chars().take_while(|ch| *ch == ' ').count();
-    let body = &line[indent..];
-    if prefix.ends_with('!') {
-        let stripped = body.strip_prefix('!').unwrap_or(body);
-        return format!("{prefix}{stripped}");
-    }
-    format!("{prefix}{body}")
 }
 
 #[cfg(test)]

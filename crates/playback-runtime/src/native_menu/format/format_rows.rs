@@ -1,10 +1,3 @@
-pub(in crate::native_menu) fn format_full_param_line(label: &str, value: &str) -> String {
-    if value.is_empty() {
-        return format_menu_line(label);
-    }
-    format_menu_line(&format!("{label} {value}"))
-}
-
 pub(in crate::native_menu) fn format_param_line(label: &str, value: &str) -> String {
     if value.is_empty() {
         return format_menu_line(label);

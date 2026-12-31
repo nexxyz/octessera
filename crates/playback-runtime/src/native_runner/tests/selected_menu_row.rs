@@ -29,15 +29,16 @@ fn selected_item_snapshot_presents_the_same_selected_line_as_the_full_menu() {
                 runner.menu.leave_hidden_row();
                 let full = runner.menu.snapshot();
                 let selected = runner.menu.selected_item_snapshot();
-                assert_eq!(
-                    super::super::snapshot::display::selected_menu_presentation_line(
-                        &runner, &full
-                    ),
-                    super::super::snapshot::display::selected_menu_presentation_line(
-                        &runner, &selected
-                    ),
-                    "{path:?} editing={editing}"
-                );
+                let row = |snapshot: &crate::native_menu::NativeMenuSnapshot| {
+                    snapshot.selected_row.map(|row| {
+                        (
+                            snapshot.lines[row].clone(),
+                            snapshot.rows[row].clone(),
+                            snapshot.bar_values[row].clone(),
+                        )
+                    })
+                };
+                assert_eq!(row(&full), row(&selected), "{path:?} editing={editing}");
                 let key = |snapshot: &crate::native_menu::NativeMenuSnapshot| {
                     snapshot
                         .selected_row

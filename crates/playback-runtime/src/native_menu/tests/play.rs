@@ -164,22 +164,22 @@ pub(crate) fn xy_menu_orders_and_formats_smoothing() {
     menu.set_number_value_for_key("play.xy.smoothingMs", 0);
     assert_eq!(
         menu.snapshot()
-            .full_lines
+            .rows
             .iter()
             .flatten()
-            .find(|line| line.contains("Glide"))
-            .map(String::as_str),
-        Some("  Glide Off")
+            .find(|row| row.label == "Glide")
+            .map(|row| row.value.as_str()),
+        Some("Off")
     );
     menu.set_number_value_for_key("play.xy.smoothingMs", 120);
     assert_eq!(
         menu.snapshot()
-            .full_lines
+            .rows
             .iter()
             .flatten()
-            .find(|line| line.contains("Glide"))
-            .map(String::as_str),
-        Some("  Glide 120ms")
+            .find(|row| row.label == "Glide")
+            .map(|row| row.value.as_str()),
+        Some("120ms")
     );
 }
 

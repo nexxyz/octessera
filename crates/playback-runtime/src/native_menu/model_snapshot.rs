@@ -1,6 +1,4 @@
-use super::format::{
-    format_item_bar_value, format_item_full_selected_line, format_item_row, section_color_for_label,
-};
+use super::format::{format_item_bar_value, format_item_row, section_color_for_label};
 use super::{
     NativeMenuItem, NativeMenuModel, NativeMenuPick, NativeMenuRowKind, NativeMenuScrollMetadata,
     NativeMenuSnapshot, NativeMenuValue,
@@ -66,7 +64,6 @@ impl NativeMenuModel {
             scroll: None,
             line_keys: Vec::with_capacity(rows),
             line_actions: Vec::with_capacity(rows),
-            full_lines: Vec::with_capacity(rows),
             rows: Vec::with_capacity(rows),
             selected_row: None,
             selected_action: None,
@@ -109,7 +106,6 @@ fn empty_snapshot(path: String, section_color: u16) -> NativeMenuSnapshot {
         }),
         line_keys: vec![None],
         line_actions: vec![None],
-        full_lines: vec![None],
         rows: vec![None],
         selected_row: Some(0),
         selected_action: None,
@@ -158,12 +154,6 @@ fn push_item_row(
     });
     snapshot.line_keys.push(item.key.clone());
     snapshot.line_actions.push(selected_action(item));
-    snapshot.full_lines.push(
-        (selected && (!editing || super::format::is_link_instrument_target(item)))
-            .then(|| format_item_full_selected_line(item))
-            .flatten()
-            .map(|full| full + incoming.as_deref().unwrap_or("")),
-    );
     snapshot.bar_values.push(match incoming {
         Some(_) => None,
         None => format_item_bar_value(item, &model.numeric_display_mode),

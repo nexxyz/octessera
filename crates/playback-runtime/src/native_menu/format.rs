@@ -8,10 +8,7 @@ use crate::native_menu::numeric_edit::curve_fraction;
 mod format_rows;
 mod format_status;
 
-use format_rows::{
-    clip_menu_value, format_action_menu_line, format_full_param_line, format_menu_line,
-    format_param_line,
-};
+use format_rows::{clip_menu_value, format_action_menu_line, format_menu_line, format_param_line};
 pub(in crate::native_menu) use format_status::{
     abbreviate_path, section_color_for_label, section_color_from_path,
 };
@@ -175,62 +172,6 @@ pub(super) fn is_link_instrument_target(item: &NativeMenuItem) -> bool {
 /// An event's Inst row: it offers the instrument slots by name.
 pub(crate) fn is_link_instrument_key(key: &str) -> bool {
     key.starts_with("layers.") && key.contains(".link.mapping.") && key.ends_with(".slot")
-}
-
-pub(super) fn format_item_full_selected_line(item: &NativeMenuItem) -> Option<String> {
-    match &item.value {
-        NativeMenuValue::Group => {
-            let label = if item.children.is_empty() {
-                item.label.clone()
-            } else {
-                format!("{} >", item.label)
-            };
-            Some(format_menu_line(&label))
-        }
-        NativeMenuValue::Enum { options, selected } if !item.children.is_empty() => {
-            Some(format_menu_line(&format!(
-                "{}: {} >",
-                item.label,
-                format_display_value(
-                    item.key.as_deref(),
-                    options.get(*selected).cloned().unwrap_or_default(),
-                )
-            )))
-        }
-        NativeMenuValue::Enum { options, selected } => Some(format_full_param_line(
-            &item.label,
-            &format_display_value(
-                item.key.as_deref(),
-                options.get(*selected).cloned().unwrap_or_default(),
-            ),
-        )),
-        NativeMenuValue::Number { value, .. } => Some(format_full_param_line(
-            &item.label,
-            &format_display_value(item.key.as_deref(), *value),
-        )),
-        NativeMenuValue::Bool { value } => Some(format_full_param_line(
-            &item.label,
-            if *value { "On" } else { "Off" },
-        )),
-        NativeMenuValue::Text { value, .. } => Some(format_menu_line(&format!(
-            "{} {}",
-            item.label,
-            if value.is_empty() { "(empty)" } else { value }
-        ))),
-        NativeMenuValue::Action(_) => item
-            .key
-            .as_deref()
-            .and_then(|key| key.strip_prefix("sample.loaded:"))
-            .and_then(|rest| rest.splitn(3, ':').nth(2))
-            .map(|path| {
-                let display = match item.label.split_once(": ") {
-                    Some((slot, name)) if !name.starts_with("N/A-") => format!("{slot}: {path}"),
-                    _ => item.label.clone(),
-                };
-                format_menu_line(&format!("{display} >"))
-            })
-            .or_else(|| Some(format_action_menu_line(&item.label))),
-    }
 }
 
 /// In `bar` Num Style every bar-type number row carries its bar, selected or not.

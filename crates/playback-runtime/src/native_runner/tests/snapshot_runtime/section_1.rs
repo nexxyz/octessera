@@ -194,15 +194,19 @@ pub(crate) fn selected_group_row_scrolls_full_link_target_label() {
     runner.display.menu_scroll_offset = 0;
     let initial = runner.snapshot().unwrap();
     let selected_row = initial["selectedRow"].as_u64().unwrap() as usize;
-    let initial_line = initial["display"]["lines"][selected_row].as_str().unwrap();
-    assert!(!initial_line.contains("Cutoff >"));
+    let label = |snapshot: &Value| {
+        snapshot["display"]["rows"][selected_row]["label"]
+            .as_str()
+            .unwrap()
+            .to_owned()
+    };
+    assert!(label(&initial).ends_with("L2 X Filter Cutoff"));
 
     runner.display.menu_scroll_offset = 36;
-    let scrolled = runner.snapshot().unwrap();
-    let scrolled_line = scrolled["display"]["lines"][selected_row].as_str().unwrap();
+    let scrolled = label(&runner.snapshot().unwrap());
     assert!(
-        scrolled_line.contains("L2 X Filter Cutoff >"),
-        "scrolled line was {scrolled_line:?}"
+        scrolled.contains("Filter Cutoff   "),
+        "scrolled label was {scrolled:?}"
     );
 }
 

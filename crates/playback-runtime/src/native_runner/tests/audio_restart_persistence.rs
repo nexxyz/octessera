@@ -108,9 +108,12 @@ fn assert_dialog_lines_fit(snapshot: &Value) {
 }
 
 fn assert_menu_lines_fit(runner: &NativeRunner) {
-    for line in runner.menu.snapshot().full_lines.iter().flatten() {
-        assert!(line.chars().count() <= 19, "{line}");
-    }
+    let menu = runner.menu.snapshot();
+    assert!(
+        !super::super::snapshot::display::selected_menu_label_overflows(runner, &menu),
+        "{:?}",
+        menu.rows
+    );
 }
 
 #[derive(Default)]

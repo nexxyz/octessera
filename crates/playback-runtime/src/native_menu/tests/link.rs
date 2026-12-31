@@ -281,10 +281,6 @@ pub(crate) fn link_instrument_targets_show_the_full_name_only_on_the_selected_ro
         parts.value,
         "I1: An Instrument Name Longer Than One OLED Line"
     );
-    assert_eq!(
-        selected.full_lines[row].as_deref(),
-        Some("  Tile On Inst I1: An Instrument Name Longer Than One OLED Line")
-    );
     assert!(selected.lines.len() <= 8);
 
     menu.state.editing = true;
@@ -292,7 +288,6 @@ pub(crate) fn link_instrument_targets_show_the_full_name_only_on_the_selected_ro
     assert_eq!(editing.selected_row, Some(row));
     assert_eq!(editing.lines.len(), selected.lines.len());
     assert_eq!(editing.rows[row], selected.rows[row]);
-    assert_eq!(editing.full_lines[row], selected.full_lines[row]);
 
     let item = menu.current_item();
     let (line, parts) = super::format::format_item_row(item, false, false);
@@ -343,9 +338,10 @@ pub(crate) fn event_section_rows_fit_one_page() {
     let selected = menu.snapshot();
     let row = selected.selected_row.expect("selected row");
     assert_eq!(row, 5);
+    let parts = selected.rows[row].as_ref().expect("row parts");
     assert_eq!(
-        selected.full_lines[row].as_deref(),
-        Some("  Tile Off Inst I1: Synth")
+        (parts.label.as_str(), parts.value.as_str()),
+        ("Tile Off Inst", "I1: Synth")
     );
 }
 

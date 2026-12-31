@@ -1,7 +1,8 @@
 use super::super::super::{NativeRunner, NativeRunnerConfig};
-use super::prefix_line;
+use super::with_cap_prefix;
 use crate::native_menu::{NativeMenuAction, NativeMenuItem, NativeMenuValue, PlatformAction};
 use crate::native_runner::ModulationAxis;
+use crate::oled_frame::OledAuxCap;
 use std::time::{Duration, Instant};
 
 const SNAPSHOT_TICK: Duration = Duration::from_millis(33);
@@ -27,21 +28,12 @@ fn runner_at(now: Instant) -> NativeRunner {
 }
 
 #[test]
-fn auto_mapped_action_rows_keep_equal_prefix_alignment() {
-    assert_eq!(prefix_line(" !Do It".into(), Some("1!".into())), "1!Do It");
-    assert_eq!(prefix_line(" !Do It".into(), Some("1!".into())), "1!Do It");
-}
-
-#[test]
-fn auto_mapped_value_rows_keep_turn_prefix_alignment() {
-    assert_eq!(
-        prefix_line("  Cutoff".into(), Some("1-".into())),
-        "1-Cutoff"
-    );
-    assert_eq!(
-        prefix_line("  Cutoff".into(), Some("1-".into())),
-        "1-Cutoff"
-    );
+fn auto_mapped_rows_keep_equal_prefix_alignment() {
+    let cap = |shift, press| Some((OledAuxCap { encoder: 1, shift }, press));
+    assert_eq!(with_cap_prefix(" !Do It", cap(false, true)), "1!Do It");
+    assert_eq!(with_cap_prefix("  Cutoff", cap(false, false)), "1-Cutoff");
+    assert_eq!(with_cap_prefix("  Cutoff", cap(true, false)), "S1-Cutoff");
+    assert_eq!(with_cap_prefix("  Cutoff", None), "  Cutoff");
 }
 
 #[test]
@@ -110,18 +102,16 @@ fn link_instrument_edit_detail_scrolls_on_timed_snapshots_only() {
         Some("I1: This Long Instrument Name Scrolls Across the OLED Display")
     );
     assert_eq!(
-        menu.full_lines[detail_row].as_deref(),
-        Some("  Tile On Inst I1: This Long Instrument Name Scrolls Across the OLED Display")
-    );
-    assert_eq!(
         runner.next_continuous_display_snapshot_deadline(start, SNAPSHOT_TICK),
         Some(start + SNAPSHOT_TICK)
     );
 
     let first = runner.display_snapshot(menu);
     assert_eq!(
-        first.full_lines[detail_row].as_deref(),
-        Some("  Tile On Inst I1: This Long Instrument Name Scrolls Across the OLED Display")
+        first.rows[detail_row]
+            .as_ref()
+            .map(|row| row.value.as_str()),
+        Some("I1: This Long Instrument Name Scrolls Across the OLED Display")
     );
     assert!(first.lines.len() <= 8);
     runner.display.menu_scroll_offset = 8;
@@ -131,7 +121,7 @@ fn link_instrument_edit_detail_scrolls_on_timed_snapshots_only() {
         Some(next_attempt + SNAPSHOT_TICK)
     );
     let scrolled = runner.display_snapshot(runner.menu.snapshot());
-    assert_ne!(first.lines[detail_row], scrolled.lines[detail_row]);
+    assert_ne!(first.rows[detail_row], scrolled.rows[detail_row]);
     assert!(scrolled.lines.len() <= 8);
 
     assert!(runner.menu.focus_item_key("layers.0.link.pitch.scale"));

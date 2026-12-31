@@ -12,7 +12,6 @@ fn page(title: &str, selected: usize, offset: usize) -> DisplaySnapshot {
         title: title.into(),
         colors: vec![0x001f; lines.len()],
         bar_values: vec![None; lines.len()],
-        full_lines: vec![None; lines.len()],
         rows: vec![None; lines.len()],
         lines,
         scroll: Some(DisplayScrollMetadata {

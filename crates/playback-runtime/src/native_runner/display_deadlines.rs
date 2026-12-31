@@ -1,9 +1,8 @@
-use super::snapshot::display::{selected_menu_label_overflows, selected_menu_presentation_line};
+use super::snapshot::display::selected_menu_label_overflows;
 use super::toast::text::next_toast_scroll_step;
 use super::{NativeOledMode, NativeRunner};
 use std::time::{Duration, Instant};
 
-const DISPLAY_LINE_WIDTH: usize = 28;
 const MODIFIER_HINT_DELAY: Duration = Duration::from_millis(1_000);
 
 impl NativeRunner {
@@ -186,9 +185,7 @@ impl NativeRunner {
         {
             return false;
         }
-        selected_menu_presentation_line(self, &menu)
-            .is_some_and(|line| line.chars().count() > DISPLAY_LINE_WIDTH)
-            || selected_menu_label_overflows(self, &menu)
+        selected_menu_label_overflows(self, &menu)
     }
 }
 
