@@ -2,15 +2,14 @@ use super::binding_behavior::behavior_binding_groups;
 use super::binding_link::{link_binding_group, link_global_binding_items};
 use super::binding_picker_rows::show_picker_binding;
 use super::binding_picker_voice::instrument_binding_groups;
-use super::binding_tree::binding_action;
 use super::binding_tree::{binding_group_from_items, binding_tree_from_menu_item};
 use super::bindings::{launch_at_item, transpose_settings_items, xy_settings_items};
 use super::fx::{fx_buses_group, global_fx_group};
 use super::play::play_fx_page_items;
 use super::section_labels::{LINK_LABEL, PLAY_LABEL, SHAPE_LABEL};
 use super::{
-    action_item, group, keyed_group, mark_active, number_item, NativeMenuAction, NativeMenuConfig,
-    NativeMenuItem,
+    action_item, bool_item, group, keyed_group, mark_active, number_item, NativeMenuAction,
+    NativeMenuConfig, NativeMenuItem,
 };
 use super::{NativeMenuPick, NativeMenuValue, NativeParamBindingSpec};
 use crate::native_runner::play_pages::faders::FADER_COUNT;
@@ -219,33 +218,27 @@ fn range_item(
     )
 }
 
-pub(super) fn parameter_tree_groups(
-    target: &str,
-    config: &NativeMenuConfig,
-) -> Vec<NativeMenuItem> {
-    let mut groups = Vec::new();
-
-    groups.extend(behavior_binding_groups(config, target));
+/// Every parameter a picker can bind, with no target: what an open picker lists.
+pub(super) fn parameter_tree_groups(config: &NativeMenuConfig) -> Vec<NativeMenuItem> {
+    let mut groups = vec![behavior_binding_groups(config)];
 
     let link_groups = config
         .layer_labels
         .iter()
         .enumerate()
-        .filter_map(|(index, label)| link_binding_group(index, label, config, target))
-        .chain(link_global_binding_items(config, target))
+        .filter_map(|(index, label)| link_binding_group(index, label, config))
+        .chain(link_global_binding_items(config))
         .collect::<Vec<_>>();
     groups.push(keyed_group(LINK_LABEL, "binding.group.link", link_groups));
 
-    let mut voice_children = instrument_binding_groups(config, target);
-    if let Some(item) = binding_tree_from_menu_item(&fx_buses_group(config.fx_buses), target) {
-        voice_children.push(item);
-    }
-    if let Some(item) = binding_tree_from_menu_item(
-        &global_fx_group(config.global_fx_slots, config.global_fx_params),
-        target,
-    ) {
-        voice_children.push(item);
-    }
+    let mut voice_children = instrument_binding_groups(config);
+    voice_children.extend(binding_tree_from_menu_item(&fx_buses_group(
+        config.fx_buses,
+    )));
+    voice_children.extend(binding_tree_from_menu_item(&global_fx_group(
+        config.global_fx_slots,
+        config.global_fx_params,
+    )));
     if !voice_children.is_empty() {
         groups.push(keyed_group(
             SHAPE_LABEL,
@@ -254,30 +247,21 @@ pub(super) fn parameter_tree_groups(
         ));
     }
 
-    groups.extend(play_fx_binding_group(&play_fx_page_items(config), target));
+    groups.push(play_fx_binding_group(&play_fx_page_items(config)));
 
     groups
 }
 
 /// Play's picker group: the FX page's rows, then each Fader's Inverts and the XY pad's settings,
 /// Bend Glide and Launch At.
-pub(super) fn play_fx_binding_group(
-    items: &[NativeMenuItem],
-    target: &str,
-) -> Option<NativeMenuItem> {
+pub(super) fn play_fx_binding_group(items: &[NativeMenuItem]) -> NativeMenuItem {
     let faders = (0..FADER_COUNT)
         .map(|column| {
-            let label = format!("F{}", column + 1);
             let invert = |side: &str, field: &str| {
-                binding_action(
-                    &format!("{label} {side}"),
-                    &format!("play.faders.{column}.{field}"),
-                    "bool",
-                    None,
-                    None,
-                    None,
-                    vec![],
-                    target,
+                bool_item(
+                    format!("F{} {side}", column + 1),
+                    format!("play.faders.{column}.{field}"),
+                    false,
                 )
             };
             group(
@@ -288,16 +272,18 @@ pub(super) fn play_fx_binding_group(
                 ],
             )
         })
-        .collect();
-    let xy = binding_group_from_items("XY", &xy_settings_items([false; 2], 0, ""), target);
-    let transpose = binding_group_from_items("Transpose", &transpose_settings_items(0), target);
-    let launch = binding_group_from_items("Launch", &[launch_at_item(LaunchAt::Bar)], target);
-    let children = binding_group_from_items("Play FX", items, target)
+        .collect::<Vec<_>>();
+    let xy = xy_settings_items([false; 2], 0, "");
+    let groups: [(&str, &[NativeMenuItem]); 5] = [
+        ("Play FX", items),
+        ("Faders", &faders),
+        ("XY", &xy),
+        ("Transpose", &transpose_settings_items(0)),
+        ("Launch", &[launch_at_item(LaunchAt::Bar)]),
+    ];
+    let children = groups
         .into_iter()
-        .chain([group("Faders", faders)])
-        .chain(xy)
-        .chain(transpose)
-        .chain(launch)
+        .filter_map(|(label, items)| binding_group_from_items(label, items))
         .collect();
-    Some(keyed_group(PLAY_LABEL, PLAY_FX_BINDING_GROUP, children))
+    keyed_group(PLAY_LABEL, PLAY_FX_BINDING_GROUP, children)
 }

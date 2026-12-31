@@ -68,17 +68,25 @@ fn build_group(config: &NativeMenuConfig) -> NativeMenuItem {
                 },
                 pick: NativeMenuPick::None,
             })
-            .chain(std::iter::once(number_item(
-                "Seed",
-                "randomSeed",
-                i32::from(config.random_seed),
-                1,
-                9999,
-                1,
-            )))
+            .chain(std::iter::once(seed_item(config)))
             .collect(),
         pick: NativeMenuPick::None,
     }
+}
+
+pub(super) fn seed_item(config: &NativeMenuConfig) -> NativeMenuItem {
+    let seed = i32::from(config.random_seed);
+    number_item("Seed", "randomSeed", seed, 1, 9999, 1)
+}
+
+/// Link's BPM and Swing rows.
+pub(super) fn tempo_items(config: &NativeMenuConfig) -> [NativeMenuItem; 3] {
+    let (swing_a, swing_b) = (i32::from(config.swing_a), i32::from(config.swing_b));
+    [
+        number_item("BPM", "transport.bpm", i32::from(config.bpm), 40, 240, 1),
+        number_item("Swing A", "transport.swingA", swing_a, 1, 7, 1),
+        number_item("Swing B", "transport.swingB", swing_b, 1, 7, 1),
+    ]
 }
 
 fn link_group(config: &NativeMenuConfig) -> NativeMenuItem {
@@ -96,26 +104,8 @@ fn link_group(config: &NativeMenuConfig) -> NativeMenuItem {
             .map(|((index, label), sense)| {
                 link_layer_group(index, label.clone(), &instrument_options, sense, config)
             })
-            .chain([
-                number_item("BPM", "transport.bpm", i32::from(config.bpm), 40, 240, 1),
-                number_item(
-                    "Swing A",
-                    "transport.swingA",
-                    i32::from(config.swing_a),
-                    1,
-                    7,
-                    1,
-                ),
-                number_item(
-                    "Swing B",
-                    "transport.swingB",
-                    i32::from(config.swing_b),
-                    1,
-                    7,
-                    1,
-                ),
-                link_mappings_group(config),
-            ])
+            .chain(tempo_items(config))
+            .chain(std::iter::once(link_mappings_group(config)))
             .collect(),
         pick: NativeMenuPick::None,
     }

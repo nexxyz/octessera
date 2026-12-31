@@ -112,7 +112,7 @@ fn fm_type_and_eight_group_rows_use_standard_navigation() {
         ]
     );
     assert_eq!(fm.children[2].children.len(), 4);
-    let fm_bindings = super::super::binding_tree::binding_tree_from_menu_item(fm, "aux.turn.0")
+    let fm_bindings = super::super::binding_tree::binding_tree_from_menu_item(fm)
         .expect("FM numeric binding groups");
     assert_eq!(fm_bindings.label, "FM");
     assert!(menu.focus_current_group_label("FM"));

@@ -183,7 +183,7 @@ pub(super) fn picker_rows(item: NativeMenuItem, target: &str) -> Option<NativeMe
 
 pub(super) fn update_play_fx_bindings(tree: &mut Vec<NativeMenuItem>, config: &NativeMenuConfig) {
     tree.retain(|child| child.key.as_deref() != Some(PLAY_FX_BINDING_GROUP));
-    tree.extend(play_fx_binding_group(&play_fx_page_items(config), ""));
+    tree.push(play_fx_binding_group(&play_fx_page_items(config)));
 }
 
 pub(super) fn update_instrument_bindings(
@@ -233,7 +233,7 @@ fn replace_binding_tree(
 ) {
     let own = rank(&source.label);
     children.retain(|child| rank(&child.label) != own);
-    if let Some(tree) = binding_tree_from_menu_item(source, "") {
+    if let Some(tree) = binding_tree_from_menu_item(source) {
         let at = children
             .iter()
             .take_while(|child| rank(&child.label) < own)

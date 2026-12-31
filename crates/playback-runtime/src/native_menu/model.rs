@@ -1,9 +1,9 @@
 use super::binding_picker::parameter_tree_groups;
 use super::binding_picker_rows::picker_entry_for_action;
+use super::binding_tree::{binding_spec, delay_stamp_label, name_group_switch};
 #[cfg(test)]
 use super::help::collect_help_targets;
 use super::help::menu_help_target;
-use super::model_binding_specs::param_binding_from_item_key;
 use super::model_search::{find_item_by_action, find_item_by_key_mut, replace_item_label};
 use super::model_values::{number_from_item, value_from_item};
 use super::note_mapping::mark_selected_note_set;
@@ -53,7 +53,7 @@ impl NativeMenuModel {
             (true, true) => HelpBoard::Raspberry,
             (true, false) => HelpBoard::Orange,
         };
-        self.parameter_tree = parameter_tree_groups("", config);
+        self.parameter_tree = parameter_tree_groups(config);
         self.root = build_root(config, &self.parameter_tree).into();
         self.open_picker = None;
         self.navigation_memory.clear();
@@ -395,8 +395,8 @@ impl NativeMenuModel {
     pub fn binding_spec_for_key(&self, key: &str) -> Option<NativeParamBindingSpec> {
         let chain = self.root.chain(key)?;
         let (item, groups) = chain.split_last()?;
-        let mut binding = param_binding_from_item_key(item, key.to_string())?;
-        super::binding_tree::name_group_switch(&mut binding, item, groups.last().copied());
+        let mut binding = binding_spec(item, key.to_string(), delay_stamp_label(item))?;
+        name_group_switch(&mut binding, item, groups.last().copied());
         Some(binding)
     }
 
@@ -409,7 +409,7 @@ impl NativeMenuModel {
         let item = siblings.get(self.state.cursor.min(siblings.len().saturating_sub(1)))?;
         let key = item.key.clone()?;
         self.binding_spec_for_key(&key)
-            .or_else(|| param_binding_from_item_key(item, key))
+            .or_else(|| binding_spec(item, key, delay_stamp_label(item)))
     }
 
     pub(super) fn find_key_value(&self, key: &str) -> Option<String> {

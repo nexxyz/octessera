@@ -3,16 +3,13 @@ use super::instrument_menu_config::instrument_menu_config;
 use super::voice::{instrument_group, InstrumentMenuConfig};
 use super::{NativeMenuConfig, NativeMenuItem};
 
-pub(super) fn instrument_binding_groups(
-    config: &NativeMenuConfig,
-    target: &str,
-) -> Vec<NativeMenuItem> {
+pub(super) fn instrument_binding_groups(config: &NativeMenuConfig) -> Vec<NativeMenuItem> {
     config
         .instrument_labels
         .iter()
         .enumerate()
         .filter_map(|(index, label)| {
-            binding_tree_from_menu_item(&instrument_binding_source(config, index, label), target)
+            binding_tree_from_menu_item(&instrument_binding_source(config, index, label))
         })
         .collect()
 }

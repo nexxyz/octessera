@@ -350,7 +350,7 @@ pub(crate) fn event_section_rows_fit_one_page() {
 
 #[test]
 pub(crate) fn link_binding_picker_mirrors_the_link_menu_with_every_row_shown() {
-    let groups = super::super::binding_picker::parameter_tree_groups("xy:x", &config());
+    let groups = super::super::binding_picker::parameter_tree_groups(&config());
     let link = groups
         .iter()
         .find(|group| group.key.as_deref() == Some("binding.group.link"))
@@ -371,27 +371,27 @@ pub(crate) fn link_binding_picker_mirrors_the_link_menu_with_every_row_shown() {
     };
 
     assert_eq!(
-        labels_to("xy:x.layers.0.link.triggerProbabilityLowPct")[1..],
+        labels_to(".layers.0.link.triggerProbabilityLowPct")[1..],
         ["Trigger Prob.", "Low Prob"]
     );
     assert_eq!(
-        labels_to("xy:x.layers.0.link.scanLanes")[1..],
+        labels_to(".layers.0.link.scanLanes")[1..],
         ["Scanning", "Lanes"]
     );
     assert_eq!(
-        labels_to("xy:x.layers.0.link.y.velocity.curve")[1..],
+        labels_to(".layers.0.link.y.velocity.curve")[1..],
         ["Y Axis", "Velocity", "Curve"]
     );
     assert_eq!(
-        labels_to("xy:x.layers.0.link.arp.octaveSpread")[1..],
+        labels_to(".layers.0.link.arp.octaveSpread")[1..],
         ["Arp", "Octaves"]
     );
     assert_eq!(
-        labels_to("xy:x.layers.0.link.delayStamps.1.retriggerCount")[1..],
+        labels_to(".layers.0.link.delayStamps.1.retriggerCount")[1..],
         ["Delay Stamps", "Stamp 2  d0", "S2 Retrig"]
     );
     assert_eq!(
-        labels_to("xy:x.layers.0.link.delayStamps.3.delay")[1..],
+        labels_to(".layers.0.link.delayStamps.3.delay")[1..],
         ["Delay Stamps", "Stamp 4  d0", "S4 Delay"]
     );
 }

@@ -30,7 +30,6 @@ mod link_delay_stamps;
 mod link_midi_cc;
 mod link_sections;
 mod model;
-mod model_binding_specs;
 mod model_current;
 mod model_edit;
 mod model_edit_rows;

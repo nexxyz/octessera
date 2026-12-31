@@ -197,9 +197,8 @@ impl NativeMenuModel {
     pub fn show_behavior_bindings(&mut self, config: &NativeMenuConfig) {
         self.parameter_tree
             .retain(|group| group.key.as_deref() != Some(BEHAVIOR_BINDING_GROUP));
-        if let Some(group) = behavior_binding_groups(config, "") {
-            self.parameter_tree.insert(0, group);
-        }
+        self.parameter_tree
+            .insert(0, behavior_binding_groups(config));
         self.refresh_open_picker();
     }
 

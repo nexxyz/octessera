@@ -7,11 +7,10 @@ use crate::native_runner::voice_shaping_rows::{row_in, shaping_row};
 pub(super) fn binding_group_from_items(
     label: &str,
     items: &[NativeMenuItem],
-    target: &str,
 ) -> Option<NativeMenuItem> {
     let children = items
         .iter()
-        .filter_map(|item| binding_tree_from_menu_item(item, target))
+        .filter_map(binding_tree_from_menu_item)
         .collect::<Vec<_>>();
     if children.is_empty() {
         None
@@ -20,26 +19,23 @@ pub(super) fn binding_group_from_items(
     }
 }
 
-pub(super) fn binding_tree_from_menu_item(
-    item: &NativeMenuItem,
-    target: &str,
-) -> Option<NativeMenuItem> {
-    binding_tree_in_group(item, None, target)
+/// `item` as the parameter pickers' shared tree lists it, with no target until a picker opens.
+pub(super) fn binding_tree_from_menu_item(item: &NativeMenuItem) -> Option<NativeMenuItem> {
+    binding_tree_in_group(item, None)
 }
 
 fn binding_tree_in_group(
     item: &NativeMenuItem,
     parent: Option<&NativeMenuItem>,
-    target: &str,
 ) -> Option<NativeMenuItem> {
     if let Some(mut binding) = binding_spec_from_item(item) {
         name_group_switch(&mut binding, item, parent);
-        return Some(binding_action_from_spec(binding, target));
+        return Some(binding_action(binding));
     }
     let children = item
         .children
         .iter()
-        .filter_map(|child| binding_tree_in_group(child, Some(item), target))
+        .filter_map(|child| binding_tree_in_group(child, Some(item)))
         .collect::<Vec<_>>();
     if children.is_empty() {
         None
@@ -65,19 +61,12 @@ pub(super) fn name_group_switch(
     }
 }
 
-pub(super) fn binding_spec_from_item(item: &NativeMenuItem) -> Option<NativeParamBindingSpec> {
-    let key = item.key.as_ref()?.clone();
-    binding_spec_from_leaf(item, key)
-}
-
-pub(super) fn binding_spec_from_leaf(
-    item: &NativeMenuItem,
-    key: String,
-) -> Option<NativeParamBindingSpec> {
-    if is_excluded_binding_key(&key) {
+fn binding_spec_from_item(item: &NativeMenuItem) -> Option<NativeParamBindingSpec> {
+    let key = item.key.as_ref()?;
+    if is_excluded_binding_key(key) {
         return None;
     }
-    let label = if let Some((voice, _)) = drum_voice_field(&key) {
+    let label = if let Some((voice, _)) = drum_voice_field(key) {
         format!("V{} {}", voice + 1, item.label)
     } else if key.contains(".fm.") {
         format!("FM {}", item.label)
@@ -89,48 +78,45 @@ pub(super) fn binding_spec_from_leaf(
     } else {
         delay_stamp_label(item)
     };
-    match &item.value {
-        NativeMenuValue::Number { min, max, step, .. } => Some(NativeParamBindingSpec {
-            key,
-            label: Some(label),
-            kind: "number".into(),
-            min: Some(*min),
-            max: Some(*max),
-            step: Some(*step),
-            user_min: None,
-            user_max: None,
-            options: vec![],
-            invert: false,
-        }),
-        NativeMenuValue::Enum { options, .. } => Some(NativeParamBindingSpec {
-            key,
-            label: Some(label),
-            kind: "enum".into(),
-            min: None,
-            max: None,
-            step: None,
-            user_min: None,
-            user_max: None,
-            options: options.clone(),
-            invert: false,
-        }),
-        NativeMenuValue::Bool { .. } => Some(NativeParamBindingSpec {
-            key,
-            label: Some(item.label.clone()),
-            kind: "bool".into(),
-            min: None,
-            max: None,
-            step: None,
-            user_min: None,
-            user_max: None,
-            options: vec![],
-            invert: false,
-        }),
-        _ => None,
-    }
+    binding_spec(item, key.clone(), label)
 }
 
-pub(super) fn is_excluded_binding_key(key: &str) -> bool {
+/// What a binding to `item`'s value keeps of it, under `label`, or a switch under its own.
+pub(super) fn binding_spec(
+    item: &NativeMenuItem,
+    key: String,
+    label: String,
+) -> Option<NativeParamBindingSpec> {
+    let mut spec = NativeParamBindingSpec {
+        key,
+        label: Some(label),
+        kind: "number".into(),
+        min: None,
+        max: None,
+        step: None,
+        user_min: None,
+        user_max: None,
+        options: vec![],
+        invert: false,
+    };
+    match &item.value {
+        NativeMenuValue::Number { min, max, step, .. } => {
+            (spec.min, spec.max, spec.step) = (Some(*min), Some(*max), Some(*step));
+        }
+        NativeMenuValue::Enum { options, .. } => {
+            spec.kind = "enum".into();
+            spec.options.clone_from(options);
+        }
+        NativeMenuValue::Bool { .. } => {
+            spec.kind = "bool".into();
+            spec.label = Some(item.label.clone());
+        }
+        _ => return None,
+    }
+    Some(spec)
+}
+
+fn is_excluded_binding_key(key: &str) -> bool {
     key == "behaviorId"
         || key == "playMode"
         || key.split_once(".fm.").is_some_and(|(_, field)| {
@@ -205,46 +191,12 @@ fn is_bindable_shaping_field(field: &str) -> bool {
     shaping_row(field, true).is_some_and(|row| row.bindable)
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "binding picker rows are spec data rows"
-)]
-pub(super) fn binding_action(
-    label: &str,
-    key: &str,
-    kind: &str,
-    min: Option<i32>,
-    max: Option<i32>,
-    step: Option<i32>,
-    options: Vec<&str>,
-    target: &str,
-) -> NativeMenuItem {
-    binding_action_from_spec(
-        NativeParamBindingSpec {
-            key: key.into(),
-            label: Some(label.into()),
-            kind: kind.into(),
-            min,
-            max,
-            step,
-            user_min: None,
-            user_max: None,
-            options: options.into_iter().map(str::to_string).collect(),
-            invert: false,
-        },
-        target,
-    )
-}
-
-pub(super) fn binding_action_from_spec(
-    binding: NativeParamBindingSpec,
-    target: &str,
-) -> NativeMenuItem {
+fn binding_action(binding: NativeParamBindingSpec) -> NativeMenuItem {
     action_item(
         binding.label.clone().unwrap_or_else(|| binding.key.clone()),
-        format!("{target}.{}", binding.key),
+        format!(".{}", binding.key),
         NativeMenuAction::SetParamBinding {
-            target: target.into(),
+            target: String::new(),
             binding,
         },
     )
