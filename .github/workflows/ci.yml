@@ -21,8 +21,8 @@ permissions:
   pull-requests: read
 
 jobs:
-  lint_ts:
-    name: Lint TS
+  ts:
+    name: TS checks
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
@@ -37,70 +37,22 @@ jobs:
           node-version: 20
           cache: pnpm
       - name: Install deps
+        id: install
         run: pnpm install --frozen-lockfile
       - name: Run lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm run lint
-
-  format_check_ts:
-    name: Format Check TS
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          version: 9.12.0
-      - name: Setup Node
-        uses: actions/setup-node@v6
-        with:
-          node-version: 20
-          cache: pnpm
-      - name: Install deps
-        run: pnpm install --frozen-lockfile
       - name: Run format check
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm run format:check
-
-  typecheck_ts:
-    name: Typecheck TS
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          version: 9.12.0
-      - name: Setup Node
-        uses: actions/setup-node@v6
-        with:
-          node-version: 20
-          cache: pnpm
-      - name: Install deps
-        run: pnpm install --frozen-lockfile
       - name: Run TS typecheck
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm run typecheck
-
-  test_ts:
-    name: Test TS
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          version: 9.12.0
-      - name: Setup Node
-        uses: actions/setup-node@v6
-        with:
-          node-version: 20
-          cache: pnpm
-      - name: Install deps
-        run: pnpm install --frozen-lockfile
       - name: Run tooling tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm run quality:test && pnpm run capabilities:test
       - name: Run TS tests with coverage
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm run test:coverage
 
   rust_fmt:
