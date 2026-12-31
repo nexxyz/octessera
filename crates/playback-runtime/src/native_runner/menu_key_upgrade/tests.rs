@@ -115,7 +115,6 @@ fn a_moved_target_keeps_a_label_that_is_not_the_old_one() {
 #[test]
 fn every_target_on_a_retired_link_row_loads_with_none() {
     for (key, label) in [
-        ("layers.1.link.pitch.tile.level", "Tile Level"),
         ("layers.2.link.pitch.velocityLevels.high", "High"),
         ("layers.3.link.triggerProbabilityNoteOffs", "Prob Note Off"),
         ("sound.velocityScalePct", "Vel Scale"),

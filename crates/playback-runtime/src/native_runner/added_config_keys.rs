@@ -20,8 +20,7 @@ struct AddedKey {
 /// Trigger Prob.; each instrument's Vel Scale and Vel Curve, at 100 and linear, which leave a
 /// velocity alone; each layer's Pitch Wheel, bending over the whole Bend Range as a keyboard's did
 /// before it, with its Mod Wheel and Pressure, all lanes off, and their Slots, empty; each layer's
-/// Listen To, off, which only a behavior that listens to the sound reads, and its Mapping, at
-/// Continue; and Launch At.
+/// Listen To, off, which only a behavior that listens to the sound reads; and Launch At.
 const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
     AddedKey {
         kinds: PATCH_DOCUMENTS,
@@ -87,11 +86,6 @@ const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
         kinds: PATCH_DOCUMENTS,
         path: &["launchAt"],
         default: || Value::from(super::launch::DEFAULT_LAUNCH_AT.wire_name()),
-    },
-    AddedKey {
-        kinds: PATCH_DOCUMENTS,
-        path: &["layers", "*", "link", "scanMapping"],
-        default: || Value::String("continue".into()),
     },
 ];
 

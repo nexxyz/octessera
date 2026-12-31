@@ -23,8 +23,6 @@ type RetiredKey = (
 /// Link's Vel Scale and Vel Curve went in 0.10.0, when each instrument got its own, so a patch has
 /// no `sound` left.
 const PATCH_SOUND: RetiredKey = (&[PATCH_KIND], &["sound"], |_| true);
-const LINK_VEL_SCALE: RetiredKey = (PATCH_DOCUMENTS, &["sound", "velocityScalePct"], |_| true);
-const LINK_VEL_CURVE: RetiredKey = (PATCH_DOCUMENTS, &["sound", "velocityCurve"], |_| true);
 /// Notes Thru went when a MIDI Inst. came to get only what Link sends it.
 const SYSTEM_NOTES_THRU: RetiredKey = (SYSTEM_DOCUMENTS, &["midi", "notesThru"], |_| true);
 
@@ -60,8 +58,6 @@ const LINK_LIVE_INST: RetiredKey = (
 #[cfg(not(test))]
 const RETIRED_RUNTIME_KEYS: &[RetiredKey] = &[
     PATCH_SOUND,
-    LINK_VEL_SCALE,
-    LINK_VEL_CURVE,
     SYSTEM_NOTES_THRU,
     LINK_VEL_LEVELS,
     LINK_TILE_LEVEL,
@@ -73,8 +69,6 @@ const RETIRED_RUNTIME_KEYS: &[RetiredKey] = &[
 #[cfg(test)]
 const RETIRED_RUNTIME_KEYS: &[RetiredKey] = &[
     PATCH_SOUND,
-    LINK_VEL_SCALE,
-    LINK_VEL_CURVE,
     SYSTEM_NOTES_THRU,
     LINK_VEL_LEVELS,
     LINK_TILE_LEVEL,

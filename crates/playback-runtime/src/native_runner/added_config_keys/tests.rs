@@ -64,7 +64,7 @@ fn an_added_key_keeps_a_saved_value_and_stays_in_its_own_document() {
         "runtimeConfig": { "midi": {}, "layers": [{ "link": stamped }, { "link": stamped }] }
     });
     let link = json!({
-        "delayStamps": [], "delayStampTiles": [], "scanMapping": "continue",
+        "delayStamps": [], "delayStampTiles": [],
         "scanLanes": "poly",
         "alwaysNoteOff": true,
         "intensity": super::super::link_payload::intensity_payload(&Default::default()),

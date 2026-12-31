@@ -26,7 +26,6 @@ const MOVED_TARGET_KEYS: &[(&str, &str, &str, &str)] = &[
 
 /// Target rows that went: a target on one loads with none.
 const RETIRED_TARGET_KEYS: &[&str] = &[
-    "layers.*.link.pitch.tile.level",
     "layers.*.link.pitch.velocityLevels.*",
     "layers.*.link.triggerProbabilityNoteOffs",
     "sound.velocityScalePct",
