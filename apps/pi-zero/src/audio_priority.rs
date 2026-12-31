@@ -37,32 +37,19 @@ pub(crate) const PI_RUNTIME_PRIORITY: i32 = 1;
 mod dsp_worker_scheduling;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[repr(u8)]
+#[cfg_attr(not(any(test, target_os = "linux")), allow(dead_code))]
 pub(crate) enum SchedulingFailureStage {
-    AffinitySet = 1,
-    AffinityGet = 2,
-    AffinityMismatch = 3,
-    SchedulingSet = 4,
-    SchedulingGet = 5,
-    SchedulingMismatch = 6,
-    Unsupported = 7,
-    Timeout = 8,
+    AffinitySet,
+    AffinityGet,
+    AffinityMismatch,
+    SchedulingSet,
+    SchedulingGet,
+    SchedulingMismatch,
+    Unsupported,
+    Timeout,
 }
 
 impl SchedulingFailureStage {
-    fn from_u8(value: u8) -> Self {
-        match value {
-            1 => Self::AffinitySet,
-            2 => Self::AffinityGet,
-            3 => Self::AffinityMismatch,
-            4 => Self::SchedulingSet,
-            5 => Self::SchedulingGet,
-            6 => Self::SchedulingMismatch,
-            8 => Self::Timeout,
-            _ => Self::Unsupported,
-        }
-    }
-
     fn name(self) -> &'static str {
         match self {
             Self::AffinitySet => "affinity_set",
