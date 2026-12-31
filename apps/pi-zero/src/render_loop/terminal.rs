@@ -63,15 +63,50 @@ impl RenderWorker {
         } else {
             return Err("render worker state mutex poisoned during terminal teardown".into());
         }
-        let ack_result = ack_rx
-            .recv_timeout(self.ack_timeout(SHUTDOWN_ACK_TIMEOUT))
-            .map_err(|error| format!("render terminal teardown acknowledgement failed: {error}"));
-        let join_result = self.join_worker("terminal teardown");
-        match (ack_result, join_result) {
-            (Ok(ack), Ok(())) => ack,
-            (Err(error), Ok(())) => Err(error),
-            (Ok(_), Err(error)) | (Err(_), Err(error)) => Err(error),
-        }
+        let ack_result = ack_rx.recv_timeout(self.ack_timeout(SHUTDOWN_ACK_TIMEOUT));
+        let worker = self
+            .worker
+            .lock()
+            .ok()
+            .and_then(|mut worker| worker.take())
+            .ok_or_else(|| "render worker handle unavailable during terminal teardown".to_string());
+        // A worker that did not answer may be stuck in a write: joining it could wait forever.
+        let ack = ack_result
+            .map_err(|error| format!("render terminal teardown acknowledgement failed: {error}"))?;
+        worker?
+            .join()
+            .map_err(|_| "render worker panicked during terminal teardown".to_string())?;
+        ack
+    }
+
+    /// A worker that answers the last picture with `answer`, or with `None` holds it until the
+    /// returned sender lets go.
+    #[cfg(test)]
+    pub(crate) fn answering_last_picture_for_test(
+        answer: Option<Result<(), String>>,
+    ) -> (Self, std::sync::mpsc::Sender<()>) {
+        let (release_tx, release_rx) = std::sync::mpsc::channel();
+        let state = Arc::new((Mutex::new(Default::default()), Condvar::new()));
+        let worker_state = Arc::clone(&state);
+        let bounded_acks = answer.is_none();
+        let worker = std::thread::spawn(move || {
+            let Ok(Some(RenderCommand::PreserveTerminal { ack, .. })) =
+                super::take_next_command(&worker_state, None)
+            else {
+                panic!("the last picture was not the first command");
+            };
+            if let Some(answer) = answer {
+                let _ = ack.send(answer);
+            } else {
+                let _ = release_rx.recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD);
+            }
+        });
+        let worker = Self {
+            state,
+            worker: Arc::new(Mutex::new(Some(worker))),
+            bounded_acks,
+        };
+        (worker, release_tx)
     }
 
     #[cfg_attr(board_not_orange, allow(dead_code))]
@@ -112,18 +147,6 @@ impl RenderWorker {
             .join()
             .map_err(|_| "render worker panicked during abort".to_string())?;
         result
-    }
-
-    fn join_worker(&self, operation: &str) -> Result<(), String> {
-        let worker = self
-            .worker
-            .lock()
-            .ok()
-            .and_then(|mut worker| worker.take())
-            .ok_or_else(|| format!("render worker handle unavailable during {operation}"))?;
-        worker
-            .join()
-            .map_err(|_| format!("render worker panicked during {operation}"))
     }
 }
 

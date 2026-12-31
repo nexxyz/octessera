@@ -116,7 +116,7 @@ impl PiHostAdapter {
         self.power_request.take()
     }
 
-    #[cfg(all(test, board_not_orange))]
+    #[cfg(test)]
     pub(crate) fn test_set_power_request(&mut self, request: PowerAction) {
         self.power_request = Some(request);
     }

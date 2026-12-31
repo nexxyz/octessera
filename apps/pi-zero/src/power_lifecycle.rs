@@ -29,7 +29,6 @@ pub(crate) fn process_exit_code() -> std::process::ExitCode {
 pub(crate) enum PowerLifecyclePhase {
     RecoverySave,
     Safety,
-    TerminalAck,
     PowerSubmit,
 }
 
@@ -85,9 +84,9 @@ pub(crate) fn run_power_lifecycle(
     safety_error(panic_error, silence_error)
         .map_or(Ok(()), Err)
         .map_err(failed(PowerLifecyclePhase::Safety))?;
-    callbacks
-        .acknowledge_terminal(action)
-        .map_err(failed(PowerLifecyclePhase::TerminalAck))?;
+    if let Err(error) = callbacks.acknowledge_terminal(action) {
+        eprintln!("pi {action:?} goes on without its last picture: {error}");
+    }
     callbacks
         .submit_power(action)
         .map_err(failed(PowerLifecyclePhase::PowerSubmit))
@@ -169,6 +168,22 @@ mod tests {
     }
 
     #[test]
+    fn a_failed_last_picture_still_sends_the_power_command_once() {
+        for action in [
+            PowerAction::Reboot,
+            PowerAction::Shutdown,
+            PowerAction::RestartApp,
+        ] {
+            let mut callbacks = TraceCallbacks {
+                terminal_error: Some("terminal"),
+                ..TraceCallbacks::default()
+            };
+            assert_eq!(run_power_lifecycle(action, &mut callbacks), Ok(()));
+            assert_eq!(callbacks.events[3..], ["terminal-ack", "power-submit"]);
+        }
+    }
+
+    #[test]
     fn safety_attempts_both_operations_when_panic_fails() {
         let mut callbacks = TraceCallbacks {
             panic_error: Some("midi"),
@@ -198,13 +213,6 @@ mod tests {
                 },
             ),
             (
-                PowerLifecyclePhase::TerminalAck,
-                TraceCallbacks {
-                    terminal_error: Some("terminal"),
-                    ..TraceCallbacks::default()
-                },
-            ),
-            (
                 PowerLifecyclePhase::PowerSubmit,
                 TraceCallbacks {
                     submit_error: Some("power"),
@@ -222,13 +230,6 @@ mod tests {
                 }
                 PowerLifecyclePhase::Safety => {
                     assert_eq!(callbacks.events, ["save", "midi-panic", "internal-silence"]);
-                    assert!(failure.ends_run());
-                }
-                PowerLifecyclePhase::TerminalAck => {
-                    assert_eq!(
-                        callbacks.events,
-                        ["save", "midi-panic", "internal-silence", "terminal-ack"]
-                    );
                     assert!(failure.ends_run());
                 }
                 PowerLifecyclePhase::PowerSubmit => {

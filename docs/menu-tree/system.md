@@ -772,9 +772,10 @@ desktop UI only renders the resulting snapshot.
 - On the desktop simulator, Reboot and the app restart relaunch the simulator; Shutdown quits it.
 - One board-neutral terminal lifecycle follows. It needs the save to succeed, stops non-terminal
   follow-ups and new input atomically, and independently attempts external MIDI panic and internal
-  audio silence. Only after both succeed does it publish and physically acknowledge the final
-  shutdown/reboot snapshot and LED/OLED state, then submit the board's fixed power request. Save,
-  safety, acknowledgement, and power-submission failures are typed and logged and never resume
+  audio silence. Only after both succeed does it publish the final shutdown/reboot snapshot and
+  LED/OLED state and wait up to 750 ms for them to be physically shown, then submit the board's
+  fixed power request. A last picture that is late or fails is logged and does not hold the power
+  request back. Save, safety, and power-submission failures are typed and logged and never resume
   normal follow-ups incorrectly.
 - Toasts stay exactly `Rebooting`, `Restarting` (Perf. Mode app restart), and `Shutting down`; the
   OLED frame is kept while native hardware teardown completes.

@@ -127,3 +127,113 @@ fn a_power_request_owing_no_autosave_leaves_the_default_patch_alone() {
         let _ = std::fs::remove_dir_all(store.root);
     }
 }
+
+/// Hands on power requests the way both boards do and keeps the commands it was given.
+struct PowerBoard {
+    submitted: Vec<PowerAction>,
+}
+
+impl BoardLoop for PowerBoard {
+    fn service_audio(
+        &mut self,
+        _playback: &mut PlaybackRuntime,
+        _runner: &mut NativeRunner,
+        _adapter: &mut PiHostAdapter,
+    ) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn handle_power_request(
+        &mut self,
+        playback: &mut PlaybackRuntime,
+        runner: &mut NativeRunner,
+        adapter: &mut PiHostAdapter,
+        render_worker: &RenderWorker,
+    ) -> bool {
+        let Some(action) = adapter.take_power_request() else {
+            return false;
+        };
+        power_lifecycle_ends_run(&run_ordinary_power_lifecycle(
+            playback,
+            runner,
+            adapter,
+            render_worker,
+            action,
+            |action| {
+                self.submitted.push(action);
+                Ok(())
+            },
+        ))
+    }
+
+    fn interrupted(&self) -> bool {
+        false
+    }
+}
+
+/// Presses menu row `key`, runs the loop to its end and returns the power commands sent.
+fn power_commands_of_a_run(key: &str, worker: &RenderWorker) -> Vec<PowerAction> {
+    let mut store = edited_store("octessera-exit-save-last-picture");
+    press_turn_press(&mut store, key, 1);
+    let mut state = LoopState::new(HardwareRuntimeScheduler::new(
+        Instant::now(),
+        store.playback.last_snapshot_revision(),
+    ));
+    let (_midi_tx, midi_rx) = crate::runtime_handoff::channel();
+    let (_input_tx, input_rx) = crate::runtime_handoff::channel();
+    let (_encoder_tx, encoder_rx) = crate::runtime_handoff::channel();
+    let inputs = LoopInputs {
+        midi_rx: &midi_rx,
+        input_rx: &input_rx,
+        encoder_rx: &encoder_rx,
+    };
+    let mut board = PowerBoard { submitted: vec![] };
+    run_runtime_loop(
+        &mut state,
+        &mut store.playback,
+        &mut store.runner,
+        &mut store.adapter,
+        worker,
+        &inputs,
+        &mut board,
+    )
+    .unwrap();
+    let saved: Value =
+        serde_json::from_slice(&std::fs::read(&store.default_path).unwrap()).unwrap();
+    assert_eq!(saved, store.edited);
+    assert_eq!(store.adapter.take_power_request(), None);
+    let _ = std::fs::remove_dir_all(store.root);
+    board.submitted
+}
+
+const REBOOT_AND_SHUTDOWN: [(&str, PowerAction); 2] = [
+    ("system.reboot", PowerAction::Reboot),
+    ("system.shutdown", PowerAction::Shutdown),
+];
+
+#[test]
+fn a_stalled_last_picture_does_not_stop_reboot_or_shutdown() {
+    for (key, action) in REBOOT_AND_SHUTDOWN {
+        let (worker, stalled) = RenderWorker::answering_last_picture_for_test(None);
+        assert_eq!(power_commands_of_a_run(key, &worker), [action]);
+        stalled
+            .send(())
+            .expect("the picture still stalls when the power command is out");
+        assert!(worker.is_terminated());
+    }
+}
+
+#[test]
+fn a_failed_last_picture_does_not_stop_reboot_or_shutdown() {
+    for (key, action) in REBOOT_AND_SHUTDOWN {
+        let (seesaw_tx, _seesaw_rx) = mpsc::channel();
+        let worker = RenderWorker::spawn_for_test(HardwareRenderTargets {
+            oled: crate::render::test_oled_output::fake_oled_output_failing_writes(usize::MAX),
+            seesaw_tx,
+            oled_handoff: None,
+            hdmi: crate::render::hdmi::HdmiFramebuffer::new(),
+        });
+        assert_eq!(power_commands_of_a_run(key, &worker), [action]);
+        assert!(worker.is_terminated());
+    }
+}
