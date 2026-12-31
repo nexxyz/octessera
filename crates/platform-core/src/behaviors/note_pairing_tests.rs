@@ -42,11 +42,10 @@ fn engine_mapped(behavior: NativeBehavior, seed: u64, mapping: MappingConfig) ->
 }
 
 /// A tap on a tile or one of the behavior's actions, picked from `roll`.
-fn input(behavior: NativeBehavior, engine: &NativeLayerEngine, roll: u64) -> Vec<DeviceInput> {
-    let actions: Vec<String> = behavior
-        .config_menu(engine.state())
-        .unwrap()
-        .unwrap_or_default()
+fn input(engine: &NativeLayerEngine, roll: u64) -> Vec<DeviceInput> {
+    let actions: Vec<String> = engine
+        .state()
+        .config_menu()
         .into_iter()
         .filter(|item| item.item_type == BehaviorConfigItemType::Action)
         .map(|item| item.key)
@@ -112,7 +111,7 @@ fn unpaired_activates(
         roll ^= roll >> 7;
         roll ^= roll << 17;
         if taps && roll.is_multiple_of(3) {
-            for input in input(behavior, &engine, roll) {
+            for input in input(&engine, roll) {
                 for intent in engine.on_input_result(input, None).unwrap().live_tiles {
                     track(&mut dark_steps, intent.x, intent.y, intent.kind);
                 }
@@ -212,7 +211,7 @@ fn unmatched_notes(behavior: NativeBehavior, seed: u64, holds: bool, still: bool
         roll ^= roll >> 7;
         roll ^= roll << 17;
         if roll.is_multiple_of(3) {
-            for input in input(behavior, &engine, roll) {
+            for input in input(&engine, roll) {
                 for intent in engine.on_input_result(input, None).unwrap().live_tiles {
                     follow(
                         &mut sounding,

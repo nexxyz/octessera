@@ -217,11 +217,10 @@ impl NativeRunner {
             return Vec::new();
         };
         let behavior = layer.engine.behavior();
-        let keys = behavior
-            .config_menu(layer.engine.state())
-            .ok()
-            .flatten()
-            .unwrap_or_default()
+        let keys = layer
+            .engine
+            .state()
+            .config_menu()
             .into_iter()
             .filter(|item| item.item_type != platform_core::BehaviorConfigItemType::Action)
             .map(|item| item.key)
@@ -290,10 +289,7 @@ impl NativeRunner {
         let engine = &self.layers[layer_index].engine;
         let mut shown = config.as_object().cloned().unwrap_or_default();
         let mut state = None;
-        let menu = engine
-            .behavior()
-            .config_menu(engine.state())?
-            .unwrap_or_default();
+        let menu = engine.state().config_menu();
         // No world saves its actions or Prepare.
         let saved = |item: &platform_core::BehaviorConfigItem| {
             item.item_type != platform_core::BehaviorConfigItemType::Action

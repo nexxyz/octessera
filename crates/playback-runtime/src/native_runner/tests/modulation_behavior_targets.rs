@@ -4,7 +4,7 @@ use super::*;
 pub(crate) fn behavior_target_picker_uses_each_layers_behavior_and_prunes_none() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.layers[0].behavior_id = "none".into();
-    runner.layers[2].behavior_id = "brain".into();
+    runner.apply_layer_behavior_selection(2, "brain").unwrap();
     runner.layers[2].behavior_config = json!({ "randomSeedCells": 4 });
 
     assert!(runner.behavior_target_items_for_layer(0).is_empty());
@@ -25,7 +25,7 @@ pub(crate) fn behavior_target_picker_uses_each_layers_behavior_and_prunes_none()
 #[test]
 pub(crate) fn build_layer_menu_uses_selected_layers_behavior_params() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.layers[2].behavior_id = "brain".into();
+    runner.apply_layer_behavior_selection(2, "brain").unwrap();
     runner.layers[2].name = "brain".into();
     runner.layers[2].behavior_config = json!({ "randomSeedCells": 4 });
     runner.rebuild_menu();
@@ -52,7 +52,7 @@ pub(crate) fn build_layer_menu_uses_selected_layers_behavior_params() {
 #[test]
 pub(crate) fn aux_turn_generated_per_layer_behavior_targets_updates_stored_config() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.layers[2].behavior_id = "brain".into();
+    runner.apply_layer_behavior_selection(2, "brain").unwrap();
     runner.layers[2].behavior_config = json!({ "randomSeedCells": 4 });
     runner.transport.layer_algorithm_step_pulses[2] = 24;
     runner.aux_bindings[0] = Some(NativeAuxBinding {

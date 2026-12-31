@@ -217,7 +217,7 @@ fn a_word_no_option_row_offers_loads_and_names_the_row_for_every_behavior() {
     for id in platform_core::list_native_behavior_ids() {
         let behavior = platform_core::get_native_behavior(id).unwrap();
         let state = behavior.init(Value::Null).unwrap();
-        let rows = behavior.config_menu(&state).unwrap().unwrap_or_default();
+        let rows = state.config_menu();
         for row in rows.iter().filter(|row| row.options.is_some()) {
             for place in [id, "savedState"] {
                 let runner = loaded_with_unknown_word(id, &row.key, place);
@@ -249,7 +249,7 @@ fn a_remembered_behaviors_unreadable_rows_are_named_and_dropped_as_the_played_on
     for id in platform_core::list_native_behavior_ids() {
         let behavior = platform_core::get_native_behavior(id).unwrap();
         let state = behavior.init(Value::Null).unwrap();
-        let mut rows = behavior.config_menu(&state).unwrap().unwrap_or_default();
+        let mut rows = state.config_menu();
         rows.retain(|row| row.item_type != platform_core::BehaviorConfigItemType::Action);
         if rows.is_empty() {
             continue;

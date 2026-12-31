@@ -308,15 +308,13 @@ fn a_saved_cluster_loads_with_or_without_cell_ages() {
             saved["ages"] = serde_json::json!(ages);
         }
         let state = behavior.deserialize(saved).unwrap();
-        let resaved = behavior.serialize(&state).unwrap();
+        let resaved = state.serialize().unwrap();
         assert_eq!(resaved["cells"][grid_index(2, 3)], true);
         match ages {
             Some(ages) => assert_eq!(resaved["ages"][grid_index(2, 3)], ages[grid_index(2, 3)]),
             None => {
-                let ticked = behavior
-                    .on_tick(state, &mut BehaviorContext::new())
-                    .unwrap();
-                assert!(behavior.serialize(&ticked).unwrap()["ages"]
+                let ticked = state.on_tick(&mut BehaviorContext::new());
+                assert!(ticked.serialize().unwrap()["ages"]
                     .as_array()
                     .is_some_and(|ages| ages.len() == TILE_COUNT));
             }

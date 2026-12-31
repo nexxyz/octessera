@@ -54,10 +54,8 @@ fn run(behavior: &str, action_row: Option<&str>) -> Vec<(BehaviorRenderModel, Va
 fn registered_actions(behavior: &str) -> Vec<String> {
     let behavior = platform_core::get_native_behavior(behavior).unwrap();
     let state = behavior.init(Value::Null).unwrap();
-    behavior
-        .config_menu(&state)
-        .unwrap()
-        .unwrap_or_default()
+    state
+        .config_menu()
         .into_iter()
         .filter(|item| item.item_type == BehaviorConfigItemType::Action)
         .map(|item| item.key)

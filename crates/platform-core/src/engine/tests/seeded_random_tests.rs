@@ -188,7 +188,7 @@ fn a_seeded_world_with_an_interval_repeats_wherever_its_count_stands() {
     for id in crate::list_native_behavior_ids() {
         let behavior = crate::get_native_behavior(id).unwrap();
         let world = behavior.init(Value::Null).unwrap();
-        let rows = behavior.config_menu(&world).unwrap().unwrap_or_default();
+        let rows = world.config_menu();
         let mut config = serde_json::json!({ "randomCellsPerTick": 1 });
         for row in rows.iter().filter(|row| row.key.ends_with("Interval")) {
             config[&row.key] = 4.into();

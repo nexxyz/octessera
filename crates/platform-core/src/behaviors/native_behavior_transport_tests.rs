@@ -34,7 +34,7 @@ fn reset_transport_phase_clears_every_behavior_cadence() {
     for behavior in CADENCE_BEHAVIORS {
         let mut context = BehaviorContext::new();
         let state = behavior.init(Value::Null).unwrap();
-        let mut state = behavior.on_tick(state, &mut context).unwrap();
+        let mut state = state.on_tick(&mut context);
         assert!(
             cadence(&state).is_some_and(|value| value > 0),
             "{behavior:?}"

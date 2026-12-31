@@ -57,8 +57,8 @@ struct Frame {
 
 type Frames = Vec<Frame>;
 
-fn frame(behavior: NativeBehavior, state: &super::NativeBehaviorState) -> Frame {
-    let model = behavior.render_model(state).unwrap();
+fn frame(state: &super::NativeBehaviorState) -> Frame {
+    let model = state.render_model();
     Frame {
         tiles: model.tiles,
         triggers: model.trigger_types,
@@ -86,16 +86,16 @@ fn run(
             if tick == PRESS_TICK {
                 if let Some((x, y)) = press {
                     let input = DeviceInput::GridPress { x, y };
-                    state = behavior.on_input(state, input, &mut context).unwrap();
+                    state = state.on_input(input, &mut context);
                 }
-                frames.push(frame(behavior, &state));
+                frames.push(frame(&state));
                 if let Some((x, y)) = press {
                     let input = DeviceInput::GridRelease { x, y };
-                    state = behavior.on_input(state, input, &mut context).unwrap();
+                    state = state.on_input(input, &mut context);
                 }
             }
-            state = behavior.on_tick(state, &mut context).unwrap();
-            frames.push(frame(behavior, &state));
+            state = state.on_tick(&mut context);
+            frames.push(frame(&state));
         }
         frames
     })
@@ -214,7 +214,7 @@ fn config_with(defaults: &Map<String, Value>, key: &str, value: &Value) -> Value
 
 fn menu_defaults(behavior: NativeBehavior, menu: &[BehaviorConfigItem]) -> Map<String, Value> {
     let state = behavior.init(Value::Null).unwrap();
-    let saved = behavior.serialize(&state).unwrap();
+    let saved = state.serialize().unwrap();
     menu.iter()
         .filter_map(|item| Some((item.key.clone(), saved.get(&item.key)?.clone())))
         .collect()
@@ -252,10 +252,7 @@ fn sweep_findings(id: &str) -> Vec<String> {
 /// Sweeps the named options (all when `only` is empty) from defaults changed by `overrides`.
 fn sweep_options(id: &str, overrides: &[(&str, i64)], only: &[&str], tag: &str) -> Vec<String> {
     let behavior = get_native_behavior(id).unwrap();
-    let menu = behavior
-        .config_menu(&behavior.init(Value::Null).unwrap())
-        .unwrap()
-        .unwrap_or_default();
+    let menu = behavior.init(Value::Null).unwrap().config_menu();
     let mut defaults = menu_defaults(behavior, &menu);
     for (key, value) in overrides {
         defaults.insert((*key).into(), json!(value));

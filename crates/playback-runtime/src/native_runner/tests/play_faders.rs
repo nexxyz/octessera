@@ -350,7 +350,7 @@ fn whole_binding_bounds_save_as_integers_and_older_float_saves_still_load() {
 #[test]
 fn a_slider_sets_a_behavior_row_of_an_inactive_layer() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.layers[2].behavior_id = "brain".into();
+    runner.apply_layer_behavior_selection(2, "brain").unwrap();
     runner.layers[2].behavior_config = json!({ "randomSeedCells": 4 });
     runner.rebuild_menu();
     bind(

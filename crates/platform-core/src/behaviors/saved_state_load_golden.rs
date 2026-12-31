@@ -90,12 +90,10 @@ fn played_state(behavior: NativeBehavior, seed: u64) -> Value {
         let mut context = BehaviorContext::new();
         let mut state = behavior.init(Value::Null).unwrap();
         for (x, y) in [(0, 0), (3, 3), (7, 0), (2, 7), (5, 4)] {
-            state = behavior
-                .on_input(state, DeviceInput::GridPress { x, y }, &mut context)
-                .unwrap();
-            state = behavior.on_tick(state, &mut context).unwrap();
+            state = state.on_input(DeviceInput::GridPress { x, y }, &mut context);
+            state = state.on_tick(&mut context);
         }
-        behavior.serialize(&state).unwrap()
+        state.serialize().unwrap()
     })
 }
 
@@ -115,13 +113,13 @@ fn trace(behavior: NativeBehavior, data: Value, restore: bool, seed: u64) -> Str
         let mut context = BehaviorContext::new();
         for step in 0..5 {
             write!(text, "{state:?}|").unwrap();
-            canonical(&behavior.serialize(&state).unwrap(), &mut text);
-            writeln!(text, "|{:?}", behavior.render_model(&state).unwrap()).unwrap();
+            canonical(&state.serialize().unwrap(), &mut text);
+            writeln!(text, "|{:?}", state.render_model()).unwrap();
             state = if step == 2 {
                 let input = DeviceInput::GridPress { x: 2, y: 5 };
-                behavior.on_input(state, input, &mut context).unwrap()
+                state.on_input(input, &mut context)
             } else {
-                behavior.on_tick(state, &mut context).unwrap()
+                state.on_tick(&mut context)
             };
         }
         text
@@ -286,7 +284,7 @@ fn behavior_lines(index: usize, id: &str, text: &mut String) {
         .collect();
     hash_line(text, id, "base", &base);
     let state = LayerRandom::new(Some(seed)).scope(|| behavior.init(Value::Null).unwrap());
-    let menu = behavior.config_menu(&state).unwrap().unwrap_or_default();
+    let menu = state.config_menu();
     let mut keys: Vec<(String, Vec<String>)> = saved
         .as_object()
         .map(|object| object.keys().map(|key| (key.clone(), Vec::new())).collect())

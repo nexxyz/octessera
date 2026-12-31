@@ -26,21 +26,18 @@ fn captured_persistence_state_preserves_behavior_serialization_and_owns_snapshot
     life.on_input(DeviceInput::GridPress { x: 2, y: 3 })
         .unwrap();
     let expected_life = life.serialized_state().unwrap();
-    let (life_behavior, life_state) = life.capture_persistence_state();
+    let life_state = life.state().clone();
     assert_send(&life_state);
-    assert_eq!(life_behavior.serialize(&life_state).unwrap(), expected_life);
+    assert_eq!(life_state.serialize().unwrap(), expected_life);
 
     life.on_input(DeviceInput::GridPress { x: 3, y: 3 })
         .unwrap();
     life.tick().unwrap();
-    assert_eq!(life_behavior.serialize(&life_state).unwrap(), expected_life);
+    assert_eq!(life_state.serialize().unwrap(), expected_life);
 
     let sequencer = make_engine(NativeBehavior::Sequencer, Value::Null);
     let expected_sequencer = sequencer.serialized_state().unwrap();
-    let (sequencer_behavior, sequencer_state) = sequencer.capture_persistence_state();
+    let sequencer_state = sequencer.state().clone();
     assert_send(&sequencer_state);
-    assert_eq!(
-        sequencer_behavior.serialize(&sequencer_state).unwrap(),
-        expected_sequencer
-    );
+    assert_eq!(sequencer_state.serialize().unwrap(), expected_sequencer);
 }

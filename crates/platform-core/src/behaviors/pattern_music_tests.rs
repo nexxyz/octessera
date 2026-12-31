@@ -41,8 +41,8 @@ fn pattern_behaviors_stay_lively_and_bounded_over_long_scan() {
         let mut max_active = 0usize;
 
         for _ in 0..300 {
-            state = behavior.on_tick(state, &mut context).unwrap();
-            let model = behavior.render_model(&state).unwrap();
+            state = state.on_tick(&mut context);
+            let model = state.render_model();
             let active = model.tiles.iter().filter(|tile| **tile).count();
             min_active = min_active.min(active);
             max_active = max_active.max(active);
@@ -229,8 +229,8 @@ fn a_cycle_8_page_turns_on_the_scan_lap_wrap() {
         for lap in 0..4 {
             let mut page = None;
             for x in 0..GRID_WIDTH {
-                state = behavior.on_tick(state, &mut context).unwrap();
-                let tiles = behavior.render_model(&state).unwrap().tiles;
+                state = state.on_tick(&mut context);
+                let tiles = state.render_model().tiles;
                 let page = page.get_or_insert_with(|| tiles.clone());
                 for y in 0..GRID_HEIGHT {
                     let index = grid_index(x, y);
@@ -252,7 +252,7 @@ fn a_settings_rebuild_shows_the_step_that_played_last() {
     let config = serde_json::json!({ "cycleLength": 8 });
     let mut state = behavior.init(config.clone()).unwrap();
     for _ in 0..16 {
-        state = behavior.on_tick(state, &mut context).unwrap();
+        state = state.on_tick(&mut context);
     }
     let crate::NativeBehaviorState::Pattern(played) = &state else {
         unreachable!()
@@ -260,16 +260,10 @@ fn a_settings_rebuild_shows_the_step_that_played_last() {
     let mut rebuilt_config = config;
     rebuilt_config["phase"] = serde_json::json!(played.phase);
     let rebuilt = behavior.init(rebuilt_config).unwrap();
-    assert_eq!(
-        behavior.render_model(&rebuilt).unwrap().tiles,
-        behavior.render_model(&state).unwrap().tiles
-    );
-    let next = behavior.on_tick(state, &mut context).unwrap();
-    let rebuilt_next = behavior.on_tick(rebuilt, &mut context).unwrap();
-    assert_eq!(
-        behavior.render_model(&rebuilt_next).unwrap().tiles,
-        behavior.render_model(&next).unwrap().tiles
-    );
+    assert_eq!(rebuilt.render_model().tiles, state.render_model().tiles);
+    let next = state.on_tick(&mut context);
+    let rebuilt_next = rebuilt.on_tick(&mut context);
+    assert_eq!(rebuilt_next.render_model().tiles, next.render_model().tiles);
 }
 
 /// Canon's Density spreads over its whole range: a few melody steps at 10, steadily more up the
@@ -284,10 +278,9 @@ fn canon_density_spreads_over_its_whole_range() {
             .unwrap();
         let mut lit = 0;
         for _ in 0..640 {
-            state = behavior.on_tick(state, &mut context).unwrap();
-            lit += behavior
-                .render_model(&state)
-                .unwrap()
+            state = state.on_tick(&mut context);
+            lit += state
+                .render_model()
                 .tiles
                 .iter()
                 .filter(|tile| **tile)

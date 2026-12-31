@@ -48,6 +48,6 @@ impl NativeBehavior {
             return None;
         }
         let state = self.init(serde_json::json!({ key: value })).ok()?;
-        self.serialize(&state).ok()?.get(key).cloned()
+        state.serialize().ok()?.get(key).cloned()
     }
 }

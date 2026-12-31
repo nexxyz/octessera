@@ -86,7 +86,7 @@ mod tests {
             let behavior = platform_core::get_native_behavior(id).expect(id);
             assert!(layout.len() < AUX_AUTO_MAP_SLOTS, "{id}");
             let state = behavior.init(Value::Null).unwrap();
-            let menu = behavior.config_menu(&state).unwrap().unwrap_or_default();
+            let menu = state.config_menu();
             for entry in layout {
                 assert!(entry.turn.is_some() || entry.click.is_some(), "{id}");
                 if let Some(LayoutTurn { row, .. }) = &entry.turn {

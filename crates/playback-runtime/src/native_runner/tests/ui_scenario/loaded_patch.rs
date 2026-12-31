@@ -41,10 +41,7 @@ fn with_pattern_play_grids(mut patch: Value) -> Value {
         settings.remove("tiles");
         settings.insert("phase".into(), json!(0));
         let drawn = behavior.init(Value::Object(settings)).unwrap();
-        state.insert(
-            "tiles".into(),
-            behavior.serialize(&drawn).unwrap()["tiles"].clone(),
-        );
+        state.insert("tiles".into(), drawn.serialize().unwrap()["tiles"].clone());
     }
     patch
 }

@@ -68,91 +68,39 @@ impl NativeRunner {
         let (_, field) = self
             .active_behavior_setting(key)
             .filter(|(layer, _)| *layer == layer_index)?;
-        let mut state = self.behavior_state_for_layer(layer_index);
-        let items = match behavior.config_menu(&state) {
-            Ok(items) => items,
-            Err(_) => {
-                state = self.default_behavior_state_for_layer(layer_index, behavior);
-                behavior.config_menu(&state).ok()?
-            }
-        };
-        let item = items?.into_iter().find(|item| item.key == field)?;
-        let config = self
-            .layers
-            .get(layer_index)
-            .map(|layer| &layer.behavior_config)
-            .unwrap_or(&Value::Null);
-        behavior_target_menu_item(layer_index, behavior, config, &state, item)
+        let layer = self.layers.get(layer_index)?;
+        let state = layer.engine.state();
+        let item = state
+            .config_menu()
+            .into_iter()
+            .find(|item| item.key == field)?;
+        behavior_target_menu_item(layer_index, behavior, &layer.behavior_config, state, item)
     }
 
     pub(super) fn behavior_target_items_for_layer(
         &self,
         layer_index: usize,
     ) -> Vec<crate::native_menu::NativeMenuItem> {
-        let behavior_id = self
+        let Some(layer) = self
             .layers
             .get(layer_index)
-            .map(|layer| layer.behavior_id.as_str())
-            .unwrap_or("none");
-        if behavior_id == "none" {
+            .filter(|layer| layer.behavior_id != "none")
+        else {
             return vec![];
-        }
+        };
         let mut items = vec![step_rate_menu_item(
             format!("layers.{layer_index}.algorithmStep"),
             self.layer_step_rate_pulses(layer_index),
         )];
         items.extend(self.listen_to_menu_item(layer_index));
-        let Some(behavior) = platform_core::get_native_behavior(behavior_id) else {
+        let Some(behavior) = platform_core::get_native_behavior(&layer.behavior_id) else {
             return items;
         };
-        let mut state = self.behavior_state_for_layer(layer_index);
-        if behavior.config_menu(&state).is_err() {
-            state = self.default_behavior_state_for_layer(layer_index, behavior);
-        }
-        let config = self
-            .layers
-            .get(layer_index)
-            .map(|layer| &layer.behavior_config)
-            .unwrap_or(&Value::Null);
-        if let Ok(Some(config_items)) = behavior.config_menu(&state) {
-            for item in config_items {
-                if let Some(menu_item) =
-                    behavior_target_menu_item(layer_index, behavior, config, &state, item)
-                {
-                    items.push(menu_item);
-                }
-            }
-        }
+        let state = layer.engine.state();
+        items.extend(state.config_menu().into_iter().filter_map(|item| {
+            behavior_target_menu_item(layer_index, behavior, &layer.behavior_config, state, item)
+        }));
         items
-    }
-
-    fn behavior_state_for_layer(&self, layer_index: usize) -> platform_core::NativeBehaviorState {
-        self.layers
-            .get(layer_index)
-            .map(|layer| layer.engine.state().clone())
-            .unwrap_or_else(|| self.engine_state())
-    }
-
-    fn default_behavior_state_for_layer(
-        &self,
-        layer_index: usize,
-        behavior: platform_core::NativeBehavior,
-    ) -> platform_core::NativeBehaviorState {
-        let behavior_config = self
-            .layers
-            .get(layer_index)
-            .map(|layer| layer.behavior_config.clone())
-            .unwrap_or(Value::Null);
-        platform_core::NativeLayerEngine::new(platform_core::NativeLayerEngineConfig {
-            behavior,
-            behavior_config,
-            interpretation_profile: self.interpretation_profile_for_layer(layer_index),
-            mapping_config: self.mapping_config_for_layer(layer_index),
-            layer_index,
-            random_seed: None,
-        })
-        .map(|engine| engine.state().clone())
-        .unwrap_or_else(|_| self.engine_state())
     }
 }
 

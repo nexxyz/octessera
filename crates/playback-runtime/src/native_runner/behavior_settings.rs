@@ -3,7 +3,9 @@
 //! layer is not playing.
 
 use super::modulation::target::TargetValueKind;
-use platform_core::{BehaviorConfigItem, BehaviorConfigItemType, NativeBehavior};
+use platform_core::{
+    BehaviorConfigItem, BehaviorConfigItemType, NativeBehavior, NativeBehaviorState,
+};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
@@ -29,7 +31,7 @@ fn fresh_settings(behavior: NativeBehavior) -> BehaviorSettings {
     let state = behavior.init(Value::Null).ok();
     let rows = state
         .as_ref()
-        .and_then(|state| behavior.config_menu(state).ok().flatten())
+        .map(NativeBehaviorState::config_menu)
         .unwrap_or_default()
         .into_iter()
         .filter_map(|item| {

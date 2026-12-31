@@ -151,8 +151,8 @@ fn own_world_ids() -> impl Iterator<Item = &'static str> {
 fn menu(id: &str) -> (Vec<BehaviorConfigItem>, Value) {
     let behavior = get_native_behavior(id).unwrap();
     let state = behavior.init(Value::Null).unwrap();
-    let menu = behavior.config_menu(&state).unwrap().unwrap_or_default();
-    (menu, behavior.serialize(&state).unwrap())
+    let menu = state.config_menu();
+    (menu, state.serialize().unwrap())
 }
 
 /// The taps, then each of the behavior's actions in menu order.

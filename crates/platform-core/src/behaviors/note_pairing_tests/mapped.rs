@@ -54,7 +54,7 @@ fn mapped_mismatches(
         roll ^= roll >> 7;
         roll ^= roll << 17;
         if roll.is_multiple_of(3) {
-            for input in input(behavior, &engine, roll) {
+            for input in input(&engine, roll) {
                 engine.on_input_result(input, None).unwrap();
             }
         }

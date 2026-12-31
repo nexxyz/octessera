@@ -80,11 +80,11 @@ fn lit_intensities(behavior: NativeBehavior, config: &Value, seed: u64) -> Vec<u
             if tick % 10 == 5 {
                 let (x, y) = (tick % GRID_WIDTH, tick / 10 % GRID_HEIGHT);
                 let press = DeviceInput::GridPress { x, y };
-                state = behavior.on_input(state, press, &mut context).unwrap();
+                state = state.on_input(press, &mut context);
             } else {
-                state = behavior.on_tick(state, &mut context).unwrap();
+                state = state.on_tick(&mut context);
             }
-            let model = behavior.render_model(&state).unwrap();
+            let model = state.render_model();
             played.extend(
                 (0..model.tiles.len())
                     .filter(|index| model.tiles[*index])
@@ -99,7 +99,7 @@ fn lit_intensities(behavior: NativeBehavior, config: &Value, seed: u64) -> Vec<u
 fn configs(behavior: NativeBehavior) -> Vec<Value> {
     let state = behavior.init(json!({})).unwrap();
     let mut configs = vec![json!({})];
-    for item in behavior.config_menu(&state).unwrap().unwrap_or_default() {
+    for item in state.config_menu() {
         if item.item_type == BehaviorConfigItemType::Number {
             configs.extend([item.min, item.max].map(|value| json!({ item.key.as_str(): value })));
         }

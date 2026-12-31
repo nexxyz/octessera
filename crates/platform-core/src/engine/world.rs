@@ -51,7 +51,7 @@ impl LayerWorld {
     }
 
     pub(super) fn serialized_state(&self) -> Result<Value, String> {
-        self.behavior.serialize(&self.state)
+        self.state.serialize()
     }
 
     pub(super) fn behavior(&self) -> NativeBehavior {
@@ -62,17 +62,17 @@ impl LayerWorld {
         &self.state
     }
 
-    pub(super) fn model(&self) -> Result<BehaviorRenderModel, String> {
-        self.behavior.render_model(&self.state)
+    pub(super) fn model(&self) -> BehaviorRenderModel {
+        self.state.render_model()
     }
 
     /// The tiles as they are, which say nothing of their own when the world has not `moved`.
-    pub(super) fn standing_tiles(&self, moved: bool) -> Result<BehaviorRenderModel, String> {
-        let mut model = self.model()?;
+    pub(super) fn standing_tiles(&self, moved: bool) -> BehaviorRenderModel {
+        let mut model = self.model();
         if !moved {
             model.trigger_types = None;
         }
-        Ok(model)
+        model
     }
 
     /// What the behavior says of the step that led to the tiles `now`; see `step_events`.
@@ -98,23 +98,15 @@ impl LayerWorld {
     }
 
     /// Steps the behavior, which plays nothing by itself.
-    pub(super) fn step(&mut self) -> Result<(), String> {
-        let behavior = self.behavior;
+    pub(super) fn step(&mut self) {
         let state = self.state.clone();
         let mut context = BehaviorContext::new();
         context.heard = self.heard;
-        self.state = self
-            .random
-            .scope(|| behavior.on_tick(state, &mut context))?;
-        Ok(())
+        self.state = self.random.scope(|| state.on_tick(&mut context));
     }
 
-    pub(super) fn input(
-        &mut self,
-        input: DeviceInput,
-        press_intensity: Option<u8>,
-    ) -> Result<InputTiles, String> {
-        let before = self.model()?;
+    pub(super) fn input(&mut self, input: DeviceInput, press_intensity: Option<u8>) -> InputTiles {
+        let before = self.model();
         let grid_tile = match input {
             DeviceInput::GridPress { x, y } => Some((x, y, true)),
             DeviceInput::GridRelease { x, y } => Some((x, y, false)),
@@ -125,12 +117,10 @@ impl LayerWorld {
         context.press_intensity = press_intensity;
         let behavior = self.behavior;
         let state = self.state.clone();
-        self.state = self
-            .random
-            .scope(|| behavior.on_input(state, input, &mut context))?;
-        let after = self.model()?;
+        self.state = self.random.scope(|| state.on_input(input, &mut context));
+        let after = self.model();
         let seen_plays = self.plays_the_page_seen();
-        Ok(InputTiles {
+        InputTiles {
             change: TileChange { before, after },
             live: context.live_tiles,
             ended: context.ended_tiles,
@@ -138,7 +128,7 @@ impl LayerWorld {
                 !behavior.play_style().plays_its_presses() && (seen_plays || !down)
             }),
             press_intensity,
-        })
+        }
     }
 
     /// See `NativeBehaviorState::set_setting`. Also returns what another page changed.

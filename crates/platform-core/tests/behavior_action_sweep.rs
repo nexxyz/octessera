@@ -12,30 +12,21 @@ fn behavior_actions_and_grid_edges_route_through_public_runtime_contract() {
     for id in list_native_behavior_ids() {
         let behavior = get_native_behavior(id).unwrap();
         let base_state = behavior.init(Value::Null).unwrap();
-        let menu = behavior
-            .config_menu(&base_state)
-            .unwrap()
-            .unwrap_or_default();
+        let menu = base_state.config_menu();
 
         for item in menu
             .iter()
             .filter(|item| item.item_type == BehaviorConfigItemType::Action)
         {
             let mut context = BehaviorContext::new();
-            let state = behavior
-                .on_input(
-                    base_state.clone(),
-                    DeviceInput::BehaviorAction(BehaviorActionInput {
-                        action_type: item.key.clone(),
-                    }),
-                    &mut context,
-                )
-                .unwrap();
-            let ticked = behavior.on_tick(state, &mut context).unwrap();
-            assert_eq!(
-                behavior.render_model(&ticked).unwrap().tiles.len(),
-                tile_count
+            let state = base_state.clone().on_input(
+                DeviceInput::BehaviorAction(BehaviorActionInput {
+                    action_type: item.key.clone(),
+                }),
+                &mut context,
             );
+            let ticked = state.on_tick(&mut context);
+            assert_eq!(ticked.render_model().tiles.len(), tile_count);
         }
 
         for (x, y) in [
@@ -48,14 +39,10 @@ fn behavior_actions_and_grid_edges_route_through_public_runtime_contract() {
             (GRID_WIDTH, GRID_HEIGHT),
         ] {
             let mut context = BehaviorContext::new();
-            let state = behavior
-                .on_input(
-                    base_state.clone(),
-                    DeviceInput::GridPress { x, y },
-                    &mut context,
-                )
-                .unwrap();
-            let model = behavior.render_model(&state).unwrap();
+            let state = base_state
+                .clone()
+                .on_input(DeviceInput::GridPress { x, y }, &mut context);
+            let model = state.render_model();
             assert_eq!(model.tiles.len(), tile_count);
         }
     }

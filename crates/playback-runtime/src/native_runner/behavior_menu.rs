@@ -114,14 +114,12 @@ impl NativeRunner {
         ));
         items.extend(self.listen_to_menu_item(layer_index));
         let state = self.engine_state();
-        let config_items = behavior.config_menu(&state).ok().flatten();
-        let has_settings = config_items.is_some();
-        if let Some(config_items) = config_items {
-            let config = &self.active_layer().behavior_config;
-            items.extend(config_items.into_iter().filter_map(|item| {
-                behavior_target_menu_item(layer_index, behavior, config, &state, item)
-            }));
-        }
+        let config_items = state.config_menu();
+        let has_settings = !config_items.is_empty();
+        let config = &self.active_layer().behavior_config;
+        items.extend(config_items.into_iter().filter_map(|item| {
+            behavior_target_menu_item(layer_index, behavior, config, &state, item)
+        }));
         if behavior.draws_random_numbers() {
             items.push(self.seeded_menu_item(layer_index));
         }

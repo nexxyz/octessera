@@ -20,7 +20,7 @@ fn setting(runner: &NativeRunner, field: &str) -> Option<Value> {
 fn edit(runner: &NativeRunner, defaults: &Value, in_place: bool) -> Option<(String, Value)> {
     let engine = &runner.layers[0].engine;
     let state = engine.state();
-    let rows = engine.behavior().config_menu(state).ok().flatten()?;
+    let rows = state.config_menu();
     rows.into_iter()
         .filter(|row| row.item_type != BehaviorConfigItemType::Action)
         .find_map(|row| {
@@ -228,11 +228,7 @@ fn a_patch_saves_every_setting_of_the_behavior_a_layer_plays_but_prepare() {
         let block = &patch["runtimeConfig"]["layers"][0]["build"][*behavior];
         assert!(block.is_object(), "{behavior}: {block}");
         let engine = &runner.layers[0].engine;
-        let rows = engine
-            .behavior()
-            .config_menu(engine.state())
-            .unwrap()
-            .unwrap_or_default();
+        let rows = engine.state().config_menu();
         for row in rows
             .iter()
             .filter(|row| row.item_type != BehaviorConfigItemType::Action)

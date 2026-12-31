@@ -74,10 +74,6 @@ impl NativeLayerEngine {
         self.world.serialized_state()
     }
 
-    pub fn capture_persistence_state(&self) -> (NativeBehavior, NativeBehaviorState) {
-        (self.behavior(), self.state().clone())
-    }
-
     pub fn tick(&mut self) -> Result<NativeTickResult, String> {
         self.tick_filtered(|_| true)
     }
@@ -93,7 +89,8 @@ impl NativeLayerEngine {
 
     /// Steps the behavior, which plays nothing by itself.
     pub fn move_world(&mut self) -> Result<(), String> {
-        self.world.step()
+        self.world.step();
+        Ok(())
     }
 
     /// Plays the tiles as they are and moves nothing in the world: the scan line reads them, or
@@ -104,7 +101,7 @@ impl NativeLayerEngine {
         moved_from: Option<BehaviorRenderModel>,
         filter_intent: impl FnMut(&TileTriggerIntent) -> bool,
     ) -> Result<NativeTickResult, String> {
-        let now = self.world.standing_tiles(moved_from.is_some())?;
+        let now = self.world.standing_tiles(moved_from.is_some());
         let events = if self.link.scans() {
             Vec::new()
         } else {
@@ -132,7 +129,7 @@ impl NativeLayerEngine {
         input: DeviceInput,
         press_intensity: Option<u8>,
     ) -> Result<NativeInputResult, String> {
-        let input = self.world.input(input, press_intensity)?;
+        let input = self.world.input(input, press_intensity);
         Ok(self.link.play_input(input))
     }
 
@@ -171,7 +168,7 @@ impl NativeLayerEngine {
 
     /// The tiles the layer plays.
     pub fn model(&self) -> Result<BehaviorRenderModel, String> {
-        self.world.model()
+        Ok(self.world.model())
     }
 
     /// What the grid shows: the page seen, where the behavior has pages.

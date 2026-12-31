@@ -277,7 +277,7 @@ fn behavior_render_palettes_match_themes() {
 
     for (behavior, palette) in expected {
         let state = behavior.init(Value::Null).unwrap();
-        let model = behavior.render_model(&state).unwrap();
+        let model = state.render_model();
         assert_eq!(model.palette, palette, "{} palette", behavior.id());
     }
 }
@@ -290,7 +290,7 @@ fn themed_background_palettes_keep_live_tiles_visible() {
         NativeBehavior::Raindrops,
     ] {
         let state = behavior.init(Value::Null).unwrap();
-        let model = behavior.render_model(&state).unwrap();
+        let model = state.render_model();
         assert_ne!(
             model.palette.active,
             model.palette.inactive,
@@ -309,7 +309,7 @@ fn themed_background_palettes_keep_live_tiles_visible() {
 #[test]
 fn ant_palette_renders_black_trails_on_brown_background() {
     let state = NativeBehavior::Ant.init(Value::Null).unwrap();
-    let model = NativeBehavior::Ant.render_model(&state).unwrap();
+    let model = state.render_model();
 
     assert_eq!(model.palette.active, BLACK);
     assert_eq!(model.palette.inactive, [80, 48, 24]);

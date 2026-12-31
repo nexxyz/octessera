@@ -69,7 +69,7 @@ impl NativeRunner {
         action_type: &str,
     ) -> Option<(String, &'static str)> {
         let engine = &self.layers.get(layer_index)?.engine;
-        let rows = engine.behavior().config_menu(engine.state()).ok()??;
+        let rows = engine.state().config_menu();
         let row = rows.into_iter().find(|row| row.key == action_type)?;
         Some((row.label, row.asks_first?))
     }

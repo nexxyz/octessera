@@ -8,21 +8,21 @@ use crate::behavior::{
 };
 use serde_json::{json, Value};
 
-fn rows(behavior: NativeBehavior, state: &NativeBehaviorState) -> Vec<BehaviorConfigItem> {
-    behavior.config_menu(state).unwrap().unwrap_or_default()
+fn rows(state: &NativeBehaviorState) -> Vec<BehaviorConfigItem> {
+    state.config_menu()
 }
 
-fn clear(behavior: NativeBehavior, state: NativeBehaviorState) -> NativeBehaviorState {
+fn clear(state: NativeBehaviorState) -> NativeBehaviorState {
     let action = DeviceInput::BehaviorAction(BehaviorActionInput {
         action_type: CLEAR_GRID.into(),
     });
     let mut context = BehaviorContext::default();
-    behavior.on_input(state, action, &mut context).unwrap()
+    state.on_input(action, &mut context)
 }
 
-fn settings(behavior: NativeBehavior, state: &NativeBehaviorState) -> Vec<Option<Value>> {
+fn settings(state: &NativeBehaviorState) -> Vec<Option<Value>> {
     let full = state.full_state().unwrap();
-    rows(behavior, state)
+    rows(state)
         .iter()
         .filter(|row| row.item_type != BehaviorConfigItemType::Action)
         .map(|row| full.get(&row.key).cloned())
@@ -40,9 +40,9 @@ fn still_world(behavior: NativeBehavior) -> NativeBehaviorState {
     let mut context = BehaviorContext::default();
     for (x, y) in [(3, 3), (4, 3), (3, 4), (5, 5)] {
         let press = DeviceInput::GridPress { x, y };
-        state = behavior.on_input(state, press, &mut context).unwrap();
+        state = state.on_input(press, &mut context);
         let release = DeviceInput::GridRelease { x, y };
-        state = behavior.on_input(state, release, &mut context).unwrap();
+        state = state.on_input(release, &mut context);
     }
     state
 }
@@ -53,21 +53,18 @@ fn clear_grid_empties_the_grid_and_keeps_the_settings() {
     for behavior in NativeBehavior::ALL {
         let id = behavior.id();
         let state = still_world(behavior);
-        if !rows(behavior, &state)
-            .iter()
-            .any(|row| row.key == CLEAR_GRID)
-        {
+        if !rows(&state).iter().any(|row| row.key == CLEAR_GRID) {
             continue;
         }
         covered.push(id);
-        let lit = behavior.render_model(&state).unwrap().tiles;
+        let lit = state.render_model().tiles;
         assert!(lit.iter().any(|tile| *tile), "{id} starts with a lit tile");
-        let kept = settings(behavior, &state);
+        let kept = settings(&state);
 
-        let mut state = clear(behavior, state);
-        let model = behavior.render_model(&state).unwrap();
+        let mut state = clear(state);
+        let model = state.render_model();
         assert!(model.tiles.iter().all(|tile| !*tile), "{id}");
-        assert_eq!(settings(behavior, &state), kept, "{id}");
+        assert_eq!(settings(&state), kept, "{id}");
         if let Some(triggers) = model.trigger_types {
             for (tile, lit) in lit.iter().enumerate() {
                 let ends = triggers[tile] == TileTriggerType::Deactivate;
@@ -76,8 +73,8 @@ fn clear_grid_empties_the_grid_and_keeps_the_settings() {
         }
         for step in 0..12 {
             let mut context = BehaviorContext::default();
-            state = behavior.on_tick(state, &mut context).unwrap();
-            let tiles = behavior.render_model(&state).unwrap().tiles;
+            state = state.on_tick(&mut context);
+            let tiles = state.render_model().tiles;
             assert!(tiles.iter().all(|tile| !*tile), "{id} step {step}");
         }
     }

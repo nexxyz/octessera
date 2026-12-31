@@ -6,12 +6,10 @@ fn played_state(behavior: NativeBehavior) -> Value {
     let mut context = BehaviorContext::new();
     let mut state = behavior.init(Value::Null).unwrap();
     for (x, y) in [(0, 0), (3, 3), (7, 0), (2, 7), (5, 4)] {
-        state = behavior
-            .on_input(state, DeviceInput::GridPress { x, y }, &mut context)
-            .unwrap();
-        state = behavior.on_tick(state, &mut context).unwrap();
+        state = state.on_input(DeviceInput::GridPress { x, y }, &mut context);
+        state = state.on_tick(&mut context);
     }
-    behavior.serialize(&state).unwrap()
+    state.serialize().unwrap()
 }
 
 /// What `behavior` reports unreadable in `data`, read as a config or as a saved state; `None`
@@ -23,18 +21,16 @@ fn unreadable(behavior: NativeBehavior, data: &Value, restore: bool) -> Option<V
         behavior.init(data.clone())
     };
     let state = state.ok()?;
-    let loaded = behavior.serialize(&state).unwrap();
-    let menu = behavior.config_menu(&state).unwrap().unwrap_or_default();
+    let loaded = state.serialize().unwrap();
+    let menu = state.config_menu();
     Some(unreadable_fields(data, &loaded, &menu))
 }
 
 /// Each settings row's key with a value of another kind than the row takes.
 fn wrong_kind_settings(behavior: NativeBehavior) -> Vec<(String, Value)> {
     let state = behavior.init(Value::Null).unwrap();
-    behavior
-        .config_menu(&state)
-        .unwrap()
-        .unwrap_or_default()
+    state
+        .config_menu()
         .into_iter()
         .filter_map(|item| {
             let wrong = match item.item_type {
@@ -100,7 +96,7 @@ fn a_played_save_saves_back_unchanged_and_loads_with_any_one_field_of_the_wrong_
         let saved = played_state(behavior);
         if *id != "keys" {
             let restored = behavior.deserialize(saved.clone()).unwrap();
-            assert_eq!(behavior.serialize(&restored).unwrap(), saved, "{id}");
+            assert_eq!(restored.serialize().unwrap(), saved, "{id}");
         }
         for key in saved.as_object().unwrap().keys() {
             let mut edited = saved.clone();

@@ -51,8 +51,8 @@ pub(super) fn drop_unreadable_fields(
     read: &Value,
     state: &NativeBehaviorState,
 ) -> Result<Vec<String>, String> {
-    let loaded = behavior.serialize(state)?;
-    let menu = behavior.config_menu(state)?.unwrap_or_default();
+    let loaded = state.serialize()?;
+    let menu = state.config_menu();
     let unreadable = platform_core::unreadable_fields(read, &loaded, &menu);
     if let Value::Object(config) = config {
         config.retain(|field, _| !unreadable.contains(field));

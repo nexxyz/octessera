@@ -9,12 +9,10 @@ fn played_state(behavior: NativeBehavior) -> Value {
     let mut context = BehaviorContext::new();
     let mut state = behavior.init(Value::Null).unwrap();
     for (x, y) in [(0, 0), (3, 3), (7, 0), (2, 7), (5, 4)] {
-        state = behavior
-            .on_input(state, DeviceInput::GridPress { x, y }, &mut context)
-            .unwrap();
-        state = behavior.on_tick(state, &mut context).unwrap();
+        state = state.on_input(DeviceInput::GridPress { x, y }, &mut context);
+        state = state.on_tick(&mut context);
     }
-    behavior.serialize(&state).unwrap()
+    state.serialize().unwrap()
 }
 
 fn numeric_keys(value: &Value, key: Option<&str>, keys: &mut Vec<String>) {
@@ -58,13 +56,11 @@ fn keeps_playing(behavior: NativeBehavior, saved: Value) -> bool {
             return;
         };
         for _ in 0..4 {
-            state = behavior.on_tick(state, &mut context).unwrap();
-            behavior.render_model(&state).unwrap();
+            state = state.on_tick(&mut context);
+            state.render_model();
         }
-        state = behavior
-            .on_input(state, DeviceInput::GridPress { x: 1, y: 1 }, &mut context)
-            .unwrap();
-        behavior.render_model(&state).unwrap();
+        state = state.on_input(DeviceInput::GridPress { x: 1, y: 1 }, &mut context);
+        state.render_model();
     })
     .is_ok()
 }

@@ -186,7 +186,7 @@ fn collect_behavior_liveness(behavior: NativeBehavior, ticks: usize) -> Behavior
     };
 
     for step in 0..=ticks {
-        let model = behavior.render_model(&state).unwrap();
+        let model = state.render_model();
         let visible = model.tiles.iter().filter(|tile| **tile).count();
         metrics.min_visible = metrics.min_visible.min(visible);
         metrics.max_visible = metrics.max_visible.max(visible);
@@ -199,7 +199,7 @@ fn collect_behavior_liveness(behavior: NativeBehavior, ticks: usize) -> Behavior
         frames.push(model.tiles);
 
         if step < ticks {
-            state = behavior.on_tick(state, &mut context).unwrap();
+            state = state.on_tick(&mut context);
         }
     }
 

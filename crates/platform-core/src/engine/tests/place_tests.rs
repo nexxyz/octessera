@@ -150,7 +150,7 @@ fn every_world_with_an_interval_counts_its_steps() {
         let behavior = crate::get_native_behavior(id).unwrap();
         let world = behavior.init(Value::Null).unwrap();
         let mut config = serde_json::json!({ "randomCellsPerTick": 1 });
-        let rows = behavior.config_menu(&world).unwrap().unwrap_or_default();
+        let rows = world.config_menu();
         let intervals = rows.iter().filter(|row| row.key.ends_with("Interval"));
         let intervals = intervals.map(|row| row.key.clone()).collect::<Vec<_>>();
         if intervals.is_empty() {

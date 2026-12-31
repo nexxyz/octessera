@@ -130,10 +130,7 @@ fn setting_a_row_live_leaves_the_grid_to_the_next_step() {
         for _ in 0..6 {
             world.tick().unwrap();
         }
-        let rows = behavior
-            .config_menu(world.state())
-            .unwrap()
-            .unwrap_or_default();
+        let rows = world.state().config_menu();
         for row in rows {
             let values = match row.item_type {
                 BehaviorConfigItemType::Action => continue,

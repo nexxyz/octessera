@@ -154,9 +154,8 @@ pub(super) fn behavior_action_name(action_type: &str) -> Option<String> {
     platform_core::behavior_catalog().iter().find_map(|entry| {
         let behavior = platform_core::get_native_behavior(entry.id)?;
         let state = behavior.init(Value::Null).ok()?;
-        behavior
-            .config_menu(&state)
-            .ok()??
+        state
+            .config_menu()
             .into_iter()
             .find(|item| {
                 item.item_type == platform_core::BehaviorConfigItemType::Action

@@ -76,7 +76,7 @@ struct NativeLayerConfigSnapshot {
     link: NativeLinkLayer,
     trigger_probability_map: TileProbabilityMap,
     param_mods: NativeParamMods,
-    saved_state: Option<(NativeBehavior, NativeBehaviorState)>,
+    saved_state: Option<NativeBehaviorState>,
 }
 
 struct NativeLinkLfoSnapshot {
@@ -245,8 +245,7 @@ impl NativeConfigSnapshot {
                 link: layer.link.clone(),
                 trigger_probability_map: layer.trigger_probability_map,
                 param_mods: layer.param_mods.clone(),
-                saved_state: (layer.behavior_id != "none")
-                    .then(|| layer.engine.capture_persistence_state()),
+                saved_state: (layer.behavior_id != "none").then(|| layer.engine.state().clone()),
             })
             .collect();
         Self {
@@ -339,7 +338,7 @@ impl NativeLayerConfigSnapshot {
         }
         let saved_state = self
             .saved_state
-            .and_then(|(behavior, state)| behavior.serialize(&state).ok())
+            .and_then(|state| state.serialize().ok())
             .filter(|state| !state.is_null());
         if self.behavior_id != "none" {
             let active = super::behavior_settings::full_behavior_block(

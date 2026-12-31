@@ -13,11 +13,11 @@ fn activate_ticks(behavior: NativeBehavior, salt: u64, ticks: usize) -> Vec<usiz
             ..BehaviorContext::new()
         };
         let mut state = behavior.init(Value::Null).unwrap();
-        let mut previous = behavior.render_model(&state).unwrap();
+        let mut previous = state.render_model();
         let mut activates = Vec::new();
         for tick in 1..=ticks {
-            state = behavior.on_tick(state, &mut context).unwrap();
-            let next = behavior.render_model(&state).unwrap();
+            state = state.on_tick(&mut context);
+            let next = state.render_model();
             if step_events(&previous.tiles, &next, None, behavior.lit_tile())
                 .iter()
                 .any(|(_, kind)| *kind == TileTriggerKind::Activate)

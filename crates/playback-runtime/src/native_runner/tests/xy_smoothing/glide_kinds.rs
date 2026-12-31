@@ -67,7 +67,7 @@ fn every_page_pattern_mode_and_note_length_number_is_a_name() {
     let mut keys = Vec::new();
     for behavior in platform_core::NativeBehavior::ALL {
         let state = behavior.init(Value::Null).unwrap();
-        let rows = behavior.config_menu(&state).unwrap().unwrap_or_default();
+        let rows = state.config_menu();
         let key = |row: platform_core::BehaviorConfigItem| {
             format!("layers.0.build.{}.{}", behavior.id(), row.key)
         };

@@ -109,7 +109,6 @@ fn full_frame(model: &BehaviorRenderModel) -> String {
 }
 
 fn apply_input(
-    behavior: NativeBehavior,
     state: NativeBehaviorState,
     phase: StepPhase,
     input: DeviceInput,
@@ -117,8 +116,8 @@ fn apply_input(
 ) -> NativeBehaviorState {
     let mut context = BehaviorContext::new();
     context.step_phase = phase;
-    let state = behavior.on_input(state, input, &mut context).unwrap();
-    model_bytes(&behavior.render_model(&state).unwrap(), &context, bytes);
+    let state = state.on_input(input, &mut context);
+    model_bytes(&state.render_model(), &context, bytes);
     state
 }
 
@@ -151,12 +150,12 @@ fn run(case: &Case) -> Run {
         for tick in 1..=TICKS {
             bytes.clear();
             for (phase, input) in inputs_before(case, tick) {
-                state = apply_input(behavior, state, phase, input, &mut bytes);
+                state = apply_input(state, phase, input, &mut bytes);
             }
             let mut context = BehaviorContext::new();
             context.heard = heard_at(tick);
-            state = behavior.on_tick(state, &mut context).unwrap();
-            let model = behavior.render_model(&state).unwrap();
+            state = state.on_tick(&mut context);
+            let model = state.render_model();
             model_bytes(&model, &context, &mut bytes);
             let hash = fnv1a(&bytes, 0xCBF2_9CE4_8422_2325);
             run.hashes.push((hash ^ (hash >> 32)) as u32);

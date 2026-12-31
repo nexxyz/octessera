@@ -120,9 +120,10 @@ fn representative_behavior_help_menus() -> Vec<NativeMenuModel> {
                 .unwrap_or_else(|error| {
                     panic!("default behavior state for {behavior_id}: {error}")
                 });
-            let config_items = behavior
-                .config_menu(&state)
-                .unwrap_or_else(|error| panic!("behavior menu for {behavior_id}: {error}"))?;
+            let config_items = state.config_menu();
+            if config_items.is_empty() {
+                return None;
+            }
             let mut enum_items = Vec::new();
             if *behavior_id != "none" {
                 enum_items.push(step_rate_item());

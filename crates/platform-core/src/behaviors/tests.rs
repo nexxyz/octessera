@@ -194,17 +194,13 @@ fn new_pattern_behaviors_toggle_grid_and_round_trip() {
         let behavior = get_native_behavior(id).unwrap();
         let mut context = BehaviorContext::new();
         let state = behavior.init(Value::Null).unwrap();
-        let before = behavior.render_model(&state).unwrap().tiles;
+        let before = state.render_model().tiles;
         default_frames.insert(before.clone());
-        let toggled = behavior
-            .on_input(state, DeviceInput::GridPress { x: 1, y: 2 }, &mut context)
-            .unwrap();
-        let after = behavior.render_model(&toggled).unwrap().tiles;
+        let toggled = state.on_input(DeviceInput::GridPress { x: 1, y: 2 }, &mut context);
+        let after = toggled.render_model().tiles;
         assert_ne!(before, after, "{id} grid input should alter tiles");
-        let restored = behavior
-            .deserialize(behavior.serialize(&toggled).unwrap())
-            .unwrap();
-        let restored_model = behavior.render_model(&restored).unwrap();
+        let restored = behavior.deserialize(toggled.serialize().unwrap()).unwrap();
+        let restored_model = restored.render_model();
         assert_eq!(restored_model.tiles, after);
         assert!(restored_model
             .trigger_types
@@ -220,7 +216,7 @@ fn new_pattern_behaviors_toggle_grid_and_round_trip() {
                 "pattern": 12345
             }))
             .unwrap();
-        let saved = behavior.serialize(&configured).unwrap();
+        let saved = configured.serialize().unwrap();
         assert_eq!(saved["densityPct"], 80);
         assert_eq!(saved["variationPct"], 100);
         assert_eq!(saved["cycleLength"], 32);
@@ -233,12 +229,12 @@ fn new_pattern_behaviors_toggle_grid_and_round_trip() {
                 "pattern": 0
             }))
             .unwrap();
-        let low_saved = behavior.serialize(&clamped_low).unwrap();
+        let low_saved = clamped_low.serialize().unwrap();
         assert_eq!(low_saved["densityPct"], 10);
         assert_eq!(low_saved["variationPct"], 0);
         assert_eq!(low_saved["cycleLength"], 4);
         assert!(low_saved["pattern"].as_u64().unwrap_or(0) > 0);
-        let configured_model = behavior.render_model(&configured).unwrap();
+        let configured_model = configured.render_model();
         for (visible, trigger) in configured_model
             .tiles
             .iter()
@@ -359,9 +355,7 @@ fn pattern_behaviors_init_and_restore_as_pattern_state() {
         assert!(behavior.is_pattern());
         let state = behavior.init(Value::Null).unwrap();
         assert!(matches!(state, NativeBehaviorState::Pattern(_)));
-        let state = behavior
-            .deserialize(behavior.serialize(&state).unwrap())
-            .unwrap();
+        let state = behavior.deserialize(state.serialize().unwrap()).unwrap();
         assert!(matches!(state, NativeBehaviorState::Pattern(_)));
     }
 }
@@ -371,18 +365,18 @@ fn every_native_behavior_supports_runtime_contract() {
     for id in list_native_behavior_ids() {
         let behavior = get_native_behavior(id).unwrap();
         let state = behavior.init(Value::Null).unwrap();
-        let model = behavior.render_model(&state).unwrap();
+        let model = state.render_model();
         assert_eq!(
             model.tiles.len(),
             crate::grid::GRID_WIDTH * crate::grid::GRID_HEIGHT
         );
-        let serialized = behavior.serialize(&state).unwrap();
+        let serialized = state.serialize().unwrap();
         assert!(serialized.get("generation").is_none());
         assert!(serialized.get("tickCounter").is_none());
         let restored = behavior.deserialize(serialized).unwrap();
-        let menu = behavior.config_menu(&restored).unwrap();
+        let menu = restored.config_menu();
         let without_rows = behavior == NativeBehavior::None || behavior.hears().is_some();
-        assert_eq!(menu.is_none(), without_rows, "{id}");
+        assert_eq!(menu.is_empty(), without_rows, "{id}");
     }
 }
 
@@ -392,11 +386,9 @@ fn every_native_behavior_routes_input_and_tick() {
         let behavior = get_native_behavior(id).unwrap();
         let mut context = BehaviorContext::new();
         let state = behavior.init(Value::Null).unwrap();
-        let state = behavior
-            .on_input(state, DeviceInput::Other, &mut context)
-            .unwrap();
-        let state = behavior.on_tick(state, &mut context).unwrap();
-        let model = behavior.render_model(&state).unwrap();
+        let state = state.on_input(DeviceInput::Other, &mut context);
+        let state = state.on_tick(&mut context);
+        let model = state.render_model();
         assert_eq!(
             model.tiles.len(),
             crate::grid::GRID_WIDTH * crate::grid::GRID_HEIGHT
@@ -418,19 +410,4 @@ fn behavior_metadata_matches_expected_interaction_modes() {
         NativeBehavior::Life.grid_interaction(),
         GridInteraction::Paint
     );
-}
-
-#[test]
-fn behavior_state_mismatches_return_errors() {
-    let mut context = BehaviorContext::new();
-    let state = NativeBehavior::Life.init(Value::Null).unwrap();
-    assert!(NativeBehavior::Sequencer
-        .on_input(state.clone(), DeviceInput::Other, &mut context)
-        .is_err());
-    assert!(NativeBehavior::Sequencer
-        .on_tick(state.clone(), &mut context)
-        .is_err());
-    assert!(NativeBehavior::Sequencer.render_model(&state).is_err());
-    assert!(NativeBehavior::Sequencer.serialize(&state).is_err());
-    assert!(NativeBehavior::Sequencer.config_menu(&state).is_err());
 }

@@ -131,21 +131,10 @@ macro_rules! native_behaviors {
                     _ => NativeBehaviorState::Pattern(pattern_restore(self.id(), data)?),
                 })
             }
-
-            fn check_state(self, state: &NativeBehaviorState) -> Result<(), String> {
-                let holds = match (self, state) {
-                    $((NativeBehavior::$world, NativeBehaviorState::$world(_)) => true,)*
-                    (behavior, NativeBehaviorState::Pattern(_)) => behavior.is_pattern(),
-                    _ => false,
-                };
-                holds
-                    .then_some(())
-                    .ok_or_else(|| format!("state mismatch for behavior {}", self.id()))
-            }
         }
 
         impl NativeBehaviorState {
-            fn on_input(self, input: DeviceInput, context: &mut BehaviorContext) -> Self {
+            pub fn on_input(self, input: DeviceInput, context: &mut BehaviorContext) -> Self {
                 match self {
                     $(Self::$world(state) => {
                         Self::$world(world_input(state, input, context))
@@ -154,14 +143,14 @@ macro_rules! native_behaviors {
                 }
             }
 
-            fn on_tick(self, context: &mut BehaviorContext) -> Self {
+            pub fn on_tick(self, context: &mut BehaviorContext) -> Self {
                 match self {
                     $(Self::$world(state) => Self::$world(<$state>::on_tick(state, context)),)*
                     Self::Pattern(state) => Self::Pattern(pattern_on_tick(state, context)),
                 }
             }
 
-            pub(crate) fn render_model(&self) -> BehaviorRenderModel {
+            pub fn render_model(&self) -> BehaviorRenderModel {
                 match self {
                     $(Self::$world(state) => <$state>::render_model(state),)*
                     Self::Pattern(state) => pattern_render_model(state),
@@ -198,7 +187,7 @@ macro_rules! native_behaviors {
                 }
             }
 
-            fn serialize(&self) -> Result<Value, String> {
+            pub fn serialize(&self) -> Result<Value, String> {
                 match self {
                     $(Self::$world(state) => <$state>::save(state),)*
                     Self::Pattern(state) => pattern_save(state),
@@ -214,7 +203,8 @@ macro_rules! native_behaviors {
                 }
             }
 
-            fn config_menu(&self) -> Vec<BehaviorConfigItem> {
+            /// The behavior's settings rows; empty for a behavior without settings.
+            pub fn config_menu(&self) -> Vec<BehaviorConfigItem> {
                 match self {
                     $(Self::$world(_) => <$state>::config_menu(),)*
                     Self::Pattern(_) => pattern_config_menu(),
@@ -406,47 +396,6 @@ const NATIVE_BEHAVIOR_IDS: [&str; NativeBehavior::ALL.len()] = {
     }
     ids
 };
-
-impl NativeBehavior {
-    pub fn on_input(
-        self,
-        state: NativeBehaviorState,
-        input: DeviceInput,
-        context: &mut BehaviorContext,
-    ) -> Result<NativeBehaviorState, String> {
-        self.check_state(&state)?;
-        Ok(state.on_input(input, context))
-    }
-
-    pub fn on_tick(
-        self,
-        state: NativeBehaviorState,
-        context: &mut BehaviorContext,
-    ) -> Result<NativeBehaviorState, String> {
-        self.check_state(&state)?;
-        Ok(state.on_tick(context))
-    }
-
-    pub fn render_model(self, state: &NativeBehaviorState) -> Result<BehaviorRenderModel, String> {
-        self.check_state(state)?;
-        Ok(state.render_model())
-    }
-
-    pub fn serialize(self, state: &NativeBehaviorState) -> Result<Value, String> {
-        self.check_state(state)?;
-        state.serialize()
-    }
-
-    /// The behavior's settings rows, or none for a behavior without settings.
-    pub fn config_menu(
-        self,
-        state: &NativeBehaviorState,
-    ) -> Result<Option<Vec<BehaviorConfigItem>>, String> {
-        self.check_state(state)?;
-        let items = state.config_menu();
-        Ok((!items.is_empty()).then_some(items))
-    }
-}
 
 impl NativeBehaviorState {
     /// Whether the running world can take `value`, fitted with `fit_setting`, for the settings
