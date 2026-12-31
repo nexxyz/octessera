@@ -232,7 +232,6 @@ fn a_preset_a_saved_copy_and_the_default_load_their_old_keys() {
 /// Section still restarts the scan's sections.
 #[test]
 fn a_0815_patch_plays_its_pitch_steps_as_before() {
-    use platform_core::AxisStrategy::ScaleStep;
     let patch: Value = serde_json::from_str(STORE_0815_PITCH).unwrap();
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner
@@ -259,12 +258,7 @@ fn a_0815_patch_plays_its_pitch_steps_as_before() {
             (mapping.column_step_degrees, mapping.row_step_degrees),
             (x, y)
         );
-        assert_eq!(
-            (profile.x, profile.y),
-            (ScaleStep { step: x }, ScaleStep { step: y }),
-            "L{}",
-            layer + 1
-        );
+        assert_eq!((profile.x_step, profile.y_step), (x, y), "L{}", layer + 1);
     }
     let restart = runner.interpretation_profile_for_layer(1).state.tick;
     assert!(matches!(

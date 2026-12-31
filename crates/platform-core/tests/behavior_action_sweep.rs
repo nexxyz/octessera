@@ -1,8 +1,8 @@
 use platform_core::{
-    default_mapping_config, get_native_behavior, list_native_behavior_ids, AxisStrategy,
-    BehaviorActionInput, BehaviorConfigItemType, BehaviorContext, DeviceInput,
-    InterpretationEventProfile, InterpretationProfile, InterpretationStateProfile, NativeBehavior,
-    NativeLayerEngine, NativeLayerEngineConfig, TickStrategy, GRID_HEIGHT, GRID_WIDTH,
+    default_mapping_config, get_native_behavior, list_native_behavior_ids, BehaviorActionInput,
+    BehaviorConfigItemType, BehaviorContext, DeviceInput, InterpretationEventProfile,
+    InterpretationProfile, InterpretationStateProfile, NativeBehavior, NativeLayerEngine,
+    NativeLayerEngineConfig, TickStrategy, GRID_HEIGHT, GRID_WIDTH,
 };
 use serde_json::Value;
 
@@ -67,14 +67,13 @@ fn native_layer_engine_mutators_and_scan_modes_are_publicly_stable() {
         behavior: NativeBehavior::Life,
         behavior_config: Value::Null,
         interpretation_profile: InterpretationProfile {
-            id: "sweep".into(),
             event: InterpretationEventProfile { enabled: true },
             state: InterpretationStateProfile {
                 enabled: true,
                 tick: TickStrategy::WholeGridTransitions,
             },
-            x: AxisStrategy::ScaleStep { step: 1 },
-            y: AxisStrategy::ScaleStep { step: 2 },
+            x_step: 1,
+            y_step: 2,
         },
         mapping_config: default_mapping_config(),
         layer_index: 2,
@@ -84,14 +83,13 @@ fn native_layer_engine_mutators_and_scan_modes_are_publicly_stable() {
 
     engine.set_mapping_config(default_mapping_config());
     engine.set_interpretation_profile(platform_core::InterpretationProfile {
-        id: "sweep-active".into(),
         event: InterpretationEventProfile { enabled: true },
         state: platform_core::InterpretationStateProfile {
             enabled: true,
             tick: TickStrategy::WholeGridTransitions,
         },
-        x: AxisStrategy::ScaleStep { step: 1 },
-        y: AxisStrategy::ScaleStep { step: 2 },
+        x_step: 1,
+        y_step: 2,
     });
 
     let _ = engine

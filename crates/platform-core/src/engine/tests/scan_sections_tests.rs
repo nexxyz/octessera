@@ -74,14 +74,13 @@ fn scanning_engine(tick: TickStrategy) -> NativeLayerEngine {
     let mut engine = NativeLayerEngine::new(NativeLayerEngineConfig {
         behavior: NativeBehavior::Sequencer,
         interpretation_profile: InterpretationProfile {
-            id: "scan_sections".into(),
             event: InterpretationEventProfile { enabled: false },
             state: InterpretationStateProfile {
                 enabled: true,
                 tick,
             },
-            x: AxisStrategy::ScaleStep { step: 1 },
-            y: AxisStrategy::ScaleStep { step: 1 },
+            x_step: 1,
+            y_step: 1,
         },
         mapping_config,
         ..base_config()

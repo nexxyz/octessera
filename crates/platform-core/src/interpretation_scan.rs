@@ -1,4 +1,4 @@
-use crate::interpretation::{AxisStrategy, InterpretationProfile, ScanDirection, TickStrategy};
+use crate::interpretation::{InterpretationProfile, ScanDirection, TickStrategy};
 
 /// The tiles under the scan line at `tick`, in line order: a column scan's line is one column of
 /// its section, a row scan's one row. Sections play one after another, so the line walks the
@@ -197,12 +197,5 @@ pub fn compute_degree(
 ) -> i32 {
     let y = y.min(grid_height.saturating_sub(1));
     let (x, y) = mapping_tile(grid_width, grid_height, x, y, &profile.state.tick);
-    axis_value(&profile.x, x) + axis_value(&profile.y, y)
-}
-
-fn axis_value(strategy: &AxisStrategy, value: usize) -> i32 {
-    match strategy {
-        AxisStrategy::ScaleStep { step } => value as i32 * step,
-        AxisStrategy::TimingOnly | AxisStrategy::Ignore => 0,
-    }
+    x as i32 * profile.x_step + y as i32 * profile.y_step
 }

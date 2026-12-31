@@ -1,18 +1,15 @@
 use super::*;
-use crate::interpretation::{
-    AxisStrategy, InterpretationEventProfile, InterpretationStateProfile, TickStrategy,
-};
+use crate::interpretation::{InterpretationEventProfile, InterpretationStateProfile, TickStrategy};
 
 fn profile(tick: TickStrategy) -> InterpretationProfile {
     InterpretationProfile {
-        id: "nearest".into(),
         event: InterpretationEventProfile { enabled: true },
         state: InterpretationStateProfile {
             enabled: true,
             tick,
         },
-        x: AxisStrategy::ScaleStep { step: 1 },
-        y: AxisStrategy::ScaleStep { step: 3 },
+        x_step: 1,
+        y_step: 3,
     }
 }
 
@@ -117,8 +114,8 @@ fn a_note_outside_what_the_tiles_play_finds_none() {
     }
     // The tiles reach only the notes their steps come to, not all of the range.
     let mut narrow = whole_grid();
-    narrow.x = AxisStrategy::ScaleStep { step: 0 };
-    narrow.y = AxisStrategy::ScaleStep { step: 0 };
+    narrow.x_step = 0;
+    narrow.y_step = 0;
     assert_eq!(nearest_tile_for_note(&narrow, &config, 60), Some((0, 60)));
     assert_eq!(nearest_tile_for_note(&narrow, &config, 62), None);
 }

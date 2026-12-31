@@ -48,14 +48,6 @@ pub enum TickStrategy {
     },
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "mode", rename_all = "snake_case")]
-pub enum AxisStrategy {
-    ScaleStep { step: i32 },
-    TimingOnly,
-    Ignore,
-}
-
 /// Note Preview: whether a tile press or release plays its change at once. A layer's own
 /// steps always play, whatever this says.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -71,11 +63,12 @@ pub struct InterpretationStateProfile {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct InterpretationProfile {
-    pub id: String,
     pub event: InterpretationEventProfile,
     pub state: InterpretationStateProfile,
-    pub x: AxisStrategy,
-    pub y: AxisStrategy,
+    /// How many scale steps each column adds; 0 for a column that does not change the pitch.
+    pub x_step: i32,
+    /// How many scale steps each row adds.
+    pub y_step: i32,
 }
 
 impl InterpretationProfile {

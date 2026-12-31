@@ -4,8 +4,8 @@ use crate::behavior_random::RandomSeed;
 use crate::engine::{NativeLayerEngine, NativeLayerEngineConfig};
 use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
 use crate::interpretation::{
-    AxisStrategy, InterpretationEventProfile, InterpretationProfile, InterpretationStateProfile,
-    TickStrategy, TileTriggerKind,
+    InterpretationEventProfile, InterpretationProfile, InterpretationStateProfile, TickStrategy,
+    TileTriggerKind,
 };
 use crate::mapping::{default_mapping_config, MappingConfig};
 use serde_json::Value;
@@ -26,14 +26,13 @@ fn engine_mapped(behavior: NativeBehavior, seed: u64, mapping: MappingConfig) ->
         behavior,
         behavior_config: Value::Null,
         interpretation_profile: InterpretationProfile {
-            id: "pairing".into(),
             event: InterpretationEventProfile { enabled: true },
             state: InterpretationStateProfile {
                 enabled: false,
                 tick: TickStrategy::WholeGridTransitions,
             },
-            x: AxisStrategy::Ignore,
-            y: AxisStrategy::Ignore,
+            x_step: 0,
+            y_step: 0,
         },
         mapping_config: mapping,
         layer_index: 0,

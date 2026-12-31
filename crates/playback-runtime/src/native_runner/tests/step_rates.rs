@@ -91,14 +91,8 @@ pub(crate) fn link_pitch_mapping_uses_lowest_starting_highest_and_both_axis_step
     assert_eq!(mapping.column_step_degrees, 2);
     assert_eq!(mapping.row_step_degrees, 5);
     let profile = runner.interpretation_profile_for_layer(0);
-    assert!(matches!(
-        profile.x,
-        platform_core::AxisStrategy::ScaleStep { step: 2 }
-    ));
-    assert!(matches!(
-        profile.y,
-        platform_core::AxisStrategy::ScaleStep { step: 5 }
-    ));
+    assert!(matches!(profile.x_step, 2));
+    assert!(matches!(profile.y_step, 5));
 }
 
 /// A Looper keeps counting from its first step when its Step Rate changes while an external Start

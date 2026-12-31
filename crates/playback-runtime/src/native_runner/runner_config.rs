@@ -1,8 +1,7 @@
 use crate::protocol::SyncSource;
 
 use platform_core::{
-    AxisStrategy, InterpretationEventProfile, InterpretationProfile, InterpretationStateProfile,
-    TickStrategy,
+    InterpretationEventProfile, InterpretationProfile, InterpretationStateProfile, TickStrategy,
 };
 use serde_json::Value;
 
@@ -30,14 +29,13 @@ impl Default for NativeRunnerConfig {
             behavior_id: "life".into(),
             behavior_config: Value::Null,
             interpretation_profile: InterpretationProfile {
-                id: "native_profile".into(),
                 event: InterpretationEventProfile { enabled: true },
                 state: InterpretationStateProfile {
                     enabled: true,
                     tick: TickStrategy::WholeGridTransitions,
                 },
-                x: AxisStrategy::ScaleStep { step: 1 },
-                y: AxisStrategy::TimingOnly,
+                x_step: 1,
+                y_step: 0,
             },
             sync_source: SyncSource::Internal,
             bpm: 120.0,

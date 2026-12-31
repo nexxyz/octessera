@@ -75,7 +75,6 @@ fn a_scanning_layer_at_intensity_0_ends_no_note_it_never_started_but_keeps_its_o
     let mut engine = NativeLayerEngine::new(NativeLayerEngineConfig {
         behavior: NativeBehavior::Sequencer,
         interpretation_profile: InterpretationProfile {
-            id: "scan".into(),
             event: InterpretationEventProfile { enabled: false },
             state: InterpretationStateProfile {
                 enabled: true,
@@ -85,8 +84,8 @@ fn a_scanning_layer_at_intensity_0_ends_no_note_it_never_started_but_keeps_its_o
                     repeat_mapping: false,
                 },
             },
-            x: AxisStrategy::ScaleStep { step: 1 },
-            y: AxisStrategy::ScaleStep { step: 1 },
+            x_step: 1,
+            y_step: 1,
         },
         mapping_config,
         ..base_config()

@@ -16,14 +16,13 @@ fn twinkle_engine() -> NativeLayerEngine {
             "pattern": 19
         }),
         interpretation_profile: InterpretationProfile {
-            id: "twinkle_events".into(),
             event: InterpretationEventProfile { enabled: true },
             state: InterpretationStateProfile {
                 enabled: false,
                 tick: TickStrategy::WholeGridTransitions,
             },
-            x: AxisStrategy::ScaleStep { step: 1 },
-            y: AxisStrategy::ScaleStep { step: 2 },
+            x_step: 1,
+            y_step: 2,
         },
         ..base_config()
     })

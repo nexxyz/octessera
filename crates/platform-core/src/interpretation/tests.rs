@@ -4,14 +4,13 @@ const SIZE: (usize, usize) = (4, 2);
 
 fn profile(tick: TickStrategy) -> InterpretationProfile {
     InterpretationProfile {
-        id: "menu_profile".into(),
         event: InterpretationEventProfile { enabled: true },
         state: InterpretationStateProfile {
             enabled: true,
             tick,
         },
-        x: AxisStrategy::ScaleStep { step: 1 },
-        y: AxisStrategy::ScaleStep { step: 2 },
+        x_step: 1,
+        y_step: 2,
     }
 }
 

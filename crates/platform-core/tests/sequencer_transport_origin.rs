@@ -1,5 +1,5 @@
 use platform_core::{
-    default_mapping_config, AxisStrategy, InterpretationEventProfile, InterpretationProfile,
+    default_mapping_config, InterpretationEventProfile, InterpretationProfile,
     InterpretationStateProfile, NativeBehavior, NativeLayerEngine, NativeLayerEngineConfig,
     TickStrategy,
 };
@@ -10,7 +10,6 @@ fn scanning_engine() -> NativeLayerEngine {
         behavior: NativeBehavior::Sequencer,
         behavior_config: Value::Null,
         interpretation_profile: InterpretationProfile {
-            id: "sequencer_transport_origin".into(),
             event: InterpretationEventProfile { enabled: false },
             state: InterpretationStateProfile {
                 enabled: true,
@@ -20,8 +19,8 @@ fn scanning_engine() -> NativeLayerEngine {
                     repeat_mapping: false,
                 },
             },
-            x: AxisStrategy::TimingOnly,
-            y: AxisStrategy::TimingOnly,
+            x_step: 0,
+            y_step: 0,
         },
         mapping_config: default_mapping_config(),
         layer_index: 0,

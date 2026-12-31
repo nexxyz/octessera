@@ -15,8 +15,8 @@ use crate::behavior::{
 use crate::behavior_random::{stream_seed, LayerRandom, RandomSeed, RANDOM_DOMAIN_BUILD};
 use crate::grid::GRID_WIDTH;
 use crate::interpretation::{
-    AxisStrategy, InterpretationEventProfile, InterpretationProfile, InterpretationStateProfile,
-    TickStrategy, TileTriggerIntent,
+    InterpretationEventProfile, InterpretationProfile, InterpretationStateProfile, TickStrategy,
+    TileTriggerIntent,
 };
 use crate::mapping::{default_mapping_config, TriggerAction};
 use crate::DEFAULT_TILE_INTENSITY;
@@ -207,14 +207,13 @@ fn engine(behavior: NativeBehavior, behavior_config: Value) -> NativeLayerEngine
         behavior,
         behavior_config,
         interpretation_profile: InterpretationProfile {
-            id: "golden".into(),
             event: InterpretationEventProfile { enabled: true },
             state: InterpretationStateProfile {
                 enabled: true,
                 tick: TickStrategy::WholeGridTransitions,
             },
-            x: AxisStrategy::ScaleStep { step: 1 },
-            y: AxisStrategy::ScaleStep { step: 2 },
+            x_step: 1,
+            y_step: 2,
         },
         mapping_config,
         layer_index: 0,

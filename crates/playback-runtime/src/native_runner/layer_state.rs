@@ -43,12 +43,8 @@ impl NativeRunner {
         } else {
             TickStrategy::WholeGridTransitions
         };
-        profile.x = AxisStrategy::ScaleStep {
-            step: sense.x.pitch_steps,
-        };
-        profile.y = AxisStrategy::ScaleStep {
-            step: sense.y.pitch_steps,
-        };
+        profile.x_step = sense.x.pitch_steps;
+        profile.y_step = sense.y.pitch_steps;
         profile
     }
 

@@ -12,8 +12,8 @@ fn life_with_a_block(stable_action: TriggerAction) -> NativeLayerEngine {
             behavior: NativeBehavior::Life,
             interpretation_profile: InterpretationProfile {
                 event: InterpretationEventProfile { enabled: false },
-                x: AxisStrategy::ScaleStep { step: 0 },
-                y: AxisStrategy::ScaleStep { step: 0 },
+                x_step: 0,
+                y_step: 0,
                 ..base_config().interpretation_profile
             },
             mapping_config: {

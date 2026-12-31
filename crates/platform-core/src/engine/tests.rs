@@ -1,8 +1,8 @@
 use super::*;
 use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
 use crate::interpretation::{
-    AxisStrategy, InterpretationEventProfile, InterpretationStateProfile, TickStrategy,
-    TileTriggerIntent, TileTriggerKind,
+    InterpretationEventProfile, InterpretationStateProfile, TickStrategy, TileTriggerIntent,
+    TileTriggerKind,
 };
 use crate::mapping::{default_mapping_config, TriggerAction};
 
@@ -24,14 +24,13 @@ fn base_config() -> NativeLayerEngineConfig {
         behavior: NativeBehavior::None,
         behavior_config: Value::Null,
         interpretation_profile: InterpretationProfile {
-            id: "engine_test".into(),
             event: InterpretationEventProfile { enabled: true },
             state: InterpretationStateProfile {
                 enabled: false,
                 tick: TickStrategy::WholeGridTransitions,
             },
-            x: AxisStrategy::ScaleStep { step: 1 },
-            y: AxisStrategy::ScaleStep { step: 2 },
+            x_step: 1,
+            y_step: 2,
         },
         mapping_config: default_mapping_config(),
         layer_index: 0,
@@ -45,14 +44,13 @@ fn ticks_life_behavior_end_to_end() {
         behavior: NativeBehavior::Life,
         behavior_config: serde_json::json!({ "cells": [] }),
         interpretation_profile: InterpretationProfile {
-            id: "menu_profile".into(),
             event: InterpretationEventProfile { enabled: true },
             state: InterpretationStateProfile {
                 enabled: true,
                 tick: TickStrategy::WholeGridTransitions,
             },
-            x: AxisStrategy::ScaleStep { step: 1 },
-            y: AxisStrategy::ScaleStep { step: 2 },
+            x_step: 1,
+            y_step: 2,
         },
         ..base_config()
     })
@@ -84,14 +82,13 @@ fn cyclic_consecutive_presses_keep_both_activation_intents() {
             "range": 1
         }),
         interpretation_profile: InterpretationProfile {
-            id: "cyclic_input_events".into(),
             event: InterpretationEventProfile { enabled: true },
             state: InterpretationStateProfile {
                 enabled: false,
                 tick: TickStrategy::WholeGridTransitions,
             },
-            x: AxisStrategy::ScaleStep { step: 1 },
-            y: AxisStrategy::ScaleStep { step: 2 },
+            x_step: 1,
+            y_step: 2,
         },
         ..base_config()
     })
@@ -116,7 +113,6 @@ fn scan_interpretation_advances_with_engine_ticks() {
         behavior: NativeBehavior::Sequencer,
         behavior_config: Value::Null,
         interpretation_profile: InterpretationProfile {
-            id: "scan_profile".into(),
             event: InterpretationEventProfile { enabled: true },
             state: InterpretationStateProfile {
                 enabled: true,
@@ -126,8 +122,8 @@ fn scan_interpretation_advances_with_engine_ticks() {
                     repeat_mapping: false,
                 },
             },
-            x: AxisStrategy::ScaleStep { step: 1 },
-            y: AxisStrategy::ScaleStep { step: 2 },
+            x_step: 1,
+            y_step: 2,
         },
         mapping_config: default_mapping_config(),
         ..base_config()
@@ -178,14 +174,13 @@ fn forest_fire_tree_to_burning_and_grid_press_emit_activate_intents() {
             "lightningChancePerThousand": 0
         }),
         interpretation_profile: InterpretationProfile {
-            id: "forest_fire_events".into(),
             event: InterpretationEventProfile { enabled: true },
             state: InterpretationStateProfile {
                 enabled: false,
                 tick: TickStrategy::WholeGridTransitions,
             },
-            x: AxisStrategy::ScaleStep { step: 1 },
-            y: AxisStrategy::ScaleStep { step: 2 },
+            x_step: 1,
+            y_step: 2,
         },
         ..base_config()
     })
@@ -218,14 +213,13 @@ fn life_grid_press_still_emits_input_transition_with_trigger_types() {
         behavior: NativeBehavior::Life,
         behavior_config: Value::Null,
         interpretation_profile: InterpretationProfile {
-            id: "life_input_events".into(),
             event: InterpretationEventProfile { enabled: true },
             state: InterpretationStateProfile {
                 enabled: false,
                 tick: TickStrategy::WholeGridTransitions,
             },
-            x: AxisStrategy::ScaleStep { step: 1 },
-            y: AxisStrategy::ScaleStep { step: 2 },
+            x_step: 1,
+            y_step: 2,
         },
         ..base_config()
     })
@@ -257,14 +251,13 @@ fn life_grid_press_with_legacy_stale_trigger_types_falls_back_to_boolean_transit
             behavior: NativeBehavior::Life,
             behavior_config: Value::Null,
             interpretation_profile: InterpretationProfile {
-                id: "life_stale_input_events".into(),
                 event: InterpretationEventProfile { enabled: true },
                 state: InterpretationStateProfile {
                     enabled: false,
                     tick: TickStrategy::WholeGridTransitions,
                 },
-                x: AxisStrategy::ScaleStep { step: 1 },
-                y: AxisStrategy::ScaleStep { step: 2 },
+                x_step: 1,
+                y_step: 2,
             },
             ..base_config()
         },
@@ -308,14 +301,13 @@ fn brain_grid_press_clears_stale_trigger_types_before_interpretation() {
             behavior: NativeBehavior::Brain,
             behavior_config: Value::Null,
             interpretation_profile: InterpretationProfile {
-                id: "brain_input_events".into(),
                 event: InterpretationEventProfile { enabled: true },
                 state: InterpretationStateProfile {
                     enabled: false,
                     tick: TickStrategy::WholeGridTransitions,
                 },
-                x: AxisStrategy::ScaleStep { step: 1 },
-                y: AxisStrategy::ScaleStep { step: 2 },
+                x_step: 1,
+                y_step: 2,
             },
             ..base_config()
         },

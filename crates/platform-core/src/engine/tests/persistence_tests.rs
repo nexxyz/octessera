@@ -9,14 +9,13 @@ fn captured_persistence_state_preserves_behavior_serialization_and_owns_snapshot
             behavior,
             behavior_config,
             interpretation_profile: InterpretationProfile {
-                id: "capture_test".into(),
                 event: InterpretationEventProfile { enabled: true },
                 state: InterpretationStateProfile {
                     enabled: true,
                     tick: TickStrategy::WholeGridTransitions,
                 },
-                x: AxisStrategy::ScaleStep { step: 1 },
-                y: AxisStrategy::ScaleStep { step: 1 },
+                x_step: 1,
+                y_step: 1,
             },
             ..base_config()
         })
