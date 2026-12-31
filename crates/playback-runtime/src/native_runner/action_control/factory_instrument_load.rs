@@ -48,6 +48,18 @@ fn keeping_gain(mut config: Value, current: &Value) -> Arc<Value> {
     config.into()
 }
 
+/// Whether loading a factory `kind` sets `row`, a setting of its type block: all of a Synth, FM or
+/// Plucked, the sounds, filter and envelopes of a kit, and never the slot's own Gain.
+fn load_sets(kind: InstrumentType, row: &str) -> bool {
+    match kind {
+        InstrumentType::Sampler | InstrumentType::Drum => {
+            const SET: [&str; 5] = ["slots.", "voices.", "ampEnv.", "filter.", "filterEnv."];
+            SET.iter().any(|rows| row.starts_with(rows)) || row == "amp.velocitySensitivityPct"
+        }
+        _ => row != "amp.gainPct",
+    }
+}
+
 impl NativeRunner {
     pub(super) fn load_factory_instrument(
         &mut self,
@@ -66,7 +78,8 @@ impl NativeRunner {
         let kind = InstrumentType::from_wire_name(type_name)
             .ok_or_else(|| format!("unknown factory instrument type `{type_name}`"))?;
         let inactive = self.instrument_switch_inactive(slot, kind);
-        if self.instruments[slot].kind != kind {
+        let changes_type = self.instruments[slot].kind != kind;
+        if changes_type {
             self.release_instrument_keys(slot);
         }
         let instrument = &mut self.instruments[slot];
@@ -104,6 +117,11 @@ impl NativeRunner {
                 self.sample_availability[slot].fill(NativeSampleAvailability::Unknown);
             }
         }
+        let type_rows = kind.type_block().map(|block| format!("{block}."));
+        self.let_go_of_rows(&format!("instruments.{slot}."), |row| {
+            let type_row = type_rows.as_ref().and_then(|rows| row.strip_prefix(rows));
+            type_row.map_or(changes_type && row == "type", |row| load_sets(kind, row))
+        });
         self.queue_instrument_slot_config(slot);
         self.forget_lane_bend(slot);
         self.mark_fast_autosave_dirty();

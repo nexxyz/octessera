@@ -62,6 +62,8 @@ fn apply_drum_voice_sound(
     let current = voices.get_mut(voice)?;
     if current["sound"] != sound {
         *current = next;
+        let voice_rows = format!("instruments.{slot}.drum.voices.{voice}.");
+        runner.let_go_of_rows(&voice_rows, |_| true);
         runner.queue_instrument_slot_config(slot);
         runner.show_instruments_rows(&[slot]);
         runner.mark_fast_autosave_dirty();

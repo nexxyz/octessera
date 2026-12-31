@@ -543,10 +543,13 @@ Faders slider targets share one menu-mirrored picker.
 - Every control sweeps what its setting offers now, not what it offered when it was bound: `Listen To`
   the choices of the layer's behavior, a Drum kit's `Voice` the voices under their current sounds,
   `Gate` from Off or from 10 ms as the instrument's type starts it, and a Vibrato, Chorus or Flanger
-  `Depth` as far as its `Base` leaves it. A Depth held by a control moves
-  with its top when Base moves. Picking a behavior sets `Listen To`, `Scan Mode`,
-  `Scan Dir` and `Note Preview` (and `Scan Axis` for one that scans) like a menu edit, so a control
-  resting on one of them lets go until it moves again.
+  `Depth` as far as its `Base` leaves it. A Depth held by a control moves with its top when Base
+  moves.
+- An edit that sets several settings at once is an edit of each: a control resting on one of them
+  lets go until it moves again, and settings the edit leaves alone keep their control. Picking a
+  behavior sets `Listen To`, `Scan Mode`, `Scan Dir` and `Note Preview` (and `Scan Axis` for one that
+  scans), a drum voice's `Sound` all of that voice, a factory instrument or kit load all it brings,
+  Load Defaults the type's settings, and an instrument's Reset or Clone the whole slot that changes.
 - LFO target pickers list only numeric, live-safe targets and never another LFO's settings. The
   instrument-specific numeric targets are listed in [shape.md](menu-tree/shape.md#binding-targets).
 - Mappings are for performance: no picker, Faders tile, Fn + Aux bind or param-mod lane takes a

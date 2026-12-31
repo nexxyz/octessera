@@ -269,6 +269,7 @@ impl NativeRunner {
     }
 
     fn apply_replaced_instrument(&mut self, index: usize, previous_route: MixerRoute) {
+        self.let_go_of_rows(&format!("instruments.{index}."), |_| true);
         self.reset_bend_row(index);
         if self.instruments[index].route != previous_route {
             self.commit_full_configuration_runtime_plan();

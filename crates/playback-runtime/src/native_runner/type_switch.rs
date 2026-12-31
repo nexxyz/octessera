@@ -205,10 +205,8 @@ impl NativeRunner {
             fx_type: fx_type.clone(),
             params: audio_params_for_fx(&fx_type, &params),
         });
-        self.rebase_modulation_keys_under(&format!(
-            "mixer.buses.{bus}.slot{}.{fx_type}.",
-            slot + 1
-        ));
+        let params = format!("mixer.buses.{bus}.slot{}.{fx_type}.", slot + 1);
+        self.let_go_of_rows(&params, |_| true);
         self.show_fx_slot_param_rows(bus, slot);
         self.mark_fast_autosave_dirty();
         Some(label)
@@ -226,7 +224,7 @@ impl NativeRunner {
             fx_type: fx_type.clone(),
             params: audio_params_for_fx(&fx_type, &params),
         });
-        self.rebase_modulation_keys_under(&format!("mixer.master.slots.{slot}.{fx_type}."));
+        self.let_go_of_rows(&format!("mixer.master.slots.{slot}.{fx_type}."), |_| true);
         self.show_global_fx_slot_type(slot);
         self.mark_fast_autosave_dirty();
         Some(label)
@@ -242,7 +240,7 @@ impl NativeRunner {
         for param in defaults.keys() {
             self.update_held_play_fx_param(param);
         }
-        self.rebase_modulation_keys_under(&format!("play.fx.{fx_type}."));
+        self.let_go_of_rows(&format!("play.fx.{fx_type}."), |_| true);
         self.with_menu_config(|menu, config| menu.show_play_fx_rows(config));
         self.mark_fast_autosave_dirty();
         Some(label)

@@ -203,21 +203,33 @@ impl NativeRunner {
         &mut self,
         key: &str,
     ) -> bool {
+        self.let_go_of_keys(&[key.into()])
+    }
+
+    /// An edit that sets several rows at once (a pick, a load, a reset, new defaults) has applied:
+    /// every held source on a row it `sets` lets go until it moves, as for an edit of that row
+    /// alone, so none restores its old value. Rows are named by what follows `prefix` in their key.
+    pub(in crate::native_runner) fn let_go_of_rows(
+        &mut self,
+        prefix: &str,
+        sets: impl Fn(&str) -> bool,
+    ) {
+        let mut keys = self.modulation_process.keys_under(prefix);
+        keys.retain(|key| sets(&key[prefix.len()..]));
+        self.let_go_of_keys(&keys);
+    }
+
+    fn let_go_of_keys(&mut self, keys: &[String]) -> bool {
         let mut state = std::mem::take(&mut self.modulation_process);
-        let lfo = state.yield_key_to_edit(key);
+        let mut lfo = false;
+        for key in keys {
+            lfo |= state.yield_key_to_edit(key);
+        }
         if !state.dirty_keys.is_empty() || !state.dirty_persistent_keys.is_empty() {
             state.process(self, false, true, false);
         }
         self.modulation_process = state;
         lfo
-    }
-
-    /// An FX type change replaces the slot's parameters: every key under `prefix` yields as to a
-    /// manual edit, so no held source restores the old effect's value into the new one.
-    pub(in crate::native_runner) fn rebase_modulation_keys_under(&mut self, prefix: &str) {
-        for key in self.modulation_process.keys_under(prefix) {
-            self.rebase_and_recompose_modulation_key(&key);
-        }
     }
 
     /// An instrument changed type: the sources holding its fields, skipped while it was another

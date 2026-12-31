@@ -81,9 +81,10 @@ impl NativeRunner {
             &mut self.instruments[index],
         );
         self.queue_slot_bends();
-        for rows in [&format!("{block}."), "velocityScalePct", "velocityCurve"] {
-            self.rebase_modulation_keys_under(&format!("instruments.{index}.{rows}"));
-        }
+        let type_rows = format!("{block}.");
+        self.let_go_of_rows(&format!("instruments.{index}."), |row| {
+            row.starts_with(&type_rows) || matches!(row, "velocityScalePct" | "velocityCurve")
+        });
         self.queue_instrument_slot_config(index);
         self.mark_fast_autosave_dirty();
         self.show_instrument_identity_rows(index);

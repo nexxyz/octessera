@@ -1,4 +1,4 @@
-use super::sound_listening::{listen_to_key, ListenTo};
+use super::sound_listening::ListenTo;
 use super::{NativeRunner, ScanMode};
 
 impl NativeRunner {
@@ -34,7 +34,12 @@ impl NativeRunner {
             layer.listen_to = ListenTo::start_of(behavior);
         }
         self.apply_behavior_link_defaults(layer_index, behavior);
-        self.let_go_of_picked_rows(layer_index);
+        let scans = self.layers[layer_index].link.scan_mode == ScanMode::Scanning;
+        self.let_go_of_rows(&format!("layers.{layer_index}."), |row| match row {
+            "build.listenTo" | "link.scanMode" | "link.scanDirection" | "link.notePreview" => true,
+            "link.scanAxis" => scans,
+            _ => false,
+        });
         self.set_layer_behavior_config(layer_index, next_config);
         self.count_layer_in_time(layer_index);
         self.sync_layer_auto_name(layer_index, behavior_id);
@@ -44,19 +49,6 @@ impl NativeRunner {
             Some(behavior_id.to_string()),
         );
         Ok(true)
-    }
-
-    /// Every row picking a behavior sets is an edit of it: a control resting on one lets go until
-    /// it moves again, so nothing puts its old value back over the pick.
-    fn let_go_of_picked_rows(&mut self, layer_index: usize) {
-        let mut rows = vec!["scanMode", "scanDirection", "notePreview"];
-        if self.layers[layer_index].link.scan_mode == ScanMode::Scanning {
-            rows.push("scanAxis");
-        }
-        self.rebase_and_recompose_modulation_key(&listen_to_key(layer_index));
-        for row in rows {
-            self.rebase_and_recompose_modulation_key(&format!("layers.{layer_index}.link.{row}"));
-        }
     }
 
     fn sync_layer_auto_name(&mut self, layer_index: usize, behavior_id: &str) -> bool {

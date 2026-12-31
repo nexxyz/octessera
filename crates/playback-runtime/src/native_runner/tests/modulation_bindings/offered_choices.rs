@@ -13,7 +13,7 @@ const DEPTH: &str = "mixer.buses.0.slot1.chorus.depthMs";
 const BASE: &str = "mixer.buses.0.slot1.chorus.baseMs";
 const CC: u8 = 20;
 
-fn set_enum(runner: &mut NativeRunner, key: &str, value: &str) {
+pub(super) fn set_enum(runner: &mut NativeRunner, key: &str, value: &str) {
     runner.catch_up_menu();
     assert!(runner.menu.set_enum_value_for_key(key, value), "{key}");
     runner.apply_or_schedule_menu_key(key).unwrap();
@@ -27,7 +27,7 @@ fn set_number(runner: &mut NativeRunner, key: &str, value: i32) {
 
 /// The controls that sweep a bound setting.
 #[derive(Clone, Copy, Debug)]
-enum Control {
+pub(super) enum Control {
     WheelSlot,
     CcIn,
     PlayX,
@@ -35,7 +35,7 @@ enum Control {
 }
 
 /// L1 runs `behavior`, with `key` picked in CC In 1's picker and bound to `control`.
-fn bound(
+pub(super) fn bound(
     behavior: &str,
     prepare: impl Fn(&mut NativeRunner),
     control: Control,
@@ -59,7 +59,7 @@ fn bound(
 }
 
 /// Moves `control` to its top or its bottom.
-fn sweep(runner: &mut NativeRunner, control: Control, top: bool) {
+pub(super) fn sweep(runner: &mut NativeRunner, control: Control, top: bool) {
     let value = if top { 127 } else { 0 };
     match control {
         Control::WheelSlot => drop(send(runner, &[0xB0, 1, value])),
