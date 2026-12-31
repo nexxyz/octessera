@@ -53,7 +53,7 @@ pub(super) struct NativePendingState {
     pub(super) lenient_load_fields: Vec<String>,
     pub(super) suppress_snapshot_response: bool,
     pub(super) presentation_deferred: bool,
-    pub(super) external_autosave_deferred: bool,
+    pub(super) host_saves_patches: bool,
     pub(super) pad_events: Vec<crate::protocol::PadEvent>,
     /// A retime's tempo anchor, sent with the next pulse or the next messages.
     pub(super) tempo_anchor: Option<crate::protocol::TempoAnchor>,

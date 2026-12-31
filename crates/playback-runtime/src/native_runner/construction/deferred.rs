@@ -12,11 +12,7 @@ impl NativeRunner {
     pub fn poll_deferred_menu_apply_music_first(
         &mut self,
     ) -> Result<Vec<crate::protocol::RunnerMessage>, String> {
-        let result = self.with_flag(
-            |pending| &mut pending.external_autosave_deferred,
-            |runner| runner.flush_deferred_menu_apply_music_first(Instant::now()),
-        );
-        let mut messages = result?;
+        let mut messages = self.flush_deferred_menu_apply_music_first(Instant::now())?;
         self.append_runtime_config_if_changed(&mut messages);
         Ok(messages)
     }
@@ -71,7 +67,7 @@ impl NativeRunner {
             .pending
             .pending_autosave_payload_due_at
             .filter(|due_at| *due_at <= now);
-        let external = self.pending.external_autosave_deferred;
+        let external = self.pending.host_saves_patches;
         let autosave_due = autosave_due_at.is_some_and(|due_at| {
             !external || self.pending.autosave_payload_notified_at != Some(due_at)
         });

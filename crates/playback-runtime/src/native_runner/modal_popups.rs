@@ -146,7 +146,7 @@ impl NativeRunner {
             self.display.confirm_dialog = self.confirmation_for_action(&confirm.action);
             return Ok(None);
         }
-        let deferred_manual_save = self.pending.external_autosave_deferred
+        let deferred_manual_save = self.pending.host_saves_patches
             && matches!(
                 &confirm.action,
                 NativeMenuAction::PlatformEffect(action) if action.is_manual_save()

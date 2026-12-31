@@ -151,7 +151,7 @@ impl NativeRunner {
             dirty_revision: None,
             audio_revisions: Default::default(),
             pending: NativePendingState {
-                external_autosave_deferred: config.host_saves_patches,
+                host_saves_patches: config.host_saves_patches,
                 ..NativePendingState::default()
             },
             prepared_patch_load: None,

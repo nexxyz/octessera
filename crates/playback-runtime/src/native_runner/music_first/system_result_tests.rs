@@ -87,12 +87,10 @@ fn system_store_result_handoff_preserves_due_patch_persistence_intent() {
         )));
         assert_eq!(runner.persistence_intent_at(final_tick), Some(intent));
         assert!(runner.pending.pending_autosave_payload_due_at.is_some());
-        assert!(!runner.pending.external_autosave_deferred);
     }
 
     let mut invalid_handoff = playing_default();
     assert!(invalid_handoff
-        .send_system_store_result_music_first(HostMessage::MidiRealtimeStart)
+        .send_system_store_result(HostMessage::MidiRealtimeStart)
         .is_err());
-    assert!(!invalid_handoff.pending.external_autosave_deferred);
 }

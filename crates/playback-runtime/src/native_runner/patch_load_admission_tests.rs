@@ -49,7 +49,15 @@ fn confirm_load(runner: &mut NativeRunner, key: &str) -> Vec<RunnerMessage> {
 }
 
 fn preset_runner() -> NativeRunner {
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    preset_runner_with(true)
+}
+
+fn preset_runner_with(host_saves_patches: bool) -> NativeRunner {
+    let mut runner = NativeRunner::new(NativeRunnerConfig {
+        host_saves_patches,
+        ..NativeRunnerConfig::default()
+    })
+    .unwrap();
     let _ = runner
         .send_music_first(HostMessage::RuntimeResult {
             result: RuntimeStoreResult::ListPresetsResult {
@@ -274,7 +282,7 @@ fn pending_default_write_finishes_before_default_and_named_load() {
             },
         ),
     ] {
-        let mut runner = preset_runner();
+        let mut runner = preset_runner_with(false);
         let _ = queue_default_save_write(&mut runner);
         let waiting = confirm_waiting_load(&mut runner, key);
         assert!(!effects(&waiting)
@@ -349,7 +357,7 @@ fn save_started_while_load_confirmation_is_open_finishes_first() {
 
 #[test]
 fn failed_save_drops_the_waiting_load() {
-    let mut runner = preset_runner();
+    let mut runner = preset_runner_with(false);
     let _ = queue_default_save_write(&mut runner);
     let _ = confirm_waiting_load(&mut runner, "preset.load.Alpha");
 

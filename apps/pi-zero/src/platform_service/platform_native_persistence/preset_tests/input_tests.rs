@@ -343,6 +343,7 @@ fn playing_save_as_save_current_and_rename_follow_device_input_and_refresh_catal
     let mut playback = PlaybackRuntime::new(playback_runtime::RuntimeConfig::default());
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "keys".into(),
+        host_saves_patches: true,
         ..NativeRunnerConfig::default()
     })
     .unwrap();

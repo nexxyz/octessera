@@ -14,7 +14,11 @@ fn runner_with_aux_mapping(auto_save: bool, backups: bool) -> NativeRunner {
 }
 
 fn runner_with_aux_mapping_in_state(auto_save: bool, backups: bool, playing: bool) -> NativeRunner {
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let mut runner = NativeRunner::new(NativeRunnerConfig {
+        host_saves_patches: true,
+        ..NativeRunnerConfig::default()
+    })
+    .unwrap();
     let mut full: Value = playback_runtime::pi_default_config();
     full["runtimeConfig"]["autoSaveDefault"] = json!(auto_save);
     full["runtimeConfig"]["rollingBackups"] = json!(backups);

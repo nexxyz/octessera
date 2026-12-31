@@ -103,7 +103,7 @@ impl NativeRunner {
     pub(in crate::native_runner) fn pending_persistence_effects(
         &mut self,
     ) -> (Vec<RuntimePlatformEffect>, bool) {
-        if self.pending.external_autosave_deferred {
+        if self.pending.host_saves_patches {
             return (Vec::new(), false);
         }
         let restore_blocks_config_writes = self.restore_blocks_config_writes();

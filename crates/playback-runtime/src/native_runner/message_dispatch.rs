@@ -15,37 +15,7 @@ impl NativeRunner {
         result
     }
 
-    pub(crate) fn send_system_store_result_music_first(
-        &mut self,
-        message: HostMessage,
-    ) -> Result<(Vec<RunnerMessage>, Option<RuntimeStoreResult>), String> {
-        self.with_flag(
-            |pending| &mut pending.external_autosave_deferred,
-            |runner| <Self as super::CoreRunner>::send_system_store_result(runner, message),
-        )
-    }
-
-    pub(crate) fn send_store_result_handoff_music_first(
-        &mut self,
-        message: HostMessage,
-    ) -> Result<(Vec<RunnerMessage>, Option<RuntimeStoreResult>, bool), String> {
-        self.with_flag(
-            |pending| &mut pending.external_autosave_deferred,
-            |runner| <Self as super::CoreRunner>::send_store_result_handoff(runner, message),
-        )
-    }
-
     pub fn send_music_first(&mut self, message: HostMessage) -> Result<Vec<RunnerMessage>, String> {
-        self.with_flag(
-            |pending| &mut pending.external_autosave_deferred,
-            |runner| runner.send_music_first_scoped(message),
-        )
-    }
-
-    fn send_music_first_scoped(
-        &mut self,
-        message: HostMessage,
-    ) -> Result<Vec<RunnerMessage>, String> {
         let deferred_persistence_result = !self.restart_settings.is_saving()
             && matches!(&message, HostMessage::RuntimeResult { result }
                 if is_successful_manual_save_result(self, result));

@@ -42,44 +42,41 @@ fn intent_tracks_debounce_revision_and_never_serializes_state() {
 }
 
 #[test]
-fn stopped_music_first_dispatch_defers_automatic_payload_but_keeps_intent_due() {
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.auto_save_default = true;
-    runner.rolling_backups = false;
-    let due_at = Instant::now();
-    dirty_at(&mut runner, due_at);
-
-    let messages = runner
-        .send_music_first(HostMessage::TransportPulseStep {
+fn a_due_autosave_stays_an_intent_for_a_saving_host_and_is_sent_to_any_other() {
+    for host_saves_patches in [true, false] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig {
+            host_saves_patches,
+            ..NativeRunnerConfig::default()
+        })
+        .unwrap();
+        runner.auto_save_default = true;
+        runner.rolling_backups = false;
+        let due_at = Instant::now();
+        dirty_at(&mut runner, due_at);
+        let pulse = || HostMessage::TransportPulseStep {
             pulses: 0,
             source: SyncSource::Internal,
             at_ppqn_pulse: None,
             request_snapshot: Some(false),
-        })
+        };
+        let messages = if host_saves_patches {
+            runner.send_music_first(pulse())
+        } else {
+            runner.send(pulse())
+        }
         .unwrap();
-    assert!(!messages.iter().any(|message| matches!(
-        message,
-        RunnerMessage::PlatformEffects { effects }
-            if effects.iter().any(|effect| matches!(effect,
-                crate::RuntimePlatformEffect::StoreSaveDefault { .. }
-                    | crate::RuntimePlatformEffect::StoreSaveBackup { .. }))
-    )));
-    assert!(runner.persistence_intent_at(due_at).is_some());
-
-    let generic = runner
-        .send(HostMessage::TransportPulseStep {
-            pulses: 0,
-            source: SyncSource::Internal,
-            at_ppqn_pulse: None,
-            request_snapshot: Some(false),
-        })
-        .unwrap();
-    assert!(generic.iter().any(|message| matches!(
-        message,
-        RunnerMessage::PlatformEffects { effects }
-            if effects.iter().any(|effect| matches!(effect,
-                crate::RuntimePlatformEffect::StoreSaveDefault { .. }))
-    )));
+        let saves = messages.iter().any(|message| {
+            matches!(
+                message,
+                RunnerMessage::PlatformEffects { effects }
+                    if effects.iter().any(|effect| matches!(effect,
+                        crate::RuntimePlatformEffect::StoreSaveDefault { .. }
+                            | crate::RuntimePlatformEffect::StoreSaveBackup { .. }))
+            )
+        });
+        assert_eq!(saves, !host_saves_patches);
+        assert!(!host_saves_patches || runner.persistence_intent_at(due_at).is_some());
+    }
 }
 
 #[test]

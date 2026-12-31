@@ -23,7 +23,11 @@ fn fixture(auto_save: bool) -> (PlaybackRuntime, NativeRunner, PiHostAdapter, Pa
         )
         .unwrap();
     }
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let mut runner = NativeRunner::new(NativeRunnerConfig {
+        host_saves_patches: true,
+        ..NativeRunnerConfig::default()
+    })
+    .unwrap();
     runner.apply_config_payload(full).unwrap();
     runner.skip_startup_splash();
     let mut playback = PlaybackRuntime::new(RuntimeConfig::default());

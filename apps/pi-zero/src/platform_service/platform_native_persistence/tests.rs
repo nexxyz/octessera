@@ -201,6 +201,7 @@ fn playing_manual_default_save_queues_before_worker_serialization_and_reloads() 
     let mut playback = PlaybackRuntime::new(RuntimeConfig::default());
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "keys".into(),
+        host_saves_patches: true,
         ..NativeRunnerConfig::default()
     })
     .unwrap();

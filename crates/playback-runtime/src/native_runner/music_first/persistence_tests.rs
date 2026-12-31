@@ -1,5 +1,5 @@
 use super::super::*;
-use super::tests::{assert_music_only, playing_default};
+use super::tests::{assert_music_only, playing, playing_default};
 use crate::tests::support::FakeHost;
 use std::sync::Arc;
 
@@ -275,7 +275,7 @@ fn due_deferred_autosave_stays_dirty_until_separate_persistence_call() {
 
 #[test]
 fn due_music_first_save_follows_notes_without_snapshot_and_reloads_edited_value() {
-    let mut runner = playing_default();
+    let mut runner = playing(false);
     runner.auto_save_default = true;
     runner.aux_bindings[0] = Some(NativeAuxBinding {
         turn_key: Some("instruments.0.synth.osc1.levelPct".into()),
@@ -364,7 +364,7 @@ fn due_music_first_save_follows_notes_without_snapshot_and_reloads_edited_value(
 
 #[test]
 fn host_receives_due_audio_and_notes_before_explicit_save_serialization() {
-    let mut runner = playing_default();
+    let mut runner = playing(false);
     runner.auto_save_default = true;
     runner.aux_bindings[0] = Some(NativeAuxBinding {
         turn_key: Some("instruments.0.synth.osc1.levelPct".into()),
@@ -415,7 +415,7 @@ fn host_receives_due_audio_and_notes_before_explicit_save_serialization() {
 
 #[test]
 fn failed_music_first_default_write_remains_dirty_and_reschedules_with_visible_error() {
-    let mut runner = playing_default();
+    let mut runner = playing(false);
     runner.auto_save_default = true;
     runner.rolling_backups = false;
     runner.mark_fast_autosave_dirty();
@@ -467,7 +467,7 @@ fn failed_music_first_default_write_remains_dirty_and_reschedules_with_visible_e
 
 #[test]
 fn shipped_backup_only_defaults_do_not_block_future_backups_with_stale_save_due() {
-    let mut runner = playing_default();
+    let mut runner = playing(false);
     assert!(!runner.auto_save_default);
     runner.mark_fast_autosave_dirty();
     runner.make_deferred_work_due_now();

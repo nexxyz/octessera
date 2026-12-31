@@ -270,6 +270,7 @@ fn orange_playing_save_as_uses_shared_worker_and_keeps_audio_pulses_live() {
     let mut playback = PlaybackRuntime::new(RuntimeConfig::default());
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "keys".into(),
+        host_saves_patches: true,
         ..NativeRunnerConfig::default()
     })
     .unwrap();

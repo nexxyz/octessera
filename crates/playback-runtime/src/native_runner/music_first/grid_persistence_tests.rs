@@ -2,7 +2,11 @@ use super::super::*;
 
 #[test]
 fn stopped_music_first_grid_edit_defers_payload_serialization_to_pi_autosave() {
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let mut runner = NativeRunner::new(NativeRunnerConfig {
+        host_saves_patches: true,
+        ..NativeRunnerConfig::default()
+    })
+    .unwrap();
     runner.skip_startup_splash();
     runner.auto_save_default = true;
     runner.instruments[0].kind = InstrumentType::Sampler;

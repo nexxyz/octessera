@@ -1,8 +1,17 @@
 use super::super::*;
 
+/// A playing runner whose host saves its patches, as the boards do.
 pub(in crate::native_runner) fn playing_default() -> NativeRunner {
+    playing(true)
+}
+
+pub(in crate::native_runner) fn playing(host_saves_patches: bool) -> NativeRunner {
     let payload: Value = crate::pi_default_config();
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let mut runner = NativeRunner::new(NativeRunnerConfig {
+        host_saves_patches,
+        ..NativeRunnerConfig::default()
+    })
+    .unwrap();
     runner.apply_config_payload(payload).unwrap();
     runner.skip_startup_splash();
     for pressed in [true, false] {
@@ -349,7 +358,6 @@ fn music_first_defer_guard_resets_on_dispatch_failure() {
     });
     assert!(failed.is_err());
     assert!(!runner.pending.presentation_deferred);
-    assert!(!runner.pending.external_autosave_deferred);
     let snapshot = runner
         .send(HostMessage::DeviceInput {
             input: json!({"type": "encoder_turn", "id": "aux1", "delta": 1}),

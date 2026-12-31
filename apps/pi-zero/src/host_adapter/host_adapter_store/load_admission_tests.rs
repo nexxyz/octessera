@@ -33,7 +33,11 @@ fn deferred_default_autosave_rejects_load_without_cancelling_or_reading_file() {
         false,
         UsbAudioOut::Jack,
     );
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let mut runner = NativeRunner::new(NativeRunnerConfig {
+        host_saves_patches: true,
+        ..NativeRunnerConfig::default()
+    })
+    .unwrap();
     runner.apply_config_payload(full_default.clone()).unwrap();
     runner.skip_startup_splash();
     runner

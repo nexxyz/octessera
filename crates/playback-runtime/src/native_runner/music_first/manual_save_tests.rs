@@ -50,6 +50,7 @@ fn turn(
 fn playing_keys_runner(runtime: &mut crate::PlaybackRuntime, host: &mut FakeHost) -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "keys".into(),
+        host_saves_patches: true,
         ..NativeRunnerConfig::default()
     })
     .unwrap();

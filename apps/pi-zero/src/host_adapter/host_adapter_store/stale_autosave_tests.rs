@@ -41,7 +41,11 @@ pub(super) fn rig(auto_save: bool, rolling_backups: bool) -> Rig {
         UsbAudioOut::Jack,
     );
     let mut playback = PlaybackRuntime::new(RuntimeConfig::default());
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let mut runner = NativeRunner::new(NativeRunnerConfig {
+        host_saves_patches: true,
+        ..NativeRunnerConfig::default()
+    })
+    .unwrap();
     runner.skip_startup_splash();
     crate::runtime_output::initialize_host_state(&mut playback, &mut runner, &mut adapter).unwrap();
     let mut rig = Rig {

@@ -10,7 +10,11 @@ fn fixture() -> (PlaybackRuntime, NativeRunner, PiHostAdapter, PathBuf) {
     let mut full_default: Value = playback_runtime::pi_default_config();
     full_default["runtimeConfig"]["autoSaveDefault"] = json!(true);
     full_default["runtimeConfig"]["rollingBackups"] = json!(false);
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let mut runner = NativeRunner::new(NativeRunnerConfig {
+        host_saves_patches: true,
+        ..NativeRunnerConfig::default()
+    })
+    .unwrap();
     runner.apply_config_payload(full_default.clone()).unwrap();
     runner.skip_startup_splash();
     runner

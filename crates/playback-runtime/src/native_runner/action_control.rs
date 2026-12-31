@@ -135,7 +135,7 @@ impl NativeRunner {
     }
 
     fn queue_music_first_manual_save(&mut self, action: &PlatformAction) -> bool {
-        if !self.pending.external_autosave_deferred || !action.is_manual_save() {
+        if !self.pending.host_saves_patches || !action.is_manual_save() {
             return false;
         }
         if *action == PlatformAction::PresetSaveCurrent
