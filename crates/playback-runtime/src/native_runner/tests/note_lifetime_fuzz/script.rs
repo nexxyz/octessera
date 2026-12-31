@@ -13,6 +13,9 @@ const STEPS: usize = 160;
 const SETTLED_CHECKS: usize = 5;
 /// The fewest settled tiles lit by the frames a seed checks on layers 2 and 3 together.
 const FRAME_CHECKS: usize = 3;
+/// The seeds whose scripts all play a full chord and a key on a held tile; a later seed may miss
+/// one by chance, and its notes are checked all the same.
+const COVERED_SEEDS: u64 = 100;
 
 /// Plays `seed`'s script with `selected` as the selected layer, checks that no key is left held,
 /// and returns what the sinks heard and how many steps played Life's waiting presses.
@@ -196,9 +199,8 @@ fn play(seed: u64, selected: usize, pace: Pace) -> (Sinks, usize) {
         } = run.counts;
         let midi_drums = run.sinks.starts.get("MidiDrum").copied().unwrap_or(0);
         assert!(
-            chords > 0
+            (chords > 0 && shared_tiles > 0 || seed > COVERED_SEEDS)
                 && sustained > 0
-                && shared_tiles > 0
                 && other_loads > 0
                 && arp_turns > turns
                 && midi_drums > 0,
