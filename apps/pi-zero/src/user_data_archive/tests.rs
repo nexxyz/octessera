@@ -15,18 +15,16 @@ fn root(name: &str) -> PathBuf {
     root
 }
 
-fn dirs<'a>(
-    store: &'a Path,
-    samples: &'a Path,
-    recordings: &'a Path,
-    screen_recordings: &'a Path,
-) -> UserDataDirs<'a> {
-    UserDataDirs {
-        store,
-        samples,
-        recordings,
-        screen_recordings,
-    }
+fn export_plan(root: &Path, include_media: bool) -> Result<ExportPlan, String> {
+    build_export_plan(
+        UserDataDirs {
+            store: &root.join("store"),
+            samples: &root.join("samples"),
+            recordings: &root.join("recordings"),
+            screen_recordings: &root.join("screen-recordings"),
+        },
+        include_media,
+    )
 }
 
 fn write_split_store(store: &Path, full: &Value) {
@@ -73,11 +71,7 @@ fn export_preserves_exact_names_and_optional_custom_samples() {
     fs::write(recordings.join("take.wav"), b"audio recording").unwrap();
     fs::write(screen_recordings.join("screen.webm"), b"screen recording").unwrap();
 
-    let without_media = build_export_plan(
-        dirs(&store, &samples, &recordings, &screen_recordings),
-        false,
-    )
-    .unwrap();
+    let without_media = export_plan(&root, false).unwrap();
     assert_eq!(
         without_media.bundle().presets[0].display_name,
         "Soft Kit 01"
@@ -85,11 +79,7 @@ fn export_preserves_exact_names_and_optional_custom_samples() {
     assert!(!without_media.bundle().media_included);
     assert!(without_media.media.is_empty());
 
-    let with_media = build_export_plan(
-        dirs(&store, &samples, &recordings, &screen_recordings),
-        true,
-    )
-    .unwrap();
+    let with_media = export_plan(&root, true).unwrap();
     let with_media_bundle = with_media.bundle();
     let sample = with_media_bundle
         .media
@@ -149,16 +139,7 @@ fn export_composes_split_documents_before_portable_patch_and_preferences() {
     )
     .unwrap();
 
-    let plan = build_export_plan(
-        dirs(
-            &store,
-            &root.join("samples"),
-            &root.join("recordings"),
-            &root.join("screen-recordings"),
-        ),
-        false,
-    )
-    .unwrap();
+    let plan = export_plan(&root, false).unwrap();
     let bundle = plan.bundle();
     let archived = &bundle.current_state.patch;
     assert_eq!(archived["kind"], "octessera.patch");
@@ -185,10 +166,7 @@ fn export_refuses_partial_and_malformed_store_documents() {
     let root = root("invalid-split-export");
     let store = root.join("store");
     fs::create_dir_all(&store).unwrap();
-    let samples = root.join("samples");
-    let recordings = root.join("recordings");
-    let screen = root.join("screen");
-    assert!(build_export_plan(dirs(&store, &samples, &recordings, &screen), false).is_err());
+    assert!(export_plan(&root, false).is_err());
 
     let documents = playback_runtime::split_system_patch_documents(&canonical_defaults()).unwrap();
     fs::write(
@@ -197,7 +175,7 @@ fn export_refuses_partial_and_malformed_store_documents() {
     )
     .unwrap();
     fs::write(crate::platform_service::default_patch_path(&store), b"{").unwrap();
-    assert!(build_export_plan(dirs(&store, &samples, &recordings, &screen), false).is_err());
+    assert!(export_plan(&root, false).is_err());
     let _ = fs::remove_dir_all(root);
 }
 
@@ -206,17 +184,11 @@ fn archive_round_trip_stages_media_and_rejects_mutation_on_invalid_archive() {
     let root = root("stage");
     let store = root.join("store");
     let samples = root.join("samples");
-    let recordings = root.join("recordings");
-    let screen_recordings = root.join("screen-recordings");
     fs::create_dir_all(store.join("patches")).unwrap();
     fs::create_dir_all(&samples).unwrap();
     write_split_store(&store, &canonical_defaults());
     fs::write(samples.join("User.wav"), b"sample bytes").unwrap();
-    let plan = build_export_plan(
-        dirs(&store, &samples, &recordings, &screen_recordings),
-        true,
-    )
-    .unwrap();
+    let plan = export_plan(&root, true).unwrap();
     let archive_path = root.join("bundle.oct");
     let mut archive = File::create(&archive_path).unwrap();
     write_archive(&plan, &mut archive).unwrap();
@@ -237,8 +209,6 @@ fn foldered_custom_samples_keep_their_relative_paths_through_an_archive() {
     let root = root("foldered");
     let store = root.join("store");
     let samples = root.join("samples");
-    let recordings = root.join("recordings");
-    let screen_recordings = root.join("screen-recordings");
     fs::create_dir_all(store.join("patches")).unwrap();
     fs::create_dir_all(samples.join("Mine/Kicks")).unwrap();
     fs::create_dir_all(samples.join("Drum/kick")).unwrap();
@@ -247,11 +217,7 @@ fn foldered_custom_samples_keep_their_relative_paths_through_an_archive() {
     fs::write(samples.join("sd-card/Card.wav"), b"card").unwrap();
     write_split_store(&store, &canonical_defaults());
     fs::write(samples.join("Mine/Kicks/Deep.wav"), b"deep kick").unwrap();
-    let plan = build_export_plan(
-        dirs(&store, &samples, &recordings, &screen_recordings),
-        true,
-    )
-    .unwrap();
+    let plan = export_plan(&root, true).unwrap();
     let archive_path = root.join("bundle.oct");
     let mut archive = File::create(&archive_path).unwrap();
     write_archive(&plan, &mut archive).unwrap();
@@ -268,11 +234,7 @@ fn foldered_custom_samples_keep_their_relative_paths_through_an_archive() {
 
     fs::create_dir_all(samples.join("a/b/c/d")).unwrap();
     fs::write(samples.join("a/b/c/d/Too Deep.wav"), b"x").unwrap();
-    assert!(build_export_plan(
-        dirs(&store, &samples, &recordings, &screen_recordings),
-        true
-    )
-    .is_err());
+    assert!(export_plan(&root, true).is_err());
     let _ = fs::remove_dir_all(root);
 }
 
@@ -394,16 +356,7 @@ fn export_skips_unreadable_patches_and_presets_with_warnings() {
     fs::write(crate::platform_service::current_patch_path(&store), b"{").unwrap();
     fs::write(crate::platform_service::recovery_patch_path(&store), b"[").unwrap();
 
-    let plan = build_export_plan(
-        dirs(
-            &store,
-            &root.join("samples"),
-            &root.join("recordings"),
-            &root.join("screen-recordings"),
-        ),
-        false,
-    )
-    .unwrap();
+    let plan = export_plan(&root, false).unwrap();
 
     let plan_bundle = plan.bundle();
     let names = plan_bundle
@@ -458,16 +411,7 @@ fn every_released_store_exports_and_stages_back_equal() {
             }
         }
         stems.sort();
-        let plan = build_export_plan(
-            dirs(
-                &store,
-                &root.join("samples"),
-                &root.join("recordings"),
-                &root.join("screen-recordings"),
-            ),
-            false,
-        )
-        .unwrap_or_else(|error| panic!("{name}: {error}"));
+        let plan = export_plan(&root, false).unwrap_or_else(|error| panic!("{name}: {error}"));
         assert!(plan.warnings.is_empty(), "{name}: {:?}", plan.warnings);
         let bundle = plan.bundle();
         let names = bundle
