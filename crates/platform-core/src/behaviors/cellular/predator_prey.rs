@@ -14,7 +14,7 @@ use serde_json::Value;
 
 mod simulation;
 
-use simulation::{reseed_extinct, starter, triggers, triggers_from_tiles, ActorStep, StepBuffers};
+use simulation::{act, reseed_extinct, starter, triggers, StepBuffers};
 
 pub(super) const EMPTY: u8 = 0;
 pub(super) const GRASS: u8 = 1;
@@ -45,7 +45,7 @@ pub struct PredatorPreyState {
 impl BehaviorWorld for PredatorPreyState {
     fn init(config: Value) -> Result<PredatorPreyState, String> {
         let mut state = from_config(&config);
-        state.trigger_types = triggers(&state.tiles, &state.tiles, &[], &[]);
+        state.trigger_types = triggers(&state.tiles, &state.tiles, &[]);
         Ok(state)
     }
 
@@ -67,7 +67,7 @@ impl BehaviorWorld for PredatorPreyState {
             }
             _ => return state,
         }
-        state.trigger_types = triggers_from_tiles(&prev, &state.tiles);
+        state.trigger_types = triggers(&prev, &state.tiles, &[]);
         state
     }
 
@@ -97,14 +97,12 @@ impl BehaviorWorld for PredatorPreyState {
         order.shuffle(&mut crate::behavior_random::rng());
         for &i in &order {
             if prev[i] == PREDATOR {
-                let (x, y) = (i % GRID_WIDTH, i / GRID_WIDTH);
-                ActorStep::Predator.act(x, y, &prev, &prev_energy, &mut buffers, &state);
+                act(PREDATOR, i, &prev, &prev_energy, &mut buffers, &state);
             }
         }
         for &i in &order {
             if prev[i] == HERBIVORE && !buffers.eaten[i] {
-                let (x, y) = (i % GRID_WIDTH, i / GRID_WIDTH);
-                ActorStep::Herbivore.act(x, y, &prev, &prev_energy, &mut buffers, &state);
+                act(HERBIVORE, i, &prev, &prev_energy, &mut buffers, &state);
             }
         }
         let mut rng = crate::behavior_random::rng();
@@ -116,7 +114,7 @@ impl BehaviorWorld for PredatorPreyState {
         state.tiles = next;
         state.energy = energy;
         force_activate.extend(reseed_extinct(&mut state));
-        state.trigger_types = triggers(&prev, &state.tiles, &bursts, &force_activate);
+        state.trigger_types = triggers(&prev, &state.tiles, bursts.iter().chain(&force_activate));
         let without_animal = |i: &usize| state.tiles[*i] < HERBIVORE;
         for i in state.accents.iter().filter(|i| without_animal(i)) {
             if state.trigger_types[*i] != TileTriggerType::Activate {

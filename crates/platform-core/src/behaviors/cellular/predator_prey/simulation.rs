@@ -1,6 +1,6 @@
 use crate::behavior::TileTriggerType;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::grid::{cardinal_tiles, grid_index, surrounding_tiles, GRID_WIDTH};
+use crate::grid::{cardinal_tiles, surrounding_tiles, GRID_WIDTH};
 use rand::seq::SliceRandom;
 use rand::Rng;
 
@@ -17,99 +17,47 @@ pub(super) struct StepBuffers<'a> {
     pub(super) force_activate: &'a mut Vec<usize>,
 }
 
-pub(super) enum ActorStep {
-    Predator,
-    Herbivore,
-}
-
-impl ActorStep {
-    pub(super) fn act(
-        self,
-        x: usize,
-        y: usize,
-        prev: &[u8],
-        pe: &[u8],
-        buffers: &mut StepBuffers<'_>,
-        state: &PredatorPreyState,
-    ) {
-        match self {
-            ActorStep::Predator => act_predator(x, y, prev, pe, buffers, state),
-            ActorStep::Herbivore => act_herbivore(x, y, prev, pe, buffers, state),
-        }
-    }
-}
-
-fn act_predator(
-    x: usize,
-    y: usize,
+/// Moves the animal `kind` on tile `i`: onto food beside it, where it eats its fill and may leave
+/// young behind, else onto open ground, else it stays; without food it hungers and may starve.
+pub(super) fn act(
+    kind: u8,
+    i: usize,
     prev: &[u8],
     pe: &[u8],
     buffers: &mut StepBuffers<'_>,
     state: &PredatorPreyState,
 ) {
-    let i = grid_index(x, y);
-    if let Some(d) = find(x, y, prev, buffers.reserved, |c| c == HERBIVORE) {
-        place(buffers, d, PREDATOR, state.starve_ticks);
-        buffers.eaten[d] = true;
-        buffers.next[i] =
-            if crate::behavior_random::rng().gen_range(0..100) < state.predator_reproduce_pct {
-                PREDATOR
-            } else {
-                EMPTY
-            };
-        if buffers.next[i] == PREDATOR {
+    let hunts = kind == PREDATOR;
+    let (food, reproduce_pct) = if hunts {
+        (HERBIVORE, state.predator_reproduce_pct)
+    } else {
+        (GRASS, state.herbivore_reproduce_pct)
+    };
+    let walkable = |tile| tile == EMPTY || hunts && tile == GRASS;
+    if let Some(d) = find(i, prev, buffers.reserved, |tile| tile == food) {
+        place(buffers, d, kind, state.starve_ticks);
+        if crate::behavior_random::rng().gen_range(0..100) < reproduce_pct {
+            buffers.next[i] = kind;
             buffers.energy[i] = state.starve_ticks;
             buffers.force_activate.push(i);
+        } else {
+            buffers.next[i] = EMPTY;
         }
-        burst(d, buffers.bursts);
-    } else if let Some(d) = find(x, y, prev, buffers.reserved, |c| c == EMPTY || c == GRASS) {
-        let energy = pe[i].saturating_sub(1);
-        if energy > 0 {
-            place(buffers, d, PREDATOR, energy);
+        if hunts {
+            buffers.eaten[d] = true;
+            burst(d, buffers.bursts);
         }
-        buffers.next[i] = EMPTY;
-    } else {
-        let energy = pe[i].saturating_sub(1);
-        if energy > 0 {
-            buffers.next[i] = PREDATOR;
-            buffers.energy[i] = energy;
-        }
+        return;
     }
-}
-
-fn act_herbivore(
-    x: usize,
-    y: usize,
-    prev: &[u8],
-    pe: &[u8],
-    buffers: &mut StepBuffers<'_>,
-    state: &PredatorPreyState,
-) {
-    let i = grid_index(x, y);
-    if let Some(d) = find(x, y, prev, buffers.reserved, |c| c == GRASS) {
-        place(buffers, d, HERBIVORE, state.starve_ticks);
-        buffers.next[i] =
-            if crate::behavior_random::rng().gen_range(0..100) < state.herbivore_reproduce_pct {
-                HERBIVORE
-            } else {
-                EMPTY
-            };
-        if buffers.next[i] == HERBIVORE {
-            buffers.energy[i] = state.starve_ticks;
-            buffers.force_activate.push(i);
-        }
-    } else if let Some(d) = find(x, y, prev, buffers.reserved, |c| c == EMPTY) {
-        let energy = pe[i].saturating_sub(1);
+    let energy = pe[i].saturating_sub(1);
+    if let Some(d) = find(i, prev, buffers.reserved, walkable) {
         if energy > 0 {
-            place(buffers, d, HERBIVORE, energy);
+            place(buffers, d, kind, energy);
         }
         buffers.next[i] = EMPTY;
-    } else {
-        let energy = pe[i].saturating_sub(1);
-        if energy > 0 {
-            buffers.next[i] = HERBIVORE;
-            buffers.energy[i] = energy;
-        }
+    } else if energy > 0 {
+        buffers.next[i] = kind;
+        buffers.energy[i] = energy;
     }
 }
 
@@ -119,14 +67,8 @@ fn place(buffers: &mut StepBuffers<'_>, index: usize, tile: u8, energy: u8) {
     buffers.reserved[index] = true;
 }
 
-fn find(
-    x: usize,
-    y: usize,
-    prev: &[u8],
-    reserved: &[bool],
-    f: impl Fn(u8) -> bool,
-) -> Option<usize> {
-    let mut neighbors = surrounding_tiles(x, y).collect::<Vec<_>>();
+fn find(i: usize, prev: &[u8], reserved: &[bool], f: impl Fn(u8) -> bool) -> Option<usize> {
+    let mut neighbors = surrounding_tiles(i % GRID_WIDTH, i / GRID_WIDTH).collect::<Vec<_>>();
     neighbors.shuffle(&mut crate::behavior_random::rng());
     neighbors
         .into_iter()
@@ -138,92 +80,28 @@ fn burst(index: usize, out: &mut Vec<usize>) {
     out.extend(cardinal_tiles(index % GRID_WIDTH, index / GRID_WIDTH));
 }
 
-pub(super) fn triggers_from_tiles(prev: &[u8], next: &[u8]) -> Vec<TileTriggerType> {
-    triggers_from_tiles_forced(prev, next, &[])
-}
-
-pub(super) fn triggers_from_tiles_forced(
+/// Each tile's trigger from its change, and an activation for every tile a kill or a birth
+/// `accents`, unless its animal has just gone.
+pub(super) fn triggers<'a>(
     prev: &[u8],
     next: &[u8],
-    force_activate: &[usize],
-) -> Vec<TileTriggerType> {
-    triggers(prev, next, &[], force_activate)
-}
-
-pub(super) fn triggers(
-    prev: &[u8],
-    next: &[u8],
-    bursts: &[usize],
-    force_activate: &[usize],
+    accents: impl IntoIterator<Item = &'a usize>,
 ) -> Vec<TileTriggerType> {
     let mut triggers = (0..TILE_COUNT)
         .map(|index| transition_trigger(prev[index], next[index]))
         .collect::<Vec<_>>();
-    let mut priorities = triggers
-        .iter()
-        .map(|trigger| TriggerPriority::from_trigger(*trigger))
-        .collect::<Vec<_>>();
-    for index in bursts {
-        apply_trigger(
-            &mut triggers,
-            &mut priorities,
-            *index,
-            TileTriggerType::Activate,
-            TriggerPriority::BurstActivate,
-        );
-    }
-    for index in force_activate {
-        apply_trigger(
-            &mut triggers,
-            &mut priorities,
-            *index,
-            TileTriggerType::Activate,
-            TriggerPriority::MovementActivate,
-        );
-    }
-    triggers
-}
-
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-enum TriggerPriority {
-    None,
-    Stable,
-    MovementActivate,
-    BurstActivate,
-    Deactivate,
-}
-
-impl TriggerPriority {
-    fn from_trigger(trigger: TileTriggerType) -> Self {
-        match trigger {
-            TileTriggerType::None => Self::None,
-            TileTriggerType::Stable => Self::Stable,
-            TileTriggerType::Activate => Self::MovementActivate,
-            TileTriggerType::Deactivate => Self::Deactivate,
+    for index in accents {
+        if triggers[*index] != TileTriggerType::Deactivate {
+            triggers[*index] = TileTriggerType::Activate;
         }
     }
-}
-
-fn apply_trigger(
-    triggers: &mut [TileTriggerType],
-    priorities: &mut [TriggerPriority],
-    index: usize,
-    trigger: TileTriggerType,
-    priority: TriggerPriority,
-) {
-    if index < TILE_COUNT && priority > priorities[index] {
-        triggers[index] = trigger;
-        priorities[index] = priority;
-    }
+    triggers
 }
 
 fn transition_trigger(previous: u8, next: u8) -> TileTriggerType {
     match (previous, next) {
         (HERBIVORE | PREDATOR, EMPTY | GRASS) => TileTriggerType::Deactivate,
-        (_, GRASS) => TileTriggerType::Stable,
-        (EMPTY | GRASS, HERBIVORE | PREDATOR) => TileTriggerType::Activate,
-        (HERBIVORE, PREDATOR) | (PREDATOR, HERBIVORE) => TileTriggerType::Activate,
-        (HERBIVORE | PREDATOR, HERBIVORE | PREDATOR) => TileTriggerType::Stable,
+        (_, HERBIVORE | PREDATOR) if previous != next => TileTriggerType::Activate,
         (EMPTY, EMPTY) => TileTriggerType::None,
         _ => TileTriggerType::Stable,
     }

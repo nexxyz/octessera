@@ -118,21 +118,18 @@ fn trigger_precedence_preserves_deactivation_and_quiet_grass() {
     let mut next = vec![EMPTY; TILE_COUNT];
 
     previous[index] = HERBIVORE;
-    let deactivated = triggers(&previous, &next, &[index], &[index]);
+    let deactivated = triggers(&previous, &next, &[index]);
     assert_eq!(deactivated[index], TileTriggerType::Deactivate);
 
     next[index] = GRASS;
-    let animal_departure = triggers(&previous, &next, &[], &[]);
+    let animal_departure = triggers(&previous, &next, &[]);
     assert_eq!(animal_departure[index], TileTriggerType::Deactivate);
 
     previous[index] = GRASS;
-    let burst = triggers(&previous, &next, &[index], &[]);
-    assert_eq!(burst[index], TileTriggerType::Activate);
+    let accented = triggers(&previous, &next, &[index]);
+    assert_eq!(accented[index], TileTriggerType::Activate);
 
-    let movement = triggers(&previous, &next, &[], &[index]);
-    assert_eq!(movement[index], TileTriggerType::Activate);
-
-    let stable = triggers(&previous, &next, &[], &[]);
+    let stable = triggers(&previous, &next, &[]);
     assert_eq!(stable[index], TileTriggerType::Stable);
     assert_eq!(stable[grid_index(4, 3)], TileTriggerType::None);
 }
