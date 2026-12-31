@@ -4,6 +4,7 @@ use super::super::render_voice::synth_voice_render::SynthSourceContext;
 use super::super::retired_state::PREVIEW_AUDITION_SLOTS;
 use super::super::sample_voice::PreviewSampleVoice;
 use super::super::source_worker::lifecycle::OwnerEnvelope;
+use super::super::source_worker_load::SOURCE_WORKER_COUNT;
 use super::super::source_worker_protocol::WorkStamp;
 use super::super::SynthEngine;
 use super::executor::RoutingTreeAssignment;
@@ -13,8 +14,6 @@ use super::source_renderer::{render_routing_tree_sources, RoutingTreeSourceBlock
 use crate::synth::dsp_config::BusIdleThreshold;
 use crate::synth::signal_tap::{SignalSet, SignalTap};
 use crate::synth::types::{BUS_COUNT, INSTRUMENT_SLOT_COUNT};
-
-pub(super) const ROUTING_TREE_WORKER_COUNT: usize = 2;
 
 pub(super) struct RoutingTreeWorkerScratch {
     pub(super) slot_out: [Vec<f32>; INSTRUMENT_SLOT_COUNT],
@@ -210,7 +209,7 @@ pub(in crate::synth::engine) fn render_owner(
     context: RoutingTreeWorkerContext,
     stamp: WorkStamp,
 ) -> Result<(), ()> {
-    if owner.parity >= ROUTING_TREE_WORKER_COUNT || context.bus_count > BUS_COUNT {
+    if owner.parity >= SOURCE_WORKER_COUNT || context.bus_count > BUS_COUNT {
         return Err(());
     }
     let OwnerEnvelope {

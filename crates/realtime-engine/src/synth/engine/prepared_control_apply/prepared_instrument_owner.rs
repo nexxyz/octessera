@@ -17,16 +17,16 @@ impl SynthEngine {
         }
         #[cfg(feature = "routing-tree-executor")]
         if self.routing_tree_assignment.is_some()
-            && !self.routing_tree_prepared_instrument_slot_allowed(index, &prepared)
+            && !self.routing_tree_prepared_instrument_slot_allowed(index)
         {
-            self.reject_routing_tree_mutation_for_control();
+            self.reject_routing_tree_mutation();
             retired.prepared_instrument_slot = Some(prepared);
             retired.sample_bank = sample_bank;
             return retired;
         }
         if sample_bank.is_some() && !self.sample_voice_pool.has_home() {
             #[cfg(feature = "routing-tree-executor")]
-            self.reject_routing_tree_mutation_for_control();
+            self.reject_routing_tree_mutation();
             retired.prepared_instrument_slot = Some(prepared);
             retired.sample_bank = sample_bank;
             return retired;

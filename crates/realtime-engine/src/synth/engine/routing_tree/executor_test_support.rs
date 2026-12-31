@@ -273,7 +273,7 @@ pub(super) fn assert_routing_tree_matches_reference(
             assert_eq!(left[frame], expected_left, "left frame {frame}");
             assert_eq!(right[frame], expected_right, "right frame {frame}");
         } else {
-            let workers = tree.routing_tree_scratch.worker_outputs_for_test(frame);
+            let workers = tree.routing_tree_scratch.worker_outputs(frame);
             assert_reassociated_close(left[frame], expected_left, workers, 0, "left frame");
             assert_reassociated_close(right[frame], expected_right, workers, 1, "right frame");
         }

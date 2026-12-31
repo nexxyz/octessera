@@ -17,7 +17,7 @@ impl SynthEngine {
         if self.routing_tree_assignment.is_some()
             && !self.routing_tree_prepared_audio_allowed(&prepared)
         {
-            self.reject_routing_tree_mutation_for_control();
+            self.reject_routing_tree_mutation();
             let PreparedAudioConfig {
                 instruments,
                 sample_banks,
@@ -58,7 +58,7 @@ impl SynthEngine {
         if self.routing_tree_assignment.is_some()
             && !self.routing_tree_prepared_instruments_allowed(&prepared)
         {
-            self.reject_routing_tree_mutation_for_control();
+            self.reject_routing_tree_mutation();
             return retired_rejected_instruments(prepared, None);
         }
         let mut next_render_plan = prepared.render_plan;
@@ -180,9 +180,9 @@ impl SynthEngine {
         let mut retired = RetiredAudioState::default();
         #[cfg(feature = "routing-tree-executor")]
         if self.routing_tree_assignment.is_some()
-            && !self.routing_tree_prepared_fx_bus_slot_allowed(bus_index, slot_index, &prepared)
+            && !self.routing_tree_prepared_fx_bus_slot_allowed(bus_index, slot_index)
         {
-            self.reject_routing_tree_mutation_for_control();
+            self.reject_routing_tree_mutation();
             let PreparedFxBusSlot {
                 render_plan,
                 params,

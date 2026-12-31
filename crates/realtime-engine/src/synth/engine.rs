@@ -209,10 +209,10 @@ use momentary_fx_state::{MomentaryFxKind, MomentaryFxState};
 use pan_law::{pan_gains, pan_gains_float};
 use render_plan::RenderPlan;
 use render_plan::{slot_route, InstrumentKind};
+#[cfg(test)]
+use routing_tree::executor::reference::RoutingTreeBlockScratch;
 #[cfg(feature = "routing-tree-executor")]
 use routing_tree::executor::RoutingTreeAssignment;
-#[cfg(test)]
-use routing_tree::executor::RoutingTreeBlockScratch;
 use sample_voice::{sample_slot_for_note, PreviewSampleVoice, SampleBufferView, SampleVoice};
 use sample_voice_pool::SampleVoicePool;
 
@@ -337,7 +337,7 @@ impl SynthEngine {
         if self.routing_tree_assignment.is_some()
             && self.routing_tree_source_event_sample_clock.is_none()
         {
-            self.reject_routing_tree_mutation_for_control();
+            self.reject_routing_tree_mutation();
             return true;
         }
         false

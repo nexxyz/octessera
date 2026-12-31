@@ -2,15 +2,13 @@ use self::lease::OwnerLease;
 use self::lifecycle::{CompletedEnvelope, OwnerEnvelope};
 use super::routing_tree::worker::RoutingTreeOutputBlock;
 use super::source_worker_health::{SourceWorkerHealth, SourceWorkerHealthState};
-use super::source_worker_load::SourceWorkerLoad;
+use super::source_worker_load::{SourceWorkerLoad, SOURCE_WORKER_COUNT};
 use super::source_worker_protocol::{RoutingTreeWork, WorkStamp};
 use crossbeam_channel::{Receiver, Sender};
 use std::sync::Arc;
 #[cfg(any(test, feature = "test-support"))]
 use std::time::Duration;
 use std::time::Instant;
-
-pub(super) const SOURCE_WORKER_COUNT: usize = 2;
 
 pub struct SourceWorkerRuntime {
     work_txs: [Sender<RoutingTreeWork>; SOURCE_WORKER_COUNT],

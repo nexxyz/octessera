@@ -1,11 +1,9 @@
-use super::super::prepared_control_prepare::{
-    PreparedAudioConfig, PreparedFxBusSlot, PreparedInstrumentSlot, PreparedInstrumentsConfig,
-};
+use super::super::prepared_control_prepare::{PreparedAudioConfig, PreparedInstrumentsConfig};
 use super::super::SynthEngine;
-use super::executor::{RoutingTreeAssignment, RoutingTreeBlockScratch};
+use super::executor::RoutingTreeAssignment;
 use super::plan::RoutingTreePlan;
 use super::worker::RoutingTreeOutputBlock;
-use crate::synth::types::{SynthProfileSnapshot, BUS_COUNT};
+use crate::synth::types::{SynthProfileSnapshot, BUS_COUNT, INSTRUMENT_SLOT_COUNT};
 
 impl SynthEngine {
     pub fn sample_clock(&self) -> u64 {
@@ -18,7 +16,7 @@ impl SynthEngine {
         rejected
     }
 
-    fn reject_routing_tree_mutation(&mut self) {
+    pub(in crate::synth::engine) fn reject_routing_tree_mutation(&mut self) {
         self.routing_tree_rejection = true;
     }
 
@@ -35,7 +33,7 @@ impl SynthEngine {
     }
 
     pub(in crate::synth::engine) fn enable_routing_tree(&mut self) -> bool {
-        let Some(assignment) = RoutingTreeBlockScratch::assignment_for_engine(self) else {
+        let Some(assignment) = RoutingTreeAssignment::for_engine(self) else {
             self.reject_routing_tree_mutation();
             return false;
         };
@@ -54,17 +52,12 @@ impl SynthEngine {
         let Some(current) = self.routing_tree_assignment else {
             return false;
         };
-        let Some(mut next) = RoutingTreeBlockScratch::assignment_for_engine_unvalidated(self)
-        else {
+        let Some(mut next) = RoutingTreeAssignment::for_engine(self) else {
             self.reject_routing_tree_mutation();
             return false;
         };
         if self.routing_tree_notes_started && !current.has_same_component_worker_mapping(&next) {
             next.preserve_component_worker_mapping(&current);
-        }
-        if !next.validate_engine(self) {
-            self.reject_routing_tree_mutation();
-            return false;
         }
         self.routing_tree_assignment = Some(next);
         self.apply_routing_tree_bus_assignment();
@@ -76,20 +69,11 @@ impl SynthEngine {
     }
 
     pub(in crate::synth::engine) fn routing_tree_assignment_is_valid(&self) -> bool {
-        let Some(assignment) = self.routing_tree_assignment.as_ref() else {
-            return false;
-        };
-        if !assignment
-            .plan
-            .same_structure(&RoutingTreePlan::from_render_plan(&self.render_plan))
-        {
-            return false;
-        }
-        if self.synth_voice_pool.has_home() && self.sample_voice_pool.has_home() {
-            assignment.validate_engine(self)
-        } else {
-            true
-        }
+        self.routing_tree_assignment.is_some_and(|assignment| {
+            assignment
+                .plan
+                .same_structure(&RoutingTreePlan::from_render_plan(&self.render_plan))
+        })
     }
 
     pub(in crate::synth::engine) fn routing_tree_prepared_audio_allowed(
@@ -111,17 +95,14 @@ impl SynthEngine {
     pub(in crate::synth::engine) fn routing_tree_prepared_instrument_slot_allowed(
         &self,
         slot: usize,
-        _config: &PreparedInstrumentSlot,
     ) -> bool {
-        self.routing_tree_source_event_sample_clock.is_some()
-            && self.render_plan.instrument_slots.get(slot).is_some()
+        self.routing_tree_source_event_sample_clock.is_some() && slot < INSTRUMENT_SLOT_COUNT
     }
 
     pub(in crate::synth::engine) fn routing_tree_prepared_fx_bus_slot_allowed(
         &self,
         bus: usize,
         slot: usize,
-        _config: &PreparedFxBusSlot,
     ) -> bool {
         self.routing_tree_source_event_sample_clock.is_some()
             && self
@@ -130,10 +111,6 @@ impl SynthEngine {
                 .get(bus)
                 .and_then(|slots| slots.get(slot))
                 .is_some()
-    }
-
-    pub(in crate::synth::engine) fn reject_routing_tree_mutation_for_control(&mut self) {
-        self.reject_routing_tree_mutation();
     }
 
     pub(in crate::synth::engine) fn set_routing_tree_profile(

@@ -1,7 +1,6 @@
-use super::super::render_plan::InstrumentKind;
 use super::super::render_plan::RenderPlan;
 use super::super::*;
-use super::executor::RoutingTreeBlockScratch;
+use super::executor::RoutingTreeAssignment;
 use super::executor_test_support::*;
 use super::plan::{RoutingTreePlan, INVALID_COMPONENT_ID, ROUTING_NODE_COUNT};
 use crate::synth::{BUS_COUNT, INSTRUMENT_SLOT_COUNT};
@@ -26,7 +25,8 @@ fn routing_tree_reassociation_changes_only_final_worker_sum() {
     let mut left = [0.0; 128];
     let mut right = [0.0; 128];
     assert!(tree.render_routing_tree_block_for_test(128, &mut left, &mut right));
-    let (workers, plan) = tree.routing_tree_scratch.assignment_for_test();
+    let workers = tree.routing_tree_scratch.assignment().component_worker;
+    let plan = tree.routing_tree_scratch.assignment().plan;
     let mut saw_final_reassociation = false;
     for frame in 0..128 {
         let mut slot_out = [0.0; INSTRUMENT_SLOT_COUNT];
@@ -50,12 +50,12 @@ fn routing_tree_reassociation_changes_only_final_worker_sum() {
             worker_left[worker] += contribution.0;
             worker_right[worker] += contribution.1;
         }
-        let actual_workers = tree.routing_tree_scratch.worker_outputs_for_test(frame);
+        let actual_workers = tree.routing_tree_scratch.worker_outputs(frame);
         assert_eq!(actual_workers[0].0, worker_left[0]);
         assert_eq!(actual_workers[0].1, worker_right[0]);
         assert_eq!(actual_workers[1].0, worker_left[1]);
         assert_eq!(actual_workers[1].1, worker_right[1]);
-        let actual_workers = tree.routing_tree_scratch.worker_outputs_for_test(frame);
+        let actual_workers = tree.routing_tree_scratch.worker_outputs(frame);
         assert_reassociated_close(
             left[frame],
             serial_left,
@@ -99,8 +99,9 @@ fn routing_tree_assignment_is_deterministic_and_balances_whole_components() {
     let mut second_right = vec![0.0; 128];
     assert!(first.render_routing_tree_block_for_test(128, &mut first_left, &mut first_right));
     assert!(second.render_routing_tree_block_for_test(128, &mut second_left, &mut second_right));
-    let (first_workers, first_plan) = first.routing_tree_scratch.assignment_for_test();
-    let (second_workers, _) = second.routing_tree_scratch.assignment_for_test();
+    let first_workers = first.routing_tree_scratch.assignment().component_worker;
+    let first_plan = first.routing_tree_scratch.assignment().plan;
+    let second_workers = second.routing_tree_scratch.assignment().component_worker;
     assert_eq!(first_workers, second_workers);
     assert_eq!(first_plan.slot_component[0], 0);
     assert_eq!(first_plan.slot_component[1], 1);
@@ -120,69 +121,71 @@ fn routing_tree_assignment_covers_bus_costs_zero_costs_and_ties() {
     let mut engine = SynthEngine::new(48_000);
     engine.set_instruments(bus_assignment_config());
     let plan = RoutingTreePlan::from_render_plan(&engine.render_plan);
-    let mut scratch = RoutingTreeBlockScratch::new();
-    let none_kinds = [InstrumentKind::None; INSTRUMENT_SLOT_COUNT];
-    assert!(scratch.assign_workers_for_test(
+    let workers = RoutingTreeAssignment::new(
         plan,
-        none_kinds,
         [0; INSTRUMENT_SLOT_COUNT],
         [0; INSTRUMENT_SLOT_COUNT],
         [3, 5, 0, 0],
         2,
-    ));
-    let (workers, _) = scratch.assignment_for_test();
+    )
+    .expect("assignment")
+    .component_worker;
     assert_eq!(&workers[..plan.component_count], &[0, 1, 0, 1]);
 
     let saturated_plan = RoutingTreePlan::from_render_plan(&engine.render_plan);
-    assert!(!scratch.assign_workers_for_test(
+    assert!(RoutingTreeAssignment::new(
         saturated_plan,
-        [InstrumentKind::Synth; INSTRUMENT_SLOT_COUNT],
         [usize::MAX; INSTRUMENT_SLOT_COUNT],
         [0; INSTRUMENT_SLOT_COUNT],
         [u16::MAX; 4],
         2,
-    ));
+    )
+    .is_none());
 
     let tie_plan = RoutingTreePlan::from_render_plan(&engine.render_plan);
-    assert!(scratch.assign_workers_for_test(
+    let tie_workers = RoutingTreeAssignment::new(
         tie_plan,
-        none_kinds,
         [0; INSTRUMENT_SLOT_COUNT],
         [0; INSTRUMENT_SLOT_COUNT],
         [0; BUS_COUNT],
         2,
-    ));
-    let (tie_workers, _) = scratch.assignment_for_test();
+    )
+    .expect("assignment")
+    .component_worker;
     assert_eq!(&tie_workers[..tie_plan.component_count], &[0, 1, 0, 1]);
 
-    assert!(!scratch.assign_workers_for_test(
+    assert!(RoutingTreeAssignment::new(
         tie_plan,
-        none_kinds,
         [0; INSTRUMENT_SLOT_COUNT],
         [0; INSTRUMENT_SLOT_COUNT],
         [0; BUS_COUNT],
         BUS_COUNT + 1,
-    ));
+    )
+    .is_none());
 }
 
 #[test]
 fn routing_tree_worker_lookup_rejects_invalid_components_and_indices() {
-    let mut scratch = RoutingTreeBlockScratch::new();
+    let assigned = |workers, plan| RoutingTreeAssignment {
+        plan,
+        component_worker: [workers; ROUTING_NODE_COUNT],
+        slot_worker: [u8::MAX; INSTRUMENT_SLOT_COUNT],
+    };
     let mut plan = RoutingTreePlan::from_render_plan(&RenderPlan::new());
     plan.component_count = 1;
     plan.slot_component[0] = 0;
     plan.bus_component[0] = ROUTING_NODE_COUNT as u8;
-    scratch.set_assignment_for_test([0; ROUTING_NODE_COUNT], plan);
-    assert_eq!(scratch.worker_for_slot(0), Some(0));
-    assert_eq!(scratch.worker_for_slot(INSTRUMENT_SLOT_COUNT), None);
-    assert_eq!(scratch.worker_for_bus(0), None);
-    assert_eq!(scratch.worker_for_bus(BUS_COUNT), None);
+    let assignment = assigned(0, plan);
+    assert_eq!(assignment.worker_for_slot(0), Some(0));
+    assert_eq!(assignment.worker_for_slot(INSTRUMENT_SLOT_COUNT), None);
+    assert_eq!(assignment.worker_for_bus(0), None);
+    assert_eq!(assignment.worker_for_bus(BUS_COUNT), None);
 
-    scratch.set_assignment_for_test([u8::MAX; ROUTING_NODE_COUNT], plan);
-    assert_eq!(scratch.worker_for_slot(0), None);
-    scratch.set_assignment_for_test([2; ROUTING_NODE_COUNT], plan);
-    assert_eq!(scratch.worker_for_slot(0), None);
+    let assignment = assigned(u8::MAX, plan);
+    assert_eq!(assignment.worker_for_slot(0), None);
+    let assignment = assigned(2, plan);
+    assert_eq!(assignment.worker_for_slot(0), None);
     plan.slot_component[0] = INVALID_COMPONENT_ID;
-    scratch.set_assignment_for_test([0; ROUTING_NODE_COUNT], plan);
-    assert_eq!(scratch.worker_for_slot(0), None);
+    let assignment = assigned(0, plan);
+    assert_eq!(assignment.worker_for_slot(0), None);
 }

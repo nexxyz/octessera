@@ -7,9 +7,64 @@ use super::super::super::mix_stage::{
 use super::super::super::render_samples::render_preview_sample_voices_block_into;
 use super::super::super::render_voice::synth_voice_render::SynthSourceContext;
 use super::super::super::sample_voice_renderer::SampleSourceContext;
+use super::super::super::source_worker_load::SOURCE_WORKER_COUNT;
 use super::super::super::{SynthEngine, BLOCK_SLOT_SCRATCH_FRAMES};
 use super::super::plan::RoutingTreePlan;
 use super::super::validation::valid_render_plan;
+use super::RoutingTreeAssignment;
+
+/// The reference's own block buffers and the assignment its last block rendered with.
+pub(in crate::synth::engine) struct RoutingTreeBlockScratch {
+    worker_left: [Vec<f32>; SOURCE_WORKER_COUNT],
+    worker_right: [Vec<f32>; SOURCE_WORKER_COUNT],
+    bus_input: [Vec<f32>; BUS_COUNT],
+    worker_slot_out: [Vec<f32>; INSTRUMENT_SLOT_COUNT],
+    assignment: Option<RoutingTreeAssignment>,
+}
+
+impl RoutingTreeBlockScratch {
+    pub(in crate::synth::engine) fn new() -> Self {
+        let silent = || vec![0.0; BLOCK_SLOT_SCRATCH_FRAMES];
+        Self {
+            worker_left: std::array::from_fn(|_| silent()),
+            worker_right: std::array::from_fn(|_| silent()),
+            bus_input: std::array::from_fn(|_| silent()),
+            worker_slot_out: std::array::from_fn(|_| silent()),
+            assignment: None,
+        }
+    }
+
+    fn prepare(&mut self, frames: usize) -> bool {
+        if frames > BLOCK_SLOT_SCRATCH_FRAMES {
+            return false;
+        }
+        for buffer in self
+            .worker_left
+            .iter_mut()
+            .chain(&mut self.worker_right)
+            .chain(&mut self.bus_input)
+        {
+            buffer[..frames].fill(0.0);
+        }
+        true
+    }
+
+    pub(in crate::synth::engine) fn assignment(&self) -> &RoutingTreeAssignment {
+        self.assignment.as_ref().expect("a rendered block")
+    }
+
+    pub(in crate::synth::engine) fn worker_outputs(
+        &self,
+        frame: usize,
+    ) -> [(f32, f32); SOURCE_WORKER_COUNT] {
+        std::array::from_fn(|worker| {
+            (
+                self.worker_left[worker][frame],
+                self.worker_right[worker][frame],
+            )
+        })
+    }
+}
 
 impl SynthEngine {
     pub(in crate::synth::engine) fn render_routing_tree_block_for_test(
@@ -49,13 +104,11 @@ impl SynthEngine {
             right[..frames].fill(0.0);
             return false;
         };
-        let Some(sample_counts) = super::active_sample_counts_by_slot(&self.sample_voice_pool)
-        else {
+        let Some(sample_counts) = super::active_counts_by_slot(&self.sample_voice_pool) else {
             left[..frames].fill(0.0);
             right[..frames].fill(0.0);
             return false;
         };
-        let instrument_kinds = std::array::from_fn(|slot| self.slot_kind[slot]);
         let bus_costs = std::array::from_fn(|bus| {
             self.bus_mix
                 .chains
@@ -63,15 +116,15 @@ impl SynthEngine {
                 .map(BusChainOwner::cost_units)
                 .unwrap_or(0)
         });
+        self.routing_tree_scratch.assignment = RoutingTreeAssignment::new(
+            plan,
+            synth_counts,
+            sample_counts,
+            bus_costs,
+            self.bus_mix.chains.len(),
+        );
         if !self.routing_tree_scratch.prepare(frames)
-            || !self.routing_tree_scratch.assign_workers(
-                plan,
-                instrument_kinds,
-                synth_counts,
-                sample_counts,
-                bus_costs,
-                self.bus_mix.chains.len(),
-            )
+            || self.routing_tree_scratch.assignment.is_none()
         {
             left[..frames].fill(0.0);
             right[..frames].fill(0.0);
@@ -103,14 +156,15 @@ impl SynthEngine {
     fn mix_routing_tree_workers(&mut self, frames: usize) -> bool {
         static SILENT_PREVIEW: [f32; BLOCK_SLOT_SCRATCH_FRAMES] = [0.0; BLOCK_SLOT_SCRATCH_FRAMES];
         let bus_count = self.bus_mix.chains.len();
+        let assignment = *self.routing_tree_scratch.assignment();
         let slot_worker = std::array::from_fn(|slot| {
-            self.routing_tree_scratch
+            assignment
                 .worker_for_slot(slot)
                 .map_or(u8::MAX, |worker| worker as u8)
         });
         let mut bus_worker = [u8::MAX; BUS_COUNT];
         for (bus, worker) in bus_worker.iter_mut().enumerate().take(bus_count) {
-            let Some(assigned) = self.routing_tree_scratch.worker_for_bus(bus) else {
+            let Some(assigned) = assignment.worker_for_bus(bus) else {
                 return false;
             };
             *worker = assigned as u8;

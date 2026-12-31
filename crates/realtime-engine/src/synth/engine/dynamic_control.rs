@@ -328,7 +328,7 @@ impl SynthEngine {
             && (self.routing_tree_source_event_sample_clock.is_none()
                 || self.bus_mix.chains.is_empty())
         {
-            self.reject_routing_tree_mutation_for_control();
+            self.reject_routing_tree_mutation();
             return FxParamMutation::Rejected;
         }
         let Some(chain) = self.bus_mix.chains.get_mut(bus_index) else {
