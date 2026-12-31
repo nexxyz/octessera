@@ -1,11 +1,11 @@
 //! Which settings XY Glide smooths: numbers pass through what lies between, while choices, switches
 //! and numbers that only name something, such as a page or a note length, jump.
 
-use super::super::fx_param_specs::fx_param_specs;
-use super::super::modulation::target::{classify_key, TargetValueKind};
-use super::super::play_fx::config::{play_fx_param_specs, play_fx_types};
 use super::*;
 use crate::native_menu::{FX_BUS_SLOT_OPTIONS, GLOBAL_FX_SLOT_OPTIONS, XY_GLIDE_MAX_MS};
+use crate::native_runner::fx_param_specs::fx_param_specs;
+use crate::native_runner::modulation::target::{classify_key, TargetValueKind};
+use crate::native_runner::play_fx::config::{play_fx_param_specs, play_fx_types};
 
 #[test]
 fn a_number_glides_and_a_choice_a_switch_or_a_name_jumps() {
@@ -30,12 +30,12 @@ fn a_number_glides_and_a_choice_a_switch_or_a_name_jumps() {
                 .unwrap();
             runner.layers[0].link.y.velocity.enabled = true;
             runner.rebuild_menu();
-            super::in_place_menu_actions::press_key(&mut runner, &format!("xy:x.{key}"));
+            super::super::in_place_menu_actions::press_key(&mut runner, &format!("xy:x.{key}"));
             assert_eq!(runner.xy.x_binding.as_ref().unwrap().key, key);
             runner.xy.smoothing_ms = glide;
             runner.xy.release = "reset-center".into();
             runner.active_play_mode = ActivePlayMode::Page(PlayMode::Xy);
-            let shown = |runner: &NativeRunner| super::mappable_rows::row_value(runner, key);
+            let shown = |runner: &NativeRunner| super::super::mappable_rows::row_value(runner, key);
             let before = shown(&runner);
             let grid = |runner: &mut NativeRunner, kind: &str| {
                 device_input(runner, json!({ "type": kind, "x": 7, "y": 0 }));

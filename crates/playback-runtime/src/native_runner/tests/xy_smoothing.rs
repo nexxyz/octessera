@@ -1,6 +1,8 @@
 use super::*;
 use std::time::{Duration, Instant};
 
+mod glide_kinds;
+
 fn volume_binding(step: f64) -> NativeParamBinding {
     number_binding("instruments.0.mixer.volume", "Volume", 0.0, 100.0, step)
 }
