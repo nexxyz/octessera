@@ -26,6 +26,17 @@ impl PlaybackRuntime {
         events: Vec<MusicalEvent>,
         host: &mut H,
     ) -> Result<(), RuntimeAdapterError> {
+        self.schedule_admitted(events, true, host)
+    }
+
+    /// Hands each event the sounding notes let through to the internal instruments or to MIDI
+    /// out; a failed one does not keep back the rest, and the first error is reported.
+    fn schedule_admitted<H: HostAdapter>(
+        &mut self,
+        events: Vec<MusicalEvent>,
+        internal: bool,
+        host: &mut H,
+    ) -> Result<(), RuntimeAdapterError> {
         let step_at = self.sequenced_at;
         let mut result = Ok(());
         for event in events.into_iter().map(silent_on_as_off) {
@@ -35,12 +46,16 @@ impl PlaybackRuntime {
                 if copies_channel(&self.config, channel));
             if !self
                 .sounding_notes
-                .admit(true, copied, &event, self.now, &mut at, host.now())
+                .admit(internal, copied, &event, self.now, &mut at, host.now())
             {
                 continue;
             }
             self.sequenced_at = at;
-            result = result.and(self.schedule_musical_event(event, host));
+            result = result.and(if internal {
+                self.schedule_musical_event(event, host)
+            } else {
+                self.send_musical_event_midi(event, false, host)
+            });
         }
         self.sequenced_at = step_at;
         result
@@ -80,24 +95,7 @@ impl PlaybackRuntime {
             self.hold_bends(&events);
             return Ok(());
         }
-        let step_at = self.sequenced_at;
-        let mut result = Ok(());
-        for event in events.into_iter().map(silent_on_as_off) {
-            let mut at = step_at;
-            let copied = matches!(event, MusicalEvent::NoteOn { channel, .. }
-                | MusicalEvent::NoteOff { channel, .. }
-                if copies_channel(&self.config, channel));
-            if !self
-                .sounding_notes
-                .admit(false, copied, &event, self.now, &mut at, host.now())
-            {
-                continue;
-            }
-            self.sequenced_at = at;
-            result = result.and(self.send_musical_event_midi(event, false, host));
-        }
-        self.sequenced_at = step_at;
-        result
+        self.schedule_admitted(events, false, host)
     }
 
     /// Sends `event` to MIDI out; a timed note's scheduled note-off notes whether it ends a

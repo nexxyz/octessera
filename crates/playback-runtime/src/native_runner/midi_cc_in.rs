@@ -150,15 +150,6 @@ impl NativeRunner {
         if !self.midi.enabled {
             return self.messages_without_snapshot();
         }
-        if change.controller >= PITCH_BEND {
-            if let Some(learn) = self.midi_cc_learn.take() {
-                self.learn_midi_cc(learn.slot, change);
-                return self.messages_with_snapshot();
-            }
-            self.feed_midi_cc_slots(&change);
-            self.move_wheel(&change);
-            return self.messages_without_snapshot();
-        }
         if change.controller == RESET_ALL_CONTROLLERS {
             self.rest_wheels(Some(change.channel));
             self.lift_sustain_pedal(change.channel)?;
