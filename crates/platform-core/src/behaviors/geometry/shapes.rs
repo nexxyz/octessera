@@ -7,7 +7,7 @@ use crate::behaviors::native_impl::config_items::{
 };
 use crate::behaviors::native_impl::grid_transitions::{lit_trigger_types, TILE_COUNT};
 use crate::behaviors::native_impl::state_codec::{
-    array_items, number_field, saved_trigger_types, text_field,
+    array_items, number_field, option_field, saved_trigger_types,
 };
 use crate::behaviors::{interval_due, BehaviorWorld};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
@@ -239,10 +239,7 @@ fn from_settings(data: &Value, pulses: Vec<Pulse>) -> ShapesState {
         pulses,
         lifetimes: vec![0; TILE_COUNT],
         trigger_types: vec![TileTriggerType::None; TILE_COUNT],
-        pulse_shape: text_field(data, "pulseShape")
-            .filter(|shape| SHAPES.contains(shape))
-            .unwrap_or("ring")
-            .into(),
+        pulse_shape: option_field(data, "pulseShape", SHAPES, "ring"),
         lifespan: setting("lifespan", 3),
         max_radius: clamp_radius(setting("maxRadius", DEFAULT_MAX_RADIUS as u64)),
         auto_pulse_interval: setting("autoPulseInterval", 4),

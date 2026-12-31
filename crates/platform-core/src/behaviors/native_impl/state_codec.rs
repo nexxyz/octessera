@@ -139,6 +139,14 @@ pub(crate) fn text_field<'a>(data: &'a Value, key: &str) -> Option<&'a str> {
     field(data, key).and_then(Value::as_str)
 }
 
+/// The word the enum field `key` holds; `default` when it is missing or none of `options`.
+pub(crate) fn option_field(data: &Value, key: &str, options: &[&str], default: &str) -> String {
+    text_field(data, key)
+        .filter(|word| options.contains(word))
+        .unwrap_or(default)
+        .into()
+}
+
 /// A whole number capped at `max`; `default` when it is missing, negative or not whole.
 pub(crate) fn capped_field(data: &Value, key: &str, default: u8, max: u8) -> u8 {
     field(data, key)

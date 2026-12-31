@@ -6,7 +6,7 @@ use crate::behavior_random::tile_roll_pct;
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::lit_trigger_types;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::state_codec::{capped_field, text_field, tile_numbers};
+use crate::behaviors::native_impl::state_codec::{capped_field, option_field, tile_numbers};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, offset_tile, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
@@ -157,7 +157,7 @@ fn from_config(config: &Value) -> GravityState {
     let mut state = GravityState {
         tiles: tile_numbers(config, "tiles", EMPTY, SAND),
         age: tile_numbers(config, "age", 0, u8::MAX),
-        gravity_dir: norm_dir(text_field(config, "gravityDir")),
+        gravity_dir: option_field(config, "gravityDir", DIRS, "down"),
         tick_counter: 0,
         trigger_types: Vec::new(),
         spawn_rate_pct: capped_field(config, "spawnRatePct", 20, 100),
@@ -170,13 +170,6 @@ fn from_config(config: &Value) -> GravityState {
         }
     }
     state
-}
-
-fn norm_dir(value: Option<&str>) -> String {
-    match value {
-        Some(dir) if DIRS.contains(&dir) => dir.into(),
-        _ => "down".into(),
-    }
 }
 
 fn opposite_dir(dir: &str) -> &'static str {

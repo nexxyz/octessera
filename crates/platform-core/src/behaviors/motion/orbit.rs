@@ -5,7 +5,7 @@ use crate::behavior::{
 use crate::behavior_random::{dithered_pct, rng};
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, PlayedTiles};
-use crate::behaviors::native_impl::state_codec::{array_items, capped_field, field, text_field};
+use crate::behaviors::native_impl::state_codec::{array_items, capped_field, field, option_field};
 use crate::behaviors::particle_world::{
     bounce_axis, count_to_grow, occupied_tiles, particle_axis, speed_intensities, unplaced,
     world_tile, UNIT, WORLD_MAX_X, WORLD_MAX_Y,
@@ -216,7 +216,7 @@ fn from_config(v: &Value) -> OrbitState {
         played: PlayedTiles::default(),
         attraction_pct: capped_field(v, "attractionPct", 45, 100),
         orbit_pct: capped_field(v, "orbitPct", 55, 100),
-        repel_mode: repel(text_field(v, "repelMode")),
+        repel_mode: option_field(v, "repelMode", REPEL, "off"),
         tick_counter: 0,
         count_target,
     };
@@ -237,12 +237,6 @@ fn num(v: Option<&Value>, d: u8, max: u8) -> u8 {
     v.and_then(|v| v.as_u64())
         .map(|v| v.clamp(1, u64::from(max)) as u8)
         .unwrap_or(d)
-}
-fn repel(v: Option<&str>) -> String {
-    match v {
-        Some(mode) if REPEL.contains(&mode) => mode.into(),
-        _ => "off".into(),
-    }
 }
 fn attractor_tile(s: &OrbitState) -> usize {
     world_tile(s.attractor_x, s.attractor_y)

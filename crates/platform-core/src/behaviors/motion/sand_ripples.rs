@@ -6,13 +6,14 @@ use crate::behavior_random::tile_roll_pct;
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::level_trigger_types;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::state_codec::{capped_field, text_field, tile_numbers};
+use crate::behaviors::native_impl::state_codec::{capped_field, option_field, tile_numbers};
 use crate::behaviors::native_impl::tile_strength::lit_levels;
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, offset_tile, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+const WINDS: &[&str] = &["east", "north", "west", "south"];
 const VISIBLE: u8 = 16;
 const ACTIVATE: u8 = 64;
 /// The dune height that plays loudest; most ridges stand below half of it.
@@ -205,7 +206,7 @@ fn from_config(v: &Value) -> SandRipplesState {
     SandRipplesState {
         sand: tile_numbers(v, "sand", 0, u8::MAX),
         crest: tile_numbers(v, "crest", 0, u8::MAX),
-        wind_dir: wind(text_field(v, "windDir")),
+        wind_dir: option_field(v, "windDir", WINDS, "east"),
         gust_ticks: 0,
         trigger_types: Vec::new(),
         wind_strength_pct: capped_field(v, "windStrengthPct", 45, 100),
@@ -215,15 +216,6 @@ fn from_config(v: &Value) -> SandRipplesState {
     }
 }
 
-fn wind(v: Option<&str>) -> String {
-    match v {
-        Some("west") => "west",
-        Some("north") => "north",
-        Some("south") => "south",
-        _ => "east",
-    }
-    .into()
-}
 fn seed_dunes(s: &mut SandRipplesState) -> Vec<usize> {
     let mut forced = Vec::new();
     for (x, y) in [

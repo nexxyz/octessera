@@ -9,7 +9,7 @@ use crate::behaviors::native_impl::config_items::{
 use crate::behaviors::native_impl::grid_transitions::trigger_types_from_tiles;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::{
-    array_items, capped_field, field, text_field, tile_numbers,
+    array_items, capped_field, field, option_field, tile_numbers,
 };
 use crate::behaviors::{interval_due, BehaviorWorld};
 use crate::grid::{grid_index, offset_tile, GRID_HEIGHT, GRID_WIDTH};
@@ -55,7 +55,7 @@ impl BehaviorWorld for CrystalGrowthState {
             cell_life: field(&config, "cellLife")
                 .and_then(Value::as_u64)
                 .map_or(128, |life| life.min(256) as u16),
-            symmetry: normalize_symmetry(text_field(&config, "symmetry")),
+            symmetry: option_field(&config, "symmetry", SYMMETRIES, "cross"),
             tick_counter: field(&config, "tickCounter")
                 .and_then(Value::as_u64)
                 .unwrap_or(0),
@@ -171,13 +171,6 @@ fn normalize_ages(ages: &[Value]) -> Vec<u16> {
         .collect::<Vec<_>>();
     ages.resize(TILE_COUNT, 0);
     ages
-}
-
-fn normalize_symmetry(symmetry: Option<&str>) -> String {
-    match symmetry {
-        Some(symmetry) if SYMMETRIES.contains(&symmetry) => symmetry.into(),
-        _ => "cross".into(),
-    }
 }
 
 fn visible(cells: &[u8]) -> Vec<bool> {

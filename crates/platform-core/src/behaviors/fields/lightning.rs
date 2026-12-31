@@ -5,7 +5,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::trigger_types_from_tiles;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::state_codec::{capped_field, field, text_field, tile_numbers};
+use crate::behaviors::native_impl::state_codec::{capped_field, field, option_field, tile_numbers};
 use crate::behaviors::native_impl::tile_strength::default_intensities;
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
@@ -62,7 +62,7 @@ impl BehaviorWorld for LightningState {
             jitter_chance_pct: capped_field(&config, "jitterChancePct", 20, 100),
             decay_ticks: capped_field(&config, "decayTicks", 4, 16).max(1),
             leader_limit: capped_field(&config, "leaderLimit", 3, 8).max(1),
-            target_edge: normalize_edge(text_field(&config, "targetEdge")),
+            target_edge: option_field(&config, "targetEdge", EDGES, "south"),
         };
         fit_leaders(&mut state);
         if !visible_any(&state.tiles) {
@@ -239,12 +239,6 @@ fn fit_leaders(s: &mut LightningState) {
     }
 }
 
-fn normalize_edge(v: Option<&str>) -> String {
-    match v {
-        Some(edge) if EDGES.contains(&edge) => edge.into(),
-        _ => "south".into(),
-    }
-}
 fn visible(tiles: &[u8]) -> Vec<bool> {
     tiles.iter().map(|c| *c != EMPTY).collect()
 }
