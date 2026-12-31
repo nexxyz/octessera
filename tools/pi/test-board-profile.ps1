@@ -57,21 +57,15 @@ foreach ($value in @(
 
 $crossBuildScript = [IO.File]::ReadAllText((Join-Path $PSScriptRoot "build-rpi-opi-cross.ps1"))
 $wslCrossBuildScript = [IO.File]::ReadAllText((Join-Path $PSScriptRoot "build-pi-cross-wsl.sh"))
-if ($crossBuildScript -notmatch "--no-default-features --features") {
-  throw "Pi PowerShell cross-build must disable default features before selecting a board feature."
-}
 if ($wslCrossBuildScript -notmatch "--no-default-features --features") {
   throw "Pi WSL cross-build must disable default features before selecting a board feature."
-}
-if ($crossBuildScript -match '(?m)& docker build .* \.\s*$') {
-  throw "Pi PowerShell cross-build must not use the repository root as Docker build context."
 }
 if ($wslCrossBuildScript -match '(?m)docker build .* \.\s*$') {
   throw "Pi WSL cross-build must not use the repository root as Docker build context."
 }
 $statusCheckIndex = $crossBuildScript.IndexOf("status --porcelain --untracked-files=all", [StringComparison]::Ordinal)
-$backendSwitchIndex = $crossBuildScript.IndexOf('switch ($selectedBackend)', [StringComparison]::Ordinal)
-if ($statusCheckIndex -lt 0 -or $backendSwitchIndex -lt 0 -or $statusCheckIndex -gt $backendSwitchIndex -or $crossBuildScript.IndexOf("Authoritative Pi builds require a clean repository", [StringComparison]::Ordinal) -lt 0) {
+$buildIndex = $crossBuildScript.IndexOf('Invoke-WslDockerBuild -RepoRoot', [StringComparison]::Ordinal)
+if ($statusCheckIndex -lt 0 -or $buildIndex -lt 0 -or $statusCheckIndex -gt $buildIndex -or $crossBuildScript.IndexOf("Authoritative Pi builds require a clean repository", [StringComparison]::Ordinal) -lt 0) {
   throw "Pi cross-builder must reject dirty source before starting an authoritative build."
 }
 

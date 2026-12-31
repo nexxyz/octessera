@@ -1,14 +1,10 @@
 param(
-  [ValidateSet("auto", "wsl-docker", "docker", "native")]
-  [string]$Backend = "auto",
   [string]$Target = "aarch64-unknown-linux-gnu",
   [string]$Profile = "release",
   [string]$BoardProfile = "raspberry-pi-zero-2w",
   [string]$OutDir = "target/pi-cross",
   [switch]$Profiling,
-  [string]$Image = "octessera-pi-cross:latest",
-  [string]$Sysroot = "",
-  [string]$PkgConfigPath = ""
+  [string]$Image = "octessera-pi-cross:latest"
 )
 
 $ErrorActionPreference = "Stop"
@@ -21,48 +17,16 @@ $cargoFeature = if ($Profiling) {
   $boardSpec.CargoFeature
 }
 
-function Require-Command {
-  param(
-    [string]$Name,
-    [string]$Message
-  )
-
-  if (-not (Get-Command $Name -ErrorAction SilentlyContinue)) {
-    throw $Message
-  }
-}
-
-function Invoke-CheckedCommand {
-  param(
-    [string]$Label,
-    [scriptblock]$Action
-  )
-
-  & $Action
-  if ($LASTEXITCODE -ne 0) {
-    throw "$Label failed with exit code $LASTEXITCODE"
-  }
-}
-
-function Resolve-ExistingPath {
-  param([string]$Path)
-
-  if (-not (Test-Path -LiteralPath $Path)) {
-    throw "Path not found: $Path"
-  }
-  (Resolve-Path -LiteralPath $Path).Path
-}
-
-function Test-WslDocker {
+function Get-WslDockerUserArguments {
   if (-not (Get-Command "wsl" -ErrorAction SilentlyContinue)) {
-    return $false
+    throw "WSL2 is required for the Pi cross-build"
   }
-  & wsl bash -lc "command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1"
-  if ($LASTEXITCODE -eq 0) {
-    return $true
-  }
-  & wsl -u root bash -lc "command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1"
-  $LASTEXITCODE -eq 0
+  $check = "command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1"
+  & wsl bash -lc $check
+  if ($LASTEXITCODE -eq 0) { return @() }
+  & wsl -u root bash -lc $check
+  if ($LASTEXITCODE -eq 0) { return @("-u", "root") }
+  throw "Docker is not available through WSL. Start Docker Desktop's WSL integration or the WSL Docker daemon."
 }
 
 function Convert-ToWslPath {
@@ -83,11 +47,11 @@ function Invoke-WslDockerBuild {
     [string]$OutputDir
   )
 
-  Require-Command "wsl" "WSL2 is required for the wsl-docker backend"
+  $wslUser = @(Get-WslDockerUserArguments)
   $repoWsl = Convert-ToWslPath $RepoRoot
   $repoPrefix = $RepoRoot.TrimEnd("\") + "\"
   if (-not $OutputDir.StartsWith($repoPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
-    throw "For the WSL Docker backend, OutDir must be inside the repository: $OutputDir"
+    throw "OutDir must be inside the repository: $OutputDir"
   }
   $outputRelative = $OutputDir.Substring($repoPrefix.Length).Replace("\", "/")
   $outWsl = "/work/$outputRelative"
@@ -98,90 +62,9 @@ function Invoke-WslDockerBuild {
   $featureArg = $cargoFeature.Replace("'", "'\''")
 
   $script = "cd '$repoWsl' && TARGET='$targetArg' PROFILE='$profileArg' BOARD_PROFILE='$boardProfileArg' OUT_DIR='$outWsl' IMAGE='$imageArg' CARGO_FEATURE='$featureArg' bash ./tools/pi/build-pi-cross-wsl.sh"
-  & wsl bash -lc "docker info >/dev/null 2>&1"
-  if ($LASTEXITCODE -eq 0) {
-    Invoke-CheckedCommand "WSL Docker Pi cross-build" { & wsl bash -lc $script }
-  } else {
-    Invoke-CheckedCommand "WSL Docker Pi cross-build" { & wsl -u root bash -lc $script }
-  }
-}
-
-function Invoke-DockerBuild {
-  param(
-    [string]$RepoRoot,
-    [string]$OutputDir
-  )
-
-  Require-Command "docker" "Docker is required for the docker backend"
-  $repoMount = $RepoRoot.Replace("\", "/")
-  $outMount = $OutputDir.Replace("\", "/")
-  $buildContext = Join-Path ([IO.Path]::GetTempPath()) ("octessera-pi-cross-" + [Guid]::NewGuid().ToString("N"))
-  $dockerfilePath = Join-Path $buildContext "Dockerfile.pi-zero"
-  $contextCreated = $false
-  try {
-    New-Item -ItemType Directory -Path $buildContext | Out-Null
-    $contextCreated = $true
-    Copy-Item -LiteralPath (Join-Path $RepoRoot "Dockerfile.pi-zero") -Destination $dockerfilePath
-    Invoke-CheckedCommand "Docker image build" {
-      & docker build -f $dockerfilePath -t $Image $buildContext
-    }
-    Invoke-CheckedCommand "Docker Pi cross-build" {
-      & docker run --rm `
-        -v "${repoMount}:/work" `
-        -w /work `
-        -e CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc `
-        -e PKG_CONFIG_PATH=/usr/lib/aarch64-linux-gnu/pkgconfig/ `
-        -e PKG_CONFIG_ALLOW_CROSS=1 `
-        $Image `
-        bash -lc "set -euo pipefail; rustup target add $Target; cargo build --target $Target --profile $Profile -p octessera-pi --no-default-features --features '$cargoFeature'; python3 tools/quality/check_a53_erratum_843419.py target/$Target/$Profile/octessera-pi; mkdir -p '$outMount'; cp target/$Target/$Profile/octessera-pi '$outMount'/octessera-pi"
-    }
-  } finally {
-    if ($contextCreated -and (Test-Path -LiteralPath $buildContext)) {
-      Remove-Item -LiteralPath $buildContext -Recurse -Force
-    }
-  }
-}
-
-function Invoke-NativeCrossBuild {
-  param([string]$RepoRoot)
-
-  Require-Command "cargo" "cargo is required to build the Pi binary"
-  Require-Command "rustup" "rustup is required to install the Pi target"
-  Require-Command "pkg-config" "pkg-config is required for ALSA cross-builds; use -Backend wsl-docker or configure an ARM sysroot"
-
-  $sccache = Get-Command "sccache" -ErrorAction SilentlyContinue
-  if ($sccache) {
-    $env:RUSTC_WRAPPER = Join-Path $PSScriptRoot "..\dev\sccache-rustc.cmd"
-    if (-not $env:SCCACHE_DIR) {
-      $env:SCCACHE_DIR = Join-Path $env:LOCALAPPDATA "Mozilla\sccache"
-    }
-    Remove-Item Env:CARGO_INCREMENTAL -ErrorAction SilentlyContinue
-    [Environment]::SetEnvironmentVariable("CARGO_INCREMENTAL", $null, "Process")
-    Write-Output "Using sccache: $($sccache.Source)"
-  }
-
-  $haveCrossInputs = $Sysroot -ne "" -or $PkgConfigPath -ne ""
-  if ($Sysroot -ne "") {
-    $env:PKG_CONFIG_SYSROOT_DIR = Resolve-ExistingPath $Sysroot
-    $env:PKG_CONFIG_ALLOW_CROSS = "1"
-  }
-  if ($PkgConfigPath -ne "") {
-    $env:PKG_CONFIG_PATH = Resolve-ExistingPath $PkgConfigPath
-    $env:PKG_CONFIG_ALLOW_CROSS = "1"
-  }
-
-  & pkg-config --exists alsa
+  & wsl @wslUser bash -lc $script
   if ($LASTEXITCODE -ne 0) {
-    if ($haveCrossInputs) {
-      throw "pkg-config could not resolve alsa with the supplied Sysroot/PkgConfigPath."
-    }
-    throw "pkg-config could not find alsa. Use -Backend wsl-docker, supply -Sysroot/-PkgConfigPath, or build on a Pi."
-  }
-
-  Write-Output "Building octessera-pi for $Target ($Profile) with native cross tools"
-  Invoke-CheckedCommand "rustup target add" { & rustup target add $Target }
-  Invoke-CheckedCommand "cargo build" {
-    & cargo build --target $Target --profile $Profile -p octessera-pi --no-default-features --features $cargoFeature
+    throw "WSL Docker Pi cross-build failed with exit code $LASTEXITCODE"
   }
 }
 
@@ -197,35 +80,8 @@ Push-Location $RepoRoot
 try {
   New-Item -ItemType Directory -Force -Path $outputDir | Out-Null
   Remove-Item -LiteralPath (Join-Path $outputDir "octessera-pi.metadata.json") -Force -ErrorAction SilentlyContinue
-  $selectedBackend = $Backend
-  if ($selectedBackend -eq "auto") {
-    if (Test-WslDocker) {
-      $selectedBackend = "wsl-docker"
-    } elseif (Get-Command "docker" -ErrorAction SilentlyContinue) {
-      $selectedBackend = "docker"
-    } else {
-      $selectedBackend = "native"
-    }
-  }
-
-  Write-Output "Building octessera-pi with backend: $selectedBackend"
-  switch ($selectedBackend) {
-    "wsl-docker" { Invoke-WslDockerBuild -RepoRoot $RepoRoot -OutputDir $outputDir }
-    "docker" { Invoke-DockerBuild -RepoRoot $RepoRoot -OutputDir $outputDir }
-    "native" { Invoke-NativeCrossBuild -RepoRoot $RepoRoot }
-  }
-
-  if ($selectedBackend -eq "native") {
-    $binaryPath = Join-Path (Join-Path (Join-Path $RepoRoot "target") $Target) $Profile
-    $binaryPath = Join-Path $binaryPath "octessera-pi"
-    if (-not (Test-Path -LiteralPath $binaryPath)) {
-      throw "Build finished but binary was not found at $binaryPath"
-    }
-    Invoke-CheckedCommand "Cortex-A53 erratum 843419 check" {
-      & python (Join-Path $RepoRoot "tools/quality/check_a53_erratum_843419.py") $binaryPath
-    }
-    Copy-Item -Force -LiteralPath $binaryPath -Destination (Join-Path $outputDir "octessera-pi")
-  }
+  Write-Output "Building octessera-pi with WSL Docker"
+  Invoke-WslDockerBuild -RepoRoot $RepoRoot -OutputDir $outputDir
 
   $outputBinary = Join-Path $outputDir "octessera-pi"
   if (-not (Test-Path -LiteralPath $outputBinary)) {

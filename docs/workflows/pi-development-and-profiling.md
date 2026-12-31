@@ -15,14 +15,13 @@ cargo build -p octessera-pi
 cargo check --target aarch64-unknown-linux-gnu -p octessera-hal --features raspberry-pi-zero-2w
 ```
 
-There are two cross-builders:
+There are two cross-builders, both building in WSL Docker:
 
 - `tools/pi/build-rpi-opi-cross.ps1` builds `octessera-pi` for either board
   (`-BoardProfile`, default Raspberry) into `target/pi-cross/` or `-OutDir`.
   Raspberry deploys use it.
-- `tools/orange-pi/build-opi-cross.ps1` is WSL Docker-only and writes the
-  Orange `octessera-pi` under `target/orange-pi-cross/`. Orange deploys use its
-  `-Profile release` output. It never contacts a board, keeps Cargo and rustup
+- `tools/orange-pi/build-opi-cross.ps1` writes the Orange `octessera-pi` under
+  `target/orange-pi-cross/`. Orange deploys use its `-Profile release` output. It never contacts a board, keeps Cargo and rustup
   caches in named Docker volumes, and `-DryRun` prints the command without
   starting Docker. It builds a development binary, not a production image or
   its `production-runtime` bundle.

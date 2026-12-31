@@ -64,8 +64,7 @@ $PiTarget = "pi@<PI_HOST>"
   so timing on the board matches a release. `-Profile pi-dev` compiles faster
   but runs noticeably slower on the Raspberry; use it only for quick checks.
 - The cross-builder accepts exactly `raspberry-pi-zero-2w` (default) and
-  `orange-pi-zero-2w`. On Windows it uses WSL2 Docker when available; native
-  cross-builds need an ARM Linux sysroot and cross `pkg-config` for ALSA.
+  `orange-pi-zero-2w`, and builds in WSL2 Docker.
 - For a source sync instead of a binary, `deploy-rpi-fast.ps1 -SyncOnly`
   copies the tree to `/home/pi/octessera-dev` and keeps the remote Cargo cache.
   Adding `-CleanRemote` throws that cache away, which you will regret on a Pi
