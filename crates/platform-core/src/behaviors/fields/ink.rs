@@ -6,9 +6,7 @@ use crate::behaviors::native_impl::config_items::{
     action_item, clear_grid_item, number_item, spawn_step_item,
 };
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::grid_transitions::{
-    activate_tiles, level_trigger_types, PlayedTiles,
-};
+use crate::behaviors::native_impl::grid_transitions::{level_trigger_types, PlayedTiles};
 use crate::behaviors::native_impl::state_codec::{capped_field, tile_numbers};
 use crate::behaviors::native_impl::tile_strength::lit_levels;
 use crate::behaviors::{interval_due, BehaviorWorld};
@@ -252,17 +250,11 @@ fn neighbor_average(values: &[u8], x: usize, y: usize) -> i16 {
         sum += i16::from(values[index]);
         count += 1;
     }
-    if count == 0 {
-        i16::from(values[grid_index(x, y)])
-    } else {
-        sum / count
-    }
+    sum / count
 }
 
 fn triggers(previous: &[u8], next: &[u8], forced: &[usize]) -> Vec<TileTriggerType> {
-    let mut triggers = level_trigger_types(previous, next, VISIBLE, ACTIVATE);
-    activate_tiles(&mut triggers, forced);
-    triggers
+    level_trigger_types(previous, next, VISIBLE, ACTIVATE, forced)
 }
 
 #[cfg(test)]

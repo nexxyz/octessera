@@ -5,17 +5,17 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{
     action_item, clear_grid_item, number_item, spawn_step_item,
 };
+use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
 use crate::behaviors::native_impl::state_codec::{number_field, saved_trigger_types, tile_flags};
 use crate::behaviors::{interval_due, BehaviorWorld};
-use crate::grid::{grid_index, offset_tile, GRID_HEIGHT, GRID_WIDTH};
+use crate::grid::{grid_index, surrounding_tiles, GRID_HEIGHT, GRID_WIDTH};
 use rand::seq::SliceRandom;
 use rand::Rng;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-const TILE_COUNT: usize = GRID_WIDTH * GRID_HEIGHT;
-
-fn trigger_types_from_tiles(previous: &[bool], next: &[bool]) -> Vec<TileTriggerType> {
+/// What an edit between steps plays: only the tiles it changed, none of those still lit.
+fn changed_trigger_types(previous: &[bool], next: &[bool]) -> Vec<TileTriggerType> {
     (0..TILE_COUNT)
         .map(|index| match (previous[index], next[index]) {
             (false, true) => TileTriggerType::Activate,
@@ -65,15 +65,15 @@ impl BehaviorWorld for LifeState {
                     count => count,
                 };
                 spawn_random_cells(&mut next.cells, count);
-                next.trigger_types = trigger_types_from_tiles(&state.cells, &next.cells);
+                next.trigger_types = changed_trigger_types(&state.cells, &next.cells);
                 next
             }
             DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
                 if action_type == "spawnGlider" =>
             {
                 let mut next = state.clone();
-                spawn_glider(&mut next.cells, &mut next.trigger_types, random_corner());
-                next.trigger_types = trigger_types_from_tiles(&state.cells, &next.cells);
+                seed_glider(&mut next.cells, random_corner());
+                next.trigger_types = changed_trigger_types(&state.cells, &next.cells);
                 next
             }
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
@@ -89,27 +89,23 @@ impl BehaviorWorld for LifeState {
 
     fn on_tick(state: LifeState, _context: &mut BehaviorContext) -> LifeState {
         let mut next_cells = state.cells.clone();
-        let mut trigger_types = vec![TileTriggerType::None; TILE_COUNT];
-
         for y in 0..GRID_HEIGHT {
             for x in 0..GRID_WIDTH {
                 let index = grid_index(x, y);
                 let alive = state.cells[index];
-                let neighbors = count_neighbors(&state.cells, x, y);
+                let neighbors = surrounding_tiles(x, y)
+                    .filter(|near| state.cells[*near])
+                    .count();
                 let next_alive = if alive {
                     neighbors == 2 || neighbors == 3
                 } else {
                     neighbors == 3
                 };
                 next_cells[index] = next_alive;
-                trigger_types[index] = match (alive, next_alive) {
-                    (false, true) => TileTriggerType::Activate,
-                    (true, false) => TileTriggerType::Deactivate,
-                    (true, true) => TileTriggerType::Stable,
-                    (false, false) => TileTriggerType::None,
-                };
             }
         }
+        let mut trigger_types = trigger_types_from_tiles(&state.cells, &next_cells);
+        let before_spawns = next_cells.clone();
 
         let next_tick_counter = state.tick_counter.saturating_add(1);
         if state.random_cells_per_tick > 0
@@ -119,13 +115,7 @@ impl BehaviorWorld for LifeState {
                 state.spawn_step,
             )
         {
-            let previous = next_cells.clone();
             spawn_random_cells(&mut next_cells, state.random_cells_per_tick);
-            for index in 0..TILE_COUNT {
-                if !previous[index] && next_cells[index] {
-                    trigger_types[index] = TileTriggerType::Activate;
-                }
-            }
         }
 
         if interval_due(
@@ -133,7 +123,12 @@ impl BehaviorWorld for LifeState {
             state.glider_spawn_interval,
             state.spawn_step,
         ) {
-            spawn_glider(&mut next_cells, &mut trigger_types, random_corner());
+            seed_glider(&mut next_cells, random_corner());
+        }
+        for index in 0..TILE_COUNT {
+            if !before_spawns[index] && next_cells[index] {
+                trigger_types[index] = TileTriggerType::Activate;
+            }
         }
 
         LifeState {
@@ -197,7 +192,7 @@ impl BehaviorWorld for LifeState {
     fn clear_grid(state: &mut Self) {
         let previous = state.cells.clone();
         state.cells.fill(false);
-        state.trigger_types = trigger_types_from_tiles(&previous, &state.cells);
+        state.trigger_types = changed_trigger_types(&previous, &state.cells);
     }
 
     fn step_in_cycle(state: &Self) -> Option<(usize, usize)> {
@@ -226,7 +221,7 @@ fn both_repeat_after(one: usize, other: usize) -> usize {
 }
 
 /// Stamps a glider into a corner, mirrored by `flip_x` and `flip_y` so it flies out of that corner.
-fn seed_glider(cells: &mut [bool], flip_x: bool, flip_y: bool) {
+fn seed_glider(cells: &mut [bool], (flip_x, flip_y): (bool, bool)) {
     for (dx, dy) in [(1, 0), (2, 1), (0, 2), (1, 2), (2, 2)] {
         let x = if flip_x { GRID_WIDTH - 1 - dx } else { dx };
         let y = if flip_y { GRID_HEIGHT - 1 - dy } else { dy };
@@ -244,20 +239,6 @@ fn seed_blinker(cells: &mut [bool]) {
 fn random_corner() -> (bool, bool) {
     let mut rng = crate::behavior_random::rng();
     (rng.gen(), rng.gen())
-}
-
-fn spawn_glider(
-    cells: &mut [bool],
-    trigger_types: &mut [TileTriggerType],
-    (flip_x, flip_y): (bool, bool),
-) {
-    let previous = cells.to_vec();
-    seed_glider(cells, flip_x, flip_y);
-    for index in 0..TILE_COUNT {
-        if !previous[index] && cells[index] {
-            trigger_types[index] = TileTriggerType::Activate;
-        }
-    }
 }
 
 fn from_value(data: &Value) -> LifeState {
@@ -289,21 +270,6 @@ fn spawn_random_cells(cells: &mut [bool], count: usize) {
     for index in available.into_iter().take(count) {
         cells[index] = true;
     }
-}
-
-fn count_neighbors(cells: &[bool], x: usize, y: usize) -> usize {
-    let mut count = 0;
-    for offset_y in -1isize..=1 {
-        for offset_x in -1isize..=1 {
-            if offset_x == 0 && offset_y == 0 {
-                continue;
-            }
-            if offset_tile(x, y, offset_x, offset_y).is_some_and(|index| cells[index]) {
-                count += 1;
-            }
-        }
-    }
-    count
 }
 
 #[cfg(test)]

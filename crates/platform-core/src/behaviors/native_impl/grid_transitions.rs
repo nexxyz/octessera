@@ -26,14 +26,16 @@ pub(crate) fn lit_trigger_types<T: Copy>(
 
 /// Each tile's trigger from a level that shows from `visible` up but activates only on crossing
 /// `activate`: a tile that rises past `activate` activates, one that falls below `visible`
-/// deactivates, and one still at or above `visible` is stable.
+/// deactivates, and one still at or above `visible` is stable. A `forced` tile, such as a touched
+/// or spawned one, activates whenever it shows.
 pub(crate) fn level_trigger_types(
     previous: &[u8],
     next: &[u8],
     visible: u8,
     activate: u8,
+    forced: &[usize],
 ) -> Vec<TileTriggerType> {
-    (0..TILE_COUNT)
+    let mut triggers = (0..TILE_COUNT)
         .map(|index| {
             if previous[index] < activate && next[index] >= activate {
                 TileTriggerType::Activate
@@ -45,7 +47,11 @@ pub(crate) fn level_trigger_types(
                 TileTriggerType::None
             }
         })
-        .collect()
+        .collect::<Vec<_>>();
+    for index in forced.iter().filter(|index| next[**index] >= visible) {
+        triggers[*index] = TileTriggerType::Activate;
+    }
+    triggers
 }
 
 /// The tiles whose note is sounding, for a behavior that lights tiles without playing them: it

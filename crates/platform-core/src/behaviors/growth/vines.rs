@@ -281,13 +281,9 @@ fn candidates(tiles: &[u8], x: usize, y: usize, source_energy: u32, sunward: boo
     out
 }
 fn empty_neighbors(tiles: &[u8], x: usize, y: usize) -> u32 {
-    let mut c = 0;
-    for index in cardinal_tiles(x, y) {
-        if tiles[index] == EMPTY {
-            c += 1
-        }
-    }
-    c
+    cardinal_tiles(x, y)
+        .filter(|index| tiles[*index] == EMPTY)
+        .count() as u32
 }
 fn first_unreserved(candidates: &[usize], reserved: &[bool; TILE_COUNT]) -> Option<usize> {
     candidates.iter().copied().find(|i| !reserved[*i])

@@ -5,9 +5,7 @@ use crate::behavior::{
 use crate::behavior_random::{tile_hash, tile_roll_pct};
 use crate::behaviors::native_impl::config_items::{action_item, clear_grid_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::grid_transitions::{
-    activate_tiles, level_trigger_types, PlayedTiles,
-};
+use crate::behaviors::native_impl::grid_transitions::{level_trigger_types, PlayedTiles};
 use crate::behaviors::native_impl::state_codec::{array_items, capped_field, tile_numbers};
 use crate::behaviors::native_impl::tile_strength::lit_levels;
 use crate::behaviors::BehaviorWorld;
@@ -81,7 +79,7 @@ impl BehaviorWorld for RiversState {
                     let i = grid_index(x, y);
                     let old = state.water[i];
                     state.water[i] = state.water[i].saturating_add(64);
-                    if state.water[i] > old && state.water[i] >= VISIBLE {
+                    if state.water[i] > old {
                         forced.push(i)
                     }
                 }
@@ -154,7 +152,6 @@ impl BehaviorWorld for RiversState {
         state.water = nw;
         state.sediment = ns;
         state.tick_counter = state.tick_counter.wrapping_add(1);
-        forced.retain(|i| state.water[*i] >= VISIBLE);
         state.trigger_types = triggers(&pw, &state.water, &forced);
         let lit_next = lit(&state.water);
         state
@@ -283,9 +280,7 @@ fn raindrop(rain_pct: u8, tick: u64, i: usize) -> Option<u8> {
     (tile_hash(tick, i) % odds < u64::from(rain_pct)).then_some(burst * RAINDROP)
 }
 fn triggers(p: &[u8], n: &[u8], forced: &[usize]) -> Vec<TileTriggerType> {
-    let mut t = level_trigger_types(p, n, VISIBLE, ACTIVATE);
-    activate_tiles(&mut t, forced);
-    t
+    level_trigger_types(p, n, VISIBLE, ACTIVATE, forced)
 }
 
 #[cfg(test)]

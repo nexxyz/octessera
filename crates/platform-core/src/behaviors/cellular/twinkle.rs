@@ -10,7 +10,7 @@ use crate::behaviors::native_impl::state_codec::{
     array_items, number_field, tile_flags, tile_numbers,
 };
 use crate::behaviors::BehaviorWorld;
-use crate::grid::{grid_index, offset_tile, GRID_HEIGHT, GRID_WIDTH};
+use crate::grid::{grid_index, surrounding_tiles, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -87,7 +87,6 @@ impl BehaviorWorld for TwinkleState {
     fn on_tick(mut state: TwinkleState, _context: &mut BehaviorContext) -> TwinkleState {
         let previous = state.tiles.clone();
         drop_stars_over_density(&mut state);
-        let previously_empty = previous.iter().map(|tile| !*tile).collect::<Vec<_>>();
         for (tile, age) in state.tiles.iter().zip(state.ages.iter_mut()) {
             if *tile {
                 *age = age.saturating_add(1);
@@ -112,7 +111,7 @@ impl BehaviorWorld for TwinkleState {
             _ => state.birth_chance_pct,
         };
         if live_count < usize::from(state.density) && chance(&mut state, birth_chance_pct) {
-            if let Some(index) = choose_birth(&mut state, &previous, &previously_empty) {
+            if let Some(index) = choose_birth(&mut state, &previous) {
                 state.tiles[index] = true;
                 state.ages[index] = 0;
             }
@@ -269,53 +268,28 @@ fn reseed_default(state: &mut TwinkleState) {
     }
 }
 
-fn choose_birth(
-    state: &mut TwinkleState,
-    previous: &[bool],
-    previously_empty: &[bool],
-) -> Option<usize> {
-    let global = empty_indices(previously_empty);
-    if global.is_empty() {
+fn choose_birth(state: &mut TwinkleState, previous: &[bool]) -> Option<usize> {
+    let empty = (0..TILE_COUNT)
+        .filter(|index| !previous[*index])
+        .collect::<Vec<_>>();
+    if empty.is_empty() {
         return None;
     }
     let cluster_bias_pct = state.cluster_bias_pct;
     if chance(state, cluster_bias_pct) {
-        let clustered = clustered_empty_indices(previous);
+        let clustered = empty
+            .iter()
+            .copied()
+            .filter(|index| {
+                surrounding_tiles(index % GRID_WIDTH, index / GRID_WIDTH)
+                    .any(|neighbor| previous[neighbor])
+            })
+            .collect::<Vec<_>>();
         if !clustered.is_empty() {
             return Some(choose_index(state, &clustered));
         }
     }
-    Some(choose_index(state, &global))
-}
-
-fn empty_indices(empty: &[bool]) -> Vec<usize> {
-    empty
-        .iter()
-        .enumerate()
-        .filter_map(|(index, empty)| (*empty).then_some(index))
-        .collect()
-}
-
-fn clustered_empty_indices(previous: &[bool]) -> Vec<usize> {
-    let mut clustered = Vec::new();
-    for index in 0..TILE_COUNT {
-        if previous[index] {
-            let x = index % GRID_WIDTH;
-            let y = index / GRID_WIDTH;
-            for dy in -1isize..=1 {
-                for dx in -1isize..=1 {
-                    let Some(candidate) = offset_tile(x, y, dx, dy) else {
-                        continue;
-                    };
-                    if !previous[candidate] && !clustered.contains(&candidate) {
-                        clustered.push(candidate);
-                    }
-                }
-            }
-        }
-    }
-    clustered.sort_unstable();
-    clustered
+    Some(choose_index(state, &empty))
 }
 
 fn choose_index(state: &mut TwinkleState, values: &[usize]) -> usize {

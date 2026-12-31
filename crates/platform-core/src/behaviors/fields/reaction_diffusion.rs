@@ -6,9 +6,7 @@ use crate::behaviors::native_impl::config_items::{
     action_item, clear_grid_item, number_item, spawn_step_item,
 };
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::grid_transitions::{
-    activate_tiles, level_trigger_types, PlayedTiles,
-};
+use crate::behaviors::native_impl::grid_transitions::{level_trigger_types, PlayedTiles};
 use crate::behaviors::native_impl::state_codec::{capped_field, tile_numbers};
 use crate::behaviors::native_impl::tile_strength::lit_levels;
 use crate::behaviors::{interval_due, BehaviorWorld};
@@ -278,24 +276,10 @@ fn avg(a: &[u8], b: &[u8], x: usize, y: usize) -> (f32, f32) {
         sb += i32::from(b[i]);
         c += 1
     }
-    if c == 0 {
-        (
-            f32::from(a[grid_index(x, y)]),
-            f32::from(b[grid_index(x, y)]),
-        )
-    } else {
-        (sa as f32 / c as f32, sb as f32 / c as f32)
-    }
+    (sa as f32 / c as f32, sb as f32 / c as f32)
 }
 fn triggers(p: &[u8], n: &[u8], forced: &[usize]) -> Vec<TileTriggerType> {
-    let mut t = level_trigger_types(p, n, VISIBLE, ACTIVATE);
-    let shown: Vec<usize> = forced
-        .iter()
-        .copied()
-        .filter(|i| n[*i] >= VISIBLE)
-        .collect();
-    activate_tiles(&mut t, &shown);
-    t
+    level_trigger_types(p, n, VISIBLE, ACTIVATE, forced)
 }
 
 #[cfg(test)]

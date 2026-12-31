@@ -5,7 +5,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{
     action_item, clear_grid_item, enum_item, number_item, spawn_step_item,
 };
-use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
+use crate::behaviors::native_impl::grid_transitions::{lit_trigger_types, TILE_COUNT};
 use crate::behaviors::native_impl::state_codec::{
     array_items, number_field, saved_trigger_types, text_field,
 };
@@ -114,11 +114,6 @@ impl BehaviorWorld for ShapesState {
     }
 
     fn on_tick(state: ShapesState, _context: &mut BehaviorContext) -> ShapesState {
-        let previous = state
-            .lifetimes
-            .iter()
-            .map(|life| *life > 0)
-            .collect::<Vec<_>>();
         let mut lifetimes = state
             .lifetimes
             .iter()
@@ -135,7 +130,7 @@ impl BehaviorWorld for ShapesState {
                 };
                 for index in shape_tiles(&state.pulse_shape, pulse.ox, pulse.oy, radius) {
                     if !prev.contains(&index) {
-                        let crossed = previous[index] && lifetimes[index] > 0;
+                        let crossed = state.lifetimes[index] > 0 && lifetimes[index] > 0;
                         let relight = !crossed || state.pulse_shape == "filled";
                         lifetimes[index] = if relight { state.lifespan } else { 0 };
                     }
@@ -166,8 +161,7 @@ impl BehaviorWorld for ShapesState {
                 max_radius: state.max_radius,
             });
         }
-        let tiles = lifetimes.iter().map(|life| *life > 0).collect::<Vec<_>>();
-        let trigger_types = trigger_types_from_tiles(&previous, &tiles);
+        let trigger_types = triggers(&state.lifetimes, &lifetimes);
         ShapesState {
             pulses,
             lifetimes,
@@ -223,11 +217,10 @@ impl BehaviorWorld for ShapesState {
     }
 
     fn clear_grid(state: &mut Self) {
-        let previous = state.lifetimes.iter().map(|life| *life > 0);
-        let previous = previous.collect::<Vec<_>>();
+        let previous = state.lifetimes.clone();
         state.pulses.clear();
         state.lifetimes.fill(0);
-        state.trigger_types = trigger_types_from_tiles(&previous, &[false; TILE_COUNT]);
+        state.trigger_types = triggers(&previous, &state.lifetimes);
     }
 
     fn step_in_cycle(state: &Self) -> Option<(usize, usize)> {
@@ -285,7 +278,7 @@ fn shape_tiles(shape: &str, ox: usize, oy: usize, r: usize) -> Vec<usize> {
     out
 }
 
-fn random_point() -> (usize, usize) {
+pub(crate) fn random_point() -> (usize, usize) {
     let mut rng = crate::behavior_random::rng();
     (rng.gen_range(0..GRID_WIDTH), rng.gen_range(0..GRID_HEIGHT))
 }
@@ -304,11 +297,6 @@ fn dark_point(lifetimes: &[usize]) -> (usize, usize) {
 }
 
 fn add_pulse(state: &ShapesState, ox: usize, oy: usize) -> ShapesState {
-    let previous = state
-        .lifetimes
-        .iter()
-        .map(|life| *life > 0)
-        .collect::<Vec<_>>();
     let mut next = state.clone();
     for index in shape_tiles(&state.pulse_shape, ox, oy, 0) {
         next.lifetimes[index] = state.lifespan;
@@ -319,17 +307,12 @@ fn add_pulse(state: &ShapesState, ox: usize, oy: usize) -> ShapesState {
         radius: 0,
         max_radius: state.max_radius,
     });
-    let tiles = next
-        .lifetimes
-        .iter()
-        .map(|life| *life > 0)
-        .collect::<Vec<_>>();
-    next.trigger_types = trigger_types_from_tiles(&previous, &tiles);
+    next.trigger_types = triggers(&state.lifetimes, &next.lifetimes);
     next
 }
 
-pub(crate) fn random_point_for_dla() -> (usize, usize) {
-    random_point()
+fn triggers(previous: &[usize], next: &[usize]) -> Vec<TileTriggerType> {
+    lit_trigger_types(previous, next, |life| life > 0)
 }
 
 #[cfg(test)]

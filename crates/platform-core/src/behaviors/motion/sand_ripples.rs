@@ -9,7 +9,7 @@ use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::{capped_field, text_field, tile_numbers};
 use crate::behaviors::native_impl::tile_strength::lit_levels;
 use crate::behaviors::BehaviorWorld;
-use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
+use crate::grid::{grid_index, offset_tile, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -74,7 +74,7 @@ impl BehaviorWorld for SandRipplesState {
                 let old = (s.sand[i], s.crest[i]);
                 s.sand[i] = s.sand[i].saturating_add(96);
                 s.crest[i] = s.crest[i].saturating_add(64);
-                if (s.sand[i], s.crest[i]) != old && rendered_tile(&s, i) >= VISIBLE {
+                if (s.sand[i], s.crest[i]) != old {
                     forced.push(i)
                 }
             }
@@ -239,9 +239,7 @@ fn seed_dunes(s: &mut SandRipplesState) -> Vec<usize> {
         let i = grid_index(x, y);
         s.sand[i] = s.sand[i].max(120);
         s.crest[i] = s.crest[i].max(96);
-        if rendered_tile(s, i) >= VISIBLE {
-            forced.push(i)
-        }
+        forced.push(i)
     }
     forced
 }
@@ -256,19 +254,13 @@ fn renew_one_dune(sand: &mut [u8], crest: &mut [u8], tick: u64, forced: &mut Vec
     forced.push(index);
 }
 fn downwind(i: usize, w: &str) -> Option<usize> {
-    let x = i % GRID_WIDTH;
-    let y = i / GRID_WIDTH;
-    let (nx, ny) = match w {
-        "west" => (x.checked_sub(1)?, y),
-        "north" => (x, y + 1),
-        "south" => (x, y.checked_sub(1)?),
-        _ => (x + 1, y),
+    let (dx, dy) = match w {
+        "west" => (-1, 0),
+        "north" => (0, 1),
+        "south" => (0, -1),
+        _ => (1, 0),
     };
-    if nx < GRID_WIDTH && ny < GRID_HEIGHT {
-        Some(grid_index(nx, ny))
-    } else {
-        None
-    }
+    offset_tile(i % GRID_WIDTH, i / GRID_WIDTH, dx, dy)
 }
 fn rendered(s: &SandRipplesState) -> Vec<u8> {
     rendered_values(&s.sand, &s.crest)
@@ -279,17 +271,8 @@ fn rendered_values(sand: &[u8], crest: &[u8]) -> Vec<u8> {
 fn visible_count(values: &[u8]) -> usize {
     values.iter().filter(|value| **value >= VISIBLE).count()
 }
-fn rendered_tile(s: &SandRipplesState, i: usize) -> u8 {
-    s.sand[i].max(s.crest[i])
-}
 fn triggers(p: &[u8], n: &[u8], forced: &[usize]) -> Vec<TileTriggerType> {
-    let mut t = level_trigger_types(p, n, VISIBLE, ACTIVATE);
-    for i in forced {
-        if n[*i] >= VISIBLE {
-            t[*i] = TileTriggerType::Activate
-        }
-    }
-    t
+    level_trigger_types(p, n, VISIBLE, ACTIVATE, forced)
 }
 
 #[cfg(test)]

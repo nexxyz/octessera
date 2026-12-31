@@ -240,7 +240,7 @@ fn glider_interval_is_disabled_by_default_and_spawn_step_delays_it() {
         .into_iter()
         .find(|(flip_x, flip_y)| {
             let mut glider = vec![false; TILE_COUNT];
-            seed_glider(&mut glider, *flip_x, *flip_y);
+            seed_glider(&mut glider, (*flip_x, *flip_y));
             glider == second.cells
         });
     assert!(corner.is_some());
@@ -265,7 +265,7 @@ fn automatic_gliders_fly_in_from_every_corner() {
                 .into_iter()
                 .find(|(flip_x, flip_y)| {
                     let mut glider = vec![false; TILE_COUNT];
-                    seed_glider(&mut glider, *flip_x, *flip_y);
+                    seed_glider(&mut glider, (*flip_x, *flip_y));
                     glider == next.cells
                 })
                 .unwrap();

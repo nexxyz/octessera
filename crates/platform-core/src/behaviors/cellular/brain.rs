@@ -5,7 +5,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{
     action_item, clear_grid_item, number_item, spawn_step_item,
 };
-use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
+use crate::behaviors::native_impl::grid_transitions::{lit_trigger_types, TILE_COUNT};
 use crate::behaviors::native_impl::state_codec::{number_field, saved_trigger_types, tile_numbers};
 use crate::behaviors::{interval_due, BehaviorWorld};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
@@ -47,34 +47,20 @@ impl BehaviorWorld for BrainState {
                 if action_type == "seedRandom" =>
             {
                 let mut next = state.clone();
-                next.trigger_types = vec![TileTriggerType::None; TILE_COUNT];
                 seed_clump(
                     &mut next.cells,
-                    &mut next.trigger_types,
                     next.fire_threshold,
                     next.random_seed_cells.max(1),
                     crate::behavior_random::rng().gen_range(0..TILE_COUNT),
                 );
-                let previous = state
-                    .cells
-                    .iter()
-                    .map(|cell| *cell == 1)
-                    .collect::<Vec<_>>();
-                let current = next.cells.iter().map(|cell| *cell == 1).collect::<Vec<_>>();
-                next.trigger_types = trigger_types_from_tiles(&previous, &current);
+                next.trigger_types = triggers(&state.cells, &next.cells);
                 next
             }
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
                 let mut next = state.clone();
                 let index = grid_index(x, y);
                 next.cells[index] = if next.cells[index] == 1 { 0 } else { 1 };
-                let previous = state
-                    .cells
-                    .iter()
-                    .map(|cell| *cell == 1)
-                    .collect::<Vec<_>>();
-                let current = next.cells.iter().map(|cell| *cell == 1).collect::<Vec<_>>();
-                next.trigger_types = trigger_types_from_tiles(&previous, &current);
+                next.trigger_types = triggers(&state.cells, &next.cells);
                 next
             }
             _ => state,
@@ -83,7 +69,6 @@ impl BehaviorWorld for BrainState {
 
     fn on_tick(state: BrainState, _context: &mut BehaviorContext) -> BrainState {
         let mut cells = vec![0; TILE_COUNT];
-        let mut trigger_types = vec![TileTriggerType::None; TILE_COUNT];
         for y in 0..GRID_HEIGHT {
             for x in 0..GRID_WIDTH {
                 let index = grid_index(x, y);
@@ -91,10 +76,8 @@ impl BehaviorWorld for BrainState {
                 let neighbors = brain_neighbors(&state.cells, x, y);
                 if cell == 0 && neighbors == state.fire_threshold {
                     cells[index] = 1;
-                    trigger_types[index] = TileTriggerType::Activate;
                 } else if cell == 1 {
                     cells[index] = 2;
-                    trigger_types[index] = TileTriggerType::Deactivate;
                 }
             }
         }
@@ -104,15 +87,14 @@ impl BehaviorWorld for BrainState {
         {
             seed_clump(
                 &mut cells,
-                &mut trigger_types,
                 state.fire_threshold,
                 state.random_seed_cells,
                 crate::behavior_random::rng().gen_range(0..TILE_COUNT),
             );
         }
         BrainState {
+            trigger_types: triggers(&state.cells, &cells),
             cells,
-            trigger_types,
             generation: state.generation.saturating_add(1),
             tick_counter,
             ..state
@@ -157,10 +139,9 @@ impl BehaviorWorld for BrainState {
     }
 
     fn clear_grid(state: &mut Self) {
-        let previous = state.cells.iter().map(|cell| *cell == 1);
-        let previous = previous.collect::<Vec<_>>();
+        let previous = state.cells.clone();
         state.cells.fill(0);
-        state.trigger_types = trigger_types_from_tiles(&previous, &[false; TILE_COUNT]);
+        state.trigger_types = triggers(&previous, &state.cells);
     }
 
     fn step_in_cycle(state: &Self) -> Option<(usize, usize)> {
@@ -207,13 +188,7 @@ fn from_value(data: &Value) -> BrainState {
 /// Plants Count plus Fire Threshold minus 1 firing cells around the resting tile `center`:
 /// Fire Threshold of them on its neighbors below and beside it, so it fires on the next step at
 /// any Fire Threshold, and the rest on the nearest tiles that don't touch it.
-fn seed_clump(
-    cells: &mut [u8],
-    trigger_types: &mut [TileTriggerType],
-    fire_threshold: usize,
-    count: usize,
-    center: usize,
-) {
+fn seed_clump(cells: &mut [u8], fire_threshold: usize, count: usize, center: usize) {
     let (cx, cy) = (center % GRID_WIDTH, center / GRID_WIDTH);
     let wrapped =
         |x: usize, dx: isize, size: usize| (x as isize + dx).rem_euclid(size as isize) as usize;
@@ -232,9 +207,12 @@ fn seed_clump(
     for index in neighbors.chain(apart.into_iter().take(count.saturating_sub(1))) {
         if cells[index] == 0 {
             cells[index] = 1;
-            trigger_types[index] = TileTriggerType::Activate;
         }
     }
+}
+
+fn triggers(previous: &[u8], next: &[u8]) -> Vec<TileTriggerType> {
+    lit_trigger_types(previous, next, |cell| cell == 1)
 }
 
 #[cfg(test)]

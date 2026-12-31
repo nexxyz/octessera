@@ -8,6 +8,7 @@ use crate::behaviors::native_impl::grid_transitions::level_trigger_types;
 use crate::behaviors::native_impl::grid_transitions::{PlayedTiles, TILE_COUNT};
 use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
 use crate::behaviors::native_impl::tile_strength::lit_levels;
+use crate::behaviors::particle_world::bounce_axis;
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
@@ -124,8 +125,8 @@ impl BehaviorWorld for LavaLampState {
             s.vy[i] = (s.vy[i] * damp / 100).clamp(-12, 12);
             s.x[i] += s.vx[i];
             s.y[i] += s.vy[i];
-            reflect(&mut s.x[i], &mut s.vx[i]);
-            reflect(&mut s.y[i], &mut s.vy[i]);
+            bounce_axis(&mut s.x[i], &mut s.vx[i], MAX_POS);
+            bounce_axis(&mut s.y[i], &mut s.vy[i], MAX_POS);
         }
         merge(&mut s, &mut forced);
         split(&mut s, &mut forced);
@@ -322,15 +323,6 @@ fn convection(y: i16, vy: i16, lift: i16) -> i16 {
         vy.signum() * lift.min(1)
     }
 }
-fn reflect(p: &mut i16, v: &mut i16) {
-    if *p < 0 {
-        *p = 0;
-        *v = v.abs()
-    } else if *p > MAX_POS {
-        *p = MAX_POS;
-        *v = -v.abs()
-    }
-}
 fn field(s: &LavaLampState) -> Vec<u8> {
     let mut out = vec![0; TILE_COUNT];
     for cy in 0..GRID_HEIGHT {
@@ -417,7 +409,7 @@ fn split(s: &mut LavaLampState, f: &mut Vec<usize>) {
 }
 fn renew_static_tail(s: &mut LavaLampState, prev: &[u8], forced: &mut Vec<usize>) {
     let next = field(s);
-    if visible_tiles(prev) != visible_tiles(&next) {
+    if lit(prev) != lit(&next) {
         return;
     }
     let i = (s.tick_counter as usize) % usize::from(s.active_count);
@@ -441,20 +433,11 @@ fn renew_static_tail(s: &mut LavaLampState, prev: &[u8], forced: &mut Vec<usize>
         forced.push(new);
     }
 }
-fn visible_tiles(values: &[u8]) -> Vec<bool> {
-    values.iter().map(|value| *value >= VISIBLE).collect()
-}
 fn tile_of(x: i16, y: i16) -> usize {
     grid_index((x / 16).clamp(0, 7) as usize, (y / 16).clamp(0, 7) as usize)
 }
 fn triggers(p: &[u8], n: &[u8], forced: &[usize]) -> Vec<TileTriggerType> {
-    let mut t = level_trigger_types(p, n, VISIBLE, ACTIVATE);
-    for i in forced {
-        if n[*i] >= VISIBLE {
-            t[*i] = TileTriggerType::Activate
-        }
-    }
-    t
+    level_trigger_types(p, n, VISIBLE, ACTIVATE, forced)
 }
 #[cfg(test)]
 mod tests;

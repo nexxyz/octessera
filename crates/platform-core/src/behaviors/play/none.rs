@@ -1,10 +1,8 @@
 use crate::behavior::{BehaviorContext, BehaviorRenderModel, DeviceInput};
+use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::{BehaviorWorld, LitTile, PlayStyle};
-use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-
-const TILE_COUNT: usize = GRID_WIDTH * GRID_HEIGHT;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct NoneState {

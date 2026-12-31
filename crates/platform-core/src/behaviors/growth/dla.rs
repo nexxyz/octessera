@@ -2,14 +2,14 @@ use crate::behavior::{
     BehaviorActionInput, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput,
     TileTriggerType,
 };
-use crate::behaviors::geometry::shapes::random_point_for_dla;
+use crate::behaviors::geometry::shapes::random_point;
 use crate::behaviors::native_impl::config_items::{action_item, number_item, spawn_step_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
 use crate::behaviors::native_impl::state_codec::{
     array_items, number_field, saved_trigger_types, tile_flags,
 };
 use crate::behaviors::{interval_due, BehaviorWorld};
-use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
+use crate::grid::{grid_index, surrounding_tiles, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -37,6 +37,7 @@ const MAX_CLUSTER: usize = 50;
 const WALKER_STEPS: usize = 4 * TILE_COUNT;
 /// Walkers released per spawn until one sticks.
 const WALKERS: usize = 8;
+const CENTER: (usize, usize) = (GRID_WIDTH / 2, GRID_HEIGHT / 2);
 
 fn default_cell_life() -> usize {
     DEFAULT_CELL_LIFE
@@ -44,17 +45,9 @@ fn default_cell_life() -> usize {
 
 impl BehaviorWorld for DlaState {
     fn init(config: Value) -> Result<DlaState, String> {
-        let mut cells = vec![false; TILE_COUNT];
-        let cx = GRID_WIDTH / 2;
-        let cy = GRID_HEIGHT / 2;
-        cells[grid_index(cx, cy)] = true;
-        if cx + 1 < GRID_WIDTH {
-            cells[grid_index(cx + 1, cy)] = true;
-        }
-        if cy + 1 < GRID_HEIGHT {
-            cells[grid_index(cx, cy + 1)] = true;
-        }
-        Ok(from_settings(&config, cells))
+        let mut state = from_settings(&config, vec![false; TILE_COUNT]);
+        seed_cluster(&mut state.cells, &mut state.ages, CENTER);
+        Ok(state)
     }
 
     /// A saved state read field by field, its tile lists fitted to the grid: an unreadable
@@ -82,7 +75,7 @@ impl BehaviorWorld for DlaState {
             DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
                 if action_type == "seedCluster" =>
             {
-                seed_cluster(&mut cells, &mut ages, random_point_for_dla());
+                seed_cluster(&mut cells, &mut ages, random_point());
             }
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
                 let index = grid_index(x, y);
@@ -115,7 +108,7 @@ impl BehaviorWorld for DlaState {
             if cell_life == 0 && touches_rim(&cells) {
                 cells.fill(false);
                 ages.fill(0);
-                seed_cluster(&mut cells, &mut ages, (GRID_WIDTH / 2, GRID_HEIGHT / 2));
+                seed_cluster(&mut cells, &mut ages, CENTER);
             } else if cells.iter().filter(|cell| **cell).count() < MAX_CLUSTER {
                 if let Some((x, y)) = release_walkers(&cells, None) {
                     set_cluster_cell(&mut cells, &mut ages, x, y);
@@ -137,7 +130,7 @@ impl BehaviorWorld for DlaState {
             }
         }
         if !cells.iter().any(|cell| *cell) {
-            seed_cluster(&mut cells, &mut ages, random_point_for_dla());
+            seed_cluster(&mut cells, &mut ages, random_point());
         }
         let trigger_types = trigger_types_from_tiles(&previous_cells, &cells);
         DlaState {
@@ -231,27 +224,6 @@ fn normalized_cells_and_ages(state: &DlaState) -> (Vec<bool>, Vec<u16>) {
     (cells, ages)
 }
 
-fn has_adjacent_cluster(cells: &[bool], x: usize, y: usize) -> bool {
-    for dy in -1isize..=1 {
-        for dx in -1isize..=1 {
-            if dx == 0 && dy == 0 {
-                continue;
-            }
-            let nx = x as isize + dx;
-            let ny = y as isize + dy;
-            if nx >= 0
-                && nx < GRID_WIDTH as isize
-                && ny >= 0
-                && ny < GRID_HEIGHT as isize
-                && cells[grid_index(nx as usize, ny as usize)]
-            {
-                return true;
-            }
-        }
-    }
-    false
-}
-
 fn outlived(cells: &[bool], ages: &[u16], cell_life: usize) -> bool {
     (0..TILE_COUNT).any(|index| cells[index] && usize::from(ages[index]) >= cell_life)
 }
@@ -297,7 +269,7 @@ fn walk_to_cluster(cells: &[bool], starts: &[usize]) -> Option<(usize, usize)> {
     let start = starts[rng.gen_range(0..starts.len())];
     let (mut x, mut y) = (start % GRID_WIDTH, start / GRID_WIDTH);
     for _ in 0..WALKER_STEPS {
-        if has_adjacent_cluster(cells, x, y) {
+        if surrounding_tiles(x, y).any(|index| cells[index]) {
             return Some((x, y));
         }
         let (dx, dy) = [(0, 1), (1, 0), (0, -1), (-1, 0)][rng.gen_range(0..4)];

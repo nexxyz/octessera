@@ -12,7 +12,7 @@ use crate::behaviors::native_impl::state_codec::{
     array_items, capped_field, field, text_field, tile_numbers,
 };
 use crate::behaviors::{interval_due, BehaviorWorld};
-use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
+use crate::grid::{grid_index, offset_tile, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -147,16 +147,8 @@ impl BehaviorWorld for CrystalGrowthState {
 
     fn restore(data: Value) -> Result<CrystalGrowthState, String> {
         let mut state = CrystalGrowthState::init(data)?;
-        state.trigger_types = visible(&state.cells)
-            .into_iter()
-            .map(|cell| {
-                if cell {
-                    TileTriggerType::Stable
-                } else {
-                    TileTriggerType::None
-                }
-            })
-            .collect();
+        let lit = visible(&state.cells);
+        state.trigger_types = trigger_types_from_tiles(&lit, &lit);
         Ok(state)
     }
 
@@ -349,15 +341,10 @@ fn has_neighbor_cell(x: usize, y: usize, target_x: usize, target_y: usize, symme
         "snowflake" => &[(-1, 0), (1, 0), (0, -1), (0, 1), (1, 1), (-1, -1)],
         _ => &[(-1, 0), (1, 0), (0, -1), (0, 1)],
     };
-    offsets.iter().any(|(dx, dy)| {
-        let Some(nx) = x.checked_add_signed(*dx) else {
-            return false;
-        };
-        let Some(ny) = y.checked_add_signed(*dy) else {
-            return false;
-        };
-        nx == target_x && ny == target_y && nx < GRID_WIDTH && ny < GRID_HEIGHT
-    })
+    let target = Some(grid_index(target_x, target_y));
+    offsets
+        .iter()
+        .any(|(dx, dy)| offset_tile(x, y, *dx, *dy) == target)
 }
 
 #[cfg(test)]

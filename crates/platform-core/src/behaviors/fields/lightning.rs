@@ -75,16 +75,8 @@ impl BehaviorWorld for LightningState {
 
     fn restore(data: Value) -> Result<LightningState, String> {
         let mut state = LightningState::init(data)?;
-        state.trigger_types = visible(&state.tiles)
-            .into_iter()
-            .map(|v| {
-                if v {
-                    TileTriggerType::Stable
-                } else {
-                    TileTriggerType::None
-                }
-            })
-            .collect();
+        let lit = visible(&state.tiles);
+        state.trigger_types = trigger_types_from_tiles(&lit, &lit);
         Ok(state)
     }
 

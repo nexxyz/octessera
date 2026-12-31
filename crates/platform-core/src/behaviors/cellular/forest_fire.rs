@@ -6,7 +6,7 @@ use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::{number_field, tile_numbers};
 use crate::behaviors::BehaviorWorld;
-use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
+use crate::grid::{grid_index, surrounding_tiles, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -52,7 +52,7 @@ impl BehaviorWorld for ForestFireState {
         if config.get("cells").is_none() {
             reseed_if_needed(&mut state);
         }
-        normalize_current_triggers(&mut state);
+        state.trigger_types = triggers_from_forest_cells(&[EMPTY; TILE_COUNT], &state.cells);
         Ok(state)
     }
 
@@ -91,7 +91,8 @@ impl BehaviorWorld for ForestFireState {
                 let next = match previous {
                     BURNING => EMPTY,
                     TREE => {
-                        let catches = burning_neighbors(&state.cells, x, y) > 0
+                        let catches = surrounding_tiles(x, y)
+                            .any(|near| state.cells[near] == BURNING)
                             && rng.gen_range(0..1000_u32) < spread_odds(state.spread_chance_pct);
                         let lightning =
                             rng.gen_range(0..1000) < u16::from(state.lightning_chance_per_thousand);
@@ -194,22 +195,6 @@ fn state_from_config(config: &Value) -> ForestFireState {
     }
 }
 
-fn burning_neighbors(cells: &[u8], x: usize, y: usize) -> usize {
-    let mut count = 0;
-    let min_y = y.saturating_sub(1);
-    let max_y = (y + 1).min(GRID_HEIGHT - 1);
-    let min_x = x.saturating_sub(1);
-    let max_x = (x + 1).min(GRID_WIDTH - 1);
-    for ny in min_y..=max_y {
-        for nx in min_x..=max_x {
-            if (nx != x || ny != y) && cells[grid_index(nx, ny)] == BURNING {
-                count += 1;
-            }
-        }
-    }
-    count
-}
-
 fn ignite_at(mut state: ForestFireState, x: usize, y: usize) -> ForestFireState {
     let previous = state.cells.clone();
     let index = grid_index(x, y);
@@ -255,21 +240,9 @@ fn reseed_if_needed(state: &mut ForestFireState) {
     }
 }
 
-fn normalize_current_triggers(state: &mut ForestFireState) {
-    state.trigger_types = state
-        .cells
-        .iter()
-        .map(|cell| match *cell {
-            BURNING => TileTriggerType::Activate,
-            TREE => TileTriggerType::Stable,
-            _ => TileTriggerType::None,
-        })
-        .collect();
-}
-
 fn triggers_from_forest_cells(previous: &[u8], next: &[u8]) -> Vec<TileTriggerType> {
     (0..TILE_COUNT)
-        .map(|index| trigger_for(*previous.get(index).unwrap_or(&EMPTY), next[index]))
+        .map(|index| trigger_for(previous[index], next[index]))
         .collect()
 }
 

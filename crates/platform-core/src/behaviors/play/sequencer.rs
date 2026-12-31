@@ -13,6 +13,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{
     action_item, bool_item, clear_grid_item, naming_item, number_item,
 };
+use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::{array_items, number_field, tile_flags};
 use crate::behaviors::{
     BehaviorWorld, KeptAtRestart, LitTile, Pages, PlayStyle, PAGE_X, PAGE_Y, PREPARE,
@@ -26,7 +27,6 @@ use turns::{
     fit_pages, look_at, page_tiles, prepare, show_page, turn_is_due, turn_to, turns_before,
 };
 
-const TILE_COUNT: usize = GRID_WIDTH * GRID_HEIGHT;
 const MAX_ADVANCE_STEPS: usize = 64;
 const CLEAR_ALL_PAGES: &str = "clearAllPages";
 

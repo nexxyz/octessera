@@ -148,11 +148,7 @@ fn neighbor_correction(phases: &[u8], x: usize, y: usize) -> i16 {
         sum += circular_diff(phases[grid_index(x, y)], phases[index]);
         count += 1;
     }
-    if count == 0 {
-        0
-    } else {
-        sum / count
-    }
+    sum / count
 }
 
 fn circular_diff(from: u8, to: u8) -> i16 {
