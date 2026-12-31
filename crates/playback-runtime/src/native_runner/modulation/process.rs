@@ -1,4 +1,5 @@
 use super::super::offered_choices::row_bounded_by;
+use super::super::target_curve::target_curve;
 use super::super::timing_rows::{timing_group, TimingSection};
 use super::super::{NativeParamBinding, NativeRunner, Value};
 use super::process_application::{
@@ -94,7 +95,7 @@ impl ModulationProcessState {
                 resolved.insert(key.clone(), (held.0.clone(), Value::from(value)));
             }
             if let Some((binding, normalized)) = sources.choice {
-                let curve = runner.target_curve(key);
+                let curve = target_curve(key);
                 let offered = runner.binding_as_offered(binding);
                 let value =
                     super::value::quantize_binding_value(normalized as f32, &offered, curve);

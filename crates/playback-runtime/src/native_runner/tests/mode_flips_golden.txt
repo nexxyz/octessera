@@ -1,12 +1,12 @@
 instruments.0.vibrato.rateMode / instruments.0.vibrato.rateHz
   1: plays Some(480.0), Aux Some("I1 Rate: 4.8Hz"), mode note, row no row
   2: plays Some(480.0), Aux Some("I1 Rate: 4.8Hz"), mode note, row no row
-  3: plays Some(710.0), Aux Some("I1 Rate: 7.31Hz"), mode Hz, row 710
+  3: plays Some(310.0), Aux Some("I1 Rate: 3.19Hz"), mode Hz, row 310
   4: plays Some(200.0), Aux Some("I1 Rate: 2.06Hz"), mode Hz, row 200
 instruments.0.noteBehavior / instruments.0.gateMs
   1: plays Some(664.0), Aux Some("I1 Gate not active"), mode hold, row no row
-  2: plays Some(570.0), Aux Some("I1 Gate not active"), mode hold, row no row
-  3: plays Some(1140.0), Aux Some("I1 Gate: 1.2s"), mode oneshot, row 1140
+  2: plays Some(37.0), Aux Some("I1 Gate not active"), mode hold, row no row
+  3: plays Some(371.0), Aux Some("I1 Gate: 375ms"), mode oneshot, row 371
   4: plays Some(96.0), Aux Some("I1 Gate: 100ms"), mode oneshot, row 96
 instruments.0.type / instruments.0.synth.ampEnv.releaseMs
   1: plays Some(5371.0), Aux Some("I1 Amp Release not active"), mode midi_drum, row no row
@@ -15,9 +15,9 @@ instruments.0.type / instruments.0.synth.ampEnv.releaseMs
   4: plays Some(5371.0), Aux Some("I1 Amp Release not active"), mode none, row no row
 instruments.0.type / instruments.0.glide.timeMs
   1: plays Some(660.0), Aux Some("I1 Time not active"), mode midi_drum, row no row
-  2: plays Some(570.0), Aux Some("I1 Time not active"), mode midi_drum, row no row
-  3: plays Some(1140.0), Aux Some("I1 Time not active"), mode none, row no row
-  4: plays Some(860.0), Aux Some("I1 Time not active"), mode none, row no row
+  2: plays Some(40.0), Aux Some("I1 Time not active"), mode midi_drum, row no row
+  3: plays Some(370.0), Aux Some("I1 Time not active"), mode none, row no row
+  4: plays Some(100.0), Aux Some("I1 Time not active"), mode none, row no row
 instruments.0.mixer.route / instruments.0.mixer.pan
   1: plays Some(23.0), Aux Some("I1 Pan not active"), mode fx_bus_4, row no row
   2: plays Some(9.0), Aux Some("I1 Pan not active"), mode fx_bus_4, row no row
@@ -40,8 +40,8 @@ instruments.0.type / instruments.0.sample.filterEnv.decayMs
   4: plays Some(1800.0), Aux Some("I1 Flt Decay not active"), mode none, row no row
 instruments.0.drum.voice / instruments.0.drum.voices.0.decayMs
   1: plays Some(807.0), Aux Some("I1 V1 Decay not active"), mode V8: Rim, row no row
-  2: plays Some(585.0), Aux Some("I1 V1 Decay not active"), mode V8: Rim, row no row
-  3: plays Some(1150.0), Aux Some("I1 V1 Decay: 1.2s"), mode V1: Kick, row 1150
+  2: plays Some(143.0), Aux Some("I1 V1 Decay not active"), mode V8: Rim, row no row
+  3: plays Some(586.0), Aux Some("I1 V1 Decy: 600ms"), mode V1: Kick, row 586
   4: plays Some(364.0), Aux Some("I1 V1 Decy: 375ms"), mode V1: Kick, row 364
 mixer.buses.0.slot1.type / mixer.buses.0.slot1.delay.feedback
   1: plays None, Aux Some("B1 Dly Feedback not active"), mode bitcrusher, row no row

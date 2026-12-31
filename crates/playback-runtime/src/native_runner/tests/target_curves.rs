@@ -4,7 +4,8 @@
 use super::*;
 use crate::native_menu::{NativeMenuValue, NumberCurve};
 use crate::native_runner::modulation::target::classify_key;
-use std::collections::BTreeSet;
+use crate::native_runner::target_curve::target_curve;
+use std::collections::{BTreeMap, BTreeSet};
 
 fn enum_options(runner: &NativeRunner, key: &str) -> Vec<String> {
     match runner.menu.item_for_key(key).map(|item| item.value) {
@@ -79,27 +80,21 @@ fn set(runner: &mut NativeRunner, key: &str, value: &str) {
 }
 
 #[test]
-fn a_target_sweeps_along_its_rows_curve_and_linearly_while_no_row_shows_it() {
+fn a_target_sweeps_along_its_rows_curve_also_while_no_row_shows_it() {
+    let mut curves = BTreeMap::new();
     let mut keys = BTreeSet::new();
-    each_setup(&mut |runner| collect_number_keys(&runner.menu.root, &mut keys));
-    let mut curved = BTreeSet::new();
-    let mut hidden = BTreeSet::new();
     each_setup(&mut |runner| {
+        collect_number_keys(&runner.menu.root, &mut keys);
         for key in &keys {
             let row = runner.menu.item_for_key(key).map(|item| item.value);
-            let curve = match row {
-                Some(NativeMenuValue::Number { curve, .. }) => curve,
-                _ => {
-                    hidden.insert(key.clone());
-                    NumberCurve::Linear
-                }
-            };
-            assert_eq!(runner.target_curve(key), curve, "{key}");
-            if curve != NumberCurve::Linear {
-                curved.insert(key.clone());
+            if let Some(NativeMenuValue::Number { curve, .. }) = row {
+                assert_eq!(*curves.entry(key.clone()).or_insert(curve), curve, "{key}");
             }
         }
     });
+    for (key, curve) in &curves {
+        assert_eq!(target_curve(key), *curve, "{key}");
+    }
     for key in [
         "instruments.0.gateMs",
         "instruments.0.midiDrum.gateMs",
@@ -111,8 +106,53 @@ fn a_target_sweeps_along_its_rows_curve_and_linearly_while_no_row_shows_it() {
         "mixer.buses.0.slot1.delay.feedback",
         "mixer.master.slots.0.eq.midQ",
         "play.fx.stutter.rateHz",
+        "play.xy.smoothingMs",
     ] {
-        assert!(curved.contains(key) && hidden.contains(key), "{key}");
+        assert_ne!(curves[key], NumberCurve::Linear, "{key}");
     }
-    assert!(curved.contains("play.xy.smoothingMs"));
+}
+
+/// A CC resting on a setting gives it the same value whatever hides its row, through every
+/// recomposition and when it moves there again.
+#[test]
+fn a_resting_control_keeps_its_value_when_its_row_is_hidden() {
+    const CC: [u8; 3] = [0xB0, 20, 47];
+    let stored = |runner: &NativeRunner, row: &str| {
+        let instrument = &runner.instruments[0];
+        match row {
+            "gateMs" => i64::from(instrument.gate.ms),
+            _ => instrument.drum_config["voices"][0]["decayMs"]
+                .as_i64()
+                .unwrap(),
+        }
+    };
+    for (kind, row, hides, choice) in [
+        ("drum", "drum.voices.0.decayMs", "drum.voice", "V2: "),
+        ("synth", "gateMs", "noteBehavior", "hold"),
+    ] {
+        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+        runner.test_set_midi_enabled(true);
+        set(&mut runner, "instruments.0.type", kind);
+        runner.instruments[0].note_behavior = NoteBehavior::Oneshot;
+        runner.rebuild_menu();
+        let key = format!("instruments.0.{row}");
+        in_place_menu_actions::press_key(&mut runner, &format!("midiCc.0.target.{key}"));
+        runner.midi_cc_mappings[0].cc = CC[1];
+        let unmoved = stored(&runner, row);
+        wheels::send(&mut runner, &CC);
+        let shown = stored(&runner, row);
+        assert_ne!(shown, unmoved, "{key} moves");
+        let hides = format!("instruments.0.{hides}");
+        runner.catch_up_menu();
+        let options = enum_options(&runner, &hides);
+        let option = options.iter().find(|option| option.starts_with(choice));
+        set(&mut runner, &hides, option.unwrap());
+        runner.rebuild_menu();
+        assert_eq!(runner.menu_row_value(&key), None, "{key} is hidden");
+        runner.toggle_bus_mute(0);
+        assert_eq!(stored(&runner, row), shown, "{key} after a mute");
+        wheels::send(&mut runner, &[0xB0, CC[1], 90]);
+        wheels::send(&mut runner, &CC);
+        assert_eq!(stored(&runner, row), shown, "{key} moved there again");
+    }
 }
