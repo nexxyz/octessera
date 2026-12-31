@@ -155,6 +155,9 @@ any required key a store lacks.
 - A store saved by an older version is refused, not converted and not written
   over: the desktop app says its storage can't be opened, and a board shows the
   restore screen, which keeps the old files beside the factory ones it writes.
+  0.9.8 converts in memory only, so a file last saved by 0.9.6 or older stays
+  old on a 0.9.8 device and is refused after the update; start an upgrade check
+  from a store the starting version wrote itself.
 - **Removing a key a save still needs, renaming, or re-ranging:** this can stop
   a board from booting its own store. A shape a released store carries gets an
   upgrade step, like [the menu key step](#the-menu-key-step) below, so the
@@ -190,8 +193,12 @@ defaults; loading fills the rest from the defaults
   defaults with its own `split_default_config`.
   `cargo test -p playback-runtime --test saved_store_fixtures` loads them all,
   along with the shipped defaults and the e2e scenario patch. The `v0.9.8`
-  fixture also keeps five named presets (`patches/MT_*.json`), saved by the
-  0.9.8 code, which the test and the patch-load scenarios load too.
+  fixture also keeps six named presets (`patches/MT_*.json`), saved by the
+  0.9.8 code, which the test loads too; the patch-load scenarios load all but
+  `MT_Moved`. `MT_Moved` and the `v0.10.0` fixture's `MT_Restart` are saved by
+  driving the tagged code's menu and hold what later versions renamed or
+  dropped. Every conversion needs a released store that fails without it, so
+  save such a preset with the old code before you add one.
 - `crates/playback-runtime/tests/fixtures/user_data/v0.9.8/octessera-user-data.oct`
   is a Backup / Restore export written by the 0.9.8 code (one preset, one tiny
   sample, Brightness 8; exported from a `git archive` of the v0.9.8 tag).
