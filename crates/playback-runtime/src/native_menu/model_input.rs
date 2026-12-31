@@ -1,4 +1,4 @@
-use super::model_edit::turn_text_value;
+use super::model_edit::turn_value;
 use super::model_navigation_memory::valid_child_cursor;
 use super::{NativeMenuAction, NativeMenuModel, NativeMenuPick, NativeMenuValue};
 
@@ -17,35 +17,7 @@ impl NativeMenuModel {
             return;
         }
         if self.state.editing {
-            match &mut self.current_item_mut().value {
-                NativeMenuValue::Enum { options, selected } => {
-                    let max = options.len().saturating_sub(1);
-                    let next =
-                        ((*selected as isize) + delta as isize).clamp(0, max as isize) as usize;
-                    *selected = next;
-                }
-                NativeMenuValue::Number {
-                    value,
-                    min,
-                    max,
-                    step,
-                    ..
-                } => {
-                    let next = (*value + i32::from(delta) * *step).clamp(*min, *max);
-                    *value = next;
-                }
-                NativeMenuValue::Bool { value } => {
-                    *value = delta > 0;
-                }
-                NativeMenuValue::Text {
-                    value,
-                    max_len,
-                    cursor,
-                } => {
-                    turn_text_value(value, *max_len, cursor, delta);
-                }
-                _ => {}
-            }
+            turn_value(&mut self.current_item_mut().value, delta, None);
             return;
         }
         if let Some(cursor) = self.shown_row_from_cursor(delta) {

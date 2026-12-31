@@ -4,7 +4,6 @@ use super::binding_picker_rows::picker_entry_for_action;
 use super::help::collect_help_targets;
 use super::help::menu_help_target;
 use super::model_binding_specs::param_binding_from_item_key;
-use super::model_edit::turn_key_in_item;
 use super::model_search::{find_item_by_action, find_item_by_key_mut, replace_item_label};
 use super::model_values::{number_from_item, value_from_item};
 use super::note_mapping::mark_selected_note_set;
@@ -411,15 +410,6 @@ impl NativeMenuModel {
         let key = item.key.clone()?;
         self.binding_spec_for_key(&key)
             .or_else(|| param_binding_from_item_key(item, key))
-    }
-
-    pub fn turn_key(&mut self, key: &str, delta: i8) -> bool {
-        if self.current_key() == Some(key) {
-            return turn_key_in_item(self.current_item_mut(), key, delta);
-        }
-        self.root
-            .find_mut(key)
-            .is_some_and(|item| turn_key_in_item(item, key, delta))
     }
 
     pub(super) fn find_key_value(&self, key: &str) -> Option<String> {

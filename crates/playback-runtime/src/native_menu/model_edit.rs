@@ -1,107 +1,77 @@
 use super::note_mapping::mark_selected_note_set;
 use super::numeric_edit::curved_edit_value;
-use super::{NativeMenuItem, NativeMenuModel, NativeMenuValue};
+use super::{NativeMenuModel, NativeMenuValue};
 
 impl NativeMenuModel {
     pub fn turn_with_precision(&mut self, delta: i8, coarse: bool) {
         if self.state.editing {
-            if let NativeMenuValue::Number {
-                value,
-                min,
-                max,
-                step,
-                curve,
-            } = &mut self.current_item_mut().value
-            {
-                *value = curved_edit_value(*value, (*min, *max, *step), *curve, delta, coarse);
-                return;
-            }
+            turn_value(&mut self.current_item_mut().value, delta, Some(coarse));
+        } else {
+            self.turn(delta);
         }
-        self.turn(delta);
+    }
+
+    #[cfg(test)]
+    pub(crate) fn turn_key(&mut self, key: &str, delta: i8) -> bool {
+        self.turn_key_value(key, delta, None)
     }
 
     pub fn turn_key_with_precision(&mut self, key: &str, delta: i8, coarse: bool) -> bool {
-        let changed = if self.current_key() == Some(key) {
-            turn_key_in_item_with_precision(self.current_item_mut(), key, delta, coarse)
+        self.turn_key_value(key, delta, Some(coarse))
+    }
+
+    fn turn_key_value(&mut self, key: &str, delta: i8, coarse: Option<bool>) -> bool {
+        let item = if self.current_key() == Some(key) {
+            self.current_item_mut()
+        } else if let Some(item) = self.root.find_mut(key) {
+            item
         } else {
-            self.root
-                .find_mut(key)
-                .is_some_and(|item| turn_key_in_item_with_precision(item, key, delta, coarse))
+            return false;
         };
-        if changed {
-            return true;
-        }
-        self.turn_key(key, delta)
+        let turned = turn_value(&mut item.value, delta, coarse);
+        mark_selected_note_set(item);
+        turned
     }
 }
 
-pub(super) fn turn_key_in_item(item: &mut NativeMenuItem, key: &str, delta: i8) -> bool {
-    if item.key.as_deref() == Some(key) {
-        match &mut item.value {
-            NativeMenuValue::Enum { options, selected } => {
-                let max = options.len().saturating_sub(1);
-                *selected = ((*selected as isize) + delta as isize).clamp(0, max as isize) as usize;
-                mark_selected_note_set(item);
-                return true;
-            }
-            NativeMenuValue::Number {
-                value,
-                min,
-                max,
-                step,
-                ..
-            } => {
-                *value = (*value + i32::from(delta) * *step).clamp(*min, *max);
-                return true;
-            }
-            NativeMenuValue::Bool { value } => {
-                if delta != 0 {
-                    *value = delta > 0;
-                }
-                return true;
-            }
-            NativeMenuValue::Text {
-                value,
-                max_len,
-                cursor,
-            } => {
-                turn_text_value(value, *max_len, cursor, delta);
-                return true;
-            }
-            _ => {}
+/// Turns a setting's value by `delta` detents, a number along its curve when `coarse` says which
+/// steps to take and by its plain step without; `false` for a group or an action.
+pub(super) fn turn_value(value: &mut NativeMenuValue, delta: i8, coarse: Option<bool>) -> bool {
+    match value {
+        NativeMenuValue::Enum { options, selected } => {
+            let max = options.len().saturating_sub(1);
+            *selected = selected.saturating_add_signed(isize::from(delta)).min(max);
         }
-    }
-    item.children
-        .iter_mut()
-        .any(|child| turn_key_in_item(child, key, delta))
-}
-
-pub(super) fn turn_key_in_item_with_precision(
-    item: &mut NativeMenuItem,
-    key: &str,
-    delta: i8,
-    coarse: bool,
-) -> bool {
-    if item.key.as_deref() == Some(key) {
-        if let NativeMenuValue::Number {
+        NativeMenuValue::Number {
             value,
             min,
             max,
             step,
             curve,
-        } = &mut item.value
-        {
-            *value = curved_edit_value(*value, (*min, *max, *step), *curve, delta, coarse);
-            return true;
+        } => {
+            *value = match coarse {
+                Some(coarse) => {
+                    curved_edit_value(*value, (*min, *max, *step), *curve, delta, coarse)
+                }
+                None => (*value + i32::from(delta) * *step).clamp(*min, *max),
+            };
         }
-        return false;
+        NativeMenuValue::Bool { value } => {
+            if delta != 0 {
+                *value = delta > 0;
+            }
+        }
+        NativeMenuValue::Text {
+            value,
+            max_len,
+            cursor,
+        } => turn_text_value(value, *max_len, cursor, delta),
+        NativeMenuValue::Group | NativeMenuValue::Action(_) => return false,
     }
-    item.children
-        .iter_mut()
-        .any(|child| turn_key_in_item_with_precision(child, key, delta, coarse))
+    true
 }
 
-pub(super) fn turn_text_value(value: &mut String, max_len: usize, cursor: &mut usize, delta: i8) {
+fn turn_text_value(value: &mut String, max_len: usize, cursor: &mut usize, delta: i8) {
     const CHARSET: &str = " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-";
     if max_len == 0 || delta == 0 {
         return;
