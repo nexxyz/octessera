@@ -35,7 +35,6 @@ impl OledSsd1351 {
     }
 
     fn open(preserve_existing: bool) -> Result<Self, String> {
-        let startup_plan = crate::oled_startup_plan::OledStartupPlan::new(preserve_existing);
         // Open SPI device
         let mut spi = Spidev::open(SPI_BUS).map_err(|e| format!("SPI open failed: {}", e))?;
 
@@ -55,7 +54,7 @@ impl OledSsd1351 {
             .map_err(|e| e.to_string())?
             .into_output_high();
 
-        if !startup_plan.operations().is_empty() {
+        if !preserve_existing {
             sleep(Duration::from_millis(PRE_RESET_DELAY_MS));
 
             // Hardware reset pulse

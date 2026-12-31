@@ -16,10 +16,7 @@ impl OledSsd1351 {
     }
 
     fn open(preserve_existing: bool) -> Result<Self, String> {
-        let startup_plan = crate::oled_startup_plan::OledStartupPlan::new(preserve_existing);
-        let transport = crate::orange_hardware::OrangeOledTransport::open(
-            startup_plan.operations().is_empty(),
-        )?;
+        let transport = crate::orange_hardware::OrangeOledTransport::open(preserve_existing)?;
         Ok(Self {
             transport: Some(transport),
             window: Vec::with_capacity(FRAME_BYTES),
