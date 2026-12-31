@@ -160,6 +160,40 @@ fn a_pick_starts_listen_to_afresh_though_a_wheel_rests_on_it() {
 }
 
 #[test]
+fn a_pick_keeps_the_link_rows_it_sets_though_a_control_rests_on_them() {
+    for (row, first, then, top, set) in [
+        ("scanMode", "keys", "sequencer", false, "scanning"),
+        ("scanMode", "sequencer", "keys", true, "none"),
+        ("scanAxis", "keys", "sequencer", false, "columns"),
+        ("scanDirection", "keys", "life", true, "forward"),
+        ("notePreview", "life", "keys", true, "false"),
+        ("notePreview", "keys", "life", false, "true"),
+    ] {
+        let key = format!("layers.0.link.{row}");
+        let value = |runner: &NativeRunner| {
+            runner.config_payload()["runtimeConfig"]["layers"][0]["link"][row].clone()
+        };
+        let text = |value: Value| value.as_str().map_or(value.to_string(), str::to_owned);
+        for control in [Control::WheelSlot, Control::CcIn] {
+            let scanning = |runner: &mut NativeRunner| {
+                runner.layers[0].link.scan_mode = ScanMode::Scanning;
+            };
+            let mut runner = bound(first, scanning, control, &key);
+            sweep(&mut runner, control, top);
+            let held = value(&runner);
+            runner.select_layer_behavior(0, then).unwrap();
+            runner.toggle_bus_mute(0);
+            let label = format!("{row} from {first} to {then} by {control:?}");
+            assert_eq!(text(value(&runner)), set, "{label}");
+            assert_ne!(text(held.clone()), set, "{label}");
+            sweep(&mut runner, control, !top);
+            sweep(&mut runner, control, top);
+            assert_eq!(value(&runner), held, "{label}, moved again");
+        }
+    }
+}
+
+#[test]
 fn a_bound_drum_voice_reaches_a_voice_whose_sound_changed() {
     let drum = |runner: &mut NativeRunner| {
         assert!(runner.change_instrument_type(0, InstrumentType::Drum));
