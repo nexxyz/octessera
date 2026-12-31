@@ -177,7 +177,7 @@ impl NativeRunner {
             .and_then(Value::as_u64)
             .unwrap_or(self.config_revision);
         self.restart_settings
-            .track_write(payload, scope, revision, self.dirty_revision)
+            .start_write(payload, scope, revision, self.dirty_revision)
     }
 
     pub(in crate::native_runner) fn register_default_write_request(

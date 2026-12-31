@@ -50,29 +50,6 @@ impl RestartSettingsState {
         true
     }
 
-    pub(in crate::native_runner) fn track_write(
-        &mut self,
-        payload: Value,
-        scope: DefaultSaveScope,
-        revision: u64,
-        captured_patch_dirty_revision: Option<u64>,
-    ) -> bool {
-        if self.has_pending_write() {
-            return false;
-        }
-        self.pending_write = Some(DefaultWrite {
-            revision,
-            request_revision: None,
-            captured_patch_dirty_revision,
-            payload: Some(Arc::new(payload)),
-            scope,
-            request_id: None,
-            native_origin: false,
-        });
-        self.native_payload_missing = false;
-        true
-    }
-
     pub(in crate::native_runner) fn register_native_write_with_patch_revision(
         &mut self,
         request_id: &str,
@@ -93,9 +70,6 @@ impl RestartSettingsState {
             native_origin: true,
         });
         self.native_payload_missing = false;
-        if scope.is_restart() {
-            self.flow = super::RestartFlow::Saving;
-        }
         true
     }
 
@@ -176,16 +150,17 @@ impl RestartSettingsState {
             .and_then(|write| write.payload.as_ref().cloned())
     }
 
-    pub(in crate::native_runner) fn acknowledge_write(
+    pub(in crate::native_runner) fn acknowledge_request(
         &mut self,
         request_id: &str,
-        revision: Option<u64>,
+        request_revision: Option<u64>,
         succeeded: bool,
         patch_dirty_revision: Option<u64>,
     ) -> Option<DefaultWriteCompletion> {
-        let revision = revision?;
-        let write = self.pending_write.as_mut()?;
-        if write.revision != revision || write.request_id.as_deref() != Some(request_id) {
+        let write = self.pending_write.as_ref()?;
+        if write.request_id.as_deref() != Some(request_id)
+            || write.request_revision != request_revision
+        {
             return None;
         }
         let write = self.pending_write.take()?;
@@ -215,26 +190,5 @@ impl RestartSettingsState {
             succeeded,
             show_saved_feedback,
         })
-    }
-
-    pub(in crate::native_runner) fn acknowledge_request(
-        &mut self,
-        request_id: &str,
-        request_revision: Option<u64>,
-        succeeded: bool,
-        patch_dirty_revision: Option<u64>,
-    ) -> Option<DefaultWriteCompletion> {
-        let write = self.pending_write.as_ref()?;
-        if write.request_id.as_deref() != Some(request_id)
-            || write.request_revision != request_revision
-        {
-            return None;
-        }
-        self.acknowledge_write(
-            request_id,
-            Some(write.revision),
-            succeeded,
-            patch_dirty_revision,
-        )
     }
 }
