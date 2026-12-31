@@ -112,12 +112,6 @@ impl Drop for AudioRuntime {
 pub(crate) const RUNTIME_MESSAGES_EVENT: &str = "runtime_messages";
 pub(crate) const RUNTIME_UI_REFRESH_MS: u64 = 100;
 
-#[derive(Clone, serde::Serialize)]
-pub(crate) struct RuntimeMessagesPayload {
-    pub(crate) seq: u64,
-    pub(crate) messages: Vec<Value>,
-}
-
 pub(crate) fn encode_runtime_responses(
     responses: Vec<RunnerMessage>,
 ) -> Result<Vec<Value>, String> {

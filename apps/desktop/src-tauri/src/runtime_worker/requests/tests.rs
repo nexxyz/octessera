@@ -2,92 +2,85 @@ use super::{
     request_worker_dispatch, request_worker_exit_preparation, DISPATCH_REPLY_TIMEOUT,
     EXIT_PREPARATION_TIMEOUT,
 };
-use crate::runtime_worker::{DispatchReply, WorkerCommand};
-use playback_runtime::{
-    HostMessage, RunnerMessage, RuntimeErrorDomain, RuntimeOperation, RuntimeStatusState,
-};
+use crate::runtime_worker::tests::ChannelEmitter;
+use crate::runtime_worker::WorkerCommand;
+use playback_runtime::HostMessage;
+use serde_json::Value;
 use std::sync::mpsc;
 
-fn assert_worker_stopped_status(messages: &[RunnerMessage]) {
-    let [RunnerMessage::RuntimeStatus { status }] = messages else {
+fn assert_worker_stopped_status(messages: &[Value]) {
+    let [message] = messages else {
         panic!("expected one runtime status, got {messages:?}");
     };
-    assert_eq!(status.state, RuntimeStatusState::Error);
-    let error = status.error.as_ref().expect("status error");
-    assert_eq!(error.domain, RuntimeErrorDomain::Runtime);
-    assert_eq!(error.operation, RuntimeOperation::RuntimeDispatch);
-    assert!(error
-        .message
-        .as_deref()
+    assert_eq!(message["type"], "runtime_status");
+    assert_eq!(message["status"]["state"], "error");
+    let error = &message["status"]["error"];
+    assert_eq!(error["domain"], "runtime");
+    assert_eq!(error["operation"], "runtime_dispatch");
+    assert!(error["message"]
+        .as_str()
         .is_some_and(|message| message.contains("restart")));
 }
 
 #[test]
-fn a_dispatch_to_a_stopped_worker_returns_a_visible_runtime_error() {
+fn a_dispatch_to_a_stopped_worker_sends_a_visible_runtime_error() {
     let (worker_tx, worker_rx) = mpsc::channel::<WorkerCommand>();
     drop(worker_rx);
+    let (batch_tx, batches) = mpsc::channel();
 
-    let reply = request_worker_dispatch(
+    request_worker_dispatch(
         &worker_tx,
+        &ChannelEmitter(batch_tx),
         HostMessage::MidiRealtimeStop,
         DISPATCH_REPLY_TIMEOUT,
     )
     .expect("a stopped worker is reported as a runtime status");
 
-    assert_eq!(reply.seq, 0);
-    assert_worker_stopped_status(&reply.messages);
+    assert_worker_stopped_status(&batches.recv().unwrap());
 }
 
 #[test]
-fn a_worker_that_dies_before_replying_returns_a_visible_runtime_error() {
+fn a_worker_that_dies_before_replying_sends_a_visible_runtime_error() {
     let (worker_tx, worker_rx) = mpsc::channel::<WorkerCommand>();
     let worker = std::thread::spawn(move || {
         let command = worker_rx.recv().expect("dispatch");
         drop(command);
     });
+    let (batch_tx, batches) = mpsc::channel();
 
-    let reply = request_worker_dispatch(
+    request_worker_dispatch(
         &worker_tx,
+        &ChannelEmitter(batch_tx),
         HostMessage::MidiRealtimeStop,
         DISPATCH_REPLY_TIMEOUT,
     )
     .expect("a dead worker is reported as a runtime status");
 
     worker.join().unwrap();
-    assert_eq!(reply.seq, 0);
-    assert_worker_stopped_status(&reply.messages);
+    assert_worker_stopped_status(&batches.recv().unwrap());
 }
 
 #[test]
-fn a_worker_reply_passes_through() {
+fn a_worker_error_passes_through() {
     let (worker_tx, worker_rx) = mpsc::channel::<WorkerCommand>();
     let worker = std::thread::spawn(move || {
         let Ok(WorkerCommand::Dispatch(_, reply)) = worker_rx.recv() else {
             panic!("expected a dispatch");
         };
-        reply
-            .send(Ok(DispatchReply {
-                seq: 7,
-                messages: vec![RunnerMessage::PresentedRuntimeErrorDismissed],
-            }))
-            .unwrap();
+        reply.send(Err("refused".into())).unwrap();
     });
+    let (batch_tx, batches) = mpsc::channel();
 
-    let reply = request_worker_dispatch(
+    let answer = request_worker_dispatch(
         &worker_tx,
+        &ChannelEmitter(batch_tx),
         HostMessage::MidiRealtimeStop,
         DISPATCH_REPLY_TIMEOUT,
-    )
-    .unwrap();
+    );
 
     worker.join().unwrap();
-    assert_eq!(
-        reply,
-        DispatchReply {
-            seq: 7,
-            messages: vec![RunnerMessage::PresentedRuntimeErrorDismissed],
-        }
-    );
+    assert_eq!(answer, Err("refused".into()));
+    assert!(batches.try_recv().is_err());
 }
 
 #[test]

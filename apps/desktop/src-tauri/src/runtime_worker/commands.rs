@@ -1,4 +1,4 @@
-use super::{run_command_batch, BatchStep, DispatchReply, RuntimeWorker, WorkerCommand};
+use super::{run_command_batch, BatchStep, RuntimeWorker, WorkerCommand};
 use crate::audio_thread::OutputRequest;
 use playback_runtime::oled_frame::{OLED_HEIGHT, OLED_WIDTH};
 use playback_runtime::{HostMessage, PlaybackRuntime, RunnerMessage};
@@ -65,24 +65,14 @@ impl RuntimeWorker {
                     &mut self.runner,
                     &mut self.adapter,
                 );
-                if output.is_ok() {
-                    self.observe_accepted_snapshot_revision();
-                }
-                let result = output.map(|output| {
-                    let mut messages = output.messages;
+                let result = output.and_then(|mut output| {
                     if starts_ui {
-                        include_shown_oled_frame(&self.playback, &mut messages);
+                        include_shown_oled_frame(&self.playback, &mut output.messages);
                     }
-                    DispatchReply {
-                        seq: self.next_runtime_seq,
-                        messages,
-                    }
+                    self.emit_runtime_output(output)
                 });
-                if let Err(err) = &result {
-                    let _ = reply.send(Err(err.clone()));
-                    return Err(err.clone());
-                }
-                let _ = reply.send(result);
+                let _ = reply.send(result.clone());
+                result?;
             }
             WorkerCommand::NativeMidiRealtime(bytes, received_at) => {
                 let output = self.handle_midi_realtime(bytes, received_at)?;
@@ -154,8 +144,8 @@ pub(super) fn restart_advance_clock_on_play_change(
     }
 }
 
-/// The runtime sends a frame only when it changes, so the UI's start request also carries the
-/// frame its snapshot shows: a window that starts listening after that frame went out still has it.
+/// The runtime sends a frame only when it changes, so the answer to the UI's start request also
+/// carries the frame on show: a window that starts listening after that frame went out still has it.
 pub(super) fn include_shown_oled_frame(
     playback: &PlaybackRuntime,
     messages: &mut Vec<RunnerMessage>,

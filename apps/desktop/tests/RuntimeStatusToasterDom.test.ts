@@ -26,7 +26,7 @@ const errorStatus = (requestId: string): RuntimeStatus => ({
 const view = (status: RuntimeStatus | null) =>
   createElement(RuntimeStatusToaster, {
     status,
-    oledFrameFault: null,
+    oledFrameInvalid: false,
     oledFrameAvailable: true,
   });
 

@@ -1,24 +1,42 @@
 import {
-  createOledFrameRevision,
   GRID_HEIGHT,
   GRID_WIDTH,
   OLED_HEIGHT,
   OLED_WIDTH,
-  type NativeRuntimeSnapshot,
+  type RuntimeHostMessage,
   type RuntimeOledFrameMessage,
   type RuntimeRunnerMessage,
 } from '@octessera/device-contracts';
 import type { AudioLoadStatus } from '../src/audio/audioLoadEvents';
+import type { RuntimeRunnerClient } from '../src/runtime/runner/tauriCoreRunner';
 import { createSimulatorRuntime } from '../src/runtime/simulatorRuntime';
 
 const FRAME_BYTES = OLED_WIDTH * OLED_HEIGHT * 2;
 
 export type Harness = {
   runtime: ReturnType<typeof createSimulatorRuntime>;
-  setResponse: (messages: RuntimeRunnerMessage[], seq?: number) => void;
-  emitAsync: (seq: number, messages: RuntimeRunnerMessage[]) => void;
+  setOutput: (messages: RuntimeRunnerMessage[]) => void;
+  emit: (messages: RuntimeRunnerMessage[]) => void;
   emitAudioLoad: (status: AudioLoadStatus) => void;
 };
+
+/** A native runtime whose answer to each message goes out as an event, before it acknowledges. */
+export function fakeRunner(
+  answer: (message: RuntimeHostMessage) => RuntimeRunnerMessage[],
+): RuntimeRunnerClient & { emit: Harness['emit'] } {
+  const handlers = new Set<Harness['emit']>();
+  const emit: Harness['emit'] = (messages) => {
+    for (const handler of handlers) handler(messages);
+  };
+  return {
+    emit,
+    dispatchRuntime: async (message) => emit(answer(message)),
+    listenRuntimeMessages: async (handler) => {
+      handlers.add(handler);
+      return () => handlers.delete(handler);
+    },
+  };
+}
 
 function base64(bytes: Uint8Array): string {
   let binary = '';
@@ -28,13 +46,9 @@ function base64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-export function oledFrame(
-  revision: number,
-  fill: number,
-): RuntimeOledFrameMessage {
+export function oledFrame(fill: number): RuntimeOledFrameMessage {
   return {
     type: 'oled_frame',
-    revision: createOledFrameRevision(revision),
     width: OLED_WIDTH,
     height: OLED_HEIGHT,
     format: 'rgb565be',
@@ -43,68 +57,37 @@ export function oledFrame(
 }
 
 export function snapshot(
-  revision: number | null,
   title = 'Boot',
   displayBrightness = 12,
 ): RuntimeRunnerMessage {
-  const snapshotFields = {
-    display: { title },
-    leds: {
-      width: GRID_WIDTH,
-      height: GRID_HEIGHT,
-      rgb: new Array<number>(GRID_WIDTH * GRID_HEIGHT * 3).fill(0),
-      active: new Array<boolean>(GRID_WIDTH * GRID_HEIGHT).fill(false),
-    },
-    gridInteraction: 'paint' as const,
-    neoKeyLeds: {
-      back: [221, 130, 205] as [number, number, number],
-      space: [221, 130, 205] as [number, number, number],
-      shift: [67, 68, 71] as [number, number, number],
-      fn: [67, 68, 71] as [number, number, number],
-    },
-    settings: {
-      displayBrightness,
-      buttonBrightness: 75,
-      masterVolume: 73,
-      autoSaveFlash: 'none' as const,
-      shiftHeld: false,
-      fnHeld: false,
-      combinedModifierHeld: false,
-      midi: {
-        enabled: false,
-        outId: null,
-        inId: null,
-        syncMode: 'internal' as const,
-        clockOutEnabled: false,
-      },
-    },
-  };
-  const withRevision =
-    revision === null
-      ? snapshotFields
-      : {
-          ...snapshotFields,
-          oledFrameRevision:
-            revision > 0
-              ? createOledFrameRevision(revision)
-              : (revision as unknown as NativeRuntimeSnapshot['oledFrameRevision']),
-        };
   return {
     type: 'snapshot',
-    snapshot: withRevision as NativeRuntimeSnapshot,
+    snapshot: {
+      display: { title },
+      leds: {
+        width: GRID_WIDTH,
+        height: GRID_HEIGHT,
+        rgb: new Array<number>(GRID_WIDTH * GRID_HEIGHT * 3).fill(0),
+        active: new Array<boolean>(GRID_WIDTH * GRID_HEIGHT).fill(false),
+      },
+      gridInteraction: 'paint',
+      neoKeyLeds: {
+        back: [221, 130, 205],
+        space: [221, 130, 205],
+        shift: [67, 68, 71],
+        fn: [67, 68, 71],
+      },
+      settings: { displayBrightness, buttonBrightness: 75 },
+    },
   };
 }
 
-export function harness(): Harness {
-  let response: RuntimeRunnerMessage[] = [];
-  let responseSeq = 0;
-  let emitAsync: Harness['emitAsync'] = () => {};
+export async function harness(): Promise<Harness> {
+  let output: RuntimeRunnerMessage[] = [];
   let emitAudioLoad: Harness['emitAudioLoad'] = () => {};
+  const runner = fakeRunner(() => output);
   const runtime = createSimulatorRuntime({
-    runtimeDispatch: async () => ({ seq: responseSeq, messages: response }),
-    asyncRuntimeBatchListener: (handler) => {
-      emitAsync = handler;
-    },
+    runner,
     audioLoadService: {
       listenAudioLoad: async (handler) => {
         emitAudioLoad = handler;
@@ -112,13 +95,14 @@ export function harness(): Harness {
       },
     },
   });
+  runtime.start();
+  await wait();
   return {
     runtime,
-    setResponse: (messages, seq = 0) => {
-      response = messages;
-      responseSeq = seq;
+    setOutput: (messages) => {
+      output = messages;
     },
-    emitAsync: (seq, messages) => emitAsync(seq, messages),
+    emit: runner.emit,
     emitAudioLoad: (status) => emitAudioLoad(status),
   };
 }
@@ -126,9 +110,8 @@ export function harness(): Harness {
 export async function send(
   harness: Harness,
   messages: RuntimeRunnerMessage[],
-  seq = 0,
 ): Promise<void> {
-  harness.setResponse(messages, seq);
+  harness.setOutput(messages);
   harness.runtime.dispatch({ type: 'grid_press', x: 1, y: 1 });
   await wait();
 }
@@ -137,9 +120,9 @@ export function pixelBytes(harness: Harness): Uint8Array {
   return harness.runtime.getSnapshot().frame.oled.pixels;
 }
 
-export async function acceptedHarness(revision = 1): Promise<Harness> {
-  const result = harness();
-  await send(result, [oledFrame(revision, 0x11), snapshot(revision)]);
+export async function shownFrameHarness(): Promise<Harness> {
+  const result = await harness();
+  await send(result, [oledFrame(0x11), snapshot()]);
   return result;
 }
 

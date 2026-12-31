@@ -1,15 +1,17 @@
 use super::queue::{queue_by_priority, run_command_batch, BatchStep};
 use super::{
     observe_accepted_snapshot_revision, periodic_snapshot_due, timed_display_snapshot_due,
-    xy_glide_tick_due, WorkerCommand, PLAYING_SNAPSHOT_INTERVAL_MS,
+    xy_glide_tick_due, RuntimeEmitter, WorkerCommand, PLAYING_SNAPSHOT_INTERVAL_MS,
 };
+use crate::host_adapter::AppExit;
 use playback_runtime::{
     CoreRunner, HostAdapter, HostMessage, MusicalEvent, NativeRunner, NativeRunnerConfig,
     PlaybackRuntime, RunnerMessage, RuntimeAdapterError, RuntimeConfig, RuntimePlatformRequest,
     SyncSource,
 };
+use serde_json::Value;
 use std::collections::VecDeque;
-use std::sync::mpsc;
+use std::sync::mpsc::{self, Sender};
 use std::time::{Duration, Instant};
 
 #[test]
@@ -265,6 +267,17 @@ fn failed_native_expiry_does_not_advance_desktop_cadence_until_retry() {
     );
     assert!(playback.last_snapshot_revision() > accepted_revision_before_failure);
     assert!(!timed_display_snapshot_due(deadline, cadence_at, &runner));
+}
+
+pub(super) struct ChannelEmitter(pub(super) Sender<Vec<Value>>);
+
+impl RuntimeEmitter for ChannelEmitter {
+    fn emit_runtime_messages(&self, messages: Vec<Value>) -> Result<(), String> {
+        let _ = self.0.send(messages);
+        Ok(())
+    }
+
+    fn exit_app(&self, _exit: AppExit) {}
 }
 
 #[derive(Default)]

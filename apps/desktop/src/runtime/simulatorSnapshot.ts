@@ -4,32 +4,22 @@ import {
   OLED_HEIGHT,
   OLED_WIDTH,
   type NeoKeyLeds,
-  type OledFrame,
-  type LocalBootstrapSnapshot,
-  type RuntimeSnapshot,
+  type NativeRuntimeSnapshot,
   type RuntimeStatus,
 } from '@octessera/device-contracts';
 import type { SimulatorSnapshot } from './types';
-import type { OledFrameCacheFault } from './oledFrameCache';
 
-type SnapshotAudioState = {
+type PresentedState = {
   audioLoad: import('../audio/audioLoadEvents').AudioLoadStatus;
   runtimeStatus: RuntimeStatus | null;
-  oledFrameFault?: OledFrameCacheFault | null;
-  oledFrameAvailable?: boolean;
+  oledFrameInvalid: boolean;
+  oledFrameAvailable: boolean;
+  oledPixels: Uint8Array;
 };
 
-export function createInitialRuntimeSnapshot(): LocalBootstrapSnapshot {
-  const blankOled: OledFrame = {
-    width: OLED_WIDTH,
-    height: OLED_HEIGHT,
-    format: 'rgb565be',
-    pixels: new Uint8Array(OLED_WIDTH * OLED_HEIGHT * 2),
-  };
+export function createInitialRuntimeSnapshot(): NativeRuntimeSnapshot {
   const ledCount = GRID_WIDTH * GRID_HEIGHT;
   return {
-    oled: blankOled,
-    oledFrameRevision: 0,
     leds: {
       width: GRID_WIDTH,
       height: GRID_HEIGHT,
@@ -48,28 +38,30 @@ export function createInitialRuntimeSnapshot(): LocalBootstrapSnapshot {
 }
 
 export function snapshotFromCore(
-  frame: RuntimeSnapshot | LocalBootstrapSnapshot,
-  audio: SnapshotAudioState,
-  oled: OledFrame,
+  frame: NativeRuntimeSnapshot,
+  state: PresentedState,
 ): SimulatorSnapshot {
   const settings = frame.settings;
-  const frameWithoutRevision = { ...frame };
-  if ('oledFrameRevision' in frameWithoutRevision) {
-    delete (frameWithoutRevision as { oledFrameRevision?: unknown })
-      .oledFrameRevision;
-  }
   return {
-    frame: { ...frameWithoutRevision, oled },
-    runtimeStatus: audio.runtimeStatus,
-    oledFrameFault: audio.oledFrameFault ?? null,
-    oledFrameAvailable: audio.oledFrameAvailable ?? false,
+    frame: {
+      ...frame,
+      oled: {
+        width: OLED_WIDTH,
+        height: OLED_HEIGHT,
+        format: 'rgb565be',
+        pixels: state.oledPixels,
+      },
+    },
+    runtimeStatus: state.runtimeStatus,
+    oledFrameInvalid: state.oledFrameInvalid,
+    oledFrameAvailable: state.oledFrameAvailable,
     neoKeyLeds: scaleNeoKeyLeds(
       frame.neoKeyLeds,
       settings?.buttonBrightness,
       settings?.ledsDimmed ?? false,
     ),
     displayBrightness: settings?.displayBrightness ?? 12,
-    audioLoad: audio.audioLoad,
+    audioLoad: state.audioLoad,
   };
 }
 

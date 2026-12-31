@@ -1,18 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {
-  createOledFrameRevision,
-  type RuntimeRunnerMessage,
-} from '@octessera/device-contracts';
+import type { RuntimeRunnerMessage } from '@octessera/device-contracts';
 import { createSimulatorRuntime } from '../src/runtime/simulatorRuntime';
 import type { AudioLoadStatus } from '../src/audio/audioLoadEvents';
-import type { RuntimeMessagesBatch } from '../src/runtime/runner/tauriCoreRunner';
-import { oledFrame, snapshot } from './simulatorRuntimeOledHarness';
+import { fakeRunner, oledFrame, snapshot } from './simulatorRuntimeOledHarness';
 
 const CONTRACT_RUNNER_MESSAGES: RuntimeRunnerMessage[] = [
   {
     type: 'oled_frame',
-    revision: createOledFrameRevision(1),
     width: 128,
     height: 128,
     format: 'rgb565be',
@@ -35,7 +30,6 @@ const CONTRACT_RUNNER_MESSAGES: RuntimeRunnerMessage[] = [
         shift: [67, 68, 71],
         fn: [67, 68, 71],
       },
-      oledFrameRevision: createOledFrameRevision(1),
     },
   },
   {
@@ -73,10 +67,10 @@ test('simulator preserves native message ordering in one published response', as
     runtimeStatus: string | null;
   }> = [];
   const runtime = createSimulatorRuntime({
-    runtimeDispatch: async (message) => {
+    runner: fakeRunner((message) => {
       seen.push({ type: message.type });
-      return { seq: 0, messages: CONTRACT_RUNNER_MESSAGES };
-    },
+      return CONTRACT_RUNNER_MESSAGES;
+    }),
   });
   runtime.subscribe((snapshot) => {
     published.push({
@@ -85,11 +79,16 @@ test('simulator preserves native message ordering in one published response', as
       runtimeStatus: snapshot.runtimeStatus?.state ?? null,
     });
   });
+  runtime.start();
+  await waitTurn();
 
   runtime.dispatch({ type: 'grid_press', x: 2, y: 5 });
   await waitTurn();
 
-  assert.deepEqual(seen, [{ type: 'device_input' }]);
+  assert.deepEqual(seen, [
+    { type: 'transport_pulse_step' },
+    { type: 'device_input' },
+  ]);
   assert.deepEqual(published.at(-1), {
     title: 'Build',
     oledAvailable: true,
@@ -99,31 +98,33 @@ test('simulator preserves native message ordering in one published response', as
 
 test('simulator routes native OLED and status updates without desktop interpretation', async () => {
   const runtime = createSimulatorRuntime({
-    runtimeDispatch: async () => ({
-      seq: 0,
-      messages: [
-        getRunnerMessage('oled_frame'),
-        getRunnerMessage('snapshot'),
-        {
-          type: 'runtime_status',
-          status: {
-            state: 'error',
-            transport: 'stopped',
-            currentPpqnPulse: 0,
-            pendingResync: false,
-            syncSource: 'internal',
-            error: {
-              domain: 'audio',
-              code: 'operation_failed',
-              operation: 'audio_thread',
-              recovery: 'stop_and_silence',
-              message: 'audio stopped',
+    runner: fakeRunner(
+      () =>
+        [
+          getRunnerMessage('oled_frame'),
+          getRunnerMessage('snapshot'),
+          {
+            type: 'runtime_status',
+            status: {
+              state: 'error',
+              transport: 'stopped',
+              currentPpqnPulse: 0,
+              pendingResync: false,
+              syncSource: 'internal',
+              error: {
+                domain: 'audio',
+                code: 'operation_failed',
+                operation: 'audio_thread',
+                recovery: 'stop_and_silence',
+                message: 'audio stopped',
+              },
             },
           },
-        },
-      ] satisfies RuntimeRunnerMessage[],
-    }),
+        ] satisfies RuntimeRunnerMessage[],
+    ),
   });
+  runtime.start();
+  await waitTurn();
 
   runtime.dispatch({ type: 'grid_press', x: 1, y: 1 });
   await waitTurn();
@@ -143,8 +144,10 @@ test('simulator does not create a desktop fallback for native output messages', 
     { type: 'audio_commands', commands: [] },
   ] as unknown as RuntimeRunnerMessage[];
   const runtime = createSimulatorRuntime({
-    runtimeDispatch: async () => ({ seq: 0, messages: outputMessages }),
+    runner: fakeRunner(() => outputMessages),
   });
+  runtime.start();
+  await waitTurn();
 
   runtime.dispatch({ type: 'grid_press', x: 1, y: 1 });
   await waitTurn();
@@ -156,16 +159,18 @@ test('simulator does not create a desktop fallback for native output messages', 
 });
 
 test('simulator teardown stops transport and native subscriptions', async () => {
-  let emitAsync: (
-    seq: number,
-    messages: RuntimeRunnerMessage[],
-  ) => void = () => {};
+  let emit: (messages: RuntimeRunnerMessage[]) => void = () => {};
   let emitAudioLoad: (status: AudioLoadStatus) => void = () => {};
   let unlistenCount = 0;
   const runtime = createSimulatorRuntime({
-    runtimeDispatch: async () => ({ seq: 0, messages: [] }),
-    asyncRuntimeBatchListener: (handler) => {
-      emitAsync = handler;
+    runner: {
+      dispatchRuntime: async () => {},
+      listenRuntimeMessages: async (handler) => {
+        emit = handler;
+        return () => {
+          unlistenCount += 1;
+        };
+      },
     },
     audioLoadService: {
       listenAudioLoad: async (handler) => {
@@ -182,7 +187,7 @@ test('simulator teardown stops transport and native subscriptions', async () => 
   await waitTurn();
   runtime.stop();
   const afterStop = runtime.getSnapshot();
-  emitAsync(1, [getRunnerMessage('runtime_status')]);
+  emit([getRunnerMessage('runtime_status')]);
   emitAudioLoad({
     ratio: 1,
     workerUtilization: 1,
@@ -190,7 +195,7 @@ test('simulator teardown stops transport and native subscriptions', async () => 
   });
   await waitTurn();
 
-  assert.equal(unlistenCount, 1);
+  assert.equal(unlistenCount, 2);
   assert.equal(runtime.getSnapshot().runtimeStatus, afterStop.runtimeStatus);
   assert.deepEqual(runtime.getSnapshot().audioLoad, {
     ratio: 0,
@@ -202,10 +207,10 @@ test('simulator teardown stops transport and native subscriptions', async () => 
 test('semantic encoder actions use the direct encoder batching route', async () => {
   const seen: Array<{ type: string; input?: unknown }> = [];
   const runtime = createSimulatorRuntime({
-    runtimeDispatch: async (message) => {
+    runner: fakeRunner((message) => {
       seen.push(message);
-      return { seq: 0, messages: [] };
-    },
+      return [];
+    }),
   });
 
   runtime.dispatch({ type: 'encoder_turn', id: 'main', delta: 1 });
@@ -224,7 +229,7 @@ test('semantic encoder actions use the direct encoder batching route', async () 
 test('desktop applies an audio load message to aggregate and missed-quantum presentation', async () => {
   let emitAudioLoad: (status: AudioLoadStatus) => void = () => {};
   const runtime = createSimulatorRuntime({
-    runtimeDispatch: async () => ({ seq: 0, messages: [] }),
+    runner: fakeRunner(() => []),
     audioLoadService: {
       listenAudioLoad: async (handler) => {
         emitAudioLoad = handler;
@@ -254,74 +259,67 @@ test('desktop applies an audio load message to aggregate and missed-quantum pres
   assert.equal(published.at(-1), true);
 });
 
-function deferredDispatchRuntime() {
-  let emitAsync: (
-    seq: number,
-    messages: RuntimeRunnerMessage[],
-  ) => void = () => {};
-  let reply: (batch: RuntimeMessagesBatch) => void = () => {};
-  const runtime = createSimulatorRuntime({
-    runtimeDispatch: () =>
-      new Promise((resolve) => {
-        reply = resolve;
+test('events show at once while an input is on its way, and its acknowledgement changes nothing', async () => {
+  let acknowledge: () => void = () => {};
+  const runner = {
+    ...fakeRunner(() => []),
+    dispatchRuntime: () =>
+      new Promise<void>((resolve) => {
+        acknowledge = resolve;
       }),
-    asyncRuntimeBatchListener: (handler) => {
-      emitAsync = handler;
-    },
-  });
+  };
+  const runtime = createSimulatorRuntime({ runner });
+  runtime.start();
+  await waitTurn();
   const titles: string[] = [];
   runtime.subscribe((current) => titles.push(current.frame.display.title));
-  return {
-    runtime,
-    titles,
-    emitAsync: (seq: number, messages: RuntimeRunnerMessage[]) =>
-      emitAsync(seq, messages),
-    reply: (batch: RuntimeMessagesBatch) => reply(batch),
-  };
-}
 
-test('an async batch emitted before a direct reply is not replayed over it', async () => {
-  const result = deferredDispatchRuntime();
-
-  result.runtime.dispatch({ type: 'grid_press', x: 1, y: 1 });
-  result.emitAsync(1, [oledFrame(1, 0x11), snapshot(1, 'Stopped')]);
-  result.reply({ seq: 1, messages: [snapshot(1, 'Playing')] });
-  await new Promise((resolve) => setTimeout(resolve, 200));
-
-  const current = result.runtime.getSnapshot();
-  assert.deepEqual(result.titles.slice(1), ['Playing']);
-  assert.equal(current.frame.display.title, 'Playing');
-  assert.equal(current.oledFrameFault, null);
-  assert.ok(current.frame.oled.pixels.every((byte) => byte === 0x11));
-});
-
-test('an older async batch arriving after a direct reply keeps only its frame', async () => {
-  const result = deferredDispatchRuntime();
-
-  result.runtime.dispatch({ type: 'grid_press', x: 1, y: 1 });
-  result.reply({ seq: 2, messages: [snapshot(1, 'Playing')] });
+  runtime.dispatch({ type: 'grid_press', x: 1, y: 1 });
+  runner.emit([oledFrame(0x11), snapshot('Stopped')]);
+  runner.emit([snapshot('Playing')]);
+  assert.deepEqual(titles.slice(1), ['Stopped', 'Playing']);
+  acknowledge();
   await waitTurn();
-  result.emitAsync(2, [oledFrame(1, 0x22), snapshot(1, 'Stopped')]);
-  result.emitAsync(3, [snapshot(1, 'After')]);
-  await new Promise((resolve) => setTimeout(resolve, 200));
 
-  const current = result.runtime.getSnapshot();
-  assert.deepEqual(result.titles.slice(1), ['Playing', 'After']);
-  assert.equal(current.oledFrameFault, null);
-  assert.ok(current.frame.oled.pixels.every((byte) => byte === 0x22));
+  assert.deepEqual(titles.slice(1), ['Stopped', 'Playing']);
+  assert.equal(runtime.getSnapshot().frame.oled.pixels[0], 0x11);
 });
 
-test('simulator requires the native dispatch boundary', () => {
+test('an input acknowledged before its event still shows, and lets the next one go', async () => {
+  const seen: string[] = [];
+  const runner = {
+    ...fakeRunner(() => []),
+    dispatchRuntime: async (message: { type: string }) => {
+      seen.push(message.type);
+    },
+  };
+  const runtime = createSimulatorRuntime({ runner });
+  runtime.start();
+  await waitTurn();
+
+  runtime.dispatch({ type: 'grid_press', x: 1, y: 1 });
+  runtime.dispatch({ type: 'grid_release', x: 1, y: 1 });
+  await waitTurn();
+  assert.equal(seen.length, 3);
+  runner.emit([snapshot('Late')]);
+
+  assert.equal(runtime.getSnapshot().frame.display.title, 'Late');
+});
+
+test('simulator requires the native runner', () => {
   assert.throws(
     () => createSimulatorRuntime(),
-    /requires Tauri native runtime or an injected native dispatch/,
+    /requires Tauri native runtime or an injected native runner/,
   );
 });
 
 test('simulator surfaces a failed runtime dispatch as a status toast error', async () => {
   const runtime = createSimulatorRuntime({
-    runtimeDispatch: async () => {
-      throw new Error('ipc down');
+    runner: {
+      ...fakeRunner(() => []),
+      dispatchRuntime: async () => {
+        throw new Error('ipc down');
+      },
     },
   });
   const originalError = console.error;

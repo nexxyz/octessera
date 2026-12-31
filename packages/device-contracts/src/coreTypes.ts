@@ -35,11 +35,7 @@ export type OledFrame = {
   pixels: Uint8Array;
 };
 
-export type OledFrameRevision = number & {
-  readonly __oledFrameRevision: unique symbol;
-};
-
-export type RuntimeSnapshotFields = {
+export type NativeRuntimeSnapshot = {
   display: DisplayFrame;
   leds: LedMatrixFrame;
   gridInteraction: GridInteraction;
@@ -73,15 +69,6 @@ export type RuntimeSnapshotSettings = {
   ledsDimmed?: boolean;
 };
 
-export type NativeRuntimeSnapshot = RuntimeSnapshotFields & {
-  oledFrameRevision: OledFrameRevision;
-};
-
-export type RuntimeSnapshot = RuntimeSnapshotFields & {
+export type RuntimeSnapshot = NativeRuntimeSnapshot & {
   oled: OledFrame;
-};
-
-export type LocalBootstrapSnapshot = RuntimeSnapshotFields & {
-  oled: OledFrame;
-  oledFrameRevision: 0;
 };

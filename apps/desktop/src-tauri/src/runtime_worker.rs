@@ -1,8 +1,6 @@
 use crate::audio_thread::OutputReport;
 use crate::host_adapter::DesktopPlaybackHostAdapter;
-use crate::types::{
-    encode_runtime_responses, RuntimeMessagesPayload, RUNTIME_MESSAGES_EVENT, RUNTIME_UI_REFRESH_MS,
-};
+use crate::types::{encode_runtime_responses, RUNTIME_MESSAGES_EVENT, RUNTIME_UI_REFRESH_MS};
 use playback_runtime::{
     HostAdapter, HostMessage, NativeRunner, PlaybackRuntime, RunnerMessage, RuntimeAdapterError,
     RuntimeIngest, RuntimePresentationMetrics, RuntimeTransportState, SyncSource,
@@ -43,15 +41,8 @@ const XY_GLIDE_TICK: Duration = Duration::from_millis(8);
 /// the boards to reach the engine before their frame is rendered.
 const DESKTOP_SEQUENCED_OUTPUT_DELAY: Duration = Duration::from_millis(30);
 
-/// A direct reply, with the sequence number of the last runtime batch emitted before it.
-#[derive(Debug, PartialEq)]
-pub(crate) struct DispatchReply {
-    pub(crate) seq: u64,
-    pub(crate) messages: Vec<RunnerMessage>,
-}
-
 pub(crate) enum WorkerCommand {
-    Dispatch(HostMessage, Sender<Result<DispatchReply, String>>),
+    Dispatch(HostMessage, Sender<Result<(), String>>),
     NativeMidiRealtime(Vec<u8>, Instant),
     NativeMidiControlChange(playback_runtime::MidiControlChange),
     NativeMidiNote(playback_runtime::MidiNote),
@@ -68,7 +59,6 @@ pub(crate) struct RuntimeWorker {
     audio_failure_rx: Receiver<RuntimeAdapterError>,
     output_report_rx: Receiver<OutputReport>,
     audio_prep_result_rx: Receiver<HostMessage>,
-    next_runtime_seq: u64,
     playback: PlaybackRuntime,
     runner: NativeRunner,
     adapter: DesktopPlaybackHostAdapter,
@@ -97,7 +87,6 @@ impl RuntimeWorker {
             audio_failure_rx,
             output_report_rx,
             audio_prep_result_rx,
-            next_runtime_seq: 0,
             playback: desktop_playback_runtime(),
             runner: NativeRunner::new_with_unbuilt_menu(desktop_native_runner_config())
                 .expect("native runner should initialize"),

@@ -2,14 +2,14 @@
 //! frame, turns a held Arp key while the transport is stopped, and writes its save on exit. When
 //! the turns land is `advance_clock`'s `a_stopped_worker_ticks_the_runner_at_the_arp_turn`.
 
-use super::super::{desktop_native_runner_config, RuntimeEmitter, RuntimeWorker, WorkerCommand};
+use super::super::{desktop_native_runner_config, RuntimeWorker, WorkerCommand};
+use super::ChannelEmitter;
 use crate::audio_prep_service::spawn_desktop_audio_control;
 use crate::desktop_platform_service::spawn_desktop_platform_service;
-use crate::host_adapter::{AppExit, DesktopHostAudioState, DesktopPlaybackHostAdapter};
+use crate::host_adapter::{DesktopHostAudioState, DesktopPlaybackHostAdapter};
 use crate::recording::DesktopRecording;
-use crate::types::RuntimeMessagesPayload;
 use playback_runtime::scenario::{grid, ScenarioBuilder, SetupStep};
-use playback_runtime::HostMessage;
+use playback_runtime::{HostMessage, SyncSource};
 use rodio_engine_source::{event_queue, EngineEvent, EngineEventReceiver};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
@@ -17,17 +17,6 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
-
-struct ChannelEmitter(Sender<RuntimeMessagesPayload>);
-
-impl RuntimeEmitter for ChannelEmitter {
-    fn emit_runtime_messages(&self, payload: RuntimeMessagesPayload) -> Result<(), String> {
-        let _ = self.0.send(payload);
-        Ok(())
-    }
-
-    fn exit_app(&self, _exit: AppExit) {}
-}
 
 /// The shipped patch with L1 on Keys and its Arp on Up, and Auto Save on.
 pub(super) fn arp_keys_patch() -> Value {
@@ -86,16 +75,12 @@ fn held_key_turns(engine: &mut EngineEventReceiver, count: usize) -> Vec<u8> {
 }
 
 /// Waits for the first snapshot the worker emits that `wanted` accepts.
-fn next_snapshot(
-    payloads: &Receiver<RuntimeMessagesPayload>,
-    wanted: impl Fn(&Value) -> bool,
-) -> Value {
+fn next_snapshot(batches: &Receiver<Vec<Value>>, wanted: impl Fn(&Value) -> bool) -> Value {
     loop {
-        let payload = payloads
+        let messages = batches
             .recv_timeout(Duration::from_secs(10))
             .expect("the worker emitted no wanted snapshot");
-        if let Some(snapshot) = payload
-            .messages
+        if let Some(snapshot) = messages
             .into_iter()
             .filter(|message| message["type"] == "snapshot")
             .map(|message| message["snapshot"].clone())
@@ -119,7 +104,7 @@ fn device_input(input: Value) -> WorkerCommand {
 struct RunningWorker {
     root: PathBuf,
     commands: Sender<WorkerCommand>,
-    payloads: Receiver<RuntimeMessagesPayload>,
+    batches: Receiver<Vec<Value>>,
     engine: EngineEventReceiver,
     thread: JoinHandle<()>,
 }
@@ -155,14 +140,14 @@ impl RunningWorker {
             store,
             platform_service.request_tx,
         );
-        let (payload_tx, payloads) = mpsc::channel();
+        let (batch_tx, batches) = mpsc::channel();
         let (_audio_failure_tx, audio_failure_rx) = mpsc::channel();
         let (_output_report_tx, output_report_rx) = mpsc::channel();
         let (commands, command_rx) = mpsc::channel();
         let platform_service_result_rx = platform_service.result_rx;
         let thread = std::thread::spawn(move || {
             RuntimeWorker::new(
-                Arc::new(ChannelEmitter(payload_tx)),
+                Arc::new(ChannelEmitter(batch_tx)),
                 audio_failure_rx,
                 output_report_rx,
                 audio_prep_result_rx,
@@ -174,7 +159,7 @@ impl RunningWorker {
         Self {
             root,
             commands,
-            payloads,
+            batches,
             engine,
             thread,
         }
@@ -196,9 +181,9 @@ fn the_worker_loop_shows_a_frame_turns_a_stopped_arp_and_saves_on_exit() {
     let config = arp_keys_patch();
     let mut worker = RunningWorker::start(&config);
 
-    let first_frame = next_snapshot(&worker.payloads, |_| true);
+    let first_frame = next_snapshot(&worker.batches, |_| true);
     assert!(first_frame["display"].is_object(), "{first_frame}");
-    next_snapshot(&worker.payloads, |snapshot| {
+    next_snapshot(&worker.batches, |snapshot| {
         snapshot["activeBehavior"] == "keys" && snapshot["display"]["splash"] == ""
     });
 
@@ -220,6 +205,40 @@ fn the_worker_loop_shows_a_frame_turns_a_stopped_arp_and_saves_on_exit() {
     );
 }
 
+/// The UI hears a command's output on the worker's one event stream; the answer to its request
+/// carries none.
+#[test]
+fn a_dispatch_sends_its_output_as_a_batch_and_the_ui_start_brings_the_frame_on_show() {
+    let worker = RunningWorker::start(&playback_runtime::desktop_default_config());
+    next_snapshot(&worker.batches, |snapshot| {
+        snapshot["display"]["splash"] == ""
+    });
+    worker.batches.try_iter().for_each(drop);
+    let (reply, replied) = mpsc::channel();
+    worker
+        .commands
+        .send(WorkerCommand::Dispatch(
+            HostMessage::TransportPulseStep {
+                pulses: 0,
+                source: SyncSource::Internal,
+                at_ppqn_pulse: None,
+                request_snapshot: Some(true),
+            },
+            reply,
+        ))
+        .unwrap();
+
+    assert_eq!(replied.recv_timeout(Duration::from_secs(10)), Ok(Ok(())));
+    let batches: Vec<_> = worker.batches.try_iter().collect();
+    let shown = batches.iter().any(|batch| {
+        let position = |kind: &str| batch.iter().position(|message| message["type"] == kind);
+        matches!((position("oled_frame"), position("snapshot")), (Some(frame), Some(snapshot))
+            if frame < snapshot)
+    });
+    assert!(shown, "no batch brought the frame with its snapshot");
+    worker.quit();
+}
+
 #[test]
 fn quitting_right_after_a_tile_press_saves_the_press() {
     let mut patch = ScenarioBuilder::from_payload(
@@ -237,7 +256,7 @@ fn quitting_right_after_a_tile_press_saves_the_press() {
     let documents = playback_runtime::split_system_patch_documents(&config).unwrap();
     assert_eq!(tile(&documents.patch), false);
     let worker = RunningWorker::start(&config);
-    next_snapshot(&worker.payloads, |snapshot| {
+    next_snapshot(&worker.batches, |snapshot| {
         snapshot["activeBehavior"] == "sequencer" && snapshot["display"]["splash"] == ""
     });
 

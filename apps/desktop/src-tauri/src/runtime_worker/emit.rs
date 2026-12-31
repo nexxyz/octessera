@@ -1,26 +1,27 @@
-use super::{
-    encode_runtime_responses, RuntimeMessagesPayload, RuntimeWorker, RUNTIME_MESSAGES_EVENT,
-};
+use super::{encode_runtime_responses, RuntimeWorker, RUNTIME_MESSAGES_EVENT};
 use crate::audio_thread::OutputReport;
 use crate::host_adapter::AppExit;
 use playback_runtime::{
     HostMessage, RunnerMessage, RuntimeErrorCode, RuntimeErrorDomain, RuntimeErrorFacts,
     RuntimeIngest, RuntimeOperation,
 };
+use serde_json::Value;
 use std::time::Duration;
 #[cfg(debug_assertions)]
 use std::time::Instant;
 use tauri::Emitter;
 
-/// Where the worker's message batches go, and who closes the app after a shutdown request.
+/// Where the worker's message batches go, and who closes the app after a shutdown request. Only
+/// the worker's thread emits while it runs, and Tauri keeps one thread's events in order, so the
+/// UI applies each batch as it arrives.
 pub(crate) trait RuntimeEmitter: Send + Sync {
-    fn emit_runtime_messages(&self, payload: RuntimeMessagesPayload) -> Result<(), String>;
+    fn emit_runtime_messages(&self, messages: Vec<Value>) -> Result<(), String>;
     fn exit_app(&self, exit: AppExit);
 }
 
 impl RuntimeEmitter for tauri::AppHandle {
-    fn emit_runtime_messages(&self, payload: RuntimeMessagesPayload) -> Result<(), String> {
-        self.emit(RUNTIME_MESSAGES_EVENT, payload)
+    fn emit_runtime_messages(&self, messages: Vec<Value>) -> Result<(), String> {
+        self.emit(RUNTIME_MESSAGES_EVENT, messages)
             .map_err(|e| format!("failed to emit runtime messages: {e}"))
     }
 
@@ -134,12 +135,7 @@ impl RuntimeWorker {
             self.perf.record_emit(started_at.elapsed());
             return Ok(());
         }
-        self.next_runtime_seq = self.next_runtime_seq.saturating_add(1);
-        let payload = RuntimeMessagesPayload {
-            seq: self.next_runtime_seq,
-            messages: values,
-        };
-        self.emitter.emit_runtime_messages(payload)?;
+        self.emitter.emit_runtime_messages(values)?;
         self.playback
             .clear_error(playback_runtime::RuntimeOperation::RuntimeEmission);
         self.maybe_exit_after_shutdown_request();

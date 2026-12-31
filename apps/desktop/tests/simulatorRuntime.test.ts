@@ -1,19 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  GRID_HEIGHT,
-  GRID_WIDTH,
-  createOledFrameRevision,
-} from '@octessera/device-contracts';
-import {
-  createSimulatorRuntime,
-  shouldApplyRuntimeBatch,
-} from '../src/runtime/simulatorRuntime';
+import { GRID_HEIGHT, GRID_WIDTH } from '@octessera/device-contracts';
+import { createSimulatorRuntime } from '../src/runtime/simulatorRuntime';
 import { scaleNeoKeyLeds } from '../src/runtime/simulatorSnapshot';
-import type {
-  NeoKeyLeds,
-  RuntimeRunnerMessage,
-} from '@octessera/device-contracts';
+import type { NeoKeyLeds } from '@octessera/device-contracts';
+import { fakeRunner } from './simulatorRuntimeOledHarness';
 
 function waitMicrotask(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
@@ -63,51 +54,24 @@ function snapshotMessage(
           clockOutEnabled: false,
         },
       },
-      oledFrameRevision: createOledFrameRevision(1),
     },
   };
 }
 
-test('runtime requires Tauri native runtime or injected dispatch', () => {
+test('runtime requires Tauri native runtime or an injected runner', () => {
   assert.throws(
     () => createSimulatorRuntime(),
-    /requires Tauri native runtime or an injected native dispatch/,
-  );
-});
-
-test('fault-bearing runtime batches bypass stale display suppression', () => {
-  const fault = {
-    type: 'runtime_status' as const,
-    status: {
-      state: 'error' as const,
-      transport: 'stopped' as const,
-      currentPpqnPulse: 0,
-      pendingResync: false,
-      syncSource: 'internal' as const,
-      error: {
-        domain: 'audio' as const,
-        code: 'operation_failed' as const,
-        operation: 'audio_thread' as const,
-        recovery: 'stop_and_silence' as const,
-        message: 'audio stopped',
-      },
-    },
-  } satisfies RuntimeRunnerMessage;
-
-  assert.equal(shouldApplyRuntimeBatch(4, 5, 10, 100, [fault]), true);
-  assert.equal(
-    shouldApplyRuntimeBatch(4, 5, 10, 100, [snapshotMessage()]),
-    false,
+    /requires Tauri native runtime or an injected native runner/,
   );
 });
 
 test('runtime dispatches hardware input through native dispatch', async () => {
   const seen: any[] = [];
   const runtime = createSimulatorRuntime({
-    runtimeDispatch: async (message) => {
+    runner: fakeRunner((message) => {
       seen.push(message);
-      return { seq: 0, messages: [snapshotMessage()] };
-    },
+      return [snapshotMessage()];
+    }),
   });
 
   runtime.dispatch({ type: 'grid_press', x: 1, y: 2 });
@@ -123,10 +87,10 @@ test('runtime start requests an initial native snapshot', async () => {
   const seen: any[] = [];
   let snapshots = 0;
   const runtime = createSimulatorRuntime({
-    runtimeDispatch: async (message) => {
+    runner: fakeRunner((message) => {
       seen.push(message);
-      return { seq: 0, messages: [snapshotMessage()] };
-    },
+      return [snapshotMessage()];
+    }),
   });
   runtime.subscribe(() => (snapshots += 1));
 
@@ -140,10 +104,10 @@ test('runtime start requests an initial native snapshot', async () => {
 test('runtime coalesces encoder turn bursts', async () => {
   const seen: any[] = [];
   const runtime = createSimulatorRuntime({
-    runtimeDispatch: async (message) => {
+    runner: fakeRunner((message) => {
       seen.push(message);
-      return { seq: 0, messages: [snapshotMessage()] };
-    },
+      return [snapshotMessage()];
+    }),
   });
 
   runtime.dispatch({ type: 'encoder_turn', id: 'main', delta: 1 });
@@ -166,10 +130,10 @@ test('runtime coalesces encoder turn bursts', async () => {
 test('runtime preserves encoder direction reversals for main and aux', async () => {
   const seen: any[] = [];
   const runtime = createSimulatorRuntime({
-    runtimeDispatch: async (message) => {
+    runner: fakeRunner((message) => {
       seen.push(message);
-      return { seq: 0, messages: [snapshotMessage()] };
-    },
+      return [snapshotMessage()];
+    }),
   });
 
   runtime.dispatch({ type: 'encoder_turn', id: 'main', delta: 1 });
@@ -204,17 +168,15 @@ test('runtime coalesces encoder turns while a dispatch is in flight', async () =
   const seen: any[] = [];
   const releaseFirst: Array<() => void> = [];
   const runtime = createSimulatorRuntime({
-    runtimeDispatch: (message) =>
-      new Promise((resolve) => {
-        seen.push(message);
-        if (seen.length === 1) {
-          releaseFirst.push(() =>
-            resolve({ seq: 0, messages: [snapshotMessage()] }),
-          );
-          return;
-        }
-        resolve({ seq: 0, messages: [snapshotMessage()] });
-      }),
+    runner: {
+      ...fakeRunner(() => []),
+      dispatchRuntime: (message) =>
+        new Promise((resolve) => {
+          seen.push(message);
+          if (seen.length === 1) releaseFirst.push(resolve);
+          else resolve();
+        }),
+    },
   });
 
   runtime.dispatch({ type: 'encoder_turn', id: 'main', delta: 1 });
@@ -249,11 +211,10 @@ test('runtime coalesces encoder turns while a dispatch is in flight', async () =
 
 test('runtime applies native ledsDimmed to desktop NeoKey LEDs', async () => {
   const runtime = createSimulatorRuntime({
-    runtimeDispatch: async () => ({
-      seq: 0,
-      messages: [snapshotMessage({ ledsDimmed: true })],
-    }),
+    runner: fakeRunner(() => [snapshotMessage({ ledsDimmed: true })]),
   });
+  runtime.start();
+  await waitMicrotask();
 
   runtime.dispatch({ type: 'grid_press', x: 1, y: 2 });
   await waitMicrotask();
@@ -268,11 +229,10 @@ test('runtime applies native ledsDimmed to desktop NeoKey LEDs', async () => {
 
 test('display off does not dim desktop NeoKey LEDs', async () => {
   const runtime = createSimulatorRuntime({
-    runtimeDispatch: async () => ({
-      seq: 0,
-      messages: [snapshotMessage({ ledsDimmed: false })],
-    }),
+    runner: fakeRunner(() => [snapshotMessage({ ledsDimmed: false })]),
   });
+  runtime.start();
+  await waitMicrotask();
 
   runtime.dispatch({ type: 'grid_press', x: 1, y: 2 });
   await waitMicrotask();
@@ -308,29 +268,4 @@ test('desktop NeoKey basis-point scaling matches normal and dimmed brightness', 
       );
     }
   }
-});
-
-test('a direct reply without a snapshot keeps queued async batches until they apply', async () => {
-  let emitAsync: (
-    seq: number,
-    messages: RuntimeRunnerMessage[],
-  ) => void = () => {};
-  let release: () => void = () => {};
-  const runtime = createSimulatorRuntime({
-    runtimeDispatch: () =>
-      new Promise((resolve) => {
-        release = () => resolve({ seq: 5, messages: [] });
-      }),
-    asyncRuntimeBatchListener: (handler) => {
-      emitAsync = handler;
-    },
-  });
-  runtime.dispatch({ type: 'grid_press', x: 1, y: 1 });
-  const queued = snapshotMessage();
-  queued.snapshot.display.title = 'Queued';
-  emitAsync(3, [queued]);
-  release();
-  await new Promise((resolve) => setTimeout(resolve, 200));
-
-  assert.equal(runtime.getSnapshot().frame.display.title, 'Queued');
 });

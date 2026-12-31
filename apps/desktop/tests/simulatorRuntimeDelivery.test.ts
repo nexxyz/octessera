@@ -6,15 +6,12 @@ import type {
 } from '@octessera/device-contracts';
 import { oledFrame, snapshot, wait } from './simulatorRuntimeOledHarness';
 
-type Batch = { seq: number; messages: RuntimeRunnerMessage[] };
-type DispatchReply = Batch | Error;
-
-const SUPPRESSION_WINDOW_MS = 130;
+type Batch = RuntimeRunnerMessage[];
 
 const callbacks = new Map<number, (event: unknown) => void>();
 let nextCallback = 1;
 let calls: string[] = [];
-let replies: DispatchReply[] = [];
+let answers: Array<Batch | Error> = [];
 let emitRuntime: (batch: Batch) => void = () => {};
 let runtimeListenGate: Promise<void> = Promise.resolve();
 
@@ -44,9 +41,10 @@ Object.defineProperty(globalThis, 'window', {
         if (command === 'runtime_dispatch') {
           const message = args?.message as RuntimeHostMessage;
           calls.push(`dispatch:${message.type}`);
-          const reply = replies.shift() ?? { seq: 0, messages: [] };
-          if (reply instanceof Error) throw reply;
-          return reply;
+          const answer = answers.shift() ?? [];
+          if (answer instanceof Error) throw answer;
+          emitRuntime(answer);
+          return undefined;
         }
         return undefined;
       },
@@ -59,30 +57,27 @@ const { createSimulatorRuntime } =
 
 function reset(): void {
   calls = [];
-  replies = [];
+  answers = [];
   runtimeListenGate = Promise.resolve();
 }
 
-async function startedRuntime(startReply: Batch) {
+async function startedRuntime(startOutput: Batch) {
   reset();
-  replies.push(startReply);
+  answers.push(startOutput);
   const runtime = createSimulatorRuntime();
   runtime.start();
-  await wait(SUPPRESSION_WINDOW_MS);
+  await wait();
   return runtime;
 }
 
-test('start shows the snapshot and OLED frame its first request returns', async () => {
-  const runtime = await startedRuntime({
-    seq: 3,
-    messages: [oledFrame(1, 0x22), snapshot(1, 'Home')],
-  });
+test('start shows the snapshot and OLED frame its first request brings', async () => {
+  const runtime = await startedRuntime([oledFrame(0x22), snapshot('Home')]);
 
   const shown = runtime.getSnapshot();
   assert.equal(calls.includes('dispatch:transport_pulse_step'), true);
   assert.equal(shown.frame.display.title, 'Home');
   assert.equal(shown.oledFrameAvailable, true);
-  assert.equal(shown.oledFrameFault, null);
+  assert.equal(shown.oledFrameInvalid, false);
   assert.equal(shown.frame.oled.pixels[0], 0x22);
   runtime.stop();
 });
@@ -115,73 +110,54 @@ test('start sends its first request only once the runtime events are heard', asy
   runtime.stop();
 });
 
-test('runtime events apply in sequence order and an older one never rolls the display back', async () => {
-  const runtime = await startedRuntime({
-    seq: 1,
-    messages: [oledFrame(1, 0x11), snapshot(1, 'Home')],
-  });
+test('runtime events apply in the order they arrive', async () => {
+  const runtime = await startedRuntime([oledFrame(0x11), snapshot('Home')]);
 
-  emitRuntime({ seq: 3, messages: [oledFrame(2, 0x33), snapshot(2, 'New')] });
-  emitRuntime({ seq: 2, messages: [oledFrame(3, 0x44), snapshot(3, 'Old')] });
-  await wait();
+  emitRuntime([oledFrame(0x22), snapshot('First')]);
+  emitRuntime([oledFrame(0x33), snapshot('Second')]);
 
   const shown = runtime.getSnapshot();
-  assert.equal(shown.frame.display.title, 'New');
+  assert.equal(shown.frame.display.title, 'Second');
   assert.equal(shown.frame.oled.pixels[0], 0x33);
   runtime.stop();
 });
 
-test('an event older than the last reply lends only its OLED frame to the next snapshot', async () => {
-  const runtime = await startedRuntime({
-    seq: 5,
-    messages: [snapshot(2, 'Reply')],
-  });
-  assert.equal(runtime.getSnapshot().oledFrameAvailable, false);
+test('a runtime that stopped and started again listens anew', async () => {
+  const runtime = await startedRuntime([oledFrame(0x11), snapshot('Home')]);
+  runtime.stop();
+  emitRuntime([snapshot('While stopped')]);
+  assert.equal(runtime.getSnapshot().frame.display.title, 'Home');
 
-  emitRuntime({ seq: 4, messages: [oledFrame(2, 0x55), snapshot(2, 'Old')] });
+  answers.push([oledFrame(0x22), snapshot('Again')]);
+  runtime.start();
   await wait();
-  assert.equal(runtime.getSnapshot().frame.display.title, 'Reply');
-
-  emitRuntime({ seq: 6, messages: [snapshot(2, 'Later')] });
-  await wait();
-
-  const shown = runtime.getSnapshot();
-  assert.equal(shown.frame.display.title, 'Later');
-  assert.equal(shown.oledFrameAvailable, true);
-  assert.equal(shown.oledFrameFault, null);
-  assert.equal(shown.frame.oled.pixels[0], 0x55);
+  assert.equal(runtime.getSnapshot().frame.display.title, 'Again');
+  assert.equal(runtime.getSnapshot().frame.oled.pixels[0], 0x22);
   runtime.stop();
 });
 
 test('a runtime fault event reaches the status toast', async () => {
-  const runtime = await startedRuntime({
-    seq: 1,
-    messages: [oledFrame(1, 0x11), snapshot(1)],
-  });
+  const runtime = await startedRuntime([oledFrame(0x11), snapshot()]);
 
-  emitRuntime({
-    seq: 2,
-    messages: [
-      {
-        type: 'runtime_status',
-        status: {
-          state: 'error',
-          transport: 'stopped',
-          currentPpqnPulse: 0,
-          pendingResync: false,
-          syncSource: 'internal',
-          error: {
-            domain: 'audio',
-            code: 'operation_failed',
-            operation: 'audio_thread',
-            recovery: 'stop_and_silence',
-            message: 'audio stopped',
-          },
+  emitRuntime([
+    {
+      type: 'runtime_status',
+      status: {
+        state: 'error',
+        transport: 'stopped',
+        currentPpqnPulse: 0,
+        pendingResync: false,
+        syncSource: 'internal',
+        error: {
+          domain: 'audio',
+          code: 'operation_failed',
+          operation: 'audio_thread',
+          recovery: 'stop_and_silence',
+          message: 'audio stopped',
         },
       },
-    ],
-  });
-  await wait();
+    },
+  ]);
 
   assert.equal(
     runtime.getSnapshot().runtimeStatus?.error?.message,
@@ -191,12 +167,9 @@ test('a runtime fault event reaches the status toast', async () => {
 });
 
 test('an input that cannot reach the runtime shows a toast', async () => {
-  const runtime = await startedRuntime({
-    seq: 1,
-    messages: [oledFrame(1, 0x11), snapshot(1)],
-  });
+  const runtime = await startedRuntime([oledFrame(0x11), snapshot()]);
 
-  replies.push(new Error('worker gone'));
+  answers.push(new Error('worker gone'));
   const originalError = console.error;
   console.error = () => {};
   runtime.dispatch({ type: 'grid_press', x: 0, y: 0 });

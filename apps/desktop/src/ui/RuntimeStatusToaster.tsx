@@ -3,7 +3,6 @@ import type {
   RuntimeErrorMetadata,
   RuntimeStatus,
 } from '@octessera/device-contracts';
-import type { OledFrameCacheFault } from '../runtime/oledFrameCache';
 
 const TOAST_TIMEOUT_MS = 7000;
 
@@ -65,11 +64,11 @@ function runtimeErrorCopy(error: RuntimeErrorMetadata): {
 
 export function RuntimeStatusToaster({
   status,
-  oledFrameFault,
+  oledFrameInvalid,
   oledFrameAvailable,
 }: {
   status: RuntimeStatus | null;
-  oledFrameFault: OledFrameCacheFault | null;
+  oledFrameInvalid: boolean;
   oledFrameAvailable: boolean;
 }) {
   const error = status?.state === 'error' ? status.error : undefined;
@@ -137,11 +136,11 @@ export function RuntimeStatusToaster({
   }
 
   if (!error || !identity) {
-    if (!oledFrameFault) return null;
+    if (!oledFrameInvalid) return null;
     return (
       <aside className="runtime-status-region" aria-label="Runtime status">
         <div className="runtime-status-indicator" role="status">
-          {oledFaultCopy(oledFrameFault, oledFrameAvailable)}
+          {invalidOledFrameCopy(oledFrameAvailable)}
         </div>
       </aside>
     );
@@ -195,18 +194,8 @@ export function toastPaused(
   return pausedToast !== null && pausedToast === visible;
 }
 
-export function oledFaultCopy(
-  fault: OledFrameCacheFault,
-  frameAvailable: boolean,
-): string {
-  if (!frameAvailable) return 'OLED frame unavailable; showing blank display.';
-  return fault === 'missing'
-    ? 'OLED frame missing; showing last good frame.'
-    : fault === 'future'
-      ? 'OLED frame is ahead of the snapshot; showing last good frame.'
-      : fault === 'stale'
-        ? 'OLED frame is stale; showing last good frame.'
-        : fault === 'conflict'
-          ? 'OLED frame conflict; showing last good frame.'
-          : 'OLED frame invalid; showing last good frame.';
+export function invalidOledFrameCopy(frameAvailable: boolean): string {
+  return frameAvailable
+    ? 'OLED frame invalid; showing last good frame.'
+    : 'OLED frame unavailable; showing blank display.';
 }

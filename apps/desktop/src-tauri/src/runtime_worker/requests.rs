@@ -1,4 +1,5 @@
-use super::{DispatchReply, WorkerCommand};
+use super::{RuntimeEmitter, WorkerCommand};
+use crate::types::encode_runtime_responses;
 use playback_runtime::{
     HostMessage, RunnerMessage, RuntimeErrorCode, RuntimeErrorDomain, RuntimeErrorMetadata,
     RuntimeOperation, RuntimeRecovery, RuntimeStatus, RuntimeStatusState, RuntimeTransportState,
@@ -10,22 +11,23 @@ use std::time::Duration;
 /// Shorter than the UI's own IPC timeout, so the UI hears why instead of timing out.
 pub(crate) const DISPATCH_REPLY_TIMEOUT: Duration = Duration::from_secs(3);
 
-/// A worker that is gone answers with a runtime error status, which the UI shows like any other.
+/// For a worker that is gone this sends the UI a runtime error status, shown like any other.
 pub(crate) fn request_worker_dispatch(
     worker_tx: &Sender<WorkerCommand>,
+    emitter: &dyn RuntimeEmitter,
     message: HostMessage,
     timeout: Duration,
-) -> Result<DispatchReply, String> {
+) -> Result<(), String> {
     let (reply_tx, reply_rx) = mpsc::channel();
     if worker_tx
         .send(WorkerCommand::Dispatch(message, reply_tx))
         .is_err()
     {
-        return Ok(worker_stopped_reply());
+        return emit_worker_stopped(emitter);
     }
     match reply_rx.recv_timeout(timeout) {
         Ok(reply) => reply,
-        Err(RecvTimeoutError::Disconnected) => Ok(worker_stopped_reply()),
+        Err(RecvTimeoutError::Disconnected) => emit_worker_stopped(emitter),
         Err(RecvTimeoutError::Timeout) => Err(format!(
             "runtime worker did not answer within {} s",
             timeout.as_secs()
@@ -46,12 +48,9 @@ pub(crate) fn request_worker_exit_preparation(
         && done_rx.recv_timeout(timeout).is_ok()
 }
 
-/// A stopped worker emits no more batches, so the reply drops none.
-fn worker_stopped_reply() -> DispatchReply {
-    DispatchReply {
-        seq: 0,
-        messages: vec![worker_stopped_status()],
-    }
+/// A stopped worker emits no more batches, so this one comes last.
+fn emit_worker_stopped(emitter: &dyn RuntimeEmitter) -> Result<(), String> {
+    emitter.emit_runtime_messages(encode_runtime_responses(vec![worker_stopped_status()])?)
 }
 
 fn worker_stopped_status() -> RunnerMessage {

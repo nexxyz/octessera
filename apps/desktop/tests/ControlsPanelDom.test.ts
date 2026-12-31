@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import type { DeviceInput } from '@octessera/device-contracts';
 import { installDom, fire, mount } from './domTestSupport';
+import { fakeRunner } from './simulatorRuntimeOledHarness';
 
 const win = installDom();
 const { ControlsPanel } = await import('../src/ui/ControlsPanel');
@@ -11,7 +12,7 @@ const { createSimulatorRuntime } =
 
 function mountControls() {
   const snapshot = createSimulatorRuntime({
-    runtimeDispatch: async () => ({ seq: 0, messages: [] }),
+    runner: fakeRunner(() => []),
     audioLoadService: { listenAudioLoad: async () => () => {} },
   }).getSnapshot();
   const dispatched: DeviceInput[] = [];

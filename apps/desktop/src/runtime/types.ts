@@ -2,12 +2,11 @@ import type {
   RuntimeSnapshot,
   RuntimeStatus,
 } from '@octessera/device-contracts';
-import type { OledFrameCacheFault } from './oledFrameCache';
 
 export type SimulatorSnapshot = {
   frame: RuntimeSnapshot;
   runtimeStatus: RuntimeStatus | null;
-  oledFrameFault: OledFrameCacheFault | null;
+  oledFrameInvalid: boolean;
   oledFrameAvailable: boolean;
   neoKeyLeds: Record<
     'back' | 'space' | 'shift' | 'fn',

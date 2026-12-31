@@ -1,7 +1,6 @@
 export { GRID_DOMAIN } from "./coreTypes";
 export type {
   DeviceInput,
-  LocalBootstrapSnapshot,
   NativeRuntimeSnapshot,
   NeoKeyLeds,
   OledFrame,
@@ -21,8 +20,4 @@ export type {
   RuntimeOledFrameMessage,
   RuntimeRunnerMessage,
   RuntimeStatus,
-} from "./runtimeProtocol";
-export {
-  createOledFrameRevision,
-  isPositiveOledFrameRevision,
 } from "./runtimeProtocol";

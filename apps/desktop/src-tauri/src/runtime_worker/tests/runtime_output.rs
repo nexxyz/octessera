@@ -1,5 +1,5 @@
 //! What the worker sends the UI from the runtime's output: a latched fault over a fresh snapshot,
-//! no raw output for a broken one, and the OLED frame already shown in the start reply.
+//! no raw output for a broken one, and the OLED frame already shown in the answer to the UI's start.
 
 use super::super::commands::include_shown_oled_frame;
 use super::WorkerTestHost;
@@ -101,9 +101,9 @@ fn worker_rejects_non_object_snapshot_without_panic_or_raw_output() {
     assert!(playback.last_good_snapshot().is_none());
 }
 
-/// The runtime sent the frame on show before the UI listened, so the UI's start reply carries it.
+/// The runtime sent the frame on show before the UI listened, so the answer to the UI's start carries it.
 #[test]
-fn the_start_reply_carries_the_oled_frame_already_sent() {
+fn the_answer_to_the_ui_start_carries_the_oled_frame_already_sent() {
     let mut playback = PlaybackRuntime::new(RuntimeConfig::default());
     let mut host = WorkerTestHost::default();
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
@@ -118,17 +118,17 @@ fn the_start_reply_carries_the_oled_frame_already_sent() {
         .ingest_runner_messages_with_output(runner.send(step.clone()).unwrap(), &mut host)
         .unwrap();
     assert!(startup.messages.iter().any(is_frame));
-    let mut reply = playback
+    let mut answer = playback
         .ingest_runner_messages_with_output(runner.send(step).unwrap(), &mut host)
         .unwrap()
         .messages;
-    assert!(!reply.iter().any(is_frame));
+    assert!(!answer.iter().any(is_frame));
 
-    include_shown_oled_frame(&playback, &mut reply);
-    include_shown_oled_frame(&playback, &mut reply);
+    include_shown_oled_frame(&playback, &mut answer);
+    include_shown_oled_frame(&playback, &mut answer);
 
-    assert_eq!(reply.iter().filter(|message| is_frame(message)).count(), 1);
-    let values = encode_runtime_responses(reply).unwrap();
+    assert_eq!(answer.iter().filter(|message| is_frame(message)).count(), 1);
+    let values = encode_runtime_responses(answer).unwrap();
     let frame_index = values
         .iter()
         .position(|value| value["type"] == "oled_frame")

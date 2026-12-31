@@ -13,7 +13,7 @@ const tauriInternals = {
       const message = args?.message as { type: string; input?: DeviceInput };
       if (message.type === 'device_input' && message.input)
         sentInputs.push(message.input);
-      return { seq: 0, messages: [] };
+      return undefined;
     }
     return 1;
   },

@@ -1,23 +1,21 @@
 use crate::runtime_worker::{request_worker_dispatch, DISPATCH_REPLY_TIMEOUT};
-use crate::types::{encode_runtime_responses, RuntimeMessagesPayload};
 use playback_runtime::HostMessage;
 use serde_json::Value;
 
-/// Runs off the main thread, so a slow or stuck worker never freezes the window.
+/// Runs off the main thread, so a slow or stuck worker never freezes the window. The runtime's
+/// output reaches the UI only as events; this returns whether the worker took the message.
 #[tauri::command(async)]
 pub(crate) fn runtime_dispatch(
     message: Value,
     state: tauri::State<crate::AppState>,
-) -> Result<RuntimeMessagesPayload, String> {
-    let reply = request_worker_dispatch(
+    app: tauri::AppHandle,
+) -> Result<(), String> {
+    request_worker_dispatch(
         &state.worker_tx,
+        &app,
         ui_host_message(message)?,
         DISPATCH_REPLY_TIMEOUT,
-    )?;
-    Ok(RuntimeMessagesPayload {
-        seq: reply.seq,
-        messages: encode_runtime_responses(reply.messages)?,
-    })
+    )
 }
 
 /// The webview may send only what the simulator UI sends: device input and the snapshot pulse.

@@ -82,7 +82,7 @@ export function App() {
       <header className="bar">Octessera Hardware Simulator</header>
       <RuntimeStatusToaster
         status={snapshot.runtimeStatus}
-        oledFrameFault={snapshot.oledFrameFault}
+        oledFrameInvalid={snapshot.oledFrameInvalid}
         oledFrameAvailable={snapshot.oledFrameAvailable}
       />
       <section className="panel-layout">

@@ -15,7 +15,6 @@ type RuntimeLifecycle = {
 type RuntimeLifecycleOptions = {
   getSnapshot: () => SimulatorSnapshot;
   onAudioLoad: (status: AudioLoadStatus) => void;
-  cleanupPresentation: () => void;
 };
 
 export function createRuntimeLifecycle(
@@ -76,7 +75,6 @@ export function createRuntimeLifecycle(
     stop(stopTransport) {
       stopAudioLoad();
       stopTransport();
-      options.cleanupPresentation();
       publish();
     },
   };

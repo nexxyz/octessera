@@ -4,16 +4,11 @@ import {
   type AudioLoadService,
   type AudioLoadStatus,
 } from '../audio/audioLoadEvents';
-import {
-  createRuntimeConnection,
-  type RuntimeConnectionOptions,
-} from './simulatorRuntimeConnection';
-import { decodeRuntimeMessages } from './simulatorRuntimeInbound';
+import type { RuntimeRunnerClient } from './runner/tauriCoreRunner';
+import { createRuntimeConnection } from './simulatorRuntimeConnection';
 import { createRuntimeLifecycle } from './simulatorRuntimeLifecycle';
-import { createRuntimeReconciliation } from './simulatorRuntimeReconciliation';
+import { createRuntimeState } from './simulatorRuntimeState';
 import type { RuntimeListener, SimulatorSnapshot } from './types';
-
-export { shouldApplyRuntimeBatch } from './simulatorRuntimeConnection';
 
 type SimulatorRuntime = {
   dispatch(input: DeviceInput): void;
@@ -25,8 +20,7 @@ type SimulatorRuntime = {
 
 type RuntimeDeps = {
   audioLoadService?: AudioLoadService;
-  runtimeDispatch?: RuntimeConnectionOptions['runtimeDispatch'];
-  asyncRuntimeBatchListener?: RuntimeConnectionOptions['asyncRuntimeBatchListener'];
+  runner?: RuntimeRunnerClient;
 };
 
 export function createSimulatorRuntime(
@@ -38,8 +32,9 @@ export function createSimulatorRuntime(
     missedQuantumFlash: false,
   };
 
+  const state = createRuntimeState();
   const lifecycle = createRuntimeLifecycle({
-    getSnapshot: () => reconciliation.getSnapshot(audioLoad),
+    getSnapshot: () => state.getSnapshot(audioLoad),
     onAudioLoad: (status) => {
       const previousMissedQuantum = audioLoad.missedQuantumFlash;
       audioLoad = {
@@ -51,33 +46,19 @@ export function createSimulatorRuntime(
         lifecycle.publish();
       }
     },
-    cleanupPresentation: () => reconciliation.stop(),
   });
 
-  const reconciliation = createRuntimeReconciliation({
-    publishSnapshot: () => lifecycle.publish(),
-  });
-
-  const connectionOptions: RuntimeConnectionOptions = {
-    runtimeDispatch: deps.runtimeDispatch,
-    asyncRuntimeBatchListener: deps.asyncRuntimeBatchListener,
-    processMessages: (messages, allowAsyncOledSplit) => {
-      const hasSnapshot = decodeRuntimeMessages(
-        messages,
-        {
-          onOledFrame: reconciliation.reconcileOledFrame,
-          onSnapshot: reconciliation.reconcileSnapshot,
-          onRuntimeStatus: reconciliation.reconcileRuntimeStatus,
-        },
-        allowAsyncOledSplit,
-      );
-      reconciliation.finishMessageBatch();
-      return hasSnapshot;
+  const connection = createRuntimeConnection({
+    runner: deps.runner,
+    applyMessages(messages) {
+      state.applyMessages(messages);
+      lifecycle.publish();
     },
-    publishSnapshot: () => lifecycle.publish(),
-    reportIpcFailure: (message) => reconciliation.reportIpcFailure(message),
-  };
-  const connection = createRuntimeConnection(connectionOptions);
+    reportIpcFailure(message) {
+      state.reportIpcFailure(message);
+      lifecycle.publish();
+    },
+  });
   lifecycle.listenAudioLoad(
     deps.audioLoadService ?? new TauriAudioLoadService(),
   );
@@ -101,7 +82,7 @@ export function createSimulatorRuntime(
     },
     subscribe: lifecycle.subscribe,
     getSnapshot() {
-      return reconciliation.getSnapshot(audioLoad);
+      return state.getSnapshot(audioLoad);
     },
   };
 }
