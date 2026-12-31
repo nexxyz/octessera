@@ -111,6 +111,7 @@ fn automatic_duration_completion_clears_active_state() {
         if let Some(outcome) = service.poll_completed().unwrap() {
             break outcome;
         }
+        assert!(Instant::now() < deadline, "writer did not finish");
         std::thread::yield_now();
     };
     assert_eq!(outcome.frames_written, 2);
