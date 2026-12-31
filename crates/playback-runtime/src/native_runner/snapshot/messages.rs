@@ -106,9 +106,9 @@ impl NativeRunner {
         if self.pending.host_saves_patches {
             return (Vec::new(), false);
         }
-        let restore_blocks_config_writes = self.restore_blocks_config_writes();
+        let restore_active = self.user_data_restore_is_active();
         let autosave_pending = self.pending.pending_autosave_payload_due_at.is_some();
-        let backup_due = !restore_blocks_config_writes
+        let backup_due = !restore_active
             && self.config_dirty
             && self.rolling_backups
             && !autosave_pending
@@ -124,7 +124,7 @@ impl NativeRunner {
                 .zip(self.dirty_revision)
                 .is_some_and(|(pending, dirty)| pending == dirty);
         let autosave_due = self.auto_save_default
-            && !restore_blocks_config_writes
+            && !restore_active
             && self.config_dirty
             && !autosave_pending
             && !save_pending

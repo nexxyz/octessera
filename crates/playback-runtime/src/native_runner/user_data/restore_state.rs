@@ -30,38 +30,12 @@ impl NativeRunner {
                 return;
             }
             if current.request_id == request_id
-                && restore_phase_rank(&status.phase) < restore_phase_rank(&current.status.phase)
-            {
-                return;
-            }
-            if current.request_id == request_id
-                && matches!(
-                    (&current.status.phase, &status.phase),
-                    (
-                        RuntimeUserDataRestorePhase::Succeeded
-                            | RuntimeUserDataRestorePhase::Failed
-                            | RuntimeUserDataRestorePhase::FailedUnchanged
-                            | RuntimeUserDataRestorePhase::EarlierRestoreUnfinished,
-                        RuntimeUserDataRestorePhase::Succeeded
-                            | RuntimeUserDataRestorePhase::Failed
-                            | RuntimeUserDataRestorePhase::FailedUnchanged
-                            | RuntimeUserDataRestorePhase::EarlierRestoreUnfinished
-                    )
-                )
+                && current.status.phase != RuntimeUserDataRestorePhase::Restoring
             {
                 return;
             }
         }
-        if matches!(
-            status.phase,
-            RuntimeUserDataRestorePhase::Restoring
-                | RuntimeUserDataRestorePhase::Succeeded
-                | RuntimeUserDataRestorePhase::Failed
-                | RuntimeUserDataRestorePhase::FailedUnchanged
-                | RuntimeUserDataRestorePhase::EarlierRestoreUnfinished
-        ) {
-            self.abandon_pending_default_write();
-        }
+        self.abandon_pending_default_write();
         if matches!(
             status.phase,
             RuntimeUserDataRestorePhase::Restoring | RuntimeUserDataRestorePhase::Succeeded
@@ -71,9 +45,6 @@ impl NativeRunner {
         // Input is blocked while a restore runs, so its progress and result wake the screen.
         self.record_display_interaction();
         let rehydration_pending = status.phase == RuntimeUserDataRestorePhase::Succeeded;
-        if status.phase == RuntimeUserDataRestorePhase::Failed {
-            self.abandon_pending_default_write();
-        }
         self.display.user_data_restore = Some(NativeUserDataRestoreState {
             status,
             request_id,
@@ -201,10 +172,6 @@ impl NativeRunner {
         true
     }
 
-    pub(in crate::native_runner) fn restore_blocks_config_writes(&self) -> bool {
-        self.user_data_restore_is_active() || self.restore_rehydration_pending()
-    }
-
     /// The store refuses writes until the restored Patch is acknowledged, so a
     /// restored device change applies once rehydration finishes.
     pub(in crate::native_runner) fn defer_restored_device_apply(&mut self, device_changed: bool) {
@@ -214,52 +181,32 @@ impl NativeRunner {
     }
 
     pub(in crate::native_runner) fn finish_restore_rehydration(&mut self) {
-        let device_apply_pending = {
-            let Some(restore) = self.display.user_data_restore.as_mut() else {
-                return;
-            };
-            restore.rehydration_pending = false;
-            std::mem::take(&mut restore.device_apply_pending)
+        let Some(restore) = self.display.user_data_restore.as_mut() else {
+            return;
         };
+        restore.rehydration_pending = false;
+        let device_apply_pending = std::mem::take(&mut restore.device_apply_pending);
         if device_apply_pending {
             self.apply_loaded_device_config();
         }
     }
 
     pub(in crate::native_runner) fn fail_restore_rehydration(&mut self) {
-        {
-            let Some(restore) = self.display.user_data_restore.as_mut() else {
-                return;
-            };
-            if !restore.rehydration_pending {
-                return;
-            }
+        self.fail_restore_patch_rehydration();
+        if let Some(restore) = self.display.user_data_restore.as_mut() {
             restore.rehydration_pending = false;
-            restore.status.phase = RuntimeUserDataRestorePhase::Failed;
         }
-        self.abandon_pending_default_write();
     }
 
     pub(in crate::native_runner) fn fail_restore_patch_rehydration(&mut self) {
+        if let Some(restore) = self
+            .display
+            .user_data_restore
+            .as_mut()
+            .filter(|restore| restore.rehydration_pending)
         {
-            let Some(restore) = self.display.user_data_restore.as_mut() else {
-                return;
-            };
-            if !restore.rehydration_pending {
-                return;
-            }
             restore.status.phase = RuntimeUserDataRestorePhase::Failed;
+            self.abandon_pending_default_write();
         }
-        self.abandon_pending_default_write();
-    }
-}
-
-fn restore_phase_rank(phase: &RuntimeUserDataRestorePhase) -> u8 {
-    match phase {
-        RuntimeUserDataRestorePhase::Restoring => 0,
-        RuntimeUserDataRestorePhase::Succeeded
-        | RuntimeUserDataRestorePhase::Failed
-        | RuntimeUserDataRestorePhase::FailedUnchanged
-        | RuntimeUserDataRestorePhase::EarlierRestoreUnfinished => 1,
     }
 }

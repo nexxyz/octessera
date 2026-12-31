@@ -30,12 +30,12 @@ impl NativeRunner {
 
     pub fn persistence_intent_at(&self, now: Instant) -> Option<NativePersistenceIntent> {
         let revision = self.dirty_revision.filter(|_| self.config_dirty)?;
-        let restore_blocks_writes = self.restore_blocks_config_writes();
+        let restore_active = self.user_data_restore_is_active();
         let debounce_pending = self
             .pending
             .pending_autosave_payload_due_at
             .is_some_and(|due_at| due_at > now);
-        if restore_blocks_writes || debounce_pending {
+        if restore_active || debounce_pending {
             return None;
         }
 
@@ -72,7 +72,7 @@ impl NativeRunner {
             .dirty_revision
             .filter(|_| self.owes_default_autosave())?;
         let writable = self.pending.pending_save_revision != Some(revision)
-            && !self.restore_blocks_config_writes()
+            && !self.user_data_restore_is_active()
             && !self.restart_settings.is_editing();
         writable.then_some(revision)
     }
