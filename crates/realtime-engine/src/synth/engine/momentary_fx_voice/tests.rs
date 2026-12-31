@@ -448,7 +448,7 @@ fn crush_quantizes_to_its_bit_depth_and_holds_samples() {
         let steps = value * 8.0;
         assert!(
             (steps - steps.round()).abs() < 1.0e-4,
-            "{value} is not on the 4-bit grid"
+            "{value} is not on one of the 4-bit steps"
         );
     }
     assert!(

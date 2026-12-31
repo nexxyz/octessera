@@ -160,8 +160,8 @@ fn flushed_retrig_copies_bring_back_a_held_key_whose_window_closed() {
 }
 
 /// A key the moved step at 18 brings back into its empty pool starts it as a key joining it
-/// does: Synced on the next turn of the 1/16T grid at 20 rather than at once for the turn the
-/// empty pool skipped at 16, Free on a grid from 18 rather than on the one its hit at 15 started.
+/// does: Synced on the next 1/16T turn from Play at 20 rather than at once for the turn the
+/// empty pool skipped at 16, Free counting from 18 rather than from its hit at 15.
 #[test]
 fn a_key_brought_back_into_an_empty_pool_starts_it_again() {
     for (timing, expected) in [
@@ -182,7 +182,7 @@ fn a_key_brought_back_into_an_empty_pool_starts_it_again() {
 
 /// A finger pressed at 1 with Retrig 8 on a 3-pulse step at a Gate of 100%: the hits up to 1.889
 /// the sent pulse already reached sound with the press, and the key stays in its Free pool until
-/// the next hit lands at 2.111, so its turns keep the grid from the press instead of starting it
+/// the next hit lands at 2.111, so its turns keep counting from the press instead of starting it
 /// again at that hit.
 #[test]
 fn hits_merged_into_a_press_keep_a_one_key_pool_going() {
@@ -208,8 +208,8 @@ fn hits_merged_into_a_press_keep_a_one_key_pool_going() {
 }
 
 /// A step at 18 that the swung clock reaches at 20 brings a key back into its empty Synced 1/64
-/// pool as a key joining at the step does: its first turn falls on the grid at 18, the step, not
-/// at 21, the first grid turn after the pulse.
+/// pool as a key joining at the step does: its first turn falls at 18, the step, not at 21,
+/// the first turn counted from Play after the pulse.
 #[test]
 fn a_key_brought_back_by_a_swung_step_is_clocked_from_the_step() {
     let positions = link_step_span::POSITIONS_PER_PULSE;

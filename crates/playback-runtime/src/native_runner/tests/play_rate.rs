@@ -195,7 +195,7 @@ fn waits(runner: &NativeRunner, action: PartAction, clock: LayerClock) -> bool {
 }
 
 /// The lit tile is Sync Behavior, and in the Shift view Sync Scan: a part that started over off the
-/// beat waits blinking for Launch At and lands on the song's grid; the other one stays off.
+/// beat waits blinking for Launch At and lands in time with the song; the other one stays off.
 #[test]
 fn pressing_the_lit_tile_syncs_the_part_whose_rate_it_shows() {
     let views = [

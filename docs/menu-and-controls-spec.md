@@ -285,7 +285,7 @@ Aux mappings modal:
   the internal clock plays that first step of every layer at once. Pause and Resume add no step. With external sync, the first
   MIDI Clock after the start is the downbeat: it plays the first step without advancing, and the
   next clock reports PPQN 1. MIDI Clock Out is a continuous 24 PPQN clock on the internal clock while MIDI is on, also stopped or paused, at the current tempo (none with Clock Out or MIDI off); it sends one Clock together with Start so receivers start
-  on the same downbeat; Continue from Pause sends no extra Clock. A resting Clock Out carries on the grid the playing clocks left off on, with each clock stamped at its own time; a stall under 1 s may catch up as a burst, like the playing path, and a longer one restarts the grid. Start and Continue happen at their normal time, never held for the grid. An accepted MIDI Start while
+  on the same downbeat; Continue from Pause sends no extra Clock. A resting Clock Out carries on in time from the last playing clock, with each clock stamped at its own time; a stall under 1 s may catch up as a burst, like the playing path, and a longer one starts the clocks afresh. Start and Continue happen at their normal time, never held for the next clock. An accepted MIDI Start while
   playing or paused rewinds, so it also sends Start and that Clock, not Continue. Song Position Pointer (`0xF2`) is neither sent nor followed: an incoming Continue resumes from Octessera's own paused position. An incoming
   Start, Continue or Stop within 250 ms after Octessera sent the same message, counting from
   when it goes on the wire or is due to, is taken as its echo and ignored, as for echoed
@@ -347,15 +347,15 @@ Aux mappings modal:
   pitch follows the wave's slope: at 90 the delay is longest, the pitch is highest at 180 and
   lowest at 0. Start, Continue, a rewind and a load line it up at once; a tempo change, a BPM LFO
   or a measured clock moving bends its speed without a jump. A Rate Mode, Rate Note, Phase or
-  Phase Lock change while it plays glides it onto its new grid within about a second and a half
-  (its speed bends by at most 2 Hz), so the change never clicks. A grid that moved back behind
+  Phase Lock change while it plays glides it onto its new beat within about a second and a half
+  (its speed bends by at most 2 Hz), so the change never clicks. A beat that moved back behind
   the LFO takes whichever way lands sooner: the LFO slows down, to no less than a quarter of its
-  speed, until the grid catches up, or, if that would take longer, runs on round to it at up to
+  speed, until the beat catches up, or, if that would take longer, runs on round to it at up to
   4 Hz faster; so a small Phase step back on a slow note slows it briefly instead of sweeping a
   whole wave, and it never stops. With the transport stopped it
   keeps moving with the clock at its tempo. A note faster or slower than its `Rate` menu row allows
   (Tremolo 0.05..40 Hz, the others 0.02..20 Hz; a 1/32T at 240 BPM is 48 Hz) plays at that limit and
-  runs on from where it is, off the grid, until the tempo brings it back in range, where it glides
+  runs on from where it is, off the beat, until the tempo brings it back in range, where it glides
   back onto the beat the same way. With Phase Lock off a Note-mode LFO runs free at its note's
   speed, from where it is. Hz mode is unchanged.
   An instrument Vibrato in Note mode with Phase Lock on follows the same rule in every voice, with
@@ -1921,7 +1921,7 @@ is one of the keys under test.
   Note mode with Phase Lock on, where a Phase edit moves the sounding notes' wobble and eases
   them onto it as a Rate Note change does; instrument Glide and Unison), FX Rates, Attack and
   Release, Glitch Chance and Slice, every Mode and note menu row, Phase Lock and bus LFO Phase (a locked
-  LFO or Vibrato then eases onto its new grid, see Phase Lock), Bitcrusher Bits and Downsample,
+  LFO or Vibrato then eases onto its new beat, see Phase Lock), Bitcrusher Bits and Downsample,
   and instrument Vibrato Enabled, Depth and Rate (each voice moves its vibrato pitch once per
   render block anyway).
 - Bus Delay and Dub Throw Time, in ms or as a note (a bus Delay up to 6 s, a 1/1 at 40 BPM),
@@ -2517,7 +2517,7 @@ Keys (instruments in either Note Mode):
   the waiting turn at the new tempo under the `Retiming` rule, as the warped clock does. Pause
   ends the tiles' keys like a note-off, so only live and Notes In keys arpeggiate through it: a
   pool held through Pause plays its next turn when it was due rather than at once, and after
-  Resume a Speed after its last paused turn, Synced on its grid's next step at or after that. Keys joining or leaving keep the pattern's place, a joining key playing in the current pass when its place is still ahead, else in the next pass (on Up, Down, Bounce and Octave Spread ahead of the note played last in the pattern's direction, even when that note's key has left since, that note pressed again not being ahead of itself, and on Bounce once it played its top only on the way down; after a Mode or Octaves change, until the next turn, and on Outside In, Rotating and Random when its place in the new pattern comes after the note due next or right before it with only other new keys between; on Strum, which plays keys in the order they went down, always; a pass that just played its last note takes a joining key the same way, so a key that sorts past the note played follows it at once and one behind it waits for the next pass, which starts from the beginning); an empty
+  Resume a Speed after its last paused turn, Synced at its next turn counted from Play at or after that. Keys joining or leaving keep the pattern's place, a joining key playing in the current pass when its place is still ahead, else in the next pass (on Up, Down, Bounce and Octave Spread ahead of the note played last in the pattern's direction, even when that note's key has left since, that note pressed again not being ahead of itself, and on Bounce once it played its top only on the way down; after a Mode or Octaves change, until the next turn, and on Outside In, Rotating and Random when its place in the new pattern comes after the note due next or right before it with only other new keys between; on Strum, which plays keys in the order they went down, always; a pass that just played its last note takes a joining key the same way, so a key that sorts past the note played follows it at once and one behind it waits for the next pass, which starts from the beginning); an empty
   pool starts it again. A key that no Off reaches stays in the pool until Stop, a drain, a patch load, Restart
   Layer of its layer or a Reset of its instrument, as a held note that no Off reaches sounds
   on. Every tile down, or on a scan every lane, is a turn of its own, by note and then by what holds

@@ -101,11 +101,11 @@ pub(crate) fn link_pitch_mapping_uses_lowest_starting_highest_and_both_axis_step
     ));
 }
 
-/// A Looper keeps its grid from its first step when its Step Rate changes while an external Start
+/// A Looper keeps counting from its first step when its Step Rate changes while an external Start
 /// waits for its first clock: 1/16T at Play, 1/32 before the first clock, steps on clocks 0, 3, 6
 /// and 9, not one clock early from the second on.
 #[test]
-pub(crate) fn a_step_rate_set_before_an_external_starts_first_clock_keeps_its_grid() {
+pub(crate) fn a_step_rate_set_before_an_external_starts_first_clock_keeps_its_count() {
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "looper".into(),
         ..NativeRunnerConfig::default()

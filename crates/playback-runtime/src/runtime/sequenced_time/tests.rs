@@ -118,7 +118,7 @@ fn pulse_offset(pulse: u64) -> Duration {
 }
 
 #[test]
-fn pulse_instants_sit_on_the_exact_grid_for_any_advance_chunking() {
+fn pulse_instants_are_exact_for_any_advance_chunking() {
     let fine = note_offsets_after(&[1_000; 300]);
     let coarse = note_offsets_after(&[7_300, 21_100, 3_000, 50_000, 64_000, 8_000, 80_000, 66_600]);
 
@@ -127,7 +127,7 @@ fn pulse_instants_sit_on_the_exact_grid_for_any_advance_chunking() {
 }
 
 #[test]
-fn start_downbeat_and_clock_are_stamped_on_the_pulse_grid() {
+fn start_downbeat_and_clock_are_stamped_on_the_pulse() {
     let (mut runtime, mut host, origin) = started(true);
     let mut runner = PulseRunner::default();
 
@@ -240,7 +240,7 @@ fn time_until_next_pulse_follows_the_phase_while_playing() {
 }
 
 /// A MIDI Start or Stop the runner ignores, with Start/Stop response off, leaves the internal
-/// clock's pulse grid where it was.
+/// clock's pulses where they were.
 #[test]
 fn an_ignored_midi_start_or_stop_keeps_the_pulse_phase() {
     for byte in [0xFA, 0xFC] {

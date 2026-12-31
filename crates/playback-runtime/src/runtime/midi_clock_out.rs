@@ -142,8 +142,8 @@ impl PlaybackRuntime {
                 .is_some_and(|status| status.transport != RuntimeTransportState::Playing)
     }
 
-    /// Sends the clocks due while the transport rests, each stamped at its own time on the grid
-    /// the playing clocks left off on, so none can precede a Stop.
+    /// Sends the clocks due while the transport rests, each stamped at its own time, carrying
+    /// on from the last playing clock, so none can precede a Stop.
     pub(super) fn send_idle_clocks<H: HostAdapter>(
         &mut self,
         host: &mut H,
@@ -178,7 +178,7 @@ impl PlaybackRuntime {
             .then(|| Duration::from_secs_f64(2.5 / self.config.bpm))
     }
 
-    /// A transport that stops carries on the clock grid it was playing, one clock after its last.
+    /// A transport that stops carries on the clocks it was playing, one clock after its last.
     fn seed_idle_clock(&mut self) {
         if !self.idle_clock_runs() {
             return;

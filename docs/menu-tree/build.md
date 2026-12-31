@@ -193,7 +193,7 @@ Build
 | Category | Behaviors (menu order) | Description |
 |---|---|---|
 | Human | none, keys, looper, sequencer, weave | Direct performance, recording, silence, step-style behaviors, and hand-playable pattern nudges. |
-| Rhythm | breaks, clave, euclid, fills, groove, polyrhythm | Rhythm-first pattern worlds for interlocking pulses, asymmetry, breaks, fills, and Euclidean-style grids. |
+| Rhythm | breaks, clave, euclid, fills, groove, polyrhythm | Rhythm-first pattern worlds for interlocking pulses, asymmetry, breaks, fills, and Euclidean-style rhythms. |
 | Musical | cadence, canon, chords, contour, motif, ostinato, phrase | Pitch-shape pattern worlds for repeated figures, delayed echoes, chord blocks, contours, cadences, and longer phrases. |
 | Cellular | ant, brain, cyclic, forest_fire, life, predator_prey, twinkle | Cell-state simulations where neighboring cells or agents create evolving patterns. |
 | Fields | ink, ising, kuramoto, lightning, raindrops, reaction_diffusion, rivers, wave | Field-style activity that spreads from localized events. |

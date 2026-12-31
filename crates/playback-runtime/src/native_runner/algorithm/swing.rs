@@ -154,7 +154,7 @@ mod tests {
     #[test]
     fn offbeat_lands_on_the_exact_ratio_point() {
         let swing = Swing::new(5, 3);
-        // The offbeat (warped 12) sits at 24 * 5 / 8 = 15 straight pulses: on the grid.
+        // The offbeat (warped 12) sits at 24 * 5 / 8 = 15 straight pulses: on a pulse.
         let pulse_nanos: f64 = 60e9 / 24.0 / 120.0;
         assert_eq!(swing.warped_pulse(14), 11);
         assert_eq!(swing.warped_pulse(15), 13);

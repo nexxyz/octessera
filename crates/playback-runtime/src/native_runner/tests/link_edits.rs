@@ -213,7 +213,7 @@ fn bind_restart(runner: &mut NativeRunner) {
 }
 
 /// Restart Layer from the menu, Shift + Back, an Aux click and a Faders tile acts at once and leaves
-/// the line on the step grid, where it was.
+/// the line on the step, where it was.
 #[test]
 fn every_restart_layer_leaves_the_line_in_time() {
     let routes: [(&str, Edit); 4] = [
@@ -413,9 +413,9 @@ fn a_setting_that_restarts_the_world_keeps_the_line() {
     assert_eq!(columns(&mut runner, 0, 2), [5, 6]);
 }
 
-/// A full config that turns a layer's scan on while the transport runs starts its line on the grid.
+/// A full config that turns a layer's scan on while the transport runs starts its line in time.
 #[test]
-fn a_config_applied_while_playing_puts_a_new_scan_on_the_grid() {
+fn a_config_applied_while_playing_puts_a_new_scan_in_time() {
     let mut scanning = one_layer(Clock::Internal, "sequencer", ScanMode::Scanning);
     let payload = scanning.config_payload();
     let mut runner = one_layer(Clock::Internal, "life", ScanMode::None);

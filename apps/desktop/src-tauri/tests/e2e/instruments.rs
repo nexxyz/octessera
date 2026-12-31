@@ -8,7 +8,7 @@ const DRUM_SLOT: u8 = 4;
 
 const LOG_STEP: f64 = 1.003;
 
-/// Magnitude spectrum on a log-frequency grid (60 Hz up, `LOG_STEP` apart) of `seconds` of
+/// Magnitude spectrum at log-spaced frequencies (60 Hz up, `LOG_STEP` apart) of `seconds` of
 /// mono audio from `frame`.
 pub(crate) fn log_spectrum(session: &HeadlessSession, frame: usize, seconds: f64) -> Vec<f64> {
     let rate = f64::from(session.sample_rate());

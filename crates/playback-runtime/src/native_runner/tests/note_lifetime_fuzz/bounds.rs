@@ -223,7 +223,7 @@ impl Run {
 
     /// How long a held key may go unbacked: until the next step of its own layer, at its Step
     /// Rate or Scan Unit, takes its tile's release or a scan's Off, and one more such step, plus
-    /// a check's spacing; just before a drain, off the checks' grid, only the one step and two
+    /// a check's spacing; just before a drain, between two checks, only the one step and two
     /// spacings. On a scan at another speed than its world those are steps of the world, which
     /// lights a quantized tap at one and darkens it at the next, with one of the line to read it
     /// on top. A Delay or Retrig adds nothing, since a queued release backs its key until it

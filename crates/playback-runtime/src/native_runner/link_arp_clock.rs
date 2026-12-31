@@ -1,5 +1,5 @@
 //! When an Arp pool's turns fall: on the layer's warped clock while the transport plays, Synced
-//! on the Speed's grid from Play or Free from the first key into an empty pool, and at the
+//! every Speed counted from Play or Free from the first key into an empty pool, and at the
 //! clock's tempo from that key while it does not, when the host ticks the runner between
 //! pulses. A pool on the other clock, as the transport starts or stops, starts on this one, and
 //! one placed under another Speed or Timing plays the new one's next turn when that is sooner.
@@ -33,8 +33,8 @@ pub(super) fn turn_length(arp: &NativeLinkArp, due: ArpTime, swing: Swing, bpm: 
     }
 }
 
-/// Where the next turn of a pool woken at `at` falls: on the Speed's grid from Play when Synced,
-/// at once when Free or while the transport does not play.
+/// Where the next turn of a pool woken at `at` falls: at the next Speed counted from Play when
+/// Synced, at once when Free or while the transport does not play.
 pub(super) fn first_turn(arp: &NativeLinkArp, at: ArpTime) -> ArpTime {
     match at {
         ArpTime::At(at) if arp.timing == ArpTiming::Synced => {
@@ -44,8 +44,8 @@ pub(super) fn first_turn(arp: &NativeLinkArp, at: ArpTime) -> ArpTime {
     }
 }
 
-/// The turn after one due at `due` that played at `now`: a Speed later, on its grid when Synced,
-/// and never at or before `now`.
+/// The turn after one due at `due` that played at `now`: a Speed later, counted from Play when
+/// Synced, and never at or before `now`.
 pub(super) fn turn_after(arp: &NativeLinkArp, due: ArpTime, now: ArpTime, bpm: f64) -> ArpTime {
     match (due, now) {
         (ArpTime::At(due), ArpTime::At(now)) => {
@@ -168,7 +168,7 @@ impl NativeRunner {
     }
 
     /// At Resume, converts each paused pool's remaining time back to positions on the warped
-    /// clock, the inverse of `keep_arp_keys`; Synced then takes its grid's next step.
+    /// clock, the inverse of `keep_arp_keys`; Synced then takes its next turn counted from Play.
     pub(super) fn resume_arp_clocks(&mut self) {
         let Some(place) = self.arp_now() else {
             return;

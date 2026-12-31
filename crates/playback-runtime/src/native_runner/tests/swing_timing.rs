@@ -59,7 +59,7 @@ fn note_on_times(runner: &mut NativeRunner, pulses: u64) -> Vec<(u64, u64)> {
 }
 
 #[test]
-fn straight_eighths_land_on_the_pulse_grid_without_offsets() {
+fn straight_eighths_land_on_the_pulse_without_offsets() {
     let mut runner = eighth_note_layer((4, 4));
     assert_eq!(
         note_on_times(&mut runner, 48),
@@ -81,7 +81,7 @@ fn swung_offbeat_sounds_at_the_exact_ratio_point_between_pulses() {
 #[test]
 fn late_swing_offbeat_on_a_pulse_has_no_offset() {
     let mut runner = eighth_note_layer((5, 3));
-    // 5:3 puts the offbeat at 24 * 5 / 8 = 15 pulses: exactly on the grid.
+    // 5:3 puts the offbeat at 24 * 5 / 8 = 15 pulses: exactly on a pulse.
     assert_eq!(
         note_on_times(&mut runner, 48),
         vec![(15, 0), (24, 0), (39, 0), (48, 0)]

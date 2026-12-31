@@ -159,7 +159,7 @@ fn runner_in(context: Context) -> NativeRunner {
         // the runs go round only with it off.
         Context::Arp => {
             set(&mut runner, &link("arp.mode"), &enumerated("octave_spread"));
-            // A Speed off the layer's step grid, so Free plays where Synced does not.
+            // A Speed off the layer's steps, so Free plays where Synced does not.
             set(&mut runner, &link("arp.speed"), &enumerated("1/8T"));
             set(
                 &mut runner,

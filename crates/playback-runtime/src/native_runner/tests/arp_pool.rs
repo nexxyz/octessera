@@ -333,10 +333,10 @@ fn an_empty_pool_starts_its_pattern_again() {
     let _ = c;
 }
 
-/// Synced turns fall on the Speed's grid from Play, swung like the layer; Free ones start with
+/// Synced turns fall every Speed counted from Play, swung like the layer; Free ones start with
 /// the first key into an empty pool.
 #[test]
-fn synced_turns_keep_the_grid_and_free_ones_start_with_the_first_key() {
+fn synced_turns_count_from_play_and_free_ones_start_with_the_first_key() {
     for (timing, expected) in [
         (ArpTiming::Synced, [16.0, 24.0, 32.0, 40.0]),
         (ArpTiming::Free, [12.0, 20.0, 28.0, 36.0]),
@@ -429,9 +429,9 @@ fn rotating_and_random_turn_each_pass_anew() {
 }
 
 /// An Off and an On landing at one instant leave the pool full the whole time: the pattern keeps
-/// its place and a Free grid keeps going, as only an empty pool starts them again.
+/// its place and a Free pool's count keeps going, as only an empty pool starts them again.
 #[test]
-fn a_key_swapped_for_another_at_one_instant_keeps_the_free_grid() {
+fn a_key_swapped_for_another_at_one_instant_keeps_the_free_count() {
     let [a, b, ..] = row_notes();
     let mut runner = arp_keys(ArpMode::Up, "1/8T");
     runner.layers[0].link.arp.timing = ArpTiming::Free;

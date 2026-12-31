@@ -142,7 +142,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   eighth. Equal values (`4:4`, also `2:2`, `3:3`) are straight. `5:3` puts the offbeat at 5/8 of
   the beat, `4:5` at 4/9. Layer steps and scans run on this warped clock, and a step that falls
   between two 24 PPQN pulses is sent with the earlier pulse plus its exact offset, so the engine
-  and MIDI sender place it on time rather than on the pulse grid. Under external sync the next
+  and MIDI sender place it on time rather than on the pulse. Under external sync the next
   pulse time is unknown, so a swung step lands on the nearest incoming MIDI clock pulse at or after
   its exact time. External MIDI clock out stays straight; the beat and bar boundaries never move.
 - While `Sync` is `external` and a clock comes in, the BPM menu row shows the tempo it brings in
@@ -507,8 +507,8 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   Enabled stays off while the LFO has no Target; switching it on from the menu row or the Play LFO
   page changes nothing and toasts `LFO1: No binding`.
 - LFOs shorter than `1/8` would only get a few clock pulses per wave (`1/32T` is two, so a sine
-  sampled on them is always zero). With the internal clock they also move between pulses, on a
-  quarter-pulse grid, whenever the runtime wakes between two pulses (about every 8 ms on the
+  sampled on them is always zero). With the internal clock they also move between pulses, in
+  quarter-pulse steps, whenever the runtime wakes between two pulses (about every 8 ms on the
   boards, so two or three extra steps per pulse at 120 BPM). `1/32T` and `1/32` then swing
   instead of standing still, though a fast wave stays coarse. Under external MIDI clock they move
   once per incoming pulse.
@@ -589,14 +589,14 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   plays C C+12 C C+12 as a scan line, or a ball, moves along a grid row of C.
 - `Speed` is a note value, `1/64` to `1/1` with the triplets `1/32T`, `1/16T`, `1/8T`, `1/4T`,
   `1/2T` and `1/1T`, default `1/16`; faster than the layer's steps (its Step Rate, or its Scan Unit on a scan) it plays several turns a step.
-  `Timing` `synced` (default) plays turns on the Speed's grid from Play, on the layer's warped
-  clock, so swung like the layer; `free` starts the grid with the first key into an empty pool,
+  `Timing` `synced` (default) plays a turn every Speed counted from Play, on the layer's warped
+  clock, so swung like the layer; `free` counts from the first key into an empty pool,
   which plays at once. On an external clock a turn plays on the first clock pulse at or after
   its time. Stopped or paused, both play the keys held at the clock's tempo (the measured master
   under external sync, else the set BPM with any BPM LFO) from the first key
   (the host wakes the runner for each turn); a pool held through Pause plays its next turn as
   far from Pause as it was due, not at once, and after Resume a Speed after the last paused
-  turn, `synced` on its grid's next step at or after that. Pause ends the tiles' keys like a
+  turn, `synced` at its next turn counted from Play at or after that. Pause ends the tiles' keys like a
   note-off, so only live and Notes In keys arpeggiate through it. Play puts a pool still held back on the warped
   clock, `synced` from the downbeat; while an external Start waits for its first clock pulse no
   turn plays, so a key held through it plays on the downbeat alone. A Speed or Timing edit
@@ -624,9 +624,9 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
 - A pass that just played its last note lets a new key in the same way. In `up`, a single `C`
   playing and `E` pressed a moment later gives `C E`, not `C C E`, while a key below the note
   played waits and the next pass starts from the beginning.
-- The pattern starts again from its first note, and `free` its grid, only when a key goes into a
+- The pattern starts again from its first note, and `free` its count, only when a key goes into a
   pool that was empty before: keys leaving and joining at one instant, as a scan line moving on or
-  a tile handing its pitch to another, keep the place and the grid. A pass ends after its last
+  a tile handing its pitch to another, keep the place and the count. A pass ends after its last
   turn and the next one starts afresh: `rotating` one place further along, `random` in a new order
   with every key once a pass.
 - Modes over the pool: `up` and `down` by pitch, `bounce` up and back, `outside in`, `rotating`,

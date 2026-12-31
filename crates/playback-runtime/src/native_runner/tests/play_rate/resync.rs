@@ -52,7 +52,7 @@ fn layer_one_notes(messages: &[RunnerMessage]) -> Vec<(u8, u8)> {
 }
 
 /// In the Shift view the lit tile brings the scan back: from the bar on the layer plays what one that
-/// never left the song's grid plays.
+/// was in time all along plays.
 #[test]
 fn pressing_the_lit_scan_unit_brings_the_scan_back_in_time() {
     let mut twin = scanning_rows_runner();

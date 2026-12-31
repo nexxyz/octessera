@@ -489,7 +489,7 @@ which [Step Rate](link.md#events-and-scanning) moves, and while the layer scans 
   bound one only toasts `L2 Restart Scan not active`.
 - `Restart Layer` in Build and Shift + Back is not one of them: it acts at once, whatever
   `Launch At` says, wakes nothing, and joins in time (see [build.md](build.md)).
-- The Arp's `synced` timing stays on Play's grid and the global LFOs run on, whatever a layer does here.
+- The Arp's `synced` turns stay counted from Play and the global LFOs run on, whatever a layer does here.
 - While Fn or Shift+Fn is held, a paused layer (both parts, or the one it has) shows red in the layer column, bright where it
   would be blue, dim where it would be green, before the magenta of a closed gate.
 - Fn + Main turn (single step) steps the parts that are not paused; where the part that plays a

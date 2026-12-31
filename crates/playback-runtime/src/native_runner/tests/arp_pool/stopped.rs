@@ -1,6 +1,6 @@
 //! Stopped or paused, both Timings arpeggiate the keys held at the clock's tempo from the first
-//! key, on the runner's own ticks; Play puts a pool still held on the warped clock, Synced on
-//! its grid.
+//! key, on the runner's own ticks; Play puts a pool still held on the warped clock, Synced
+//! counted from Play.
 
 use super::super::midi_note_in::{keyboard_runner, send_note};
 use super::*;
@@ -187,10 +187,10 @@ fn octaves_copies_above_the_top_note_are_left_out() {
     }
 }
 
-/// Pause keeps a held pool's next turn where its grid had it: the first paused turn falls when
+/// Pause keeps a held pool's next turn where its count had it: the first paused turn falls when
 /// the playing one was due, not at once.
 #[test]
-fn pause_keeps_the_next_turn_on_its_grid() {
+fn pause_keeps_the_next_turn_when_it_was_due() {
     let mut runner = keyboard_runner("keys");
     runner.layers[0].link.arp.mode = ArpMode::Up;
     play_key(&mut runner);
@@ -210,8 +210,8 @@ fn pause_keeps_the_next_turn_on_its_grid() {
 
 /// Resume keeps a held pool going from where Pause left it: paused a quarter Speed after a turn,
 /// Free plays three quarters of a Speed into the warped clock, a Speed after the last paused
-/// turn, and Synced takes its grid's next step at or after that, never sooner than a Speed; the
-/// turns after are a Speed apart.
+/// turn, and Synced takes its next turn counted from Play at or after that, never sooner than a
+/// Speed; the turns after are a Speed apart.
 #[test]
 fn resume_plays_the_next_turn_a_speed_after_the_last_paused_one() {
     for (timing, expected) in [
@@ -247,7 +247,7 @@ fn resume_plays_the_next_turn_a_speed_after_the_last_paused_one() {
 }
 
 /// A key held from Stopped through Play keeps arpeggiating: Play puts its pool on the warped
-/// clock, Synced on the Speed's grid from the downbeat.
+/// clock, Synced every Speed counted from the downbeat.
 #[test]
 fn play_puts_a_held_pool_on_the_warped_clock() {
     let mut runner = stopped_keyboard(Instant::now());

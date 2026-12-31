@@ -1,5 +1,5 @@
 //! Musical time in the host `Instant` domain. Starting internal playback anchors the runtime clock
-//! at `HostAdapter::now`; every pulse then has an exact instant on that grid, and sequenced output
+//! at `HostAdapter::now`; every pulse then has an exact instant counted from it, and sequenced output
 //! is stamped that instant plus the output delay so the engine and MIDI sender can place it exactly.
 
 use super::{HostAdapter, PlaybackRuntime};

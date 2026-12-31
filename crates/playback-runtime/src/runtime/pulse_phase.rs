@@ -228,7 +228,7 @@ mod tests {
     }
 
     #[test]
-    fn pulse_distances_follow_the_exact_grid() {
+    fn pulse_distances_are_exact() {
         let mut phase = PulsePhase::default();
         assert_eq!(phase.advance(Duration::from_micros(51_000), 120.0), 2);
 
