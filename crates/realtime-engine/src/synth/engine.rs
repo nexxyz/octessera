@@ -1,7 +1,5 @@
 use super::dsp_config::DspRuntimeConfig;
-use super::fx::{
-    master_fx_state_matches_params, process_master_fx_slot, FxBusState, MasterFxState,
-};
+use super::fx::{process_master_fx_slot, FxBusState, MasterFxState};
 use super::fx_param_glide::FxSlotGlides;
 use super::fx_params::FxBusParams;
 use super::pluck_string::PluckRings;

@@ -6,6 +6,7 @@ use super::prepared_control_prepare::{
 use super::render_plan::RenderPlanInstrumentSlot;
 use super::retired_state::RetiredAudioState;
 use super::*;
+use std::mem::discriminant;
 
 impl SynthEngine {
     pub fn apply_prepared_audio_config(
@@ -90,7 +91,6 @@ impl SynthEngine {
 
         let previous_master_slot_state = preserve_master_states(
             &mut prepared.master_slot_state,
-            &prepared.master_slot_params,
             std::mem::take(&mut self.master_slot_state),
             &mut prepared.displaced_master_fx_states,
         );
@@ -255,7 +255,7 @@ impl SynthEngine {
         }
         let old_state =
             std::mem::replace(&mut self.master_slot_state[slot_index], MasterFxState::None);
-        if master_fx_state_matches_params(&old_state, &prepared.params) {
+        if discriminant(&old_state) == discriminant(&prepared.state) {
             let fresh_state = std::mem::replace(&mut prepared.state, MasterFxState::None);
             prepared.displaced_states.push(fresh_state);
             prepared.state = old_state;
@@ -305,7 +305,6 @@ fn retired_rejected_instruments(
 
 fn preserve_master_states(
     next: &mut [MasterFxState],
-    params: &[FxBusParams],
     mut previous: Vec<MasterFxState>,
     displaced: &mut Vec<MasterFxState>,
 ) -> Vec<MasterFxState> {
@@ -313,7 +312,7 @@ fn preserve_master_states(
         let Some(next_state) = next.get_mut(index) else {
             continue;
         };
-        if master_fx_state_matches_params(old_state, &params[index]) {
+        if discriminant(old_state) == discriminant(next_state) {
             let old_state = std::mem::replace(old_state, MasterFxState::None);
             displaced.push(std::mem::replace(next_state, old_state));
         }

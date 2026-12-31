@@ -339,7 +339,7 @@ impl BusChainOwner {
         let previous_cost = self.slot_costs[slot_index];
         let previous_state = std::mem::replace(&mut self.slot_state[slot_index], state);
         let preserved_state =
-            fx_bus_state_can_preserve(&previous_state, &params, &self.slot_state[slot_index]);
+            fx_bus_state_can_preserve(&previous_state, &self.slot_state[slot_index]);
         let retired_state = if preserved_state {
             std::mem::replace(&mut self.slot_state[slot_index], previous_state)
         } else {
@@ -385,7 +385,6 @@ impl BusChainOwner {
         for slot_index in 0..BUS_SLOTS_PER_BUS {
             if fx_bus_state_can_preserve(
                 &previous.slot_state[slot_index],
-                &self.slot_params[slot_index],
                 &self.slot_state[slot_index],
             ) {
                 std::mem::swap(

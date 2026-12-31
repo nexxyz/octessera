@@ -17,10 +17,8 @@ pub(super) use algorithms::{
 };
 pub(super) use bus::process_fx_bus_slot;
 pub(super) use master::process_master_fx_slot;
-#[cfg(test)]
-pub(super) use state::fx_bus_state_matches_params;
 pub(super) use state::{
     fx_bus_state_can_preserve, fx_bus_state_from_params, land_delay_time,
-    master_fx_state_from_params, master_fx_state_matches_params, FxBusState, MasterFxState,
+    master_fx_state_from_params, FxBusState, MasterFxState,
 };
 pub(super) use synced_rates::{clock_sync_mut, ClockRows, SyncedRates};

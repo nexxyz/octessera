@@ -4,6 +4,7 @@ use super::algorithms::{
     ReverbInputGain, SaturatorCurve, VinylState, VocoderState, DELAY_MAX_MS,
 };
 use super::{BiquadState, FxBusParams};
+use std::mem::discriminant;
 
 #[derive(Clone, Debug)]
 pub(in crate::synth) enum FxBusState {
@@ -272,75 +273,17 @@ pub(in crate::synth) fn master_fx_state_from_params(params: &FxBusParams) -> Mas
     }
 }
 
-pub(in crate::synth) fn fx_bus_state_matches_params(
-    state: &FxBusState,
-    params: &FxBusParams,
-) -> bool {
-    matches!(
-        (state, params),
-        (FxBusState::None, FxBusParams::None)
-            | (FxBusState::Saturator(..), FxBusParams::Saturator { .. })
-            | (FxBusState::None, FxBusParams::Distortion { .. })
-            | (FxBusState::Tremolo { .. }, FxBusParams::Tremolo { .. })
-            | (FxBusState::Delay { .. }, FxBusParams::Delay { .. })
-            | (FxBusState::ModDelay { .. }, FxBusParams::ModDelay { .. })
-            | (FxBusState::FilterLfo { .. }, FxBusParams::FilterLfo { .. })
-            | (FxBusState::Duck { .. }, FxBusParams::Duck { .. })
-            | (FxBusState::Gate(..), FxBusParams::Gate { .. })
-            | (
-                FxBusState::FilterFollow(..),
-                FxBusParams::FilterFollow { .. }
-            )
-            | (FxBusState::Vocoder(..), FxBusParams::Vocoder { .. })
-            | (
-                FxBusState::Bitcrusher { .. },
-                FxBusParams::Bitcrusher { .. }
-            )
-            | (FxBusState::Reverb { .. }, FxBusParams::Reverb { .. })
-            | (FxBusState::Glitch { .. }, FxBusParams::Glitch { .. })
-            | (FxBusState::AutoPan { .. }, FxBusParams::AutoPan { .. })
-            | (
-                FxBusState::Compressor { .. },
-                FxBusParams::Compressor { .. }
-            )
-            | (FxBusState::Eq { .. }, FxBusParams::Eq { .. })
-            | (FxBusState::Vinyl(..), FxBusParams::Vinyl { .. })
-    )
-}
-
+/// Whether a slot can go on with `previous` instead of the state `prepared` for its new params.
 pub(in crate::synth) fn fx_bus_state_can_preserve(
     previous: &FxBusState,
-    params: &FxBusParams,
     prepared: &FxBusState,
 ) -> bool {
-    if !fx_bus_state_matches_params(previous, params) {
-        return false;
-    }
     match (previous, prepared) {
         (FxBusState::Delay { buf: previous, .. }, FxBusState::Delay { buf: next, .. })
         | (FxBusState::ModDelay { buf: previous, .. }, FxBusState::ModDelay { buf: next, .. }) => {
             previous.len() >= next.len()
         }
-        (
-            FxBusState::None
-            | FxBusState::Tremolo { .. }
-            | FxBusState::Delay { .. }
-            | FxBusState::ModDelay { .. }
-            | FxBusState::FilterLfo { .. }
-            | FxBusState::Duck { .. }
-            | FxBusState::Gate(..)
-            | FxBusState::FilterFollow(..)
-            | FxBusState::Vocoder(..)
-            | FxBusState::Bitcrusher { .. }
-            | FxBusState::Reverb { .. }
-            | FxBusState::Glitch { .. }
-            | FxBusState::AutoPan { .. }
-            | FxBusState::Compressor { .. }
-            | FxBusState::Eq { .. }
-            | FxBusState::Saturator(..)
-            | FxBusState::Vinyl(..),
-            _,
-        ) => true,
+        _ => discriminant(previous) == discriminant(prepared),
     }
 }
 
@@ -349,26 +292,4 @@ pub(in crate::synth) fn land_delay_time(line: &mut FxBusState, time_ms: f32, sam
     if let FxBusState::Delay { buf, idx, cache } = line {
         land_delay_line(buf, *idx, cache, &DelayCache::new(time_ms, sample_rate));
     }
-}
-
-pub(in crate::synth) fn master_fx_state_matches_params(
-    state: &MasterFxState,
-    params: &FxBusParams,
-) -> bool {
-    matches!(
-        (state, params),
-        (MasterFxState::None, FxBusParams::None)
-            | (MasterFxState::Saturator(..), FxBusParams::Saturator { .. })
-            | (MasterFxState::None, FxBusParams::Distortion { .. })
-            | (
-                MasterFxState::Compressor { .. },
-                FxBusParams::Compressor { .. }
-            )
-            | (MasterFxState::Eq { .. }, FxBusParams::Eq { .. })
-            | (MasterFxState::Vinyl(..), FxBusParams::Vinyl { .. })
-            | (
-                MasterFxState::Bitcrusher { .. },
-                FxBusParams::Bitcrusher { .. }
-            )
-    )
 }

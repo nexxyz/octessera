@@ -23,7 +23,6 @@ fn retimed(input: &[f32], next_ms: f32, feedback: f32, switch: usize) -> Vec<f32
     let mut state = fx_bus_state_from_params(&delay(100.0, feedback), SAMPLE_RATE);
     assert!(fx_bus_state_can_preserve(
         &state,
-        &delay(next_ms, feedback),
         &fx_bus_state_from_params(&delay(next_ms, feedback), SAMPLE_RATE),
     ));
     input

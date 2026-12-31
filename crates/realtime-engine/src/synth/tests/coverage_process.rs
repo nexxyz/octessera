@@ -1,10 +1,10 @@
 use super::super::fx::{
-    fx_bus_state_from_params, fx_bus_state_matches_params, master_fx_state_from_params,
-    master_fx_state_matches_params, process_fx_bus_slot, process_master_fx_slot, FxBusState,
-    MasterFxState,
+    fx_bus_state_can_preserve, fx_bus_state_from_params, master_fx_state_from_params,
+    process_fx_bus_slot, process_master_fx_slot,
 };
 use super::super::fx_params::{FilterLfoKind, FxBusParams, FxSource, FxSourceTap, ModDelayKind};
 use crate::synth::fx_params::ClockSync;
+use std::mem::discriminant;
 
 #[test]
 fn fx_state_factories_and_matchers_cover_supported_variants() {
@@ -106,9 +106,17 @@ fn fx_state_factories_and_matchers_cover_supported_variants() {
         },
     ];
 
-    for param in params {
-        let state = fx_bus_state_from_params(&param, 48_000);
-        assert!(fx_bus_state_matches_params(&state, &param));
+    for old in &params {
+        for new in &params {
+            assert_eq!(
+                fx_bus_state_can_preserve(
+                    &fx_bus_state_from_params(old, 48_000),
+                    &fx_bus_state_from_params(new, 48_000),
+                ),
+                keeps_state(old, new),
+                "{old:?} to {new:?}"
+            );
+        }
     }
 
     let master_params = [
@@ -146,36 +154,23 @@ fn fx_state_factories_and_matchers_cover_supported_variants() {
         },
     ];
 
-    for param in master_params {
-        let state = master_fx_state_from_params(&param);
-        assert!(master_fx_state_matches_params(&state, &param));
+    for old in &master_params {
+        for new in &master_params {
+            assert_eq!(
+                discriminant(&master_fx_state_from_params(old))
+                    == discriminant(&master_fx_state_from_params(new)),
+                keeps_state(old, new),
+                "{old:?} to {new:?}"
+            );
+        }
     }
+}
 
-    assert!(!fx_bus_state_matches_params(
-        &FxBusState::Tremolo { phase: 0.0 },
-        &FxBusParams::Delay {
-            time_ms: 10.0,
-            time_sync: ClockSync {
-                pulses: 12.0,
-                lock: false,
-                ..ClockSync::FIXED
-            },
-            feedback: 0.0,
-            mix: 0.0,
-            spread: 0.0,
-        },
-    ));
-    assert!(!master_fx_state_matches_params(
-        &MasterFxState::Compressor { env: 0.0 },
-        &FxBusParams::Eq {
-            low_gain_db: 0.0,
-            mid_gain_db: 0.0,
-            mid_freq_hz: 1_000.0,
-            mid_q: 1.0,
-            high_gain_db: 0.0,
-            mix: 1.0,
-        },
-    ));
+/// A slot keeps its state within one FX kind, and Distortion has no more state than an empty slot.
+fn keeps_state(old: &FxBusParams, new: &FxBusParams) -> bool {
+    let stateless =
+        |params: &FxBusParams| matches!(params, FxBusParams::None | FxBusParams::Distortion { .. });
+    discriminant(old) == discriminant(new) || (stateless(old) && stateless(new))
 }
 
 #[test]
