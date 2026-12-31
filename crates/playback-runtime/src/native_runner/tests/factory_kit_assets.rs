@@ -196,8 +196,11 @@ fn factory_aux_click_actions_remain_musical_in_portable_patch() {
         };
         let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
         runner
-            .execute_menu_action(NativeMenuAction::SetAuxClick {
-                index: 0,
+            .execute_menu_action(NativeMenuAction::SetClick {
+                slot: crate::native_menu::ClickPickerSlot::Aux {
+                    index: 0,
+                    shifted: false,
+                },
                 action: Some(Box::new(NativeMenuAction::PlatformEffect(action.clone()))),
             })
             .unwrap();

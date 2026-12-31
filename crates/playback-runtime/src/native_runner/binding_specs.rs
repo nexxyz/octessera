@@ -100,9 +100,7 @@ pub(super) fn press_action_payload(action: Option<&NativeMenuAction>) -> Value {
             | NativeMenuAction::NavigateBack
             | NativeMenuAction::SetParamBinding { .. }
             | NativeMenuAction::ClearParamBinding { .. }
-            | NativeMenuAction::SetAuxClick { .. }
-            | NativeMenuAction::SetShiftAuxClick { .. }
-            | NativeMenuAction::SetFaderTileAction { .. }
+            | NativeMenuAction::SetClick { .. }
             | NativeMenuAction::TypeDefaults(_),
         ) => Value::Null,
     }

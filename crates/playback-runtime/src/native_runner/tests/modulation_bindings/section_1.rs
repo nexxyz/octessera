@@ -52,8 +52,11 @@ pub(crate) fn menu_binding_actions_update_param_xy_and_aux_targets() {
     );
 
     runner
-        .execute_menu_action(NativeMenuAction::SetAuxClick {
-            index: 0,
+        .execute_menu_action(NativeMenuAction::SetClick {
+            slot: crate::native_menu::ClickPickerSlot::Aux {
+                index: 0,
+                shifted: false,
+            },
             action: Some(Box::new(NativeMenuAction::PlatformEffect(
                 PlatformAction::SampleAssign {
                     instrument_slot: 0,

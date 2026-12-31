@@ -1,4 +1,4 @@
-use crate::native_menu::{NativeMenuAction, PlatformAction};
+use crate::native_menu::{ClickPickerSlot, NativeMenuAction, PlatformAction};
 use crate::native_runner::{InstrumentType, MixerRoute};
 use crate::protocol::RuntimePlatformEffect;
 
@@ -81,16 +81,16 @@ impl NativeRunner {
                 self.set_param_binding_target(&target, None);
                 Ok(None)
             }
-            NativeMenuAction::SetAuxClick { index, action } => {
-                self.set_aux_click_binding(index, false, action.map(|action| *action));
-                Ok(None)
-            }
-            NativeMenuAction::SetShiftAuxClick { index, action } => {
-                self.set_aux_click_binding(index, true, action.map(|action| *action));
-                Ok(None)
-            }
-            NativeMenuAction::SetFaderTileAction { shifted, action } => {
-                self.set_fader_tile_action(shifted, action.map(|action| *action));
+            NativeMenuAction::SetClick { slot, action } => {
+                let action = action.map(|action| *action);
+                match slot {
+                    ClickPickerSlot::Aux { index, shifted } => {
+                        self.set_aux_click_binding(index, shifted, action);
+                    }
+                    ClickPickerSlot::FaderTile { shifted } => {
+                        self.set_fader_tile_action(shifted, action);
+                    }
+                }
                 Ok(None)
             }
             NativeMenuAction::CloneInstrument { index } => {

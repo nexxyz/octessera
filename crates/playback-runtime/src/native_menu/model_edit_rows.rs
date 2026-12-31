@@ -22,7 +22,7 @@ use super::note_mapping::note_mapping_group;
 use super::play::play_fx_page_children;
 use super::play_faders::show_fader_tile_behavior_actions;
 use super::section_labels::{BUILD_LABEL, LINK_LABEL, SHAPE_LABEL};
-use super::system_aux::{click_none_key, show_aux_click_behavior_actions};
+use super::system_aux::show_aux_click_behavior_actions;
 use super::{
     NativeMenuAction, NativeMenuConfig, NativeMenuItem, NativeMenuModel, NativeMenuValue,
     NativeParamBindingSpec,
@@ -60,20 +60,16 @@ impl NativeMenuModel {
         action: Option<&NativeMenuAction>,
         bound_label: Option<String>,
     ) {
+        let slot = ClickPickerSlot::Aux { index, shifted };
         let mut path = Vec::new();
-        if !find_item_path_by_key(&self.root, &click_none_key(index, shifted), &mut path) {
+        if !find_item_path_by_key(&self.root, &slot.none_key(), &mut path) {
             return;
         }
         let open_path = self.open_path_rows();
         let picker = path[..path.len() - 1]
             .iter()
             .fold(&mut *self.root, |node, index| &mut node.children[*index]);
-        show_click_binding(
-            picker,
-            ClickPickerSlot::Aux { index, shifted },
-            action,
-            bound_label,
-        );
+        show_click_binding(picker, slot, action, bound_label);
         name_click_pickers_from_menu(&mut self.root, &self.parameter_tree);
         self.reopen_path_rows(&open_path);
     }

@@ -15,7 +15,7 @@ const RESTART_KEY: &str = "restart";
 /// What a click picker binds: one side of an Aux encoder's click, or one side of the Play
 /// Faders Tile Map.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum ClickPickerSlot {
+pub enum ClickPickerSlot {
     Aux { index: usize, shifted: bool },
     FaderTile { shifted: bool },
 }
@@ -25,11 +25,17 @@ impl ClickPickerSlot {
     pub(super) fn key_root(self) -> String {
         match self {
             Self::Aux { index, shifted } => {
-                format!("{}{}.click", click_key_prefix(shifted), index + 1)
+                let prefix = if shifted { "shift_aux" } else { "aux" };
+                format!("{prefix}{}.click", index + 1)
             }
             Self::FaderTile { shifted: false } => "play.faders.tile.action".into(),
             Self::FaderTile { shifted: true } => "play.faders.tile.shiftAction".into(),
         }
+    }
+
+    /// The key of the picker's `(none)` row, which finds the picker.
+    pub(super) fn none_key(self) -> String {
+        format!("{}.none", self.key_root())
     }
 
     fn label_prefix(self) -> &'static str {
@@ -42,10 +48,7 @@ impl ClickPickerSlot {
     }
 
     pub(super) fn action(self, action: Option<Box<NativeMenuAction>>) -> NativeMenuAction {
-        match self {
-            Self::Aux { index, shifted } => aux_click_action(index, action, shifted),
-            Self::FaderTile { shifted } => NativeMenuAction::SetFaderTileAction { shifted, action },
-        }
+        NativeMenuAction::SetClick { slot: self, action }
     }
 }
 
@@ -55,12 +58,7 @@ pub(super) fn click_picker_group(
     current: Option<&NativeMenuAction>,
     config: &NativeMenuConfig,
 ) -> NativeMenuItem {
-    let root = slot.key_root();
-    let mut children = vec![action_item(
-        "(none)",
-        format!("{root}.none"),
-        slot.action(None),
-    )];
+    let mut children = vec![action_item("(none)", slot.none_key(), slot.action(None))];
     children.extend(behavior_actions_group(
         slot,
         config.active_layer_index,
@@ -132,11 +130,9 @@ pub(super) fn show_click_behavior_actions(
         .iter()
         .find(|item| item.key.as_deref() == Some(current_key.as_str()))
         .and_then(|item| match &item.value {
-            NativeMenuValue::Action(
-                NativeMenuAction::SetAuxClick { action, .. }
-                | NativeMenuAction::SetShiftAuxClick { action, .. }
-                | NativeMenuAction::SetFaderTileAction { action, .. },
-            ) => action.as_deref().cloned(),
+            NativeMenuValue::Action(NativeMenuAction::SetClick { action, .. }) => {
+                action.as_deref().cloned()
+            }
             _ => None,
         });
     if let Some(group) = behavior_actions_group(slot, layer_index, items) {
@@ -167,7 +163,7 @@ pub(super) fn click_picker_mut(
     container: &mut NativeMenuItem,
     slot: ClickPickerSlot,
 ) -> Option<&mut NativeMenuItem> {
-    let none_key = format!("{}.none", slot.key_root());
+    let none_key = slot.none_key();
     container.children.iter_mut().find(|picker| {
         picker.children.first().and_then(|row| row.key.as_deref()) == Some(none_key.as_str())
     })
@@ -217,14 +213,6 @@ pub(crate) fn behavior_action_shown(items: &[NativeMenuItem], action_type: &str)
             if current == action_type)
             && !is_hidden(item, items)
     })
-}
-
-pub(super) fn click_key_prefix(shifted: bool) -> &'static str {
-    if shifted {
-        "shift_aux"
-    } else {
-        "aux"
-    }
 }
 
 /// Shows a Click picker's binding: its Current row, its pointer and the action's name in its
@@ -326,28 +314,10 @@ fn unnamed_click_action(picker: &NativeMenuItem) -> Option<NativeMenuAction> {
         return None;
     }
     picker.children.iter().find_map(|child| match &child.value {
-        NativeMenuValue::Action(
-            NativeMenuAction::SetAuxClick {
-                action: Some(action),
-                ..
-            }
-            | NativeMenuAction::SetShiftAuxClick {
-                action: Some(action),
-                ..
-            },
-        ) => Some((**action).clone()),
+        NativeMenuValue::Action(NativeMenuAction::SetClick {
+            slot: ClickPickerSlot::Aux { .. },
+            action: Some(action),
+        }) => Some((**action).clone()),
         _ => None,
     })
-}
-
-fn aux_click_action(
-    index: usize,
-    action: Option<Box<NativeMenuAction>>,
-    shifted: bool,
-) -> NativeMenuAction {
-    if shifted {
-        NativeMenuAction::SetShiftAuxClick { index, action }
-    } else {
-        NativeMenuAction::SetAuxClick { index, action }
-    }
 }

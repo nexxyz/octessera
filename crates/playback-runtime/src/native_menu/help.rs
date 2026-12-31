@@ -1,6 +1,6 @@
 use super::{
-    FactoryLoadKind, HelpBoard, NativeMenuAction, NativeMenuHelpTarget, NativeMenuItem,
-    NativeMenuValue, PlatformAction,
+    ClickPickerSlot, FactoryLoadKind, HelpBoard, NativeMenuAction, NativeMenuHelpTarget,
+    NativeMenuItem, NativeMenuValue, PlatformAction,
 };
 use crate::native_runner::ModulationAxis;
 
@@ -133,23 +133,16 @@ fn menu_action_help_target(action: &NativeMenuAction) -> (String, String) {
         NativeMenuAction::ClearParamBinding { .. } => {
             ("action:param_clear".into(), "action".into())
         }
-        NativeMenuAction::SetAuxClick {
-            action: Some(action),
-            ..
-        }
-        | NativeMenuAction::SetShiftAuxClick {
-            action: Some(action),
-            ..
-        }
-        | NativeMenuAction::SetFaderTileAction {
+        NativeMenuAction::SetClick {
             action: Some(action),
             ..
         } => menu_action_help_target(action),
-        NativeMenuAction::SetAuxClick { .. } | NativeMenuAction::SetShiftAuxClick { .. } => {
-            ("action:aux_click_set_target".into(), "action".into())
-        }
-        NativeMenuAction::SetFaderTileAction { .. } => {
-            ("action:fader_tile_set_action".into(), "action".into())
+        NativeMenuAction::SetClick { slot, .. } => {
+            let key = match slot {
+                ClickPickerSlot::Aux { .. } => "action:aux_click_set_target",
+                ClickPickerSlot::FaderTile { .. } => "action:fader_tile_set_action",
+            };
+            (key.into(), "action".into())
         }
         NativeMenuAction::CloneInstrument { .. } => {
             ("action:instrument_clone".into(), "action".into())

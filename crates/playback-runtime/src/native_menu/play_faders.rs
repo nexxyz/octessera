@@ -140,13 +140,8 @@ impl NativeMenuModel {
         bound_label: Option<String>,
     ) {
         let slot = ClickPickerSlot::FaderTile { shifted };
-        let none_key = if shifted {
-            "play.faders.tile.shiftAction.none"
-        } else {
-            "play.faders.tile.action.none"
-        };
         let mut path = Vec::new();
-        if !find_item_path_by_key(&self.root, none_key, &mut path) {
+        if !find_item_path_by_key(&self.root, &slot.none_key(), &mut path) {
             return;
         }
         let open_path = self.open_path_rows();

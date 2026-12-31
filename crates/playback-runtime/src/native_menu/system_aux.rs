@@ -1,9 +1,8 @@
 use super::binding_picker::parameter_picker_group;
 use super::click_picker::{
-    click_key_prefix, click_picker_group, click_picker_mut, show_click_behavior_actions,
-    ClickPickerSlot,
+    click_picker_group, click_picker_mut, show_click_behavior_actions, ClickPickerSlot,
 };
-use super::{group, NativeMenuAction, NativeMenuConfig, NativeMenuItem};
+use super::{group, NativeMenuConfig, NativeMenuItem};
 
 const AUX_MAPPINGS_LABEL: &str = "Aux Mappings";
 
@@ -12,6 +11,7 @@ pub(super) fn aux_mappings_group(config: &NativeMenuConfig) -> NativeMenuItem {
         AUX_MAPPINGS_LABEL,
         (0..platform_core::AUX_ENCODER_COUNT)
             .map(|index| {
+                let click = |shifted| ClickPickerSlot::Aux { index, shifted };
                 let binding = config.aux_bindings.get(index).cloned().unwrap_or_default();
                 let shift_binding = config
                     .shift_aux_bindings
@@ -26,42 +26,18 @@ pub(super) fn aux_mappings_group(config: &NativeMenuConfig) -> NativeMenuItem {
                             format!("aux:{index}:turn"),
                             binding.turn.as_ref(),
                         ),
-                        aux_click_picker_group(index, binding.click.as_ref(), config),
+                        click_picker_group(click(false), binding.click.as_ref(), config),
                         parameter_picker_group(
                             "S+Turn",
                             format!("shiftAux:{index}:turn"),
                             shift_binding.turn.as_ref(),
                         ),
-                        shift_aux_click_picker_group(index, shift_binding.click.as_ref(), config),
+                        click_picker_group(click(true), shift_binding.click.as_ref(), config),
                     ],
                 )
             })
             .collect(),
     )
-}
-
-fn aux_click_picker_group(
-    index: usize,
-    current: Option<&NativeMenuAction>,
-    config: &NativeMenuConfig,
-) -> NativeMenuItem {
-    let slot = ClickPickerSlot::Aux {
-        index,
-        shifted: false,
-    };
-    click_picker_group(slot, current, config)
-}
-
-fn shift_aux_click_picker_group(
-    index: usize,
-    current: Option<&NativeMenuAction>,
-    config: &NativeMenuConfig,
-) -> NativeMenuItem {
-    let slot = ClickPickerSlot::Aux {
-        index,
-        shifted: true,
-    };
-    click_picker_group(slot, current, config)
 }
 
 /// Shows the active layer's behavior actions in every Aux Click and S+Click picker under Link's
@@ -86,9 +62,4 @@ pub(super) fn show_aux_click_behavior_actions(
             }
         }
     }
-}
-
-/// The key of a Click picker's `(none)` row, which finds the picker.
-pub(super) fn click_none_key(index: usize, shifted: bool) -> String {
-    format!("{}{}.click.none", click_key_prefix(shifted), index + 1)
 }

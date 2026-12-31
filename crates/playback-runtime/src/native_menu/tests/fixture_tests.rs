@@ -76,13 +76,25 @@ pub(crate) fn aux_mappings_include_plain_and_shifted_rows() {
     let click = find_item_by_key(&root, "aux1.click.none").unwrap();
     assert!(matches!(
         click.value,
-        NativeMenuValue::Action(NativeMenuAction::SetAuxClick { index: 0, .. })
+        NativeMenuValue::Action(NativeMenuAction::SetClick {
+            slot: ClickPickerSlot::Aux {
+                index: 0,
+                shifted: false
+            },
+            ..
+        })
     ));
 
     let shift_click = find_item_by_key(&root, "shift_aux1.click.none").unwrap();
     assert!(matches!(
         shift_click.value,
-        NativeMenuValue::Action(NativeMenuAction::SetShiftAuxClick { index: 0, .. })
+        NativeMenuValue::Action(NativeMenuAction::SetClick {
+            slot: ClickPickerSlot::Aux {
+                index: 0,
+                shifted: true
+            },
+            ..
+        })
     ));
 }
 
@@ -260,8 +272,12 @@ pub(crate) fn contains_aux_click_action(
     index: usize,
     action_key: &PlatformAction,
 ) -> bool {
-    if let NativeMenuValue::Action(NativeMenuAction::SetAuxClick {
-        index: action_index,
+    if let NativeMenuValue::Action(NativeMenuAction::SetClick {
+        slot:
+            ClickPickerSlot::Aux {
+                index: action_index,
+                shifted: false,
+            },
         action: Some(action),
     }) = &item.value
     {
@@ -469,8 +485,12 @@ pub(crate) fn sample_browser_empty_and_long_name_rows_preserve_display_contract(
 }
 
 pub(crate) fn contains_aux_click_restart(item: &NativeMenuItem, index: usize) -> bool {
-    if let NativeMenuValue::Action(NativeMenuAction::SetAuxClick {
-        index: action_index,
+    if let NativeMenuValue::Action(NativeMenuAction::SetClick {
+        slot:
+            ClickPickerSlot::Aux {
+                index: action_index,
+                shifted: false,
+            },
         action: Some(action),
     }) = &item.value
     {

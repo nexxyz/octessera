@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+pub use super::click_picker::ClickPickerSlot;
 pub use super::platform_action::{FactoryLoadKind, PlatformAction};
 pub use super::types_config::*;
 
@@ -30,17 +31,9 @@ pub enum NativeMenuAction {
     ClearParamBinding {
         target: String,
     },
-    SetAuxClick {
-        index: usize,
-        action: Option<Box<NativeMenuAction>>,
-    },
-    SetShiftAuxClick {
-        index: usize,
-        action: Option<Box<NativeMenuAction>>,
-    },
-    /// Picks the plain or Shift action of the Play Faders Tile Map.
-    SetFaderTileAction {
-        shifted: bool,
+    /// Picks what an Aux click or the Play Faders Tile Map runs.
+    SetClick {
+        slot: ClickPickerSlot,
         action: Option<Box<NativeMenuAction>>,
     },
     CloneInstrument {
