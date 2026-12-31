@@ -70,6 +70,10 @@ fn a_switch_lets_a_held_looper_pad_up_at_once() {
             "play page {play_page}"
         );
         pulse_step(&mut runner);
+        // The switch's autosave sends a snapshot of its own once due, so it goes out first.
+        runner.make_deferred_work_due_now();
+        runner.flush_deferred_menu_apply().unwrap();
+        assert!(!runner.deferred_work_pending());
 
         let release = device_input(
             &mut runner,
