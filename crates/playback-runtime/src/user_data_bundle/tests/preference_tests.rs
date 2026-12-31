@@ -142,37 +142,18 @@ fn preference_projection_keeps_every_system_scalar() {
     );
 }
 
-/// A backup from before Clock In and Notes Thru retired restores its other MIDI preferences
-/// without them.
+/// A backup from before Notes Thru retired restores its other MIDI preferences without it.
 #[test]
-fn a_backup_naming_clock_in_and_notes_thru_restores_its_midi_preferences_without_them() {
+fn a_backup_naming_notes_thru_restores_its_midi_preferences_without_it() {
     let canonical = canonical_defaults();
     let mut preferences = UserPreferenceDelta::empty();
     preferences.values.insert(
         "midi".into(),
-        json!({ "syncMode": "external", "clockInEnabled": true, "notesThru": true }),
+        json!({ "syncMode": "external", "notesThru": true }),
     );
     let applied = apply_user_preference_delta(&canonical, &preferences).unwrap();
     assert_eq!(applied["runtimeConfig"]["midi"]["syncMode"], "external");
-    for retired in ["clockInEnabled", "notesThru"] {
-        assert!(applied["runtimeConfig"]["midi"].get(retired).is_none());
-    }
-}
-
-#[test]
-fn a_backup_with_cpu_guard_at_the_old_12_or_16_voices_restores_at_32() {
-    let canonical = canonical_defaults();
-    for old_mode in ["fixed12", "fixed16"] {
-        let mut preferences = UserPreferenceDelta::empty();
-        preferences
-            .values
-            .insert("sound".into(), json!({ "voiceStealingMode": old_mode }));
-        let applied = apply_user_preference_delta(&canonical, &preferences).unwrap();
-        assert_eq!(
-            applied["runtimeConfig"]["sound"]["voiceStealingMode"],
-            "fixed32"
-        );
-    }
+    assert!(applied["runtimeConfig"]["midi"].get("notesThru").is_none());
 }
 
 /// The synthetic System setting the unit tests' retired-key table lists.

@@ -160,7 +160,8 @@ pub(crate) fn loading_auto_named_layer_ignores_stale_payload_name() {
 
     let mut payload = runner.config_payload();
     payload["runtimeConfig"]["activeLayerIndex"] = json!(1);
-    payload["runtimeConfig"]["layers"][1]["build"] = json!({ "behaviorId": "none" });
+    payload["runtimeConfig"]["layers"][1]["build"] =
+        json!({ "behaviorId": "none", "seeded": false });
     payload["runtimeConfig"]["layers"][1]["autoName"] = json!(true);
     payload["runtimeConfig"]["layers"][1]["name"] = json!("sequencer");
     runner.apply_config_payload(payload).unwrap();

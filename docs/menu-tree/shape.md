@@ -285,8 +285,8 @@ Shape
   100%). Key Tracking moves Cutoff with how far a hit is tuned from its Sound's own note (Tune plus
   the pad's tune), as the Sampler does with a sample's own pitch: an untuned hit plays at Cutoff.
   Level also holds Base Vel and the Vel Levels group (its Enabled switch, then the levels only while on), with the
-  Sampler's rule; a new kit, like a new Sampler, starts at Base Vel 96 with Vel Levels on, so Base pads sit below High; a kit
-  saved before the menu row existed loads at 127 and plays as it did. Filter Env (default A 5,
+  Sampler's rule; a new kit, like a new Sampler, starts at Base Vel 96 with Vel Levels on, so Base pads sit below High.
+  Filter Env (default A 5,
   D 120, S 70 %, R 180 ms) is what Env Amount moves the kit's cutoff with on each hit; there is no
   Amp Env page.
 - Preview plays the selected voice at its own Tune with no pad offset, from the Main encoder,
@@ -486,8 +486,7 @@ Instrument menu rows offered as modulation, XY, and Aux targets:
   touch it. Link CC lanes go out on its Channel.
 - Each slot saves its stamps and menu rows with the patch as `instruments[i].midiDrum`
   (`enabled`, `channel`, `gateMode`, `gateMs`, `gateNote`, `tileNote`, `tileVelocity`,
-  `assignments: [{x, y, note, velocity}]`). A patch saved before 0.9.0 named Gate `durationMs` and
-  loads it as `gateMs`; one saved before Gate Mode loads in `ms` mode at Gate Note `1/16`.
+  `assignments: [{x, y, note, velocity}]`).
 
 ### Sample browser
 

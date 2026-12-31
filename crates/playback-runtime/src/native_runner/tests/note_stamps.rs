@@ -290,7 +290,7 @@ fn a_looper_records_a_notes_in_key_on_the_lowest_tile_stamped_with_it() {
 }
 
 #[test]
-fn stamps_save_with_the_patch_and_an_older_patch_loads_in_scale_mode() {
+fn stamps_save_with_the_patch() {
     let mut runner = keys_layers(true);
     runner.layers[0].link.note_stamps.selected = 72;
     set_stamps(&mut runner, &[(3, 1, 64), (7, 7, 0)]);
@@ -301,22 +301,9 @@ fn stamps_save_with_the_patch_and_an_older_patch_loads_in_scale_mode() {
     assert_eq!(pitch["noteStamps"][63], json!({ "note": 0 }));
     assert_eq!(pitch["noteStamps"][0], Value::Null);
     let mut loaded = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    loaded.apply_config_payload(payload.clone()).unwrap();
+    loaded.apply_config_payload(payload).unwrap();
     assert_eq!(
         loaded.layers[0].link.note_stamps,
         runner.layers[0].link.note_stamps
     );
-
-    let mut old = payload;
-    for layer in old["runtimeConfig"]["layers"].as_array_mut().unwrap() {
-        let pitch = layer["link"]["pitch"].as_object_mut().unwrap();
-        for key in ["mode", "tileStamp", "noteStamps"] {
-            pitch.remove(key);
-        }
-    }
-    let old = patch_document(json!({ "runtimeConfig": old["runtimeConfig"].clone() }));
-    let upgraded = crate::native_runner::with_added_keys(&old);
-    let pitch = &upgraded["runtimeConfig"]["layers"][0]["link"]["pitch"];
-    assert_eq!(pitch["mode"], "scale");
-    assert_eq!(pitch["noteStamps"], json!(vec![Value::Null; 64]));
 }

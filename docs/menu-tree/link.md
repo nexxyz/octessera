@@ -284,9 +284,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   Arp's pools going.
 - `X Steps` and `Y Steps` (`layers.N.link.pitch.xSteps`, `.ySteps`, saved with the patch, default
   0 and 1) count notes of the set (scale degrees) per tile, not semitones; negative steps go down,
-  and `Off` (0) leaves that axis out of the pitch. A patch saved
-  before 0.9.0 kept these under each axis as Pitch Steps with an `Enabled` switch; it loads with
-  them here, an axis whose switch was off at 0, and a binding on that switch with no target.
+  and `Off` (0) leaves that axis out of the pitch.
 - Note Mapping `Mode` (`layers.N.link.pitch.mode`, saved with the patch, default `scale`): `scale`
   maps each tile through the menu rows above; `stamp` plays each tile's note stamp. Each mode shows only
   its own menu rows, and the layer keeps both sets of values. A stamp is a note 0..127;
@@ -311,8 +309,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   tile, Shift + press its grid row and Shift+Fn + press its column, and a press whose tiles all hold
   exactly that stamp clears them. Toasts read `C4 (60)`, `row C4 (60)`, `col D#2 (39)`,
   `Cleared`, `Cleared row` or `Cleared col`. Back leaves. The 64 tile stamps save as
-  `layers.N.link.pitch.noteStamps`, `null` for an unstamped tile; a patch saved before 0.9.0 loads
-  in `scale` mode with no stamps.
+  `layers.N.link.pitch.noteStamps`, `null` for an unstamped tile.
 - Delay Stamps: each layer has four stamps, each a Delay and a Retrig, and every tile carries one of
   them or none. Every event a tile plays (On, Hold and Off alike) takes its tile's stamp; an event
   that comes from no tile plays at once. Live play (Keys at immediate Quantize, the Looper, Note
@@ -320,9 +317,6 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   once and ratchets by its tile's stamp Retrig while the tile is held. On a scan an event takes the stamp of the tile under the line: the
   lit tile for On and Hold, the dark tile for Off; in mono lanes the lane's note-off waits for the
   dark tile's stamp, and the note-off a new note-on sends waits with that note-on.
-- A patch saved by 0.8.15 loads with its On event's Delay and Retrig as stamp 1, painted on every
-  tile when it delays or repeats at all; its Hold and Off Delay and Retrig are dropped, so a patch
-  whose Off had a different Delay now uses the On's.
 - Delay and Retrig stay inside the layer's step, which on a scanning layer is its scan step
   (`Scan Unit`). Delay is a fraction of the swung step (`layers.N.link.delayStamps.<n>.delay`,
   default `0`); Retrig N splits the rest of the step after the Delay into N+1 even hits: on a
@@ -707,7 +701,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
 - Clamps: `speed`, `timing`, `degrees` and `direction` one of their values, `gatePct` 1..100,
   `octaveSpread` 0..3, `length` 1..8, a step's `degree` 1..8. `degrees`, `direction` and `length` are
   mapping targets; `Pattern > Assign` is a click action (`Arp Pattern` in the click pickers,
-  `L1 Arp Assign`..). A patch saved before Custom loads the default pattern.
+  `L1 Arp Assign`..).
 
 ## Aux Mappings
 

@@ -23,12 +23,6 @@ fn every_added_key_defaults_to_the_shipped_value() {
         runner.apply_config_payload(full.clone()).unwrap();
         let saved = runner.config_payload();
         for key in added_keys() {
-            // Kits saved before Base Vel load at 127; new kits ship at 96.
-            if key.path == ["instruments", "*", "drum", "baseVelocity"] {
-                assert_eq!((key.default)(), Value::from(127));
-                continue;
-            }
-            // The shipped config leaves the MIDI Drum blocks to their saved defaults.
             let shipped = value_at(&full, key.path).or_else(|| value_at(&saved, key.path));
             assert_eq!(shipped, Some(&(key.default)()), "{:?}", key.path);
         }
@@ -71,7 +65,7 @@ fn an_added_key_keeps_a_saved_value_and_stays_in_its_own_document() {
     });
     let link = json!({
         "delayStamps": [], "delayStampTiles": [], "scanMapping": "continue",
-        "scanLanes": "poly", "seeded": false,
+        "scanLanes": "poly",
         "alwaysNoteOff": true,
         "intensity": super::super::link_payload::intensity_payload(&Default::default()),
         "pitchWheel": wheel_payload(&bending_wheel_lanes()),
@@ -84,8 +78,6 @@ fn an_added_key_keeps_a_saved_value_and_stays_in_its_own_document() {
             "kind": "octessera.patch",
             "runtimeConfig": {
                 "midi": {},
-                "randomSeed": 1,
-                "bendGlideMs": 80,
                 "launchAt": "bar",
                 "layers": [{ "link": link }, { "link": link }]
             }
@@ -93,29 +85,8 @@ fn an_added_key_keeps_a_saved_value_and_stays_in_its_own_document() {
     );
 }
 
-/// A kit parked behind another type before Base Vel existed loads at 127 like an active one,
-/// not at the 96 a new kit ships with.
-#[test]
-fn a_parked_kit_saved_before_base_vel_loads_at_127() {
-    let patch = json!({
-        "kind": "octessera.patch",
-        "runtimeConfig": { "instruments": [
-            { "type": "synth", "drum": { "kitId": "default" } },
-            { "type": "drum", "drum": { "kitId": "default" } },
-        ] }
-    });
-    let loaded = with_added_keys(&patch);
-    for index in 0..2 {
-        assert_eq!(
-            loaded["runtimeConfig"]["instruments"][index]["drum"]["baseVelocity"],
-            json!(127),
-            "instrument {index}"
-        );
-    }
-}
-
-/// A parked kit saves and loads back at its Base Vel, the new-kit 96 as well as the 127 a
-/// saved block without the key loads at, also when another of its settings is changed.
+/// A parked kit saves and loads back at its Base Vel, the new-kit 96 as well as another, also when
+/// another of its settings is changed.
 #[test]
 fn a_parked_kit_loads_back_at_its_base_vel() {
     for (base_vel, follow_pitch) in [(96, false), (96, true), (127, false), (127, true)] {

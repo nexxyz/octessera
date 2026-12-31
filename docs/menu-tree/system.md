@@ -314,8 +314,7 @@ Live Show Mode > End, MIDI port and Bluetooth menu rows run without confirmation
   instrument's Max Voices holds, stealing within the instrument, and a new note drops once its
   pool is full, so a heavy patch can overload the audio. Choosing `Off` on the menu row asks first
   (`Confirm Off`, see [Confirmations](#confirmations)); Cancel keeps the previous mode. A System
-  loaded with `none` plays it without asking. A patch saved before 0.9.4 still carries it; loading
-  drops it, and a System document saved before then starts at `auto-balanced`.
+  loaded with `none` plays it without asking.
 - `Engine > CPU Warn` persists `runtimeConfig.dsp.workerWarningThreshold` and `Bus Idle` persists
   `runtimeConfig.dsp.busIdleThreshold`. `CPU Warn` only sets where the header CPU meter turns red
   ([status icons](../menu-and-controls-spec.md#status-icons-and-transport-indicators)) and sends

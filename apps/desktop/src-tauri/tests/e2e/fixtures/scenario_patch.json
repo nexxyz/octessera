@@ -18,6 +18,7 @@
     },
     "auxManualHints": true,
     "auxPriority": "manual",
+    "bendGlideMs": 80,
     "bluetooth": {
       "audio": false,
       "enabled": false
@@ -78,6 +79,7 @@
     "instruments": [
       {
         "autoName": true,
+        "bendRange": 2,
         "drum": {
           "amp": {
             "gainPct": 80,
@@ -90,6 +92,7 @@
             "sustainPct": 100
           },
           "assignments": [],
+          "baseVelocity": 127,
           "filter": {
             "cutoffHz": 20000,
             "envAmountPct": 0,
@@ -110,6 +113,7 @@
             "low": 45,
             "medium": 85
           },
+          "velocityLevelsEnabled": true,
           "voices": [
             {
               "attackMs": 0,
@@ -241,6 +245,11 @@
         "gateMode": "ms",
         "gateMs": 150,
         "gateNote": "1/16",
+        "glide": {
+          "mode": "always",
+          "timeMs": 0
+        },
+        "maxVoices": 8,
         "midi": {
           "channel": 1,
           "enabled": false,
@@ -249,8 +258,10 @@
         "midiDrum": {
           "assignments": [],
           "channel": 10,
-          "gateMs": 100,
           "enabled": false,
+          "gateMode": "ms",
+          "gateMs": 100,
+          "gateNote": "1/16",
           "tileNote": 36,
           "tileVelocity": 100
         },
@@ -320,6 +331,8 @@
             "releaseMs": 180,
             "sustainPct": 70
           },
+          "followPitch": false,
+          "followTranspose": false,
           "selectedSlot": 0,
           "slots": [
             {
@@ -393,9 +406,7 @@
             "low": 45,
             "medium": 85
           },
-          "velocityLevelsEnabled": false,
-          "followPitch": false,
-          "followTranspose": false
+          "velocityLevelsEnabled": false
         },
         "synth": {
           "amp": {
@@ -441,10 +452,27 @@
           "tuneCents": 0,
           "tuneSemis": 0
         },
-        "type": "synth"
+        "type": "synth",
+        "unison": {
+          "detuneCents": 12,
+          "voices": 1
+        },
+        "velocityCurve": "linear",
+        "velocityScalePct": 100,
+        "vibrato": {
+          "delayMs": 0,
+          "depthCents": 20,
+          "enabled": false,
+          "phaseDeg": 0,
+          "phaseLock": true,
+          "rateHz": 550,
+          "rateMode": 0,
+          "rateNote": 3
+        }
       },
       {
         "autoName": true,
+        "bendRange": 2,
         "drum": {
           "amp": {
             "gainPct": 80,
@@ -457,6 +485,7 @@
             "sustainPct": 100
           },
           "assignments": [],
+          "baseVelocity": 127,
           "filter": {
             "cutoffHz": 20000,
             "envAmountPct": 0,
@@ -477,6 +506,7 @@
             "low": 45,
             "medium": 85
           },
+          "velocityLevelsEnabled": true,
           "voices": [
             {
               "attackMs": 0,
@@ -608,6 +638,11 @@
         "gateMode": "ms",
         "gateMs": 150,
         "gateNote": "1/16",
+        "glide": {
+          "mode": "always",
+          "timeMs": 0
+        },
+        "maxVoices": 8,
         "midi": {
           "channel": 1,
           "enabled": false,
@@ -616,8 +651,10 @@
         "midiDrum": {
           "assignments": [],
           "channel": 10,
-          "gateMs": 100,
           "enabled": false,
+          "gateMode": "ms",
+          "gateMs": 100,
+          "gateNote": "1/16",
           "tileNote": 36,
           "tileVelocity": 100
         },
@@ -832,6 +869,8 @@
             "releaseMs": 180,
             "sustainPct": 70
           },
+          "followPitch": false,
+          "followTranspose": false,
           "selectedSlot": 2,
           "slots": [
             {
@@ -905,9 +944,7 @@
             "low": 45,
             "medium": 85
           },
-          "velocityLevelsEnabled": false,
-          "followPitch": false,
-          "followTranspose": false
+          "velocityLevelsEnabled": false
         },
         "synth": {
           "amp": {
@@ -953,10 +990,27 @@
           "tuneCents": 0,
           "tuneSemis": 0
         },
-        "type": "sampler"
+        "type": "sampler",
+        "unison": {
+          "detuneCents": 12,
+          "voices": 1
+        },
+        "velocityCurve": "linear",
+        "velocityScalePct": 100,
+        "vibrato": {
+          "delayMs": 0,
+          "depthCents": 20,
+          "enabled": false,
+          "phaseDeg": 0,
+          "phaseLock": true,
+          "rateHz": 550,
+          "rateMode": 0,
+          "rateNote": 3
+        }
       },
       {
         "autoName": true,
+        "bendRange": 2,
         "drum": {
           "amp": {
             "gainPct": 80,
@@ -969,6 +1023,7 @@
             "sustainPct": 100
           },
           "assignments": [],
+          "baseVelocity": 127,
           "filter": {
             "cutoffHz": 20000,
             "envAmountPct": 0,
@@ -989,6 +1044,7 @@
             "low": 45,
             "medium": 85
           },
+          "velocityLevelsEnabled": true,
           "voices": [
             {
               "attackMs": 0,
@@ -1120,6 +1176,11 @@
         "gateMode": "ms",
         "gateMs": 150,
         "gateNote": "1/16",
+        "glide": {
+          "mode": "always",
+          "timeMs": 0
+        },
+        "maxVoices": 8,
         "midi": {
           "channel": 1,
           "enabled": false,
@@ -1128,8 +1189,10 @@
         "midiDrum": {
           "assignments": [],
           "channel": 10,
-          "gateMs": 100,
           "enabled": false,
+          "gateMode": "ms",
+          "gateMs": 100,
+          "gateNote": "1/16",
           "tileNote": 36,
           "tileVelocity": 100
         },
@@ -1199,6 +1262,8 @@
             "releaseMs": 180,
             "sustainPct": 70
           },
+          "followPitch": false,
+          "followTranspose": false,
           "selectedSlot": 0,
           "slots": [
             {
@@ -1272,9 +1337,7 @@
             "low": 45,
             "medium": 85
           },
-          "velocityLevelsEnabled": false,
-          "followPitch": false,
-          "followTranspose": false
+          "velocityLevelsEnabled": false
         },
         "synth": {
           "amp": {
@@ -1320,10 +1383,27 @@
           "tuneCents": 0,
           "tuneSemis": 0
         },
-        "type": "pluck"
+        "type": "pluck",
+        "unison": {
+          "detuneCents": 12,
+          "voices": 1
+        },
+        "velocityCurve": "linear",
+        "velocityScalePct": 100,
+        "vibrato": {
+          "delayMs": 0,
+          "depthCents": 20,
+          "enabled": false,
+          "phaseDeg": 0,
+          "phaseLock": true,
+          "rateHz": 550,
+          "rateMode": 0,
+          "rateNote": 3
+        }
       },
       {
         "autoName": true,
+        "bendRange": 2,
         "drum": {
           "amp": {
             "gainPct": 80,
@@ -1336,6 +1416,7 @@
             "sustainPct": 100
           },
           "assignments": [],
+          "baseVelocity": 127,
           "filter": {
             "cutoffHz": 20000,
             "envAmountPct": 0,
@@ -1356,6 +1437,7 @@
             "low": 45,
             "medium": 85
           },
+          "velocityLevelsEnabled": true,
           "voices": [
             {
               "attackMs": 0,
@@ -1487,6 +1569,11 @@
         "gateMode": "ms",
         "gateMs": 150,
         "gateNote": "1/16",
+        "glide": {
+          "mode": "always",
+          "timeMs": 0
+        },
+        "maxVoices": 8,
         "midi": {
           "channel": 1,
           "enabled": false,
@@ -1495,8 +1582,10 @@
         "midiDrum": {
           "assignments": [],
           "channel": 10,
-          "gateMs": 100,
           "enabled": false,
+          "gateMode": "ms",
+          "gateMs": 100,
+          "gateNote": "1/16",
           "tileNote": 36,
           "tileVelocity": 100
         },
@@ -1566,6 +1655,8 @@
             "releaseMs": 180,
             "sustainPct": 70
           },
+          "followPitch": false,
+          "followTranspose": false,
           "selectedSlot": 0,
           "slots": [
             {
@@ -1639,9 +1730,7 @@
             "low": 45,
             "medium": 85
           },
-          "velocityLevelsEnabled": false,
-          "followPitch": false,
-          "followTranspose": false
+          "velocityLevelsEnabled": false
         },
         "synth": {
           "amp": {
@@ -1687,10 +1776,27 @@
           "tuneCents": 0,
           "tuneSemis": 0
         },
-        "type": "fm"
+        "type": "fm",
+        "unison": {
+          "detuneCents": 12,
+          "voices": 1
+        },
+        "velocityCurve": "linear",
+        "velocityScalePct": 100,
+        "vibrato": {
+          "delayMs": 0,
+          "depthCents": 20,
+          "enabled": false,
+          "phaseDeg": 0,
+          "phaseLock": true,
+          "rateHz": 550,
+          "rateMode": 0,
+          "rateNote": 3
+        }
       },
       {
         "autoName": true,
+        "bendRange": 2,
         "drum": {
           "amp": {
             "gainPct": 80,
@@ -1703,6 +1809,7 @@
             "sustainPct": 100
           },
           "assignments": [],
+          "baseVelocity": 127,
           "filter": {
             "cutoffHz": 20000,
             "envAmountPct": 0,
@@ -1723,6 +1830,7 @@
             "low": 45,
             "medium": 85
           },
+          "velocityLevelsEnabled": true,
           "voices": [
             {
               "attackMs": 0,
@@ -1854,6 +1962,11 @@
         "gateMode": "ms",
         "gateMs": 150,
         "gateNote": "1/16",
+        "glide": {
+          "mode": "always",
+          "timeMs": 0
+        },
+        "maxVoices": 8,
         "midi": {
           "channel": 1,
           "enabled": false,
@@ -1862,8 +1975,10 @@
         "midiDrum": {
           "assignments": [],
           "channel": 10,
-          "gateMs": 100,
           "enabled": false,
+          "gateMode": "ms",
+          "gateMs": 100,
+          "gateNote": "1/16",
           "tileNote": 36,
           "tileVelocity": 100
         },
@@ -1933,6 +2048,8 @@
             "releaseMs": 180,
             "sustainPct": 70
           },
+          "followPitch": false,
+          "followTranspose": false,
           "selectedSlot": 0,
           "slots": [
             {
@@ -2006,9 +2123,7 @@
             "low": 45,
             "medium": 85
           },
-          "velocityLevelsEnabled": false,
-          "followPitch": false,
-          "followTranspose": false
+          "velocityLevelsEnabled": false
         },
         "synth": {
           "amp": {
@@ -2054,10 +2169,27 @@
           "tuneCents": 0,
           "tuneSemis": 0
         },
-        "type": "none"
+        "type": "none",
+        "unison": {
+          "detuneCents": 12,
+          "voices": 1
+        },
+        "velocityCurve": "linear",
+        "velocityScalePct": 100,
+        "vibrato": {
+          "delayMs": 0,
+          "depthCents": 20,
+          "enabled": false,
+          "phaseDeg": 0,
+          "phaseLock": true,
+          "rateHz": 550,
+          "rateMode": 0,
+          "rateNote": 3
+        }
       },
       {
         "autoName": true,
+        "bendRange": 2,
         "drum": {
           "amp": {
             "gainPct": 80,
@@ -2070,6 +2202,7 @@
             "sustainPct": 100
           },
           "assignments": [],
+          "baseVelocity": 127,
           "filter": {
             "cutoffHz": 20000,
             "envAmountPct": 0,
@@ -2090,6 +2223,7 @@
             "low": 45,
             "medium": 85
           },
+          "velocityLevelsEnabled": true,
           "voices": [
             {
               "attackMs": 0,
@@ -2221,6 +2355,11 @@
         "gateMode": "ms",
         "gateMs": 150,
         "gateNote": "1/16",
+        "glide": {
+          "mode": "always",
+          "timeMs": 0
+        },
+        "maxVoices": 8,
         "midi": {
           "channel": 1,
           "enabled": false,
@@ -2229,8 +2368,10 @@
         "midiDrum": {
           "assignments": [],
           "channel": 10,
-          "gateMs": 100,
           "enabled": false,
+          "gateMode": "ms",
+          "gateMs": 100,
+          "gateNote": "1/16",
           "tileNote": 36,
           "tileVelocity": 100
         },
@@ -2300,6 +2441,8 @@
             "releaseMs": 180,
             "sustainPct": 70
           },
+          "followPitch": false,
+          "followTranspose": false,
           "selectedSlot": 0,
           "slots": [
             {
@@ -2373,9 +2516,7 @@
             "low": 45,
             "medium": 85
           },
-          "velocityLevelsEnabled": false,
-          "followPitch": false,
-          "followTranspose": false
+          "velocityLevelsEnabled": false
         },
         "synth": {
           "amp": {
@@ -2421,10 +2562,27 @@
           "tuneCents": 0,
           "tuneSemis": 0
         },
-        "type": "none"
+        "type": "none",
+        "unison": {
+          "detuneCents": 12,
+          "voices": 1
+        },
+        "velocityCurve": "linear",
+        "velocityScalePct": 100,
+        "vibrato": {
+          "delayMs": 0,
+          "depthCents": 20,
+          "enabled": false,
+          "phaseDeg": 0,
+          "phaseLock": true,
+          "rateHz": 550,
+          "rateMode": 0,
+          "rateNote": 3
+        }
       },
       {
         "autoName": true,
+        "bendRange": 2,
         "drum": {
           "amp": {
             "gainPct": 80,
@@ -2437,6 +2595,7 @@
             "sustainPct": 100
           },
           "assignments": [],
+          "baseVelocity": 127,
           "filter": {
             "cutoffHz": 20000,
             "envAmountPct": 0,
@@ -2457,6 +2616,7 @@
             "low": 45,
             "medium": 85
           },
+          "velocityLevelsEnabled": true,
           "voices": [
             {
               "attackMs": 0,
@@ -2588,6 +2748,11 @@
         "gateMode": "ms",
         "gateMs": 150,
         "gateNote": "1/16",
+        "glide": {
+          "mode": "always",
+          "timeMs": 0
+        },
+        "maxVoices": 8,
         "midi": {
           "channel": 1,
           "enabled": false,
@@ -2596,8 +2761,10 @@
         "midiDrum": {
           "assignments": [],
           "channel": 10,
-          "gateMs": 100,
           "enabled": false,
+          "gateMode": "ms",
+          "gateMs": 100,
+          "gateNote": "1/16",
           "tileNote": 36,
           "tileVelocity": 100
         },
@@ -2667,6 +2834,8 @@
             "releaseMs": 180,
             "sustainPct": 70
           },
+          "followPitch": false,
+          "followTranspose": false,
           "selectedSlot": 0,
           "slots": [
             {
@@ -2740,9 +2909,7 @@
             "low": 45,
             "medium": 85
           },
-          "velocityLevelsEnabled": false,
-          "followPitch": false,
-          "followTranspose": false
+          "velocityLevelsEnabled": false
         },
         "synth": {
           "amp": {
@@ -2788,10 +2955,27 @@
           "tuneCents": 0,
           "tuneSemis": 0
         },
-        "type": "none"
+        "type": "none",
+        "unison": {
+          "detuneCents": 12,
+          "voices": 1
+        },
+        "velocityCurve": "linear",
+        "velocityScalePct": 100,
+        "vibrato": {
+          "delayMs": 0,
+          "depthCents": 20,
+          "enabled": false,
+          "phaseDeg": 0,
+          "phaseLock": true,
+          "rateHz": 550,
+          "rateMode": 0,
+          "rateNote": 3
+        }
       },
       {
         "autoName": true,
+        "bendRange": 2,
         "drum": {
           "amp": {
             "gainPct": 80,
@@ -2804,6 +2988,7 @@
             "sustainPct": 100
           },
           "assignments": [],
+          "baseVelocity": 127,
           "filter": {
             "cutoffHz": 20000,
             "envAmountPct": 0,
@@ -2824,6 +3009,7 @@
             "low": 45,
             "medium": 85
           },
+          "velocityLevelsEnabled": true,
           "voices": [
             {
               "attackMs": 0,
@@ -2955,6 +3141,11 @@
         "gateMode": "ms",
         "gateMs": 150,
         "gateNote": "1/16",
+        "glide": {
+          "mode": "always",
+          "timeMs": 0
+        },
+        "maxVoices": 8,
         "midi": {
           "channel": 1,
           "enabled": false,
@@ -2963,8 +3154,10 @@
         "midiDrum": {
           "assignments": [],
           "channel": 10,
-          "gateMs": 100,
           "enabled": false,
+          "gateMode": "ms",
+          "gateMs": 100,
+          "gateNote": "1/16",
           "tileNote": 36,
           "tileVelocity": 100
         },
@@ -3034,6 +3227,8 @@
             "releaseMs": 180,
             "sustainPct": 70
           },
+          "followPitch": false,
+          "followTranspose": false,
           "selectedSlot": 0,
           "slots": [
             {
@@ -3107,9 +3302,7 @@
             "low": 45,
             "medium": 85
           },
-          "velocityLevelsEnabled": false,
-          "followPitch": false,
-          "followTranspose": false
+          "velocityLevelsEnabled": false
         },
         "synth": {
           "amp": {
@@ -3155,15 +3348,38 @@
           "tuneCents": 0,
           "tuneSemis": 0
         },
-        "type": "none"
+        "type": "none",
+        "unison": {
+          "detuneCents": 12,
+          "voices": 1
+        },
+        "velocityCurve": "linear",
+        "velocityScalePct": 100,
+        "vibrato": {
+          "delayMs": 0,
+          "depthCents": 20,
+          "enabled": false,
+          "phaseDeg": 0,
+          "phaseLock": true,
+          "rateHz": 550,
+          "rateMode": 0,
+          "rateNote": 3
+        }
       }
     ],
+    "launchAt": "bar",
     "layers": [
       {
         "autoName": true,
         "build": {
-          "life": {},
           "behaviorId": "life",
+          "life": {
+            "gliderSpawnInterval": 0,
+            "randomCellsPerTick": 0,
+            "randomTickInterval": 1,
+            "spawnStep": 0
+          },
+          "listenTo": "off",
           "savedState": {
             "cells": [
               false,
@@ -3308,12 +3524,162 @@
           "stepRate": "1/16"
         },
         "link": {
+          "alwaysNoteOff": true,
           "arp": {
+            "customSteps": [
+              {
+                "degree": 1,
+                "variant": "note"
+              },
+              {
+                "degree": 2,
+                "variant": "note"
+              },
+              {
+                "degree": 3,
+                "variant": "note"
+              },
+              {
+                "degree": 4,
+                "variant": "note"
+              },
+              {
+                "degree": 5,
+                "variant": "note"
+              },
+              {
+                "degree": 6,
+                "variant": "note"
+              },
+              {
+                "degree": 7,
+                "variant": "note"
+              },
+              {
+                "degree": 8,
+                "variant": "note"
+              }
+            ],
+            "degrees": "layer_key",
+            "direction": "forward",
             "gatePct": 80,
+            "length": 8,
             "mode": "none",
             "octaveSpread": 0,
             "speed": "1/16",
             "timing": "synced"
+          },
+          "delayStampTiles": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "delayStamps": [
+            {
+              "delay": "0",
+              "retriggerCount": 0
+            },
+            {
+              "delay": "0",
+              "retriggerCount": 0
+            },
+            {
+              "delay": "0",
+              "retriggerCount": 0
+            },
+            {
+              "delay": "0",
+              "retriggerCount": 0
+            }
+          ],
+          "intensity": {
+            "amountPct": 100,
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "offset": 0,
+            "velocity": {
+              "curve": "linear",
+              "enabled": true,
+              "from": 0,
+              "to": 127
+            }
           },
           "mapping": {
             "activate": {
@@ -3329,22 +3695,169 @@
               "slot": 0
             }
           },
+          "modWheel": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
+          },
           "notePreview": true,
           "pitch": {
             "highestNote": 74,
             "lowestNote": 36,
+            "mode": "scale",
+            "noteStamps": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
             "outOfRange": "clamp",
             "root": "D",
             "scale": "major_pentatonic",
             "startingNote": 60,
+            "tileStamp": {
+              "note": 60
+            },
             "xSteps": 0,
             "ySteps": 1
+          },
+          "pitchWheel": {
+            "bend": {
+              "curve": "linear",
+              "enabled": true,
+              "from": 0,
+              "to": 127
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
+          },
+          "pressure": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
           },
           "scanAxis": "columns",
           "scanDirection": "forward",
           "scanLanes": "poly",
           "scanMapping": "continue",
-          "changeAt": "bar",
           "scanMode": "none",
           "scanSections": 1,
           "scanUnit": "1/16",
@@ -3417,92 +3930,15 @@
             "full",
             "full"
           ],
-          "delayStamps": [
-            {
-              "delay": "0",
-              "retriggerCount": 0
-            },
-            {
-              "delay": "0",
-              "retriggerCount": 0
-            },
-            {
-              "delay": "0",
-              "retriggerCount": 0
-            },
-            {
-              "delay": "0",
-              "retriggerCount": 0
-            }
-          ],
-          "delayStampTiles": [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
-          ],
           "triggerProbabilityMode": "full",
           "x": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "gridOffset": 0,
+              "to": 96
+            },
             "filterCutoff": {
               "curve": "linear",
               "enabled": false,
@@ -3526,6 +3962,13 @@
             }
           },
           "y": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "gridOffset": 0,
+              "to": 96
+            },
             "filterCutoff": {
               "curve": "linear",
               "enabled": false,
@@ -3545,113 +3988,6 @@
               "enabled": false,
               "from": 1,
               "gridOffset": 0,
-              "to": 127
-            }
-          },
-          "alwaysNoteOff": true,
-          "intensity": {
-            "amountPct": 100,
-            "bend": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 32,
-              "to": 96
-            },
-            "filterCutoff": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 20,
-              "to": 127
-            },
-            "filterResonance": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 10,
-              "to": 90
-            },
-            "offset": 0,
-            "velocity": {
-              "curve": "linear",
-              "enabled": true,
-              "from": 0,
-              "to": 127
-            }
-          },
-          "pitchWheel": {
-            "bend": {
-              "curve": "linear",
-              "enabled": true,
-              "from": 0,
-              "to": 127
-            },
-            "filterCutoff": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 20,
-              "to": 127
-            },
-            "filterResonance": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 10,
-              "to": 90
-            },
-            "velocity": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 1,
-              "to": 127
-            }
-          },
-          "modWheel": {
-            "bend": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 32,
-              "to": 96
-            },
-            "filterCutoff": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 20,
-              "to": 127
-            },
-            "filterResonance": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 10,
-              "to": 90
-            },
-            "velocity": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 1,
-              "to": 127
-            }
-          },
-          "pressure": {
-            "bend": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 32,
-              "to": 96
-            },
-            "filterCutoff": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 20,
-              "to": 127
-            },
-            "filterResonance": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 10,
-              "to": 90
-            },
-            "velocity": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 1,
               "to": 127
             }
           }
@@ -3662,11 +3998,11 @@
             null,
             null
           ],
-          "pitchWheel": [
+          "modWheel": [
             null,
             null
           ],
-          "modWheel": [
+          "pitchWheel": [
             null,
             null
           ],
@@ -3687,8 +4023,8 @@
       {
         "autoName": true,
         "build": {
-          "sequencer": {},
           "behaviorId": "sequencer",
+          "listenTo": "off",
           "savedState": {
             "height": 8,
             "tiles": [
@@ -3760,15 +4096,177 @@
             "width": 8
           },
           "seeded": false,
+          "sequencer": {
+            "advanceSteps": 0,
+            "intensity": 96,
+            "levelHigh": 127,
+            "levelLow": 64,
+            "levelMed": 96,
+            "levelMode": "on_off",
+            "pageX": 1,
+            "pageY": 1,
+            "pagesX": 1,
+            "pagesY": 1
+          },
           "stepRate": "1/8"
         },
         "link": {
+          "alwaysNoteOff": true,
           "arp": {
+            "customSteps": [
+              {
+                "degree": 1,
+                "variant": "note"
+              },
+              {
+                "degree": 2,
+                "variant": "note"
+              },
+              {
+                "degree": 3,
+                "variant": "note"
+              },
+              {
+                "degree": 4,
+                "variant": "note"
+              },
+              {
+                "degree": 5,
+                "variant": "note"
+              },
+              {
+                "degree": 6,
+                "variant": "note"
+              },
+              {
+                "degree": 7,
+                "variant": "note"
+              },
+              {
+                "degree": 8,
+                "variant": "note"
+              }
+            ],
+            "degrees": "layer_key",
+            "direction": "forward",
             "gatePct": 80,
+            "length": 8,
             "mode": "none",
             "octaveSpread": 0,
             "speed": "1/16",
             "timing": "synced"
+          },
+          "delayStampTiles": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "delayStamps": [
+            {
+              "delay": "0",
+              "retriggerCount": 0
+            },
+            {
+              "delay": "0",
+              "retriggerCount": 0
+            },
+            {
+              "delay": "0",
+              "retriggerCount": 0
+            },
+            {
+              "delay": "0",
+              "retriggerCount": 0
+            }
+          ],
+          "intensity": {
+            "amountPct": 100,
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "offset": 0,
+            "velocity": {
+              "curve": "linear",
+              "enabled": true,
+              "from": 0,
+              "to": 127
+            }
           },
           "mapping": {
             "activate": {
@@ -3784,22 +4282,169 @@
               "slot": 1
             }
           },
+          "modWheel": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
+          },
           "notePreview": false,
           "pitch": {
             "highestNote": 74,
             "lowestNote": 36,
+            "mode": "scale",
+            "noteStamps": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
             "outOfRange": "clamp",
             "root": "D",
             "scale": "major_pentatonic",
             "startingNote": 60,
+            "tileStamp": {
+              "note": 60
+            },
             "xSteps": 0,
             "ySteps": 1
+          },
+          "pitchWheel": {
+            "bend": {
+              "curve": "linear",
+              "enabled": true,
+              "from": 0,
+              "to": 127
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
+          },
+          "pressure": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
           },
           "scanAxis": "columns",
           "scanDirection": "forward",
           "scanLanes": "poly",
           "scanMapping": "continue",
-          "changeAt": "bar",
           "scanMode": "scanning",
           "scanSections": 1,
           "scanUnit": "1/8",
@@ -3872,92 +4517,15 @@
             "full",
             "full"
           ],
-          "delayStamps": [
-            {
-              "delay": "0",
-              "retriggerCount": 0
-            },
-            {
-              "delay": "0",
-              "retriggerCount": 0
-            },
-            {
-              "delay": "0",
-              "retriggerCount": 0
-            },
-            {
-              "delay": "0",
-              "retriggerCount": 0
-            }
-          ],
-          "delayStampTiles": [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
-          ],
           "triggerProbabilityMode": "full",
           "x": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "gridOffset": 0,
+              "to": 96
+            },
             "filterCutoff": {
               "curve": "linear",
               "enabled": false,
@@ -3981,6 +4549,13 @@
             }
           },
           "y": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "gridOffset": 0,
+              "to": 96
+            },
             "filterCutoff": {
               "curve": "linear",
               "enabled": false,
@@ -4000,113 +4575,6 @@
               "enabled": false,
               "from": 1,
               "gridOffset": 0,
-              "to": 127
-            }
-          },
-          "alwaysNoteOff": true,
-          "intensity": {
-            "amountPct": 100,
-            "bend": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 32,
-              "to": 96
-            },
-            "filterCutoff": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 20,
-              "to": 127
-            },
-            "filterResonance": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 10,
-              "to": 90
-            },
-            "offset": 0,
-            "velocity": {
-              "curve": "linear",
-              "enabled": true,
-              "from": 0,
-              "to": 127
-            }
-          },
-          "pitchWheel": {
-            "bend": {
-              "curve": "linear",
-              "enabled": true,
-              "from": 0,
-              "to": 127
-            },
-            "filterCutoff": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 20,
-              "to": 127
-            },
-            "filterResonance": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 10,
-              "to": 90
-            },
-            "velocity": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 1,
-              "to": 127
-            }
-          },
-          "modWheel": {
-            "bend": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 32,
-              "to": 96
-            },
-            "filterCutoff": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 20,
-              "to": 127
-            },
-            "filterResonance": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 10,
-              "to": 90
-            },
-            "velocity": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 1,
-              "to": 127
-            }
-          },
-          "pressure": {
-            "bend": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 32,
-              "to": 96
-            },
-            "filterCutoff": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 20,
-              "to": 127
-            },
-            "filterResonance": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 10,
-              "to": 90
-            },
-            "velocity": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 1,
               "to": 127
             }
           }
@@ -4117,11 +4585,11 @@
             null,
             null
           ],
-          "pitchWheel": [
+          "modWheel": [
             null,
             null
           ],
-          "modWheel": [
+          "pitchWheel": [
             null,
             null
           ],
@@ -4142,11 +4610,12 @@
       {
         "autoName": true,
         "build": {
+          "behaviorId": "looper",
+          "listenTo": "off",
           "looper": {
             "lengthSteps": 32,
             "mode": "overdub"
           },
-          "behaviorId": "looper",
           "savedState": {
             "lengthSteps": 32,
             "mode": "overdub",
@@ -4263,12 +4732,162 @@
           "stepRate": "1/16"
         },
         "link": {
+          "alwaysNoteOff": true,
           "arp": {
+            "customSteps": [
+              {
+                "degree": 1,
+                "variant": "note"
+              },
+              {
+                "degree": 2,
+                "variant": "note"
+              },
+              {
+                "degree": 3,
+                "variant": "note"
+              },
+              {
+                "degree": 4,
+                "variant": "note"
+              },
+              {
+                "degree": 5,
+                "variant": "note"
+              },
+              {
+                "degree": 6,
+                "variant": "note"
+              },
+              {
+                "degree": 7,
+                "variant": "note"
+              },
+              {
+                "degree": 8,
+                "variant": "note"
+              }
+            ],
+            "degrees": "layer_key",
+            "direction": "forward",
             "gatePct": 80,
+            "length": 8,
             "mode": "none",
             "octaveSpread": 0,
             "speed": "1/16",
             "timing": "synced"
+          },
+          "delayStampTiles": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "delayStamps": [
+            {
+              "delay": "0",
+              "retriggerCount": 0
+            },
+            {
+              "delay": "0",
+              "retriggerCount": 0
+            },
+            {
+              "delay": "0",
+              "retriggerCount": 0
+            },
+            {
+              "delay": "0",
+              "retriggerCount": 0
+            }
+          ],
+          "intensity": {
+            "amountPct": 100,
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "offset": 0,
+            "velocity": {
+              "curve": "linear",
+              "enabled": true,
+              "from": 0,
+              "to": 127
+            }
           },
           "mapping": {
             "activate": {
@@ -4284,22 +4903,169 @@
               "slot": 2
             }
           },
+          "modWheel": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
+          },
           "notePreview": true,
           "pitch": {
             "highestNote": 74,
             "lowestNote": 36,
+            "mode": "scale",
+            "noteStamps": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
             "outOfRange": "clamp",
             "root": "D",
             "scale": "major_pentatonic",
             "startingNote": 60,
+            "tileStamp": {
+              "note": 60
+            },
             "xSteps": 0,
             "ySteps": 1
+          },
+          "pitchWheel": {
+            "bend": {
+              "curve": "linear",
+              "enabled": true,
+              "from": 0,
+              "to": 127
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
+          },
+          "pressure": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
           },
           "scanAxis": "columns",
           "scanDirection": "forward",
           "scanLanes": "poly",
           "scanMapping": "continue",
-          "changeAt": "bar",
           "scanMode": "none",
           "scanSections": 1,
           "scanUnit": "1/16",
@@ -4372,92 +5138,15 @@
             "full",
             "full"
           ],
-          "delayStamps": [
-            {
-              "delay": "0",
-              "retriggerCount": 0
-            },
-            {
-              "delay": "0",
-              "retriggerCount": 0
-            },
-            {
-              "delay": "0",
-              "retriggerCount": 0
-            },
-            {
-              "delay": "0",
-              "retriggerCount": 0
-            }
-          ],
-          "delayStampTiles": [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
-          ],
           "triggerProbabilityMode": "full",
           "x": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "gridOffset": 0,
+              "to": 96
+            },
             "filterCutoff": {
               "curve": "linear",
               "enabled": false,
@@ -4481,6 +5170,13 @@
             }
           },
           "y": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "gridOffset": 0,
+              "to": 96
+            },
             "filterCutoff": {
               "curve": "linear",
               "enabled": false,
@@ -4500,113 +5196,6 @@
               "enabled": false,
               "from": 1,
               "gridOffset": 0,
-              "to": 127
-            }
-          },
-          "alwaysNoteOff": true,
-          "intensity": {
-            "amountPct": 100,
-            "bend": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 32,
-              "to": 96
-            },
-            "filterCutoff": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 20,
-              "to": 127
-            },
-            "filterResonance": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 10,
-              "to": 90
-            },
-            "offset": 0,
-            "velocity": {
-              "curve": "linear",
-              "enabled": true,
-              "from": 0,
-              "to": 127
-            }
-          },
-          "pitchWheel": {
-            "bend": {
-              "curve": "linear",
-              "enabled": true,
-              "from": 0,
-              "to": 127
-            },
-            "filterCutoff": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 20,
-              "to": 127
-            },
-            "filterResonance": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 10,
-              "to": 90
-            },
-            "velocity": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 1,
-              "to": 127
-            }
-          },
-          "modWheel": {
-            "bend": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 32,
-              "to": 96
-            },
-            "filterCutoff": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 20,
-              "to": 127
-            },
-            "filterResonance": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 10,
-              "to": 90
-            },
-            "velocity": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 1,
-              "to": 127
-            }
-          },
-          "pressure": {
-            "bend": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 32,
-              "to": 96
-            },
-            "filterCutoff": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 20,
-              "to": 127
-            },
-            "filterResonance": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 10,
-              "to": 90
-            },
-            "velocity": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 1,
               "to": 127
             }
           }
@@ -4617,11 +5206,11 @@
             null,
             null
           ],
-          "pitchWheel": [
+          "modWheel": [
             null,
             null
           ],
-          "modWheel": [
+          "pitchWheel": [
             null,
             null
           ],
@@ -4642,8 +5231,8 @@
       {
         "autoName": true,
         "build": {
-          "sequencer": {},
           "behaviorId": "sequencer",
+          "listenTo": "off",
           "savedState": {
             "height": 8,
             "tiles": [
@@ -4715,15 +5304,177 @@
             "width": 8
           },
           "seeded": false,
+          "sequencer": {
+            "advanceSteps": 0,
+            "intensity": 96,
+            "levelHigh": 127,
+            "levelLow": 64,
+            "levelMed": 96,
+            "levelMode": "on_off",
+            "pageX": 1,
+            "pageY": 1,
+            "pagesX": 1,
+            "pagesY": 1
+          },
           "stepRate": "1/1"
         },
         "link": {
+          "alwaysNoteOff": true,
           "arp": {
+            "customSteps": [
+              {
+                "degree": 1,
+                "variant": "note"
+              },
+              {
+                "degree": 2,
+                "variant": "note"
+              },
+              {
+                "degree": 3,
+                "variant": "note"
+              },
+              {
+                "degree": 4,
+                "variant": "note"
+              },
+              {
+                "degree": 5,
+                "variant": "note"
+              },
+              {
+                "degree": 6,
+                "variant": "note"
+              },
+              {
+                "degree": 7,
+                "variant": "note"
+              },
+              {
+                "degree": 8,
+                "variant": "note"
+              }
+            ],
+            "degrees": "layer_key",
+            "direction": "forward",
             "gatePct": 80,
+            "length": 8,
             "mode": "none",
             "octaveSpread": 0,
             "speed": "1/16",
             "timing": "synced"
+          },
+          "delayStampTiles": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "delayStamps": [
+            {
+              "delay": "0",
+              "retriggerCount": 0
+            },
+            {
+              "delay": "0",
+              "retriggerCount": 0
+            },
+            {
+              "delay": "0",
+              "retriggerCount": 0
+            },
+            {
+              "delay": "0",
+              "retriggerCount": 0
+            }
+          ],
+          "intensity": {
+            "amountPct": 100,
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "offset": 0,
+            "velocity": {
+              "curve": "linear",
+              "enabled": true,
+              "from": 0,
+              "to": 127
+            }
           },
           "mapping": {
             "activate": {
@@ -4739,22 +5490,169 @@
               "slot": 3
             }
           },
+          "modWheel": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
+          },
           "notePreview": false,
           "pitch": {
             "highestNote": 74,
             "lowestNote": 31,
+            "mode": "scale",
+            "noteStamps": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
             "outOfRange": "clamp",
             "root": "D",
             "scale": "major_pentatonic",
             "startingNote": 36,
+            "tileStamp": {
+              "note": 60
+            },
             "xSteps": 0,
             "ySteps": 1
+          },
+          "pitchWheel": {
+            "bend": {
+              "curve": "linear",
+              "enabled": true,
+              "from": 0,
+              "to": 127
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
+          },
+          "pressure": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
           },
           "scanAxis": "columns",
           "scanDirection": "forward",
           "scanLanes": "poly",
           "scanMapping": "continue",
-          "changeAt": "bar",
           "scanMode": "scanning",
           "scanSections": 1,
           "scanUnit": "1/16",
@@ -4827,92 +5725,15 @@
             "full",
             "full"
           ],
-          "delayStamps": [
-            {
-              "delay": "0",
-              "retriggerCount": 0
-            },
-            {
-              "delay": "0",
-              "retriggerCount": 0
-            },
-            {
-              "delay": "0",
-              "retriggerCount": 0
-            },
-            {
-              "delay": "0",
-              "retriggerCount": 0
-            }
-          ],
-          "delayStampTiles": [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
-          ],
           "triggerProbabilityMode": "full",
           "x": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "gridOffset": 0,
+              "to": 96
+            },
             "filterCutoff": {
               "curve": "linear",
               "enabled": false,
@@ -4936,6 +5757,13 @@
             }
           },
           "y": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "gridOffset": 0,
+              "to": 96
+            },
             "filterCutoff": {
               "curve": "linear",
               "enabled": false,
@@ -4955,113 +5783,6 @@
               "enabled": false,
               "from": 1,
               "gridOffset": 0,
-              "to": 127
-            }
-          },
-          "alwaysNoteOff": true,
-          "intensity": {
-            "amountPct": 100,
-            "bend": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 32,
-              "to": 96
-            },
-            "filterCutoff": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 20,
-              "to": 127
-            },
-            "filterResonance": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 10,
-              "to": 90
-            },
-            "offset": 0,
-            "velocity": {
-              "curve": "linear",
-              "enabled": true,
-              "from": 0,
-              "to": 127
-            }
-          },
-          "pitchWheel": {
-            "bend": {
-              "curve": "linear",
-              "enabled": true,
-              "from": 0,
-              "to": 127
-            },
-            "filterCutoff": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 20,
-              "to": 127
-            },
-            "filterResonance": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 10,
-              "to": 90
-            },
-            "velocity": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 1,
-              "to": 127
-            }
-          },
-          "modWheel": {
-            "bend": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 32,
-              "to": 96
-            },
-            "filterCutoff": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 20,
-              "to": 127
-            },
-            "filterResonance": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 10,
-              "to": 90
-            },
-            "velocity": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 1,
-              "to": 127
-            }
-          },
-          "pressure": {
-            "bend": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 32,
-              "to": 96
-            },
-            "filterCutoff": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 20,
-              "to": 127
-            },
-            "filterResonance": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 10,
-              "to": 90
-            },
-            "velocity": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 1,
               "to": 127
             }
           }
@@ -5072,11 +5793,11 @@
             null,
             null
           ],
-          "pitchWheel": [
+          "modWheel": [
             null,
             null
           ],
-          "modWheel": [
+          "pitchWheel": [
             null,
             null
           ],
@@ -5098,15 +5819,166 @@
         "autoName": true,
         "build": {
           "behaviorId": "none",
+          "listenTo": "off",
           "seeded": false
         },
         "link": {
+          "alwaysNoteOff": true,
           "arp": {
+            "customSteps": [
+              {
+                "degree": 1,
+                "variant": "note"
+              },
+              {
+                "degree": 2,
+                "variant": "note"
+              },
+              {
+                "degree": 3,
+                "variant": "note"
+              },
+              {
+                "degree": 4,
+                "variant": "note"
+              },
+              {
+                "degree": 5,
+                "variant": "note"
+              },
+              {
+                "degree": 6,
+                "variant": "note"
+              },
+              {
+                "degree": 7,
+                "variant": "note"
+              },
+              {
+                "degree": 8,
+                "variant": "note"
+              }
+            ],
+            "degrees": "layer_key",
+            "direction": "forward",
             "gatePct": 80,
+            "length": 8,
             "mode": "none",
             "octaveSpread": 0,
             "speed": "1/16",
             "timing": "synced"
+          },
+          "delayStampTiles": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "delayStamps": [
+            {
+              "delay": "0",
+              "retriggerCount": 0
+            },
+            {
+              "delay": "0",
+              "retriggerCount": 0
+            },
+            {
+              "delay": "0",
+              "retriggerCount": 0
+            },
+            {
+              "delay": "0",
+              "retriggerCount": 0
+            }
+          ],
+          "intensity": {
+            "amountPct": 100,
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "offset": 0,
+            "velocity": {
+              "curve": "linear",
+              "enabled": true,
+              "from": 0,
+              "to": 127
+            }
           },
           "mapping": {
             "activate": {
@@ -5122,22 +5994,169 @@
               "slot": 4
             }
           },
+          "modWheel": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
+          },
           "notePreview": false,
           "pitch": {
             "highestNote": 74,
             "lowestNote": 36,
+            "mode": "scale",
+            "noteStamps": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
             "outOfRange": "clamp",
             "root": "D",
             "scale": "major_pentatonic",
             "startingNote": 60,
+            "tileStamp": {
+              "note": 60
+            },
             "xSteps": 0,
             "ySteps": 1
+          },
+          "pitchWheel": {
+            "bend": {
+              "curve": "linear",
+              "enabled": true,
+              "from": 0,
+              "to": 127
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
+          },
+          "pressure": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
           },
           "scanAxis": "columns",
           "scanDirection": "forward",
           "scanLanes": "poly",
           "scanMapping": "continue",
-          "changeAt": "bar",
           "scanMode": "none",
           "scanSections": 1,
           "scanUnit": "1/16",
@@ -5210,92 +6229,15 @@
             "full",
             "full"
           ],
-          "delayStamps": [
-            {
-              "delay": "0",
-              "retriggerCount": 0
-            },
-            {
-              "delay": "0",
-              "retriggerCount": 0
-            },
-            {
-              "delay": "0",
-              "retriggerCount": 0
-            },
-            {
-              "delay": "0",
-              "retriggerCount": 0
-            }
-          ],
-          "delayStampTiles": [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
-          ],
           "triggerProbabilityMode": "full",
           "x": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "gridOffset": 0,
+              "to": 96
+            },
             "filterCutoff": {
               "curve": "linear",
               "enabled": false,
@@ -5319,6 +6261,13 @@
             }
           },
           "y": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "gridOffset": 0,
+              "to": 96
+            },
             "filterCutoff": {
               "curve": "linear",
               "enabled": false,
@@ -5338,113 +6287,6 @@
               "enabled": false,
               "from": 1,
               "gridOffset": 0,
-              "to": 127
-            }
-          },
-          "alwaysNoteOff": true,
-          "intensity": {
-            "amountPct": 100,
-            "bend": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 32,
-              "to": 96
-            },
-            "filterCutoff": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 20,
-              "to": 127
-            },
-            "filterResonance": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 10,
-              "to": 90
-            },
-            "offset": 0,
-            "velocity": {
-              "curve": "linear",
-              "enabled": true,
-              "from": 0,
-              "to": 127
-            }
-          },
-          "pitchWheel": {
-            "bend": {
-              "curve": "linear",
-              "enabled": true,
-              "from": 0,
-              "to": 127
-            },
-            "filterCutoff": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 20,
-              "to": 127
-            },
-            "filterResonance": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 10,
-              "to": 90
-            },
-            "velocity": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 1,
-              "to": 127
-            }
-          },
-          "modWheel": {
-            "bend": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 32,
-              "to": 96
-            },
-            "filterCutoff": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 20,
-              "to": 127
-            },
-            "filterResonance": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 10,
-              "to": 90
-            },
-            "velocity": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 1,
-              "to": 127
-            }
-          },
-          "pressure": {
-            "bend": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 32,
-              "to": 96
-            },
-            "filterCutoff": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 20,
-              "to": 127
-            },
-            "filterResonance": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 10,
-              "to": 90
-            },
-            "velocity": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 1,
               "to": 127
             }
           }
@@ -5455,11 +6297,11 @@
             null,
             null
           ],
-          "pitchWheel": [
+          "modWheel": [
             null,
             null
           ],
-          "modWheel": [
+          "pitchWheel": [
             null,
             null
           ],
@@ -5481,15 +6323,166 @@
         "autoName": true,
         "build": {
           "behaviorId": "none",
+          "listenTo": "off",
           "seeded": false
         },
         "link": {
+          "alwaysNoteOff": true,
           "arp": {
+            "customSteps": [
+              {
+                "degree": 1,
+                "variant": "note"
+              },
+              {
+                "degree": 2,
+                "variant": "note"
+              },
+              {
+                "degree": 3,
+                "variant": "note"
+              },
+              {
+                "degree": 4,
+                "variant": "note"
+              },
+              {
+                "degree": 5,
+                "variant": "note"
+              },
+              {
+                "degree": 6,
+                "variant": "note"
+              },
+              {
+                "degree": 7,
+                "variant": "note"
+              },
+              {
+                "degree": 8,
+                "variant": "note"
+              }
+            ],
+            "degrees": "layer_key",
+            "direction": "forward",
             "gatePct": 80,
+            "length": 8,
             "mode": "none",
             "octaveSpread": 0,
             "speed": "1/16",
             "timing": "synced"
+          },
+          "delayStampTiles": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "delayStamps": [
+            {
+              "delay": "0",
+              "retriggerCount": 0
+            },
+            {
+              "delay": "0",
+              "retriggerCount": 0
+            },
+            {
+              "delay": "0",
+              "retriggerCount": 0
+            },
+            {
+              "delay": "0",
+              "retriggerCount": 0
+            }
+          ],
+          "intensity": {
+            "amountPct": 100,
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "offset": 0,
+            "velocity": {
+              "curve": "linear",
+              "enabled": true,
+              "from": 0,
+              "to": 127
+            }
           },
           "mapping": {
             "activate": {
@@ -5505,22 +6498,169 @@
               "slot": 5
             }
           },
+          "modWheel": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
+          },
           "notePreview": false,
           "pitch": {
             "highestNote": 74,
             "lowestNote": 36,
+            "mode": "scale",
+            "noteStamps": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
             "outOfRange": "clamp",
             "root": "D",
             "scale": "major_pentatonic",
             "startingNote": 60,
+            "tileStamp": {
+              "note": 60
+            },
             "xSteps": 0,
             "ySteps": 1
+          },
+          "pitchWheel": {
+            "bend": {
+              "curve": "linear",
+              "enabled": true,
+              "from": 0,
+              "to": 127
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
+          },
+          "pressure": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
           },
           "scanAxis": "columns",
           "scanDirection": "forward",
           "scanLanes": "poly",
           "scanMapping": "continue",
-          "changeAt": "bar",
           "scanMode": "none",
           "scanSections": 1,
           "scanUnit": "1/16",
@@ -5593,92 +6733,15 @@
             "full",
             "full"
           ],
-          "delayStamps": [
-            {
-              "delay": "0",
-              "retriggerCount": 0
-            },
-            {
-              "delay": "0",
-              "retriggerCount": 0
-            },
-            {
-              "delay": "0",
-              "retriggerCount": 0
-            },
-            {
-              "delay": "0",
-              "retriggerCount": 0
-            }
-          ],
-          "delayStampTiles": [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
-          ],
           "triggerProbabilityMode": "full",
           "x": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "gridOffset": 0,
+              "to": 96
+            },
             "filterCutoff": {
               "curve": "linear",
               "enabled": false,
@@ -5702,6 +6765,13 @@
             }
           },
           "y": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "gridOffset": 0,
+              "to": 96
+            },
             "filterCutoff": {
               "curve": "linear",
               "enabled": false,
@@ -5721,113 +6791,6 @@
               "enabled": false,
               "from": 1,
               "gridOffset": 0,
-              "to": 127
-            }
-          },
-          "alwaysNoteOff": true,
-          "intensity": {
-            "amountPct": 100,
-            "bend": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 32,
-              "to": 96
-            },
-            "filterCutoff": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 20,
-              "to": 127
-            },
-            "filterResonance": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 10,
-              "to": 90
-            },
-            "offset": 0,
-            "velocity": {
-              "curve": "linear",
-              "enabled": true,
-              "from": 0,
-              "to": 127
-            }
-          },
-          "pitchWheel": {
-            "bend": {
-              "curve": "linear",
-              "enabled": true,
-              "from": 0,
-              "to": 127
-            },
-            "filterCutoff": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 20,
-              "to": 127
-            },
-            "filterResonance": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 10,
-              "to": 90
-            },
-            "velocity": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 1,
-              "to": 127
-            }
-          },
-          "modWheel": {
-            "bend": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 32,
-              "to": 96
-            },
-            "filterCutoff": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 20,
-              "to": 127
-            },
-            "filterResonance": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 10,
-              "to": 90
-            },
-            "velocity": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 1,
-              "to": 127
-            }
-          },
-          "pressure": {
-            "bend": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 32,
-              "to": 96
-            },
-            "filterCutoff": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 20,
-              "to": 127
-            },
-            "filterResonance": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 10,
-              "to": 90
-            },
-            "velocity": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 1,
               "to": 127
             }
           }
@@ -5838,11 +6801,11 @@
             null,
             null
           ],
-          "pitchWheel": [
+          "modWheel": [
             null,
             null
           ],
-          "modWheel": [
+          "pitchWheel": [
             null,
             null
           ],
@@ -5864,15 +6827,166 @@
         "autoName": true,
         "build": {
           "behaviorId": "none",
+          "listenTo": "off",
           "seeded": false
         },
         "link": {
+          "alwaysNoteOff": true,
           "arp": {
+            "customSteps": [
+              {
+                "degree": 1,
+                "variant": "note"
+              },
+              {
+                "degree": 2,
+                "variant": "note"
+              },
+              {
+                "degree": 3,
+                "variant": "note"
+              },
+              {
+                "degree": 4,
+                "variant": "note"
+              },
+              {
+                "degree": 5,
+                "variant": "note"
+              },
+              {
+                "degree": 6,
+                "variant": "note"
+              },
+              {
+                "degree": 7,
+                "variant": "note"
+              },
+              {
+                "degree": 8,
+                "variant": "note"
+              }
+            ],
+            "degrees": "layer_key",
+            "direction": "forward",
             "gatePct": 80,
+            "length": 8,
             "mode": "none",
             "octaveSpread": 0,
             "speed": "1/16",
             "timing": "synced"
+          },
+          "delayStampTiles": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "delayStamps": [
+            {
+              "delay": "0",
+              "retriggerCount": 0
+            },
+            {
+              "delay": "0",
+              "retriggerCount": 0
+            },
+            {
+              "delay": "0",
+              "retriggerCount": 0
+            },
+            {
+              "delay": "0",
+              "retriggerCount": 0
+            }
+          ],
+          "intensity": {
+            "amountPct": 100,
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "offset": 0,
+            "velocity": {
+              "curve": "linear",
+              "enabled": true,
+              "from": 0,
+              "to": 127
+            }
           },
           "mapping": {
             "activate": {
@@ -5888,22 +7002,169 @@
               "slot": 6
             }
           },
+          "modWheel": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
+          },
           "notePreview": false,
           "pitch": {
             "highestNote": 74,
             "lowestNote": 36,
+            "mode": "scale",
+            "noteStamps": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
             "outOfRange": "clamp",
             "root": "D",
             "scale": "major_pentatonic",
             "startingNote": 60,
+            "tileStamp": {
+              "note": 60
+            },
             "xSteps": 0,
             "ySteps": 1
+          },
+          "pitchWheel": {
+            "bend": {
+              "curve": "linear",
+              "enabled": true,
+              "from": 0,
+              "to": 127
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
+          },
+          "pressure": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
           },
           "scanAxis": "columns",
           "scanDirection": "forward",
           "scanLanes": "poly",
           "scanMapping": "continue",
-          "changeAt": "bar",
           "scanMode": "none",
           "scanSections": 1,
           "scanUnit": "1/16",
@@ -5976,92 +7237,15 @@
             "full",
             "full"
           ],
-          "delayStamps": [
-            {
-              "delay": "0",
-              "retriggerCount": 0
-            },
-            {
-              "delay": "0",
-              "retriggerCount": 0
-            },
-            {
-              "delay": "0",
-              "retriggerCount": 0
-            },
-            {
-              "delay": "0",
-              "retriggerCount": 0
-            }
-          ],
-          "delayStampTiles": [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
-          ],
           "triggerProbabilityMode": "full",
           "x": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "gridOffset": 0,
+              "to": 96
+            },
             "filterCutoff": {
               "curve": "linear",
               "enabled": false,
@@ -6085,6 +7269,13 @@
             }
           },
           "y": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "gridOffset": 0,
+              "to": 96
+            },
             "filterCutoff": {
               "curve": "linear",
               "enabled": false,
@@ -6104,113 +7295,6 @@
               "enabled": false,
               "from": 1,
               "gridOffset": 0,
-              "to": 127
-            }
-          },
-          "alwaysNoteOff": true,
-          "intensity": {
-            "amountPct": 100,
-            "bend": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 32,
-              "to": 96
-            },
-            "filterCutoff": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 20,
-              "to": 127
-            },
-            "filterResonance": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 10,
-              "to": 90
-            },
-            "offset": 0,
-            "velocity": {
-              "curve": "linear",
-              "enabled": true,
-              "from": 0,
-              "to": 127
-            }
-          },
-          "pitchWheel": {
-            "bend": {
-              "curve": "linear",
-              "enabled": true,
-              "from": 0,
-              "to": 127
-            },
-            "filterCutoff": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 20,
-              "to": 127
-            },
-            "filterResonance": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 10,
-              "to": 90
-            },
-            "velocity": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 1,
-              "to": 127
-            }
-          },
-          "modWheel": {
-            "bend": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 32,
-              "to": 96
-            },
-            "filterCutoff": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 20,
-              "to": 127
-            },
-            "filterResonance": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 10,
-              "to": 90
-            },
-            "velocity": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 1,
-              "to": 127
-            }
-          },
-          "pressure": {
-            "bend": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 32,
-              "to": 96
-            },
-            "filterCutoff": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 20,
-              "to": 127
-            },
-            "filterResonance": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 10,
-              "to": 90
-            },
-            "velocity": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 1,
               "to": 127
             }
           }
@@ -6221,11 +7305,11 @@
             null,
             null
           ],
-          "pitchWheel": [
+          "modWheel": [
             null,
             null
           ],
-          "modWheel": [
+          "pitchWheel": [
             null,
             null
           ],
@@ -6247,15 +7331,166 @@
         "autoName": true,
         "build": {
           "behaviorId": "none",
+          "listenTo": "off",
           "seeded": false
         },
         "link": {
+          "alwaysNoteOff": true,
           "arp": {
+            "customSteps": [
+              {
+                "degree": 1,
+                "variant": "note"
+              },
+              {
+                "degree": 2,
+                "variant": "note"
+              },
+              {
+                "degree": 3,
+                "variant": "note"
+              },
+              {
+                "degree": 4,
+                "variant": "note"
+              },
+              {
+                "degree": 5,
+                "variant": "note"
+              },
+              {
+                "degree": 6,
+                "variant": "note"
+              },
+              {
+                "degree": 7,
+                "variant": "note"
+              },
+              {
+                "degree": 8,
+                "variant": "note"
+              }
+            ],
+            "degrees": "layer_key",
+            "direction": "forward",
             "gatePct": 80,
+            "length": 8,
             "mode": "none",
             "octaveSpread": 0,
             "speed": "1/16",
             "timing": "synced"
+          },
+          "delayStampTiles": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "delayStamps": [
+            {
+              "delay": "0",
+              "retriggerCount": 0
+            },
+            {
+              "delay": "0",
+              "retriggerCount": 0
+            },
+            {
+              "delay": "0",
+              "retriggerCount": 0
+            },
+            {
+              "delay": "0",
+              "retriggerCount": 0
+            }
+          ],
+          "intensity": {
+            "amountPct": 100,
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "offset": 0,
+            "velocity": {
+              "curve": "linear",
+              "enabled": true,
+              "from": 0,
+              "to": 127
+            }
           },
           "mapping": {
             "activate": {
@@ -6271,22 +7506,169 @@
               "slot": 7
             }
           },
+          "modWheel": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
+          },
           "notePreview": false,
           "pitch": {
             "highestNote": 74,
             "lowestNote": 36,
+            "mode": "scale",
+            "noteStamps": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
             "outOfRange": "clamp",
             "root": "D",
             "scale": "major_pentatonic",
             "startingNote": 60,
+            "tileStamp": {
+              "note": 60
+            },
             "xSteps": 0,
             "ySteps": 1
+          },
+          "pitchWheel": {
+            "bend": {
+              "curve": "linear",
+              "enabled": true,
+              "from": 0,
+              "to": 127
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
+          },
+          "pressure": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "to": 96
+            },
+            "filterCutoff": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 20,
+              "to": 127
+            },
+            "filterResonance": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 10,
+              "to": 90
+            },
+            "velocity": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 1,
+              "to": 127
+            }
           },
           "scanAxis": "columns",
           "scanDirection": "forward",
           "scanLanes": "poly",
           "scanMapping": "continue",
-          "changeAt": "bar",
           "scanMode": "none",
           "scanSections": 1,
           "scanUnit": "1/16",
@@ -6359,92 +7741,15 @@
             "full",
             "full"
           ],
-          "delayStamps": [
-            {
-              "delay": "0",
-              "retriggerCount": 0
-            },
-            {
-              "delay": "0",
-              "retriggerCount": 0
-            },
-            {
-              "delay": "0",
-              "retriggerCount": 0
-            },
-            {
-              "delay": "0",
-              "retriggerCount": 0
-            }
-          ],
-          "delayStampTiles": [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
-          ],
           "triggerProbabilityMode": "full",
           "x": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "gridOffset": 0,
+              "to": 96
+            },
             "filterCutoff": {
               "curve": "linear",
               "enabled": false,
@@ -6468,6 +7773,13 @@
             }
           },
           "y": {
+            "bend": {
+              "curve": "linear",
+              "enabled": false,
+              "from": 32,
+              "gridOffset": 0,
+              "to": 96
+            },
             "filterCutoff": {
               "curve": "linear",
               "enabled": false,
@@ -6487,113 +7799,6 @@
               "enabled": false,
               "from": 1,
               "gridOffset": 0,
-              "to": 127
-            }
-          },
-          "alwaysNoteOff": true,
-          "intensity": {
-            "amountPct": 100,
-            "bend": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 32,
-              "to": 96
-            },
-            "filterCutoff": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 20,
-              "to": 127
-            },
-            "filterResonance": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 10,
-              "to": 90
-            },
-            "offset": 0,
-            "velocity": {
-              "curve": "linear",
-              "enabled": true,
-              "from": 0,
-              "to": 127
-            }
-          },
-          "pitchWheel": {
-            "bend": {
-              "curve": "linear",
-              "enabled": true,
-              "from": 0,
-              "to": 127
-            },
-            "filterCutoff": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 20,
-              "to": 127
-            },
-            "filterResonance": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 10,
-              "to": 90
-            },
-            "velocity": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 1,
-              "to": 127
-            }
-          },
-          "modWheel": {
-            "bend": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 32,
-              "to": 96
-            },
-            "filterCutoff": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 20,
-              "to": 127
-            },
-            "filterResonance": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 10,
-              "to": 90
-            },
-            "velocity": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 1,
-              "to": 127
-            }
-          },
-          "pressure": {
-            "bend": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 32,
-              "to": 96
-            },
-            "filterCutoff": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 20,
-              "to": 127
-            },
-            "filterResonance": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 10,
-              "to": 90
-            },
-            "velocity": {
-              "curve": "linear",
-              "enabled": false,
-              "from": 1,
               "to": 127
             }
           }
@@ -6604,11 +7809,11 @@
             null,
             null
           ],
-          "pitchWheel": [
+          "modWheel": [
             null,
             null
           ],
-          "modWheel": [
+          "pitchWheel": [
             null,
             null
           ],
@@ -6739,25 +7944,28 @@
           "name": "Delay+Duck",
           "pan": 16,
           "slot1": {
-            "type": "delay",
             "delay": {
               "feedback": 0.35,
               "mixPct": 35,
+              "spreadPct": 0,
               "timeMode": 0,
               "timeMs": 250,
               "timeNote": 5
-            }
+            },
+            "type": "delay"
           },
           "slot2": {
-            "type": "duck",
             "duck": {
               "amountPct": 50,
               "attackMs": 8,
+              "releaseMode": 0,
               "releaseMs": 160,
+              "releaseNote": 5,
               "source": "I2",
               "sourceTap": "pre",
               "threshold": 0.08
-            }
+            },
+            "type": "duck"
           },
           "slot3": {
             "type": "none"
@@ -6769,19 +7977,19 @@
           "name": "Bitcrusher+Saturator",
           "pan": 16,
           "slot1": {
-            "type": "bitcrusher",
             "bitcrusher": {
               "bits": 10,
               "mixPct": 25,
               "rateDiv": 2
-            }
+            },
+            "type": "bitcrusher"
           },
           "slot2": {
-            "type": "saturator",
             "saturator": {
               "drive": 2.7,
               "mixPct": 42
-            }
+            },
+            "type": "saturator"
           },
           "slot3": {
             "type": "none"
@@ -6822,7 +8030,6 @@
       "master": {
         "slots": [
           {
-            "type": "compressor",
             "compressor": {
               "attackMs": 36,
               "makeupDb": 0,
@@ -6830,7 +8037,8 @@
               "ratio": 4,
               "releaseMs": 100,
               "thresholdDb": -12
-            }
+            },
+            "type": "compressor"
           },
           {
             "type": "none"
@@ -6949,11 +8157,11 @@
         }
       ],
       "selected": {
-        "fxType": "freeze",
         "freeze": {
           "mixPct": 100,
           "releaseMs": 500
         },
+        "fxType": "freeze",
         "targetKey": "master"
       }
     },

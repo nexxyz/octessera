@@ -42,13 +42,12 @@ pub(crate) fn patch_load_drops_mappings_on_system_settings_and_actions() {
         "turnKey": "transport.bpm",
         "pressAction": { "kind": "platform_effect", "action": "midi.panic" }
     });
-    runtime["shiftAuxBindings"]["aux1"] =
-        json!({ "turnKey": "displayBrightness", "pressAction": { "kind": "reset_behavior" } });
+    runtime["shiftAuxBindings"]["aux1"] = json!({ "turnKey": "displayBrightness", "pressAction": { "kind": "reset_behavior", "layer": 0 } });
     runtime["faders"]["actionCols"] = json!(1);
     runtime["faders"]["tiles"] = json!([
         {
             "x": 7, "y": 0, "type": "action", "target": null,
-            "action": { "kind": "reset_behavior" }, "shiftAction": reboot
+            "action": { "kind": "reset_behavior", "layer": 0 }, "shiftAction": reboot
         },
         {
             "x": 7, "y": 1, "type": "param", "target": "gridBrightness",

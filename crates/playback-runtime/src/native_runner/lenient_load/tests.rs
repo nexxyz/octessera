@@ -166,7 +166,7 @@ fn the_popup_waits_behind_missing_samples_and_follows_it() {
 #[test]
 fn the_released_store_and_the_shipped_defaults_load_cleanly() {
     let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures/saved_stores/v0.8.15/default.patch.json");
+        .join("tests/fixtures/saved_stores/v0.9.8/default.patch.json");
     let released: Value = serde_json::from_str(&std::fs::read_to_string(fixture).unwrap()).unwrap();
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.auto_save_default = true;

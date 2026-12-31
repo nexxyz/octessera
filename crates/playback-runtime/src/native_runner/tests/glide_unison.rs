@@ -1,6 +1,6 @@
 use super::midi_note_in::audio;
 use super::*;
-use crate::native_runner::glide_unison::{NativeGlideUnison, GLIDE_TIME};
+use crate::native_runner::glide_unison::GLIDE_TIME;
 use crate::native_runner::modulation::audio::instrument_modulation_audio_command;
 use crate::native_runner::modulation::target::{classify_key, TargetMode, TargetValueKind};
 
@@ -135,38 +135,6 @@ fn the_slot_config_carries_glide_and_unison_to_the_engine() {
     assert_eq!(slot.voicing.unison.voices, 3);
     assert_eq!(slot.voicing.unison.detune_cents, 12.0);
     assert_eq!(slot.voicing.max_voices, 1);
-}
-
-#[test]
-fn a_patch_saved_before_glide_unison_and_max_voices_loads_them_at_their_defaults() {
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.instruments[0]
-        .glide_unison
-        .set_number("unison.voices", 4.0);
-    runner.instruments[0]
-        .glide_unison
-        .set_number("maxVoices", 30.0);
-    let mut patch = runner.config_payload();
-    for instrument in patch["runtimeConfig"]["instruments"]
-        .as_array_mut()
-        .unwrap()
-    {
-        let instrument = instrument.as_object_mut().unwrap();
-        instrument.remove("glide");
-        instrument.remove("unison");
-        instrument.remove("maxVoices");
-    }
-    let loaded = super::super::with_added_keys(&patch);
-    let slot = &loaded["runtimeConfig"]["instruments"][0];
-    assert_eq!(slot["glide"], json!({ "timeMs": 0, "mode": "always" }));
-    assert_eq!(slot["unison"], json!({ "voices": 1, "detuneCents": 12 }));
-    assert_eq!(slot["maxVoices"], json!(8));
-    let mut fresh = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    fresh.apply_config_payload(loaded).unwrap();
-    assert_eq!(
-        fresh.instruments[0].glide_unison,
-        NativeGlideUnison::default()
-    );
 }
 
 #[test]

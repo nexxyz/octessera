@@ -164,8 +164,7 @@ Build
   MIDI CC In, XY, layer X/Y; not an LFO): a mapped change moves every Seeded layer onto the new
   seed's streams from its next random draw, as a menu edit does, without resetting a layer. A behavior's own `Pattern` menu row
   (`layers.N.build.<behavior>.pattern`) is a different thing: it picks that behavior's
-  variation. A patch saved before 0.9.0 called it `Seed` (`behaviorConfig.seed`) and loads it,
-  its saved state and its per-behavior history as `pattern`. What Seeded changes and when streams restart is
+  variation. What Seeded changes and when streams restart is
   defined in [Seeded Randomness](../menu-and-controls-spec.md#seeded-randomness).
 - Behavior targets for modulation, Aux, and XY pickers are described under
   [Parameter target pickers](../menu-and-controls-spec.md#parameter-target-pickers).

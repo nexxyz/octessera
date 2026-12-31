@@ -252,7 +252,7 @@ pub(crate) fn sparse_delay_payload_defaults_to_ms_mode_and_audio_strips_timing_m
                         "buses": [{
                             "slot1": {
                                 "type": "delay",
-                                "params": {
+                                "delay": {
                                     "timeMs": 250,
                                     "feedback": 0.35,
                                     "mixPct": 35

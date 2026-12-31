@@ -129,7 +129,7 @@ a few seconds with sample-exact timing.
   transport pulses.
 - The feature scenarios start from a fixed patch,
   `tests/e2e/fixtures/scenario_patch.json` (the straight 120 BPM factory patch
-  from before 0.9), so a new shipped patch does not move their ground.
+  from before 0.9, saved in the current shape), so a new shipped patch does not move their ground.
   `default_patch.rs` plays the shipped default as a new install boots it.
 - The tests live in `apps/desktop/src-tauri/tests/e2e/`. A failing scenario
   keeps its audio as a WAV under the system temp folder (`octessera-e2e/`) so
@@ -147,12 +147,18 @@ any required key a store lacks.
   `prepare_patch_payload`; both apply the added and retired lists.
 - **Key that only needs to go:** add it to
   `native_runner/retired_config_keys.rs`.
-- Keep an entry in either list for as long as any released store may carry the
-  old shape.
+- Conversions and release fixtures reach back to the oldest version an upgrade
+  check starts from (see
+  [Upgrade checks after publishing](workflows/release-assembly.md#upgrade-checks-after-publishing)),
+  today 0.9.8. A version that leaves the checks takes its entries, upgrade steps
+  and fixtures along.
+- A store saved by an older version is refused, not converted and not written
+  over: the desktop app says its storage can't be opened, and a board shows the
+  restore screen, which keeps the old files beside the factory ones it writes.
 - **Removing a key a save still needs, renaming, or re-ranging:** this can stop
   a board from booting its own store. A shape a released store carries gets an
-  upgrade step, like the two 0.9.0 steps below, so the release fixtures keep
-  loading. A shape only unreleased builds ever saved gets no upgrade step:
+  upgrade step, like [the menu key step](#the-menu-key-step) below, so the
+  release fixtures keep loading. A shape only unreleased builds ever saved gets no upgrade step:
   normalize the existing stores instead (see
   [Normalizing the stores](#normalizing-the-stores)).
 
@@ -169,32 +175,26 @@ defaults; loading fills the rest from the defaults
 
 - A new setting in an FX slot's or the Play FX editor's type block needs no
   `added_config_keys.rs` entry: loading fills every block, the playing type's
-  too, from that type's defaults (Play FX stamps fill theirs in
-  `added_config_keys.rs`). An instrument's playing type block still needs an
+  too, from that type's defaults, and a Play FX stamp loads a param it lacks at
+  its default. An instrument's playing type block still needs an
   entry; its inactive blocks fill from the defaults.
 - A new type needs a block name that no sibling member of the slot already
   uses (`type`, `behaviorId`, `savedState`, `stepRate`, `seeded`, `fxType`,
   `targetKey`); `typed_slot_memory.rs` checks it.
-- Patches saved before 0.9.6 kept FX and Play FX settings under `params` and a
-  layer's under `behaviorConfig` and `behaviorConfigHistory`;
-  `native_runner/typed_slot_key_upgrade.rs` moves them into the type blocks on
-  load and repoints their bindings, clearing a binding to a row the slot's type
-  lacks.
 
 ### Release fixtures
 
 - `crates/playback-runtime/tests/fixtures/saved_stores/` keeps a store from
-  each released version from 0.8.15 on. For every new release, add its
+  each version since the oldest an upgrade check starts from. For every new release, add its
   `system.json` and `default.patch.json`, split from that release's Pi
   defaults with its own `split_default_config`.
   `cargo test -p playback-runtime --test saved_store_fixtures` loads them all,
-  along with the shipped defaults and the e2e scenario patch. The `v0.8.15`
-  fixture also keeps four named presets the boards saved under 0.8.15
-  (`patches/MT_Pitch.json`, `MT_Pattern.json`, `MT_Pan.json`,
-  `MT_Insert_Drum.json`), which the test loads too.
-- `crates/playback-runtime/tests/fixtures/user_data/v0.9.1/octessera-user-data.oct`
-  is a Backup / Restore export written by the 0.9.1 code (one preset, one tiny
-  sample, Brightness 8; exported from a `git archive` of the v0.9.1 tag).
+  along with the shipped defaults and the e2e scenario patch. The `v0.9.8`
+  fixture also keeps five named presets (`patches/MT_*.json`), saved by the
+  0.9.8 code, which the test and the patch-load scenarios load too.
+- `crates/playback-runtime/tests/fixtures/user_data/v0.9.8/octessera-user-data.oct`
+  is a Backup / Restore export written by the 0.9.8 code (one preset, one tiny
+  sample, Brightness 8; exported from a `git archive` of the v0.9.8 tag).
   `cargo test -p octessera-pi --bin octessera-pi released_backup` restores it
   with the current code.
 - `tools/device-update/fixtures/0.9.1/octessera-update` is the released 0.9.1
@@ -202,26 +202,18 @@ defaults; loading fills the rest from the defaults
   packager builds, so a packager change is checked against the released
   updater.
 
-### The 0.9.0 upgrade steps
+### The menu key step
 
-Two steps rewrite a patch saved before 0.9.0 on every load, ahead of the added
-keys:
+`native_runner/menu_key_upgrade.rs` rewrites a patch saved by 0.9.8 to 0.10.0 on
+every load, ahead of the added keys. The section restarts
+(`link.pitch.xRestartEachSection`, `yRestartEachSection`) become
+`link.scanMapping`, at the value of the saved Scan Axis' switch; a layer's
+`reset_behavior` click becomes `restart_layer`; and the clicks that clear one
+behavior's grid become `clearGrid`. It points every saved target (Aux turns,
+Fader tiles and sliders, LFOs, MIDI CC In, XY, Link slots) at the moved keys and
+clears a target on a menu row that went.
 
-- `native_runner/link_timing_upgrade.rs` makes the Link On row's Delay and
-  Retrig Delay Stamp 1.
-- `native_runner/menu_key_upgrade.rs` moves the renamed and moved menu rows:
-  each axis's Pitch Steps go into Note Mapping (`link.x.pitch.*` becomes
-  `link.pitch.xSteps`; an axis whose `enabled` was off becomes Steps 0), a
-  behavior's `seed` becomes `pattern` (config, saved state and history), MIDI Drum `durationMs` becomes `gateMs`, and instrument
-  and bus `panPos` becomes `pan`. It points every saved target (Aux turns,
-  Fader tiles and sliders, LFOs, MIDI CC In, XY, Link slots) at the moved keys,
-  clears a target on the retired Pitch Steps `Enabled`, and gives labeled
-  targets on renamed rows their new label where the saved label is still the
-  old one. It also carries later renames, such as 0.10.0's section restarts
-  (`link.pitch.xRestartEachSection`, `yRestartEachSection`) into
-  `link.scanMapping`, at the value of the saved Scan Axis' switch.
-
-Both act only on old shapes, so a second pass changes nothing. Where a document
+It acts only on old shapes, so a second pass changes nothing. Where a document
 already holds the new key, its value wins.
 
 ### Normalizing the stores

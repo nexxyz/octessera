@@ -129,7 +129,7 @@ impl NativeLinkLayer {
         self.delay_stamp_tiles[y * GRID_WIDTH + x] = stamp;
     }
 
-    /// Stamp 1 with this Delay and Retrig on every tile, as a 0.8.15 patch's On timing loads.
+    /// Stamp 1 with this Delay and Retrig on every tile.
     pub(super) fn stamp_every_tile(&mut self, delay: &str, retrigger_count: u8) {
         self.set_stamp(1, delay, retrigger_count);
         self.delay_stamp_tiles = [1; GRID_WIDTH * GRID_HEIGHT];

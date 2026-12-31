@@ -82,7 +82,6 @@ mod defaults;
 mod deferred_flush;
 mod delay_fx_timing;
 mod delay_stamps;
-mod delay_time_upgrade;
 mod device_config_apply;
 mod device_input;
 mod display_animations;
@@ -129,7 +128,6 @@ mod link_retarget;
 mod link_routing;
 mod link_scan;
 mod link_step_span;
-mod link_timing_upgrade;
 mod live_keys;
 mod local_patch_document;
 mod menu_apply;
@@ -245,7 +243,6 @@ mod trigger_probability;
 mod type_memory;
 mod type_switch;
 mod typed_slot_documents;
-mod typed_slot_key_upgrade;
 mod usb_data_role;
 mod user_data;
 pub(crate) mod velocity_shape;
@@ -253,7 +250,7 @@ mod wheels;
 mod xy_smoothing;
 
 use crate::{clean_preset_name, fresh_preset_name};
-pub(crate) use added_config_keys::{raise_old_fixed_voice_caps, with_added_keys};
+pub(crate) use added_config_keys::with_added_keys;
 pub use audio_optimization::AudioOptimization;
 pub use audio_outputs::AudioOutputSet;
 pub(crate) use audio_outputs::JACK_AUDIO_REQUIRED_MESSAGE;
@@ -268,9 +265,7 @@ pub(crate) use delay_stamps::{DelayStamp, MAX_RETRIGGER_COUNT};
 pub use instrument_type::InstrumentType;
 pub(crate) use launch::LaunchAt;
 pub(crate) use link_arp_mode::{ArpMode, ArpSpeed, ArpTiming};
-pub(crate) use link_arp_pattern::{
-    ArpDegrees, ArpDirection, ArpPattern, StepVariant, PATTERN_STEPS,
-};
+pub(crate) use link_arp_pattern::{ArpDegrees, ArpDirection, StepVariant, PATTERN_STEPS};
 pub(crate) use link_scan::{
     scan_line_strategy, ScanAxis, ScanDirection, ScanLanes, ScanMapping, ScanMode,
 };

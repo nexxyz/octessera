@@ -332,7 +332,7 @@ fn a_patch_load_serializes_no_state_of_its_default_candidate() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let mut full = runner.config_payload();
     for layer in full["runtimeConfig"]["layers"].as_array_mut().unwrap() {
-        layer["build"] = json!({ "behaviorId": "none" });
+        layer["build"] = json!({ "behaviorId": "none", "seeded": false });
     }
     let patch = split_system_patch_documents(&full).unwrap().patch;
 

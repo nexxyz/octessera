@@ -14,23 +14,23 @@ pub(super) const SCENARIO_PATCH: &str =
 pub(super) const RELEASED_PRESETS: [(&str, &str); 5] = [
     (
         "MT_Insert_Drum",
-        include_str!("../../../../tests/fixtures/saved_stores/v0.8.15/patches/MT_Insert_Drum.json"),
+        include_str!("../../../../tests/fixtures/saved_stores/v0.9.8/patches/MT_Insert_Drum.json"),
     ),
     (
         "MT_Pan",
-        include_str!("../../../../tests/fixtures/saved_stores/v0.8.15/patches/MT_Pan.json"),
+        include_str!("../../../../tests/fixtures/saved_stores/v0.9.8/patches/MT_Pan.json"),
     ),
     (
         "MT_Pattern",
-        include_str!("../../../../tests/fixtures/saved_stores/v0.8.15/patches/MT_Pattern.json"),
+        include_str!("../../../../tests/fixtures/saved_stores/v0.9.8/patches/MT_Pattern.json"),
     ),
     (
         "MT_Pitch",
-        include_str!("../../../../tests/fixtures/saved_stores/v0.8.15/patches/MT_Pitch.json"),
+        include_str!("../../../../tests/fixtures/saved_stores/v0.9.8/patches/MT_Pitch.json"),
     ),
     (
         "MT_Stamps",
-        include_str!("../../../../tests/fixtures/saved_stores/v0.8.15/patches/MT_Stamps.json"),
+        include_str!("../../../../tests/fixtures/saved_stores/v0.9.8/patches/MT_Stamps.json"),
     ),
 ];
 
@@ -210,7 +210,7 @@ fn a_preset_binding_keeps_none_of_the_live_bindings_fields() {
     assert_eq!(sliders[1]["target"], fewer_options);
 }
 
-/// A 0.8.15 export merged factory ranges into retargeted bindings; one outside the target loads full.
+/// A saved binding range outside its target loads as the full range.
 #[test]
 fn a_preset_binding_range_outside_its_target_range_loads_as_the_full_range() {
     let mut device = factory_device();
@@ -390,11 +390,11 @@ fn every_load_leaves_exactly_the_loaded_patch_and_the_same_system() {
 #[test]
 fn every_kept_patch_holds_every_key_of_a_fresh_patch() {
     let system: Value = serde_json::from_str(include_str!(
-        "../../../../tests/fixtures/saved_stores/v0.8.15/system.json"
+        "../../../../tests/fixtures/saved_stores/v0.9.8/system.json"
     ))
     .unwrap();
     let released_default: Value = serde_json::from_str(include_str!(
-        "../../../../tests/fixtures/saved_stores/v0.8.15/default.patch.json"
+        "../../../../tests/fixtures/saved_stores/v0.9.8/default.patch.json"
     ))
     .unwrap();
     let scenario =
@@ -402,7 +402,7 @@ fn every_kept_patch_holds_every_key_of_a_fresh_patch() {
             .unwrap()
             .patch;
     let mut documents = vec![
-        ("0.8.15 default patch", released_default),
+        ("0.9.8 default patch", released_default),
         (
             "factory patch",
             crate::native_runner::factory_patch_document().unwrap(),

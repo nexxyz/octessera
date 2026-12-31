@@ -134,36 +134,6 @@ fn seeded_link_streams_restart_and_each_unseeded_layer_keeps_its_own_stream() {
 }
 
 #[test]
-fn loading_a_patch_without_seed_fields_does_not_inherit_seeding() {
-    let mut runner = runner_with(json!({ "runtimeConfig": {
-        "randomSeed": 42,
-        "layers": [{ "build": { "seeded": true }, "link": { "seeded": true } }]
-    } }));
-    let mut old_patch = runner
-        .capture_config_snapshot()
-        .into_portable_patch_payload()
-        .unwrap();
-    let runtime = old_patch["runtimeConfig"].as_object_mut().unwrap();
-    runtime.remove("randomSeed");
-    for layer in runtime["layers"].as_array_mut().unwrap() {
-        layer["build"].as_object_mut().unwrap().remove("seeded");
-        layer["link"].as_object_mut().unwrap().remove("seeded");
-    }
-
-    runner
-        .apply_patch_payload_preserving_device(old_patch)
-        .unwrap();
-
-    assert_eq!(runner.random_seed, DEFAULT_RANDOM_SEED);
-    assert!(runner.layers.iter().all(|layer| !layer.seeded));
-    assert!(runner
-        .layers
-        .iter()
-        .map(|layer| &layer.link)
-        .all(|layer| !layer.seeded));
-}
-
-#[test]
 fn unseeded_layers_draw_the_same_whichever_layer_is_selected() {
     let worlds = |active: usize| {
         let mut runner = runner_with(json!({ "runtimeConfig": {

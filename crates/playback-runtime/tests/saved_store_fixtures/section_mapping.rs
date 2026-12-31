@@ -30,24 +30,15 @@ fn every_released_patch_loads_its_section_restarts_as_mapping() {
             let name = format!("{} {scan_axis} {restart}", path.display());
             let mut patch = read_json(path);
             let runtime = &mut patch["runtimeConfig"];
-            let old_shape = runtime["layers"][2]["link"]["x"]["pitch"].is_object();
             for layer in runtime["layers"].as_array_mut().unwrap() {
                 let link = &mut layer["link"];
                 link["scanAxis"] = scan_axis.into();
                 for axis in ["x", "y"] {
                     let on = (axis == restart).into();
-                    if old_shape {
-                        link[axis]["pitch"]["restartEachSection"] = on;
-                    } else {
-                        link["pitch"][format!("{axis}RestartEachSection")] = on;
-                    }
+                    link["pitch"][format!("{axis}RestartEachSection")] = on;
                 }
             }
-            let key = if old_shape {
-                format!("layers.2.link.{restart}.pitch.restartEachSection")
-            } else {
-                format!("layers.2.link.pitch.{restart}RestartEachSection")
-            };
+            let key = format!("layers.2.link.pitch.{restart}RestartEachSection");
             let repeats = (scan_axis == "rows") == (restart == "x");
             for (pointer, labeled) in TARGETS {
                 let mut patch = patch.clone();

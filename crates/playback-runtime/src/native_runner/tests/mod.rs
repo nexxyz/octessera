@@ -195,7 +195,6 @@ mod mapped_assign_clicks;
 mod mapped_row_edits_hold;
 mod menu_edit_dispatch;
 mod menu_edit_persistence;
-mod menu_key_upgrade;
 mod menu_navigation;
 mod menu_navigation_state;
 mod menu_reachability;
@@ -402,13 +401,6 @@ pub(crate) fn assert_rejected_without_byte_changes(runner: &mut NativeRunner, pa
         serde_json::to_vec(&runner.snapshot().unwrap()).unwrap(),
         before_snapshot
     );
-}
-
-/// `patch` under the portable patch envelope.
-pub(crate) fn patch_document(mut patch: Value) -> Value {
-    patch["kind"] = json!(PATCH_KIND);
-    patch["schemaVersion"] = json!(CONFIG_SCHEMA_VERSION);
-    patch
 }
 
 pub(crate) fn device_input(runner: &mut NativeRunner, input: Value) -> Vec<RunnerMessage> {

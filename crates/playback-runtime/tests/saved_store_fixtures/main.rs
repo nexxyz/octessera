@@ -45,23 +45,15 @@ fn released_stores() -> Vec<(Value, Vec<PathBuf>)> {
     stores
 }
 
-/// Every released store loads, its default patch and its Library presets, its System unchanged
-/// but for the CPU Guard (then Polyphony) System took over from the patch in 0.9.4 and the retired
-/// Clock In and Notes Thru, and saves documents in the current schema: a 0.8.15 patch moves its Link rows' Delay and Retrig into Delay Stamps and its
-/// rows and targets to the renamed and moved menu rows on the way.
+/// Every released store an upgrade starts from loads, its default patch and its Library presets,
+/// its System unchanged but for the retired Notes Thru, and saves documents in the current schema.
 #[test]
 fn every_released_store_loads() {
     for (system, patches) in released_stores() {
         let mut loaded_system = system.clone();
-        loaded_system["runtimeConfig"]["sound"]
-            .as_object_mut()
-            .unwrap()
-            .entry("voiceStealingMode")
-            .or_insert("auto-balanced".into());
         let midi = loaded_system["runtimeConfig"]["midi"]
             .as_object_mut()
             .unwrap();
-        midi.remove("clockInEnabled");
         midi.remove("notesThru");
         for path in patches {
             let name = path.display().to_string();
@@ -204,90 +196,6 @@ fn every_released_default_patch_keeps_its_reseed_stars_clicks() {
             "{name}"
         );
         assert_eq!(runtime["faders"]["tiles"][0]["action"], reseed, "{name}");
-    }
-}
-
-/// A released patch whose clicks are bound to the Build actions 0.9.6 dropped, as the layer's
-/// Reset does the same, loads them unbound: a Reset wipes more than they did and asks first.
-#[test]
-fn a_released_patch_loads_clicks_on_dropped_actions_unbound() {
-    let (system, patches) = released_stores().pop().unwrap();
-    let dropped = [
-        "reseedEcosystem",
-        "seedFlock",
-        "resetOrbit",
-        "resetBlobs",
-        "restartMaze",
-        "resetTerrain",
-    ];
-    for (layer, action_type) in dropped.into_iter().enumerate() {
-        let mut patch = read_json(&patches[0]);
-        patch["runtimeConfig"]["auxBindings"]["aux1"]["pressAction"] = serde_json::json!({ "kind": "behavior_action", "actionType": action_type, "layer": layer });
-        let full = playback_runtime::compose_system_patch_documents(&system, &patch)
-            .unwrap_or_else(|error| panic!("{action_type}: {error}"));
-        let saved = playback_runtime::split_system_patch_documents(&full)
-            .unwrap()
-            .patch;
-        assert_eq!(
-            saved["runtimeConfig"]["auxBindings"]["aux1"]["pressAction"],
-            serde_json::Value::Null,
-            "{action_type}"
-        );
-    }
-}
-
-/// A released patch's target on its bus Delay's Time Note (CC In, Fader, XY or Aux; no LFO takes
-/// it) survives 0.9.6's move of Time Note from a choice of note names to a note index: the target
-/// steps through the indexes, and the Delay keeps its note.
-#[test]
-fn a_released_patch_keeps_its_targets_on_a_delay_time_note() {
-    let (system, patches) = released_stores().pop().unwrap();
-    let notes = [
-        "1/32T", "1/32", "1/16T", "1/16", "1/8T", "1/8", "1/4T", "1/4", "1/2T", "1/2", "1/1T",
-        "1/1",
-    ];
-    let old_key = "mixer.buses.0.slot1.params.timeNote";
-    let key = "mixer.buses.0.slot1.delay.timeNote";
-    let target = serde_json::json!({
-        "invert": false, "key": old_key, "kind": "enum", "label": "Time Note", "options": notes,
-    });
-    let expected = serde_json::json!({
-        "invert": false, "key": key, "kind": "number", "label": "Time Note",
-        "max": 11, "min": 0, "step": 1,
-    });
-    for path in [
-        &["midiCcMappings", "3", "target"][..],
-        &["faders", "sliders", "0", "target"],
-        &["xy", "x"],
-        &["auxBindings", "aux1", "turnKey"],
-    ] {
-        let pointer = format!("/runtimeConfig/{}", path.join("/"));
-        let (old, new) = if path[0] == "auxBindings" {
-            (old_key.into(), key.into())
-        } else {
-            (target.clone(), expected.clone())
-        };
-        let mut patch = read_json(&patches[0]);
-        assert_eq!(
-            patch["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["type"],
-            "delay"
-        );
-        *patch.pointer_mut(&pointer).unwrap() = old;
-
-        let full = playback_runtime::compose_system_patch_documents(&system, &patch)
-            .unwrap_or_else(|error| panic!("{pointer}: {error}"));
-        let saved = playback_runtime::split_system_patch_documents(&full)
-            .unwrap()
-            .patch;
-
-        let delay = &saved["runtimeConfig"]["mixer"]["buses"][0]["slot1"]["delay"];
-        assert_eq!(
-            (&delay["timeMode"], &delay["timeNote"]),
-            (&1.into(), &5.into())
-        );
-        assert_eq!(saved.pointer(&pointer), Some(&new), "{pointer}");
-        let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-        runner.apply_config_payload(full).unwrap();
     }
 }
 

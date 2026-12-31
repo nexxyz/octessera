@@ -226,24 +226,15 @@ fn the_send_midi_all_copy_of_an_internal_bend_follows_the_glide() {
 }
 
 #[test]
-fn bend_glide_is_saved_with_the_patch_loads_at_80_from_an_older_store_and_stays_in_range() {
+fn bend_glide_is_saved_with_the_patch_and_stays_in_range() {
     let mut runner = strip_runner();
     set_glide(&mut runner, 400);
-    let mut payload = runner.config_payload();
+    let payload = runner.config_payload();
     assert_eq!(payload["runtimeConfig"]["bendGlideMs"], 400);
     assert_eq!(
         runner.patch_payload().unwrap()["runtimeConfig"]["bendGlideMs"],
         400
     );
-
-    payload["runtimeConfig"]
-        .as_object_mut()
-        .unwrap()
-        .remove("bendGlideMs");
-    let old = crate::native_runner::added_config_keys::with_added_keys(&payload);
-    assert_eq!(old["runtimeConfig"]["bendGlideMs"], 80);
-    runner.apply_config_payload(old).unwrap();
-    assert_eq!(runner.played_bends.glide_ms, 80);
 
     for bad in [json!(1001), json!(-1), json!("80")] {
         let mut payload = runner.config_payload();

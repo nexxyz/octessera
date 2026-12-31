@@ -1,17 +1,17 @@
 use super::restore_tests::{restore_request, restore_service};
 use std::fs;
 
-const RELEASED_0_9_1_BACKUP: &[u8] = include_bytes!(
-    "../../../../crates/playback-runtime/tests/fixtures/user_data/v0.9.1/octessera-user-data.oct"
+const RELEASED_0_9_8_BACKUP: &[u8] = include_bytes!(
+    "../../../../crates/playback-runtime/tests/fixtures/user_data/v0.9.8/octessera-user-data.oct"
 );
 
 #[test]
-fn a_backup_written_by_released_0_9_1_restores() {
-    let (service, root) = restore_service("released-0.9.1");
+fn a_backup_written_by_released_0_9_8_restores() {
+    let (service, root) = restore_service("released-0.9.8");
     service.start().unwrap();
     let code = service.test_code().unwrap();
     assert_eq!(
-        restore_request(&service, "POST", "/restore", &code, RELEASED_0_9_1_BACKUP).0,
+        restore_request(&service, "POST", "/restore", &code, RELEASED_0_9_8_BACKUP).0,
         202
     );
     service.test_press(&serde_json::json!({"type":"encoder_press","id":"main"}));

@@ -1784,10 +1784,7 @@ is one of the keys under test.
   layer (`L5 restarted`). Only when that layer's behavior does not offer the action now (for Restart Layer: the layer
   has no behavior) is it `L5 Restart not active`; changing the behavior does not move the binding to
   another action. Auto-mapped clicks keep acting on the active layer, and their toast names it.
-  A patch saved before 0.9.6 loads a click bound to Predator Prey's, Boids', Orbit's, Lava Lamp's,
-  Maze Growth's or Rivers' own reset action (dropped as the Build `Restart Layer` does the
-  same) unbound. A `reset_behavior`, as 0.10.0 and
-  older saved it, loads as `restart_layer`; one saved without a layer gets the saved active layer. A Sample Assign press whose
+  A `reset_behavior`, as 0.10.0 and older saved it, loads as `restart_layer`. A Sample Assign press whose
   instrument is no longer a Sampler is also `not active`. A click saved on Twinkle's, Ink's or
   Reaction Diffusion's own clear action (`clearStars`, `clearInk`, `clearChemicals`) loads as `clearGrid`.
 - A behavior action that asks first (the Sequencer's `Clear All Pages`) opens its confirmation from its
@@ -2094,7 +2091,7 @@ Save/Load, Panic, reboot, recording, and setup are actions, not saved fields.
 - Native `ConfigPayload` is produced and consumed by `crates/playback-runtime/src/native_runner.rs`.
 - It stores the active behavior, per-layer behavior/config/state, Link settings, mapping,
   instruments, mixer, FX, Play settings, MIDI settings, UI settings, and persistence flags.
-- Restore accepts current payloads and supported older saved shapes, sanitizes external
+- Restore accepts current payloads and the older saved shapes of 0.9.8 and later, sanitizes external
   compatibility data, then applies only native-owned runtime/core fields.
 - Behavior state is restored when saved and compatible; a behavior change initializes the new
   behavior's state through the native behavior engine.

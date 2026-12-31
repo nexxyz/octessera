@@ -45,22 +45,6 @@ fn a_patch_saved_with_cpu_guard_loads_and_keeps_the_system_value() {
 }
 
 #[test]
-fn a_system_saved_without_cpu_guard_loads_at_auto_balanced() {
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.voice_stealing_mode = VoiceStealingMode::Fixed32;
-    let mut old = documents(&runner);
-    old.system["runtimeConfig"]["sound"]
-        .as_object_mut()
-        .unwrap()
-        .remove("voiceStealingMode");
-
-    let full = compose_system_patch_documents(&old.system, &old.patch).unwrap();
-    runner.apply_config_payload(full).unwrap();
-
-    assert_eq!(runner.voice_stealing_mode, VoiceStealingMode::AutoBalanced);
-}
-
-#[test]
 fn no_picker_offers_cpu_guard_and_a_saved_mapping_on_it_loads_cleared() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     assert!(runner
@@ -223,23 +207,6 @@ fn confirming_none_plays_it_and_saves_it_with_system() {
     );
     assert_eq!(runner.voice_stealing_mode, VoiceStealingMode::AutoHard);
     assert_eq!(saved_system_modes(&left), [json!("auto-hard")]);
-}
-
-#[test]
-fn a_system_saved_with_the_old_fixed_12_or_16_loads_at_32_voices() {
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    for old_mode in ["fixed12", "fixed16"] {
-        let mut saved = documents(&runner);
-        saved.system["runtimeConfig"]["sound"]["voiceStealingMode"] = json!(old_mode);
-        let full = compose_system_patch_documents(&saved.system, &saved.patch).unwrap();
-        runner.apply_config_payload(full).unwrap();
-
-        assert_eq!(runner.voice_stealing_mode, VoiceStealingMode::Fixed32);
-        assert_eq!(
-            documents(&runner).system["runtimeConfig"]["sound"]["voiceStealingMode"],
-            json!("fixed32")
-        );
-    }
 }
 
 #[test]

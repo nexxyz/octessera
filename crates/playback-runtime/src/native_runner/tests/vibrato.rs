@@ -125,45 +125,6 @@ fn the_slot_config_carries_its_vibrato_to_the_engine() {
 }
 
 #[test]
-fn a_patch_saved_before_vibrato_loads_it_off() {
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.instruments[0].vibrato.enabled = true;
-    let mut patch = runner.config_payload();
-    for instrument in patch["runtimeConfig"]["instruments"]
-        .as_array_mut()
-        .unwrap()
-    {
-        instrument.as_object_mut().unwrap().remove("vibrato");
-    }
-    let loaded = super::super::with_added_keys(&patch);
-    assert_eq!(
-        loaded["runtimeConfig"]["instruments"][0]["vibrato"],
-        NativeVibrato::default().payload()
-    );
-}
-
-#[test]
-fn a_vibrato_saved_before_the_note_rate_loads_in_hz_with_its_rate() {
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    let mut patch = runner.config_payload();
-    patch["runtimeConfig"]["instruments"][2]["vibrato"] = json!({
-        "enabled": true, "depthCents": 30, "rateHz": 725, "delayMs": 0, "phaseDeg": 90
-    });
-    let loaded = super::super::with_added_keys(&patch);
-    assert_eq!(
-        loaded["runtimeConfig"]["instruments"][2]["vibrato"],
-        json!({
-            "enabled": true, "depthCents": 30, "rateHz": 725, "delayMs": 0, "phaseDeg": 90,
-            "rateMode": 0, "rateNote": 3, "phaseLock": true
-        })
-    );
-    runner.apply_config_payload(loaded).unwrap();
-    let vibrato = runner.instruments[2].vibrato;
-    assert!(!vibrato.by_note && vibrato.phase_lock && vibrato.enabled);
-    assert_eq!(vibrato.number("vibrato.rateHz"), Some(725.0));
-}
-
-#[test]
 fn rate_mode_note_shows_rate_note_and_phase_lock_under_it_and_sends_the_engine_pulses() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].kind = InstrumentType::Synth;

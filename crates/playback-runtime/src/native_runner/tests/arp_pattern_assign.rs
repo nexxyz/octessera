@@ -197,10 +197,9 @@ fn another_modes_turn_clears_the_marked_step() {
     assert_eq!(color(&runner, 1, 5), led_rgb(BLACK));
 }
 
-/// The pattern, Direction and Length save with the patch and load back; a patch saved before
-/// Custom existed loads the rising run Forward over all eight steps.
+/// The pattern, Direction and Length save with the patch and load back.
 #[test]
-fn the_pattern_saves_with_the_patch_and_old_patches_load_the_default() {
+fn the_pattern_saves_with_the_patch() {
     let mut runner = assigning(NativeRunner::new(NativeRunnerConfig::default()).unwrap());
     grid_tap(&mut runner, 0, 0);
     grid_tap(&mut runner, 5, 5);
@@ -226,24 +225,8 @@ fn the_pattern_saves_with_the_patch_and_old_patches_load_the_default() {
     let mut reloaded = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     reloaded
         .apply_store_result(RuntimeStoreResult::LoadDefaultResult {
-            payload: Some(documents.patch.clone()),
+            payload: Some(documents.patch),
         })
         .unwrap();
     assert_eq!(reloaded.layers[0].link.arp, saved);
-
-    let mut old = documents.patch;
-    for layer in old["runtimeConfig"]["layers"].as_array_mut().unwrap() {
-        let arp = layer["link"]["arp"].as_object_mut().unwrap();
-        for key in ["customSteps", "direction", "length"] {
-            arp.remove(key);
-        }
-    }
-    reloaded
-        .apply_store_result(RuntimeStoreResult::LoadDefaultResult { payload: Some(old) })
-        .unwrap();
-    assert_eq!(reloaded.layers[0].link.arp.mode, ArpMode::Custom);
-    assert_eq!(
-        reloaded.layers[0].link.arp.pattern,
-        crate::native_runner::ArpPattern::default()
-    );
 }

@@ -399,7 +399,7 @@ fn every_released_store_exports_and_stages_back_equal() {
         fs::create_dir_all(store.join("patches")).unwrap();
         fs::copy(version.join("system.json"), store.join("system.json")).unwrap();
         let default_source = version.join("default.patch.json");
-        let current_source = if name == "v0.8.15" {
+        let current_source = if name == "v0.9.8" {
             version.join("patches/MT_Pan.json")
         } else {
             default_source.clone()
@@ -446,7 +446,7 @@ fn every_released_store_exports_and_stages_back_equal() {
                 "{name}: {key}"
             );
         }
-        if name == "v0.8.15" {
+        if name == "v0.9.8" {
             let pan = bundle
                 .presets
                 .iter()
