@@ -1,9 +1,11 @@
 //! The fine-grained world Boids, Orbit and Physarum move in: `UNIT` steps per tile.
 
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
+use crate::behaviors::native_impl::state_codec::array_items;
 use crate::behaviors::native_impl::tile_strength::{loudest_on_tile, strength_intensity};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde_json::Value;
+use std::ops::RangeInclusive;
 
 pub(super) const UNIT: i16 = 16;
 pub(super) const WORLD_MAX_X: i16 = (GRID_WIDTH as i16 - 1) * UNIT + 15;
@@ -19,26 +21,28 @@ pub(super) fn count_to_grow(v: &Value, requested: usize) -> (usize, Option<usize
     }
 }
 
-/// One coordinate or velocity per particle slot, each clamped, missing slots at `default`.
+/// One coordinate or velocity per particle slot from the array field `key`: the first `count` as
+/// saved, each clamped, every slot missing or still unused at `default`.
 pub(super) fn particle_axis(
-    values: Option<&[Value]>,
+    data: &Value,
+    key: &str,
+    count: usize,
     default: i16,
-    min: i16,
-    max: i16,
+    range: RangeInclusive<i16>,
     slots: usize,
 ) -> Vec<i16> {
-    let mut axis = values
+    let (min, max) = (i64::from(*range.start()), i64::from(*range.end()));
+    let mut axis = array_items(data, key)
         .unwrap_or_default()
         .iter()
+        .take(count)
         .map(|value| {
             value
                 .as_i64()
-                .unwrap_or(i64::from(default))
-                .clamp(i64::from(min), i64::from(max)) as i16
+                .map_or(default, |value| value.clamp(min, max) as i16)
         })
         .collect::<Vec<_>>();
     axis.resize(slots, default);
-    axis.truncate(slots);
     axis
 }
 

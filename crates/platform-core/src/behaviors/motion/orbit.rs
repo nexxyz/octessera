@@ -5,7 +5,7 @@ use crate::behavior::{
 use crate::behavior_random::{dithered_pct, rng};
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, PlayedTiles};
-use crate::behaviors::native_impl::state_codec::{array_items, capped_field, field, option_field};
+use crate::behaviors::native_impl::state_codec::{capped_field, field, option_field};
 use crate::behaviors::particle_world::{
     bounce_axis, count_to_grow, occupied_tiles, particle_axis, speed_intensities, unplaced,
     world_tile, UNIT, WORLD_MAX_X, WORLD_MAX_Y,
@@ -191,11 +191,11 @@ impl BehaviorWorld for OrbitState {
 fn from_config(v: &Value) -> OrbitState {
     let particle_count = usize::from(capped_field(v, "particleCount", 8, 16).max(1));
     let (active_count, count_target) = count_to_grow(v, particle_count);
-    let mut s = OrbitState {
-        x: particle_axis(array_items(v, "x"), 0, 0, WORLD_MAX_X, MAX_PARTICLES),
-        y: particle_axis(array_items(v, "y"), 0, 0, WORLD_MAX_Y, MAX_PARTICLES),
-        vx: particle_axis(array_items(v, "vx"), 1, -SPEED, SPEED, MAX_PARTICLES),
-        vy: particle_axis(array_items(v, "vy"), 1, -SPEED, SPEED, MAX_PARTICLES),
+    OrbitState {
+        x: particle_axis(v, "x", active_count, 0, 0..=WORLD_MAX_X, MAX_PARTICLES),
+        y: particle_axis(v, "y", active_count, 0, 0..=WORLD_MAX_Y, MAX_PARTICLES),
+        vx: particle_axis(v, "vx", active_count, 1, -SPEED..=SPEED, MAX_PARTICLES),
+        vy: particle_axis(v, "vy", active_count, 1, -SPEED..=SPEED, MAX_PARTICLES),
         attractor_x: val(
             field(v, "attractorX"),
             GRID_WIDTH as i16 * 8,
@@ -219,14 +219,7 @@ fn from_config(v: &Value) -> OrbitState {
         repel_mode: option_field(v, "repelMode", REPEL, "off"),
         tick_counter: 0,
         count_target,
-    };
-    for i in s.active_count..MAX_PARTICLES {
-        s.x[i] = 0;
-        s.y[i] = 0;
-        s.vx[i] = 1;
-        s.vy[i] = 1
     }
-    s
 }
 fn val(v: Option<&Value>, d: i16, min: i16, max: i16) -> i16 {
     v.and_then(|v| v.as_i64())

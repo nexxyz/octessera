@@ -226,10 +226,10 @@ impl BehaviorWorld for PhysarumState {
 fn from_config(v: &Value) -> PhysarumState {
     let agent_count = usize::from(capped_field(v, "agentCount", 20, 32).max(1));
     let (active_count, count_target) = count_to_grow(v, agent_count);
-    let mut s = PhysarumState {
-        x: particle_axis(array_items(v, "x"), 0, 0, WORLD_MAX_X, MAX_AGENTS),
-        y: particle_axis(array_items(v, "y"), 0, 0, WORLD_MAX_Y, MAX_AGENTS),
-        heading: norm_h(array_items(v, "heading")),
+    PhysarumState {
+        x: particle_axis(v, "x", active_count, 0, 0..=WORLD_MAX_X, MAX_AGENTS),
+        y: particle_axis(v, "y", active_count, 0, 0..=WORLD_MAX_Y, MAX_AGENTS),
+        heading: headings(v, active_count),
         active_count,
         trail: tile_numbers(v, "trail", 0, u8::MAX),
         food: tile_numbers(v, "food", 0, PRESSED_FOOD),
@@ -243,23 +243,18 @@ fn from_config(v: &Value) -> PhysarumState {
         evaporation_pct: capped_field(v, "evaporationPct", 18, 100),
         tick_counter: 0,
         count_target,
-    };
-    for i in s.active_count..MAX_AGENTS {
-        s.x[i] = 0;
-        s.y[i] = 0;
-        s.heading[i] = 0
     }
-    s
 }
-fn norm_h(v: Option<&[Value]>) -> Vec<u8> {
-    let mut o = v
+/// The heading of each of the first `count` agents as saved, 0 in every other slot.
+fn headings(v: &Value, count: usize) -> Vec<u8> {
+    let mut headings = array_items(v, "heading")
         .unwrap_or_default()
         .iter()
-        .map(|v| (v.as_u64().unwrap_or(0) % 8) as u8)
+        .take(count)
+        .map(|heading| (heading.as_u64().unwrap_or(0) % 8) as u8)
         .collect::<Vec<_>>();
-    o.resize(MAX_AGENTS, 0);
-    o.truncate(MAX_AGENTS);
-    o
+    headings.resize(MAX_AGENTS, 0);
+    headings
 }
 
 fn render(s: &PhysarumState) -> Vec<bool> {

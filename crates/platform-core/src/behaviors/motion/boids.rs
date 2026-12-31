@@ -5,7 +5,7 @@ use crate::behavior::{
 use crate::behavior_random::{dithered_pct, rng};
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::trigger_types_from_tiles;
-use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
+use crate::behaviors::native_impl::state_codec::capped_field;
 use crate::behaviors::particle_world::{
     bounce_axis, count_to_grow, occupied_tiles, particle_axis, speed_intensities, unplaced, UNIT,
     WORLD_MAX_X, WORLD_MAX_Y,
@@ -205,11 +205,11 @@ impl BehaviorWorld for BoidsState {
 fn from_config(v: &Value) -> BoidsState {
     let flock_size = usize::from(capped_field(v, "flockSize", 12, 24).max(1));
     let (active_count, count_target) = count_to_grow(v, flock_size);
-    let mut s = BoidsState {
-        x: particle_axis(array_items(v, "x"), 0, 0, WORLD_MAX_X, MAX_BOIDS),
-        y: particle_axis(array_items(v, "y"), 0, 0, WORLD_MAX_Y, MAX_BOIDS),
-        vx: particle_axis(array_items(v, "vx"), 1, -SPEED, SPEED, MAX_BOIDS),
-        vy: particle_axis(array_items(v, "vy"), 1, -SPEED, SPEED, MAX_BOIDS),
+    BoidsState {
+        x: particle_axis(v, "x", active_count, 0, 0..=WORLD_MAX_X, MAX_BOIDS),
+        y: particle_axis(v, "y", active_count, 0, 0..=WORLD_MAX_Y, MAX_BOIDS),
+        vx: particle_axis(v, "vx", active_count, 1, -SPEED..=SPEED, MAX_BOIDS),
+        vy: particle_axis(v, "vy", active_count, 1, -SPEED..=SPEED, MAX_BOIDS),
         active_count,
         flock_size,
         trigger_types: Vec::new(),
@@ -218,14 +218,7 @@ fn from_config(v: &Value) -> BoidsState {
         cohesion_pct: capped_field(v, "cohesionPct", 25, 100),
         tick_counter: 0,
         count_target,
-    };
-    for i in s.active_count..MAX_BOIDS {
-        s.x[i] = 0;
-        s.y[i] = 0;
-        s.vx[i] = 1;
-        s.vy[i] = 1
     }
-    s
 }
 fn occupancy(s: &BoidsState) -> Vec<bool> {
     occupied_tiles(&s.x, &s.y, s.active_count)
