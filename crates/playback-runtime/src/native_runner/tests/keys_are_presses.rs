@@ -172,8 +172,8 @@ fn tile_of(runner: &NativeRunner, note: u8) -> Option<usize> {
     down.find_map(|(key, tile)| (key == note).then_some(tile))
 }
 
-/// Plays `setup` with keys on one runner and with fingers on the tiles they choose on another, and
-/// returns how many presses found a tile.
+/// Plays `setup` with keys on one runner and with fingers on the tiles they choose on another, both
+/// on one clock, as an Arp turns by it while the transport is stopped, and returns how many presses found a tile.
 fn plays_alike(setup: Setup, seed: u32) -> usize {
     let mut keys = setup.runner();
     let mut fingers = setup.runner();
@@ -186,7 +186,12 @@ fn plays_alike(setup: Setup, seed: u32) -> usize {
     };
     let mut down: Vec<u8> = Vec::new();
     let mut presses = 0;
+    let start = Instant::now();
     for move_index in 0..32 {
+        let now = start + Duration::from_millis(40) * move_index;
+        for runner in [&mut keys, &mut fingers] {
+            runner.display.transients.set_test_now(now);
+        }
         let what = format!("{setup:?}, seed {seed}, move {move_index}");
         let lift = !down.is_empty() && (down.len() > 5 || draw() % 2 == 0);
         let (by_key, by_finger) = if lift {

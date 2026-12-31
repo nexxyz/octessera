@@ -106,11 +106,13 @@ fn a_stopped_arp_takes_a_tempo_change_on_its_next_turn() {
 #[test]
 fn a_chord_held_through_pause_keeps_arpeggiating_and_stop_ends_it() {
     for how in ["pause", "shift stop", "host stop", "midi stop"] {
-        let mut runner = keyboard_runner("keys");
-        runner.layers[0].link.arp.mode = ArpMode::Up;
+        let started = Instant::now();
+        let mut runner = stopped_keyboard(started);
         play_key(&mut runner);
         down(&mut runner, 64);
         down(&mut runner, 60);
+        let start = started + Duration::from_secs(1);
+        runner.display.transients.set_test_now(start);
         match how {
             "pause" => play_key(&mut runner),
             "shift stop" => {
@@ -138,8 +140,6 @@ fn a_chord_held_through_pause_keeps_arpeggiating_and_stop_ends_it() {
             if paused { 2 } else { 0 },
             "{how}"
         );
-        let start = Instant::now();
-        runner.display.transients.set_test_now(start);
         let step = sixteenth(&runner);
         let mut played = tick(&mut runner);
         for turn in 1..4 {

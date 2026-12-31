@@ -73,6 +73,7 @@ fn flash_kind_change_and_batched_measure_priority_share_one_snapshot() {
 #[test]
 fn request_snapshot_false_transport_transitions_are_side_effect_free() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.display.transients.set_test_now(Instant::now());
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.modulation_process_calls = 0;
 

@@ -315,6 +315,7 @@ fn a_wandering_measured_tempo_sends_no_new_runtime_config() {
 /// note and its length; and the tempo they measured.
 fn arp_notes(reads: &[(u32, Instant, Duration)]) -> (Vec<(Instant, u8, Option<u32>)>, f64) {
     let mut runner = super::substep_key_release::externally_clocked_keys();
+    runner.display.transients.set_test_now(reads[0].1);
     runner.layers[0].link.arp.mode = ArpMode::Up;
     runner.layers[0].link.arp.speed =
         crate::native_runner::ArpSpeed::from_wire_name("1/16").unwrap();
