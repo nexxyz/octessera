@@ -1,4 +1,5 @@
 use super::*;
+use crate::platform_service::platform_native_persistence::NativeAutosaveWrite;
 
 #[test]
 fn system_info_job_returns_identified_typed_result() {
@@ -30,28 +31,20 @@ fn system_info_job_returns_identified_typed_result() {
 fn a_failed_job_answers_with_the_requests_id_and_revision() {
     let root = crate::test_temp_dir::unique_temp_path("octessera-platform-failure-identity");
     let store = root.join("store");
-    let path = super::super::platform_service_store::preset_patch_path(&store, "taken").unwrap();
-    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-    std::fs::write(&path, b"{}").unwrap();
     let update_executor = device_update::production_executor();
     let result = handle_job(
         &store,
         &root,
         PlatformJob::new(
             RuntimePlatformRequest::new(
-                playback_runtime::RuntimePlatformEffect::StoreSavePreset {
-                    name: "taken".into(),
-                    payload: serde_json::json!({}),
-                    mode: None,
-                    revision: 9,
+                playback_runtime::RuntimePlatformEffect::StoreDeletePreset {
+                    name: "../outside".into(),
                 },
-                "save-taken".into(),
+                "delete-outside".into(),
                 Some(9),
             ),
-            PlatformJobKind::SavePreset {
-                name: "taken".into(),
-                payload: serde_json::json!({}),
-                overwrite: false,
+            PlatformJobKind::DeletePreset {
+                name: "../outside".into(),
             },
         ),
         update_executor.as_ref(),
@@ -65,51 +58,17 @@ fn a_failed_job_answers_with_the_requests_id_and_revision() {
     else {
         panic!("expected an identified failure, got {result:?}");
     };
-    assert_eq!((request_id.as_str(), revision), ("save-taken", Some(9)));
+    assert_eq!((request_id.as_str(), revision), ("delete-outside", Some(9)));
     let RuntimeStoreResult::RuntimeFailure { error } = *result else {
         panic!("expected a runtime failure, got {result:?}");
     };
-    assert_eq!(error.request_id.as_deref(), Some("save-taken"));
+    assert_eq!(error.request_id.as_deref(), Some("delete-outside"));
     assert_eq!(error.revision, Some(9));
     assert_eq!(
         error.operation,
-        playback_runtime::RuntimeOperation::StoreSavePreset
+        playback_runtime::RuntimeOperation::StoreDeletePreset
     );
-    assert_eq!(error.preset_name.as_deref(), Some("taken"));
-    let _ = std::fs::remove_dir_all(root);
-}
-
-#[test]
-fn a_preset_save_job_refuses_to_overwrite_unless_told_to() {
-    let root = crate::test_temp_dir::unique_temp_path("octessera-platform-save-overwrite");
-    let store = root.join("store");
-    let path = super::super::platform_service_store::preset_patch_path(&store, "taken").unwrap();
-    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-    std::fs::write(&path, b"{\"kept\": true}").unwrap();
-    let update_executor = device_update::production_executor();
-    let save = |overwrite| {
-        handle_job(
-            &store,
-            &root,
-            PlatformJob::new(
-                RuntimePlatformRequest::new(
-                    playback_runtime::RuntimePlatformEffect::StoreListPresets,
-                    "save".into(),
-                    None,
-                ),
-                PlatformJobKind::SavePreset {
-                    name: "taken".into(),
-                    payload: serde_json::json!({}),
-                    overwrite,
-                },
-            ),
-            update_executor.as_ref(),
-        )
-    };
-
-    let refused = format!("{:?}", save(false));
-    assert!(refused.contains("preset already exists"), "{refused}");
-    assert_eq!(std::fs::read(&path).unwrap(), b"{\"kept\": true}");
+    assert_eq!(error.preset_name.as_deref(), Some("../outside"));
     let _ = std::fs::remove_dir_all(root);
 }
 
@@ -353,16 +312,14 @@ fn a_store_save_queues_while_the_worker_holds_the_store_lock() {
     std::thread::spawn(move || {
         let queued = saver.enqueue(PlatformJob::new(
             RuntimePlatformRequest::new(
-                playback_runtime::RuntimePlatformEffect::StoreSaveDefault {
+                playback_runtime::RuntimePlatformEffect::StoreSaveSystem {
                     payload: serde_json::json!({}),
-                    mode: None,
                 },
                 "save-while-locked".into(),
                 Some(1),
             ),
-            PlatformJobKind::SaveDefault {
+            PlatformJobKind::SaveSystem {
                 payload: serde_json::json!({}),
-                is_auto: None,
             },
         ));
         let _ = queued_tx.send(queued);
@@ -385,38 +342,39 @@ fn a_patch_the_system_check_refuses_is_invalid_data() {
         &crate::user_data_archive::canonical_defaults(),
     )
     .unwrap();
-    super::super::platform_service_store::save_json(&store.join("system.json"), &documents.system)
+    let mut system = documents.system;
+    system["runtimeConfig"]["fromTheFuture"] = serde_json::json!(true);
+    super::super::platform_service_store::save_json(&store.join("system.json"), &system).unwrap();
+    let [snapshot] = crate::pi_store_test_support::patch_snapshots(120);
+    let request = playback_runtime::PlaybackRuntime::new(Default::default())
+        .next_native_store_request(
+            playback_runtime::RuntimeOperation::StoreSaveBackup,
+            snapshot.revision(),
+        );
+    let service = PiPlatformService::new(store.clone(), store.join("samples"));
+    service
+        .send_work(PlatformWorkItem::NativeAutosave {
+            write: NativeAutosaveWrite {
+                default: None,
+                backup: Some(request),
+                snapshot: Box::new(snapshot),
+                generation: service.store_write_generation(),
+            },
+        })
         .unwrap();
-    let mut patch = documents.patch;
-    patch["runtimeConfig"]["fromTheFuture"] = serde_json::json!(true);
-    let update_executor = device_update::production_executor();
-    let result = handle_job(
-        &store,
-        &store,
-        PlatformJob::new(
-            RuntimePlatformRequest::new(
-                playback_runtime::RuntimePlatformEffect::StoreSaveBackup {
-                    payload: patch.clone(),
-                },
-                "backup".into(),
-                None,
-            ),
-            PlatformJobKind::SaveBackup { payload: patch },
-        ),
-        update_executor.as_ref(),
-    );
+    crate::pi_store_test_support::wait_for_store_worker(&service);
+    let results = service.drain_results(4);
 
-    let RuntimeStoreResult::Identified { result, .. } = &result else {
-        panic!("{result:?}");
-    };
     assert!(
         matches!(
-            result.as_ref(),
-            RuntimeStoreResult::RuntimeFailure { error }
+            results.as_slice(),
+            [HostMessage::RuntimeResult {
+                result: RuntimeStoreResult::Identified { result, .. }
+            }] if matches!(result.as_ref(), RuntimeStoreResult::RuntimeFailure { error }
                 if error.code == playback_runtime::RuntimeErrorCode::InvalidPayload
-                    && error.operation == playback_runtime::RuntimeOperation::StoreSaveBackup
+                    && error.operation == playback_runtime::RuntimeOperation::StoreSaveBackup)
         ),
-        "{result:?}"
+        "{results:?}"
     );
     assert!(!store.join("backups").exists());
     let _ = std::fs::remove_dir_all(store);

@@ -129,7 +129,7 @@ fn store_job_waits_for_store_lock() {
 }
 
 #[test]
-fn default_load_rejects_queued_legacy_save_without_cancelling_it() {
+fn default_load_rejects_queued_save_without_cancelling_it() {
     let root = crate::test_temp_dir::unique_temp_path("octessera-pi-default-load-pending");
     let store = root.join("store");
     let service = PiPlatformService::new(store.clone(), root.join("samples"));
@@ -168,24 +168,7 @@ fn default_load_rejects_queued_legacy_save_without_cancelling_it() {
     entered_rx
         .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
         .expect("store gate entered");
-    let mut payload = documents.patch;
-    payload["runtimeConfig"]["transport"]["bpm"] = serde_json::json!(111);
-    service
-        .enqueue(PlatformJob::new(
-            RuntimePlatformRequest::new(
-                playback_runtime::RuntimePlatformEffect::StoreSaveDefault {
-                    payload: payload.clone(),
-                    mode: None,
-                },
-                "default-save".into(),
-                None,
-            ),
-            PlatformJobKind::SaveDefault {
-                payload: payload.clone(),
-                is_auto: None,
-            },
-        ))
-        .unwrap();
+    let (request, payload) = crate::pi_store_test_support::queue_default_save(&service, 111);
     assert_eq!(
         service.load_default_now().unwrap_err(),
         "Save pending, try again"
@@ -200,20 +183,11 @@ fn default_load_rejects_queued_legacy_save_without_cancelling_it() {
         "System Load must not be blocked by a patch save"
     );
     release_tx.send(()).unwrap();
-    let deadline = std::time::Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
-    let mut completed = false;
-    while std::time::Instant::now() < deadline && !completed {
-        completed = service.drain_results(4).iter().any(|message| {
-            matches!(
-                message,
-                HostMessage::RuntimeResult {
-                    result: RuntimeStoreResult::Identified { request_id, result, .. }
-                } if request_id == "default-save"
-                    && matches!(result.as_ref(), RuntimeStoreResult::SaveDefaultResult { ok: true, .. })
-            )
-        });
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
+    crate::pi_store_test_support::wait_for_store_worker(&service);
+    let completed = service.drain_platform_results(4).iter().any(|result| {
+        matches!(result, PlatformResult::NativeDefaultCompletion(completion)
+            if completion.request == request && completion.saved.is_ok())
+    });
     assert!(completed);
     assert_eq!(
         load_json(&store.join("default.patch.json")).unwrap(),
@@ -262,46 +236,18 @@ fn named_preset_load_rejects_queued_named_save_without_cancelling_it() {
     entered_rx
         .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
         .expect("store gate entered");
-    let mut payload = documents.patch;
-    payload["runtimeConfig"]["transport"]["bpm"] = serde_json::json!(111);
-    service
-        .enqueue(PlatformJob::new(
-            RuntimePlatformRequest::new(
-                playback_runtime::RuntimePlatformEffect::StoreSavePreset {
-                    name: "preset".into(),
-                    payload: payload.clone(),
-                    mode: None,
-                    revision: 0,
-                },
-                "preset-save".into(),
-                None,
-            ),
-            PlatformJobKind::SavePreset {
-                name: "preset".into(),
-                payload: payload.clone(),
-                overwrite: true,
-            },
-        ))
-        .unwrap();
+    let (request, payload) =
+        crate::pi_store_test_support::queue_preset_save(&service, "preset", 111);
     assert_eq!(
         service.load_preset_now("preset").unwrap_err(),
         "Save pending, try again"
     );
     release_tx.send(()).unwrap();
-    let deadline = std::time::Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
-    let mut completed = false;
-    while std::time::Instant::now() < deadline && !completed {
-        completed = service.drain_results(4).iter().any(|message| {
-            matches!(
-                message,
-                HostMessage::RuntimeResult {
-                    result: RuntimeStoreResult::Identified { request_id, result, .. }
-                } if request_id == "preset-save"
-                    && matches!(result.as_ref(), RuntimeStoreResult::SavePresetResult { .. })
-            )
-        });
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
+    crate::pi_store_test_support::wait_for_store_worker(&service);
+    let completed = service.drain_platform_results(4).iter().any(|result| {
+        matches!(result, PlatformResult::NativePresetCompletion(completion)
+            if completion.request == request && completion.saved.is_ok())
+    });
     assert!(completed);
     assert_eq!(
         load_json(&preset_patch_path(&store, "preset").unwrap()).unwrap(),

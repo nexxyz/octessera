@@ -1,4 +1,5 @@
 use super::*;
+use crate::pi_store_test_support::{patch_snapshots, queue_default_save, queue_preset_save};
 
 #[test]
 fn restore_barrier_cancels_store_writes_already_waiting_in_worker() {
@@ -38,41 +39,8 @@ fn restore_barrier_cancels_store_writes_already_waiting_in_worker() {
     entered_rx
         .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
         .expect("store gate entered");
-    service
-        .enqueue(PlatformJob::new(
-            RuntimePlatformRequest::new(
-                playback_runtime::RuntimePlatformEffect::StoreSaveDefault {
-                    payload: serde_json::json!({"stale": "default"}),
-                    mode: None,
-                },
-                "stale-default".into(),
-                Some(1),
-            ),
-            PlatformJobKind::SaveDefault {
-                payload: serde_json::json!({"stale": "default"}),
-                is_auto: None,
-            },
-        ))
-        .unwrap();
-    service
-        .enqueue(PlatformJob::new(
-            RuntimePlatformRequest::new(
-                playback_runtime::RuntimePlatformEffect::StoreSavePreset {
-                    name: "stale-preset".into(),
-                    payload: serde_json::json!({"stale": "preset"}),
-                    mode: None,
-                    revision: 2,
-                },
-                "stale-preset".into(),
-                Some(2),
-            ),
-            PlatformJobKind::SavePreset {
-                name: "stale-preset".into(),
-                payload: serde_json::json!({"stale": "preset"}),
-                overwrite: false,
-            },
-        ))
-        .unwrap();
+    let (stale_default, _) = queue_default_save(&service, 90);
+    let (stale_preset, _) = queue_preset_save(&service, "stale-preset", 91);
     service.store_write_barrier.invalidate();
     assert_eq!(
         service.load_default_now().unwrap(),
@@ -80,24 +48,20 @@ fn restore_barrier_cancels_store_writes_already_waiting_in_worker() {
     );
     release_tx.send(()).unwrap();
     crate::pi_store_test_support::wait_for_store_worker(&service);
-    let results = service.drain_results(8);
-    assert_eq!(
-        results
-            .iter()
-            .filter_map(|message| match message {
-                HostMessage::RuntimeResult {
-                    result:
-                        RuntimeStoreResult::Identified {
-                            request_id, result, ..
-                        },
-                } => Some((request_id.as_str(), result.as_ref())),
-                _ => None,
-            })
-            .filter(|(_, result)| matches!(result, RuntimeStoreResult::RuntimeFailure { .. }))
-            .map(|(request_id, _)| request_id)
-            .collect::<Vec<_>>(),
-        vec!["stale-default", "stale-preset"]
-    );
+    let cancelled = service
+        .drain_platform_results(8)
+        .into_iter()
+        .filter_map(|result| match result {
+            PlatformResult::NativeDefaultCompletion(completion) => {
+                completion.saved.is_err().then_some(completion.request)
+            }
+            PlatformResult::NativePresetCompletion(completion) => {
+                completion.saved.is_err().then_some(completion.request)
+            }
+            PlatformResult::Legacy(_) => None,
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(cancelled, vec![stale_default.clone(), stale_preset]);
     assert_eq!(
         load_json(&store.join("default.patch.json")).unwrap(),
         Some(restored_documents.patch)
@@ -120,27 +84,8 @@ fn restore_barrier_cancels_store_writes_already_waiting_in_worker() {
 
     service.acknowledge_restored_state();
     std::fs::create_dir_all(store.join("patches")).unwrap();
-    let fresh_payload = playback_runtime::split_system_patch_documents(
-        &crate::user_data_archive::canonical_defaults(),
-    )
-    .unwrap()
-    .patch;
-    service
-        .enqueue(PlatformJob::new(
-            RuntimePlatformRequest::new(
-                playback_runtime::RuntimePlatformEffect::StoreSaveDefault {
-                    payload: fresh_payload.clone(),
-                    mode: None,
-                },
-                "fresh-default".into(),
-                None,
-            ),
-            PlatformJobKind::SaveDefault {
-                payload: fresh_payload.clone(),
-                is_auto: None,
-            },
-        ))
-        .unwrap();
+    assert!(service.finish_native_default_write(&stale_default));
+    let (_, fresh_payload) = queue_default_save(&service, 111);
     crate::pi_store_test_support::wait_for_store_worker(&service);
     assert_eq!(
         load_json(&store.join("default.patch.json")).unwrap(),
@@ -445,35 +390,50 @@ fn a_store_write_stamped_with_the_restore_generation_is_cancelled_while_restore_
     entered_rx
         .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
         .unwrap();
-    let mut payload = restored.clone();
-    payload["runtimeConfig"]["transport"]["bpm"] = serde_json::json!(99);
-    let mut job = PlatformJob::new(
+    let [snapshot] = patch_snapshots(99);
+    let request = playback_runtime::PlaybackRuntime::new(Default::default())
+        .next_native_store_request(
+            playback_runtime::RuntimeOperation::StoreSaveDefault,
+            snapshot.revision(),
+        );
+    let system = load_json(&store.join("system.json")).unwrap().unwrap();
+    let mut system_job = PlatformJob::new(
         RuntimePlatformRequest::new(
-            playback_runtime::RuntimePlatformEffect::StoreSaveDefault {
-                payload: payload.clone(),
-                mode: None,
+            playback_runtime::RuntimePlatformEffect::StoreSaveSystem {
+                payload: system.clone(),
             },
-            "window-default".into(),
+            "window-system".into(),
             None,
         ),
-        PlatformJobKind::SaveDefault {
-            payload,
-            is_auto: None,
-        },
+        PlatformJobKind::SaveSystem { payload: system },
     );
     // Queued after the restore bumped the generation but before it set the block.
-    job.store_write_generation = Some(service.store_write_barrier.current_generation() + 1);
-    service.enqueue(job).unwrap();
+    let generation = service.store_write_barrier.current_generation() + 1;
+    system_job.store_write_generation = Some(generation);
+    service.enqueue(system_job).unwrap();
+    service
+        .send_work(PlatformWorkItem::NativeDefault {
+            request: request.clone(),
+            snapshot: Box::new(snapshot),
+            generation,
+        })
+        .unwrap();
     service.store_write_barrier.invalidate();
     release_tx.send(()).unwrap();
     crate::pi_store_test_support::wait_for_store_worker(&service);
 
-    assert!(service.drain_results(8).iter().any(|message| matches!(
-        message,
-        HostMessage::RuntimeResult {
+    let results = service.drain_platform_results(8);
+    assert!(results.iter().any(|result| matches!(
+        result,
+        PlatformResult::Legacy(HostMessage::RuntimeResult {
             result: RuntimeStoreResult::Identified { request_id, result, .. }
-        } if request_id == "window-default"
+        }) if request_id == "window-system"
             && matches!(result.as_ref(), RuntimeStoreResult::RuntimeFailure { .. })
+    )));
+    assert!(results.iter().any(|result| matches!(
+        result,
+        PlatformResult::NativeDefaultCompletion(completion)
+            if completion.request == request && completion.saved.is_err()
     )));
     assert_eq!(
         load_json(&store.join("default.patch.json")).unwrap(),

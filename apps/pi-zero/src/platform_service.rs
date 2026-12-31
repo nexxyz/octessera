@@ -55,7 +55,6 @@ pub(crate) use platform_service_executor::usb_storage_unit;
 pub(crate) use platform_service_executor::ORANGE_STORAGE_SOCKET;
 #[cfg(all(test, any(board_not_orange, unix)))]
 pub(crate) use platform_service_executor::USB_STORAGE_ACTIONS;
-use platform_service_load_admission::LegacyPatchWrites;
 #[cfg(test)]
 use platform_service_store::delete_preset_payload;
 pub(crate) use platform_service_store::{
@@ -75,7 +74,6 @@ pub struct PiPlatformService {
     preserved_results: Mutex<VecDeque<PlatformResult>>,
     store_lock: Arc<Mutex<()>>,
     store_write_barrier: StoreWriteBarrier,
-    legacy_patch_writes: Arc<Mutex<LegacyPatchWrites>>,
     native_default_write: Mutex<Option<NativeStoreRequest>>,
     native_preset_write: Mutex<Option<NativePresetWrite>>,
     setup_portal: SetupPortalService,
@@ -175,7 +173,6 @@ impl PiPlatformService {
         let (jobs_tx, jobs_rx) = runtime_handoff::bounded(JOB_QUEUE_CAPACITY);
         let (results_tx, results_rx) = runtime_handoff::bounded(RESULT_QUEUE_CAPACITY);
         let result_lane = Arc::new(PlatformResultLane::new(results_tx));
-        let legacy_patch_writes = Arc::new(Mutex::new(LegacyPatchWrites::default()));
         let worker_store_dir = store_dir.clone();
         let setup_portal_stop = Arc::new(AtomicBool::new(false));
         setup_portal_worker::spawn(
@@ -194,7 +191,6 @@ impl PiPlatformService {
             results: result_lane.clone(),
             store_lock: store_lock.clone(),
             store_write_barrier: store_write_barrier.clone(),
-            legacy_patch_writes: legacy_patch_writes.clone(),
             update_executor,
             device_apply,
         });
@@ -205,7 +201,6 @@ impl PiPlatformService {
             preserved_results: Mutex::new(VecDeque::new()),
             store_lock,
             store_write_barrier,
-            legacy_patch_writes,
             native_default_write: Mutex::new(None),
             native_preset_write: Mutex::new(None),
             setup_portal,
@@ -258,20 +253,7 @@ impl PiPlatformService {
                 job.store_write_generation = Some(self.store_write_barrier.current_generation());
             }
         }
-        let write_kind = job.kind.legacy_patch_write_kind();
-        if let Some(named) = write_kind {
-            self.legacy_patch_writes
-                .lock()
-                .map_err(|_| "pi store write state is unavailable".to_string())?
-                .increment(named);
-        }
-        let sent = self.send_work(PlatformWorkItem::Legacy(job));
-        if let (Err(_), Some(named)) = (&sent, write_kind) {
-            if let Ok(mut pending) = self.legacy_patch_writes.lock() {
-                pending.decrement(named);
-            }
-        }
-        sent
+        self.send_work(PlatformWorkItem::Legacy(job))
     }
 
     fn send_work(&self, item: PlatformWorkItem) -> Result<(), String> {

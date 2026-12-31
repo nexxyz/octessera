@@ -28,34 +28,11 @@ pub(crate) fn dispatch(
             PlatformJobKind::ListPresets,
             "Preset list".into(),
         )),
-        RuntimePlatformEffect::StoreSavePreset {
-            name,
-            payload,
-            mode,
-            ..
-        } => Some(enqueue_job(
-            service,
-            request,
-            PlatformJobKind::SavePreset {
-                name: name.clone(),
-                payload: payload.clone(),
-                overwrite: mode.is_some(),
-            },
-            format!("Save {name}"),
-        )),
         RuntimePlatformEffect::StoreDeletePreset { name } => Some(enqueue_job(
             service,
             request,
             PlatformJobKind::DeletePreset { name: name.clone() },
             format!("Delete {name}"),
-        )),
-        RuntimePlatformEffect::StoreSaveBackup { payload } => Some(enqueue_job(
-            service,
-            request,
-            PlatformJobKind::SaveBackup {
-                payload: payload.clone(),
-            },
-            "Save backup".into(),
         )),
         RuntimePlatformEffect::SampleListRequest {
             instrument_slot,

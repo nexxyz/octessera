@@ -10,17 +10,8 @@ pub struct PlatformJob {
 
 pub enum PlatformJobKind {
     ListPresets,
-    SavePreset {
-        name: String,
-        payload: serde_json::Value,
-        overwrite: bool,
-    },
     DeletePreset {
         name: String,
-    },
-    SaveDefault {
-        payload: serde_json::Value,
-        is_auto: Option<bool>,
     },
     SaveSystem {
         payload: serde_json::Value,
@@ -28,9 +19,6 @@ pub enum PlatformJobKind {
     ApplyDeviceConfig {
         payload: serde_json::Value,
         usb_change: Option<crate::device_apply::UsbChange>,
-    },
-    SaveBackup {
-        payload: serde_json::Value,
     },
     ListSamples {
         instrument_slot: usize,
@@ -68,21 +56,7 @@ impl PlatformJobKind {
     pub(super) fn is_store_write(&self) -> bool {
         matches!(
             self,
-            Self::SavePreset { .. }
-                | Self::DeletePreset { .. }
-                | Self::SaveDefault { .. }
-                | Self::SaveSystem { .. }
-                | Self::SaveBackup { .. }
-                | Self::ApplyDeviceConfig { .. }
+            Self::DeletePreset { .. } | Self::SaveSystem { .. } | Self::ApplyDeviceConfig { .. }
         )
-    }
-
-    /// Whether a legacy patch write targets a named preset (`true`) or the default patch.
-    pub(super) fn legacy_patch_write_kind(&self) -> Option<bool> {
-        match self {
-            Self::SaveDefault { .. } => Some(false),
-            Self::SavePreset { .. } => Some(true),
-            _ => None,
-        }
     }
 }

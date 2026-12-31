@@ -52,11 +52,6 @@ fn request(effect: RuntimePlatformEffect, id: &str) -> RuntimePlatformRequest {
     RuntimePlatformRequest::new(effect, id.into(), Some(1))
 }
 
-fn wait_for_result(adapter: &PiHostAdapter) -> Vec<HostMessage> {
-    crate::pi_store_test_support::wait_for_store_worker(&adapter.core.platform_service);
-    adapter.drain_platform_results(4)
-}
-
 fn unwrap_result(message: HostMessage) -> RuntimeStoreResult {
     let HostMessage::RuntimeResult { result } = message else {
         panic!("expected runtime result");
@@ -68,42 +63,15 @@ fn unwrap_result(message: HostMessage) -> RuntimeStoreResult {
 }
 
 #[test]
-fn first_backup_effect_does_not_latch_an_error() {
-    let (mut adapter, store, samples) = adapter();
-    let patch = crate::platform_service::load_json(&store.join("default.patch.json"))
-        .unwrap()
-        .unwrap();
-    let response = adapter
-        .handle_platform_effect(&request(
-            RuntimePlatformEffect::StoreSaveBackup { payload: patch },
-            "backup-1",
-        ))
-        .unwrap();
-    assert!(response.is_empty());
-    let _ = wait_for_result(&adapter);
-    let _ = std::fs::remove_dir_all(store.parent().unwrap());
-    let _ = std::fs::remove_dir_all(samples);
-}
-
-#[test]
 fn default_and_preset_round_trips_use_atomic_service() {
     let (mut adapter, store, samples) = adapter();
-    let mut full = crate::user_data_archive::canonical_defaults();
-    full["runtimeConfig"]["transport"]["bpm"] = json!(99);
-    let payload = playback_runtime::split_system_patch_documents(&full)
-        .unwrap()
-        .patch;
+    let (saved, payload) =
+        crate::pi_store_test_support::queue_default_save(&adapter.core.platform_service, 99);
+    crate::pi_store_test_support::wait_for_store_worker(&adapter.core.platform_service);
     assert!(adapter
-        .handle_platform_effect(&request(
-            RuntimePlatformEffect::StoreSaveDefault {
-                payload: payload.clone(),
-                mode: None,
-            },
-            "default-save",
-        ))
-        .unwrap()
-        .is_empty());
-    let _ = wait_for_result(&adapter);
+        .core
+        .platform_service
+        .finish_native_default_write(&saved));
     let loaded = adapter
         .handle_platform_effect(&request(
             RuntimePlatformEffect::StoreLoadDefault,
@@ -119,23 +87,16 @@ fn default_and_preset_round_trips_use_atomic_service() {
         }] if value == &payload
     ));
 
+    let (saved, payload) = crate::pi_store_test_support::queue_preset_save(
+        &adapter.core.platform_service,
+        "round-trip",
+        98,
+    );
+    crate::pi_store_test_support::wait_for_store_worker(&adapter.core.platform_service);
     assert!(adapter
-        .handle_platform_effect(&request(
-            RuntimePlatformEffect::StoreSavePreset {
-                name: "round-trip".into(),
-                payload: payload.clone(),
-                mode: None,
-                revision: 0,
-            },
-            "preset-save",
-        ))
-        .unwrap()
-        .is_empty());
-    let save_result = unwrap_result(wait_for_result(&adapter).remove(0));
-    assert!(matches!(
-        save_result,
-        RuntimeStoreResult::SavePresetResult { .. }
-    ));
+        .core
+        .platform_service
+        .finish_native_preset_write(&saved));
     let patch_path = store.join("patches").join("round-trip.json");
     assert!(patch_path.is_file());
     assert!(std::fs::read_dir(patch_path.parent().unwrap())

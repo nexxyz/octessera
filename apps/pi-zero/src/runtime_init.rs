@@ -43,6 +43,7 @@ pub(crate) fn new_runtime(
         audio_optimization,
         audio_optimization_capacity_available: true,
         jack_audio_required: true,
+        host_saves_patches: true,
         usb_data_role_available,
         ..NativeRunnerConfig::default()
     })?;

@@ -25,21 +25,6 @@ fn gate_worker(service: &PiPlatformService) -> mpsc::Sender<()> {
     release_tx
 }
 
-fn receive_store_result(service: &PiPlatformService, request_id: &str) -> HostMessage {
-    crate::pi_store_test_support::wait_for_store_worker(service);
-    service
-        .drain_results(64)
-        .into_iter()
-        .find(|message| {
-            matches!(message,
-                HostMessage::RuntimeResult {
-                    result: RuntimeStoreResult::Identified { request_id: id, .. }
-                } if id == request_id
-            )
-        })
-        .unwrap_or_else(|| panic!("Pi store worker returned no result for {request_id}"))
-}
-
 fn local_sample_runner() -> (NativeRunner, Value) {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let mut payload = runner
@@ -121,33 +106,13 @@ fn native_default_autosave_backup_recovery_and_load_preserve_local_sample_paths(
     let mut invalid = payload.clone();
     invalid["runtimeConfig"]["instruments"][0]["sample"]["slots"][0]["path"] =
         json!("../escape.wav");
-    service
-        .enqueue(PlatformJob::new(
-            RuntimePlatformRequest::new(
-                playback_runtime::RuntimePlatformEffect::StoreSaveDefault {
-                    payload: invalid.clone(),
-                    mode: None,
-                },
-                "invalid-local-default".into(),
-                None,
-            ),
-            PlatformJobKind::SaveDefault {
-                payload: invalid,
-                is_auto: None,
-            },
-        ))
-        .unwrap();
-    let HostMessage::RuntimeResult {
-        result: RuntimeStoreResult::Identified { result, .. },
-    } = receive_store_result(&service, "invalid-local-default")
-    else {
-        panic!("invalid local Default path must return a typed store failure")
-    };
-    assert!(matches!(
-        result.as_ref(),
-        RuntimeStoreResult::RuntimeFailure { error }
-            if error.domain == playback_runtime::RuntimeErrorDomain::Storage
-    ));
+    assert!(
+        super::super::super::platform_native_autosave_worker::save_default(
+            &root.join("store"),
+            &invalid
+        )
+        .is_err()
+    );
     assert_eq!(std::fs::read(&default_path).unwrap(), prior_bytes);
 
     let snapshot = runner.capture_config_snapshot();

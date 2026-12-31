@@ -55,12 +55,6 @@ fn system_store_is_separate_and_does_not_cancel_queued_default_write() {
     .unwrap();
     let mut system = prior_documents.system.clone();
     system["runtimeConfig"]["screenSleepSeconds"] = json!(45);
-    let mut next_full = prior_full;
-    next_full["runtimeConfig"]["transport"]["bpm"] = json!(140);
-    let default_payload = playback_runtime::split_system_patch_documents(&next_full)
-        .unwrap()
-        .patch;
-
     assert!(adapter
         .handle_platform_effect(&request(RuntimePlatformEffect::StoreSaveSystem {
             payload: system.clone(),
@@ -88,13 +82,8 @@ fn system_store_is_separate_and_does_not_cancel_queued_default_write() {
         Some(prior_documents.patch)
     );
 
-    assert!(adapter
-        .handle_platform_effect(&request(RuntimePlatformEffect::StoreSaveDefault {
-            payload: default_payload.clone(),
-            mode: None,
-        }))
-        .unwrap()
-        .is_empty());
+    let (_, default_payload) =
+        crate::pi_store_test_support::queue_default_save(&adapter.core.platform_service, 140);
     let loaded = adapter
         .handle_platform_effect(&request(RuntimePlatformEffect::StoreLoadSystem))
         .unwrap();

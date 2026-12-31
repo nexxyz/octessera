@@ -19,6 +19,9 @@ pub struct NativeRunnerConfig {
     pub audio_optimization: AudioOptimization,
     pub audio_optimization_capacity_available: bool,
     pub jack_audio_required: bool,
+    /// The host saves the default patch, presets and backups itself, from the runner's persistence
+    /// intent and manual save requests, so the runner never sends them as effects.
+    pub host_saves_patches: bool,
     pub usb_data_role_available: bool,
     pub sample_builtin_favourite_dirs: Vec<String>,
 }
@@ -44,6 +47,7 @@ impl Default for NativeRunnerConfig {
             audio_optimization: AudioOptimization::Latency,
             audio_optimization_capacity_available: false,
             jack_audio_required: false,
+            host_saves_patches: false,
             usb_data_role_available: false,
             sample_builtin_favourite_dirs: Vec::new(),
         }

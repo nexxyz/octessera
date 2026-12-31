@@ -133,7 +133,7 @@ impl super::PiPlatformService {
     }
 
     /// Whether `request` was the pending preset save, which it no longer is.
-    fn finish_native_preset_write(&self, request: &NativeStoreRequest) -> bool {
+    pub(crate) fn finish_native_preset_write(&self, request: &NativeStoreRequest) -> bool {
         self.native_preset_write
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
@@ -142,7 +142,7 @@ impl super::PiPlatformService {
     }
 
     /// Whether `request` was the pending default save, which it no longer is.
-    fn finish_native_default_write(&self, request: &NativeStoreRequest) -> bool {
+    pub(crate) fn finish_native_default_write(&self, request: &NativeStoreRequest) -> bool {
         self.native_default_write
             .lock()
             .unwrap_or_else(PoisonError::into_inner)

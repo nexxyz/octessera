@@ -17,7 +17,6 @@ pub(super) struct PlatformWorkerContext {
     pub(super) results: Arc<PlatformResultLane>,
     pub(super) store_lock: Arc<Mutex<()>>,
     pub(super) store_write_barrier: StoreWriteBarrier,
-    pub(super) legacy_patch_writes: Arc<Mutex<super::LegacyPatchWrites>>,
     pub(super) update_executor: Arc<dyn device_update::UpdateExecutor>,
     pub(super) device_apply: crate::device_apply::DeviceApply,
 }
@@ -47,7 +46,6 @@ fn run(context: PlatformWorkerContext) {
         results,
         store_lock,
         store_write_barrier,
-        legacy_patch_writes,
         update_executor,
         device_apply,
     } = context;
@@ -148,20 +146,16 @@ fn run(context: PlatformWorkerContext) {
         } else if job_requires_store_lock(&job.kind) {
             match store_lock.lock() {
                 Ok(_guard) => {
-                    let write_kind = job.kind.legacy_patch_write_kind();
-                    let result =
-                        if let Some(result) = superseded_store_write(&job, &store_write_barrier) {
-                            result
-                        } else {
-                            platform_service_executor::handle_job(
-                                &store_dir,
-                                &samples_dir,
-                                job,
-                                update_executor.as_ref(),
-                            )
-                        };
-                    decrement_legacy_patch_write(&legacy_patch_writes, write_kind);
-                    result
+                    if let Some(result) = superseded_store_write(&job, &store_write_barrier) {
+                        result
+                    } else {
+                        platform_service_executor::handle_job(
+                            &store_dir,
+                            &samples_dir,
+                            job,
+                            update_executor.as_ref(),
+                        )
+                    }
                 }
                 Err(_) => RuntimeStoreResult::RuntimeFailure {
                     error: job.request.failure_facts("pi store is unavailable".into()),
@@ -183,17 +177,6 @@ fn run(context: PlatformWorkerContext) {
             .is_err()
         {
             break;
-        }
-    }
-}
-
-fn decrement_legacy_patch_write(
-    pending: &Arc<Mutex<super::LegacyPatchWrites>>,
-    kind: Option<bool>,
-) {
-    if let Some(named) = kind {
-        if let Ok(mut pending) = pending.lock() {
-            pending.decrement(named);
         }
     }
 }
@@ -259,11 +242,8 @@ fn job_requires_store_lock(kind: &PlatformJobKind) -> bool {
     matches!(
         kind,
         PlatformJobKind::ListPresets
-            | PlatformJobKind::SavePreset { .. }
             | PlatformJobKind::DeletePreset { .. }
-            | PlatformJobKind::SaveDefault { .. }
             | PlatformJobKind::SaveSystem { .. }
-            | PlatformJobKind::SaveBackup { .. }
             | PlatformJobKind::ListSamples { .. }
     )
 }

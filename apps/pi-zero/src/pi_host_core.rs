@@ -310,25 +310,6 @@ impl PiHostCore {
                     "Save system".into(),
                 ));
             }
-            RuntimePlatformEffect::StoreSaveDefault { payload, .. } => {
-                if self.platform_service.store_writes_blocked() {
-                    return Some(vec![failure_message(
-                        request,
-                        "Save default blocked while restore awaits restored-state acknowledgement"
-                            .into(),
-                    )]);
-                }
-                self.pending_default_save.cancel();
-                return Some(enqueue_job(
-                    &self.platform_service,
-                    request,
-                    PlatformJobKind::SaveDefault {
-                        payload: payload.clone(),
-                        is_auto: None,
-                    },
-                    "Save default".into(),
-                ));
-            }
             RuntimePlatformEffect::StoreSaveRecovery { payload } => {
                 let result = self
                     .platform_service
@@ -375,7 +356,6 @@ pub(crate) fn shutdown_pending_messages(request: &RuntimePlatformRequest) -> Vec
         RuntimePlatformEffect::Reboot
         | RuntimePlatformEffect::Shutdown
         | RuntimePlatformEffect::RestartApp
-        | RuntimePlatformEffect::StoreSaveDefault { .. }
         | RuntimePlatformEffect::ApplyDeviceConfig { .. } => vec![failure_message(
             request,
             "shutdown request is already pending".into(),

@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 mod deferred_menu_edits;
 mod factory_loads;
+mod fault_stops;
 mod power_requests;
 mod system_saves;
 mod tile_presses;
@@ -82,6 +83,7 @@ fn edited_store(name: &str) -> EditedStore {
     full_default["runtimeConfig"]["rollingBackups"] = json!(false);
     let mut runner = NativeRunner::new(NativeRunnerConfig {
         audio_optimization_capacity_available: true,
+        host_saves_patches: true,
         ..NativeRunnerConfig::default()
     })
     .unwrap();

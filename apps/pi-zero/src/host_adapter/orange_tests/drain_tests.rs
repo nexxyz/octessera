@@ -7,9 +7,6 @@ fn ordinary_runtime_drain_keeps_platform_results_first() {
     let (store, samples) = directories();
     let defaults = crate::user_data_archive::canonical_defaults();
     crate::pi_store_test_support::write_pair(&store, &defaults);
-    let payload = crate::platform_service::load_json(&store.join("default.patch.json"))
-        .unwrap()
-        .unwrap();
     let mut adapter = PiHostAdapter::with_directories(
         audio.clone(),
         store.clone(),
@@ -20,11 +17,8 @@ fn ordinary_runtime_drain_keeps_platform_results_first() {
     .unwrap();
     assert!(adapter
         .handle_platform_effect(&request(
-            RuntimePlatformEffect::StoreSavePreset {
+            RuntimePlatformEffect::StoreDeletePreset {
                 name: "platform-first".into(),
-                payload,
-                mode: None,
-                revision: 0,
             },
             "platform-first",
         ))
@@ -47,7 +41,7 @@ fn ordinary_runtime_drain_keeps_platform_results_first() {
         results.as_slice(),
         [HostMessage::RuntimeResult {
             result: RuntimeStoreResult::Identified { result, .. }
-        }] if matches!(result.as_ref(), RuntimeStoreResult::SavePresetResult { .. })
+        }] if matches!(result.as_ref(), RuntimeStoreResult::DeletePresetResult { .. })
     ));
     assert!(matches!(
         audio.drain_prep_results(1).as_slice(),
