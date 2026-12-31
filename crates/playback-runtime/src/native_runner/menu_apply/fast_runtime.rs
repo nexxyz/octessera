@@ -38,11 +38,11 @@ impl NativeRunner {
                 bool_changed(&mut runner.midi.notes_in_transpose, value)
             })),
             "midi.sendInstruments" => Some(self.fast_string_menu_key(key, |runner, value| {
-                let instruments = MidiSendInstruments::from_wire_name(&value)
-                    .filter(|instruments| *instruments != runner.midi.send_instruments);
-                instruments
-                    .map(|to| runner.set_send_instruments(to))
-                    .is_some()
+                let copied = runner.midi_internal_note_channels();
+                let changed = MidiSendInstruments::from_wire_name(&value)
+                    .is_some_and(|to| value_changed(&mut runner.midi.send_instruments, to));
+                runner.follow_send_midi(copied);
+                changed
             })),
             "audioOutputs.usb" | "audioOutputs.hdmi" => Some(self.fast_audio_outputs_menu_key(key)),
             "usb.midiOutEnabled" => Some(self.fast_midi_to_menu_key()),

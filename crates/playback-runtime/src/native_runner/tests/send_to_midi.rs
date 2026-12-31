@@ -132,6 +132,29 @@ fn send_midi_off_gives_the_copys_gear_its_filter_back() {
     assert_eq!(cutoffs(rig.take_midi()), held);
 }
 
+/// Muting an internal instrument gives the gear that hears its copy the filter back, and unmuting the
+/// one the lane still holds; with Send MIDI at MIDI neither sends any.
+#[test]
+fn a_mute_gives_the_copys_gear_its_filter_back() {
+    let mut rig = Rig::new("synth");
+    rig.press_tile();
+    rig.toggle_mute();
+    rig.toggle_mute();
+    assert_eq!(cutoffs(rig.take_midi()), [0; 0]);
+
+    let mut rig = Rig::new("synth");
+    rig.turn_send_to_midi(1);
+    rig.runner.menu.state.editing = false;
+    rig.press_tile();
+    let held = cutoffs(rig.take_midi());
+    assert_eq!(held.len(), 1);
+    rig.toggle_mute();
+    assert!(rig.runner.instrument_muted(0));
+    assert_eq!(cutoffs(rig.take_midi()), [64]);
+    rig.toggle_mute();
+    assert_eq!(cutoffs(rig.take_midi()), held);
+}
+
 #[test]
 fn midi_inst_keeps_internal_notes_and_controls_off_midi_out_but_sends_clock() {
     let mut rig = Rig::new("synth");

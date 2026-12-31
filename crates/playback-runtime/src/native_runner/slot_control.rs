@@ -6,7 +6,7 @@ use super::lane_sources::LaneKind;
 use super::link_retarget::target_slots;
 use super::modulation::tile_routing::{lane_average, lane_values};
 use super::modulation::RoutedMusicalEvents;
-use super::{MidiSendInstruments, NativeInstrumentSlot, NativeRunner, INSTRUMENT_COUNT};
+use super::{NativeInstrumentSlot, NativeRunner, INSTRUMENT_COUNT};
 use platform_core::MusicalEvent;
 use realtime_engine::synth::{FILTER_CUTOFF_CC, FILTER_RESONANCE_CC, FORGET_FILTER_CC};
 
@@ -75,13 +75,13 @@ impl SlotFilters {
     }
 
     /// The MIDI channel, controller and value of every filter gear hears: a MIDI Inst.'s or MIDI
-    /// Drum's on its channel and, while Send MIDI copies them (`copies`), an internal slot's on its
+    /// Drum's on its channel and, of the slots Send MIDI copies (`copied`), an internal one's on its
     /// own number.
-    fn on_gear(&self, copies: bool) -> impl DoubleEndedIterator<Item = (u8, u8, u8)> + '_ {
+    fn on_gear(&self, copied: u16) -> impl DoubleEndedIterator<Item = (u8, u8, u8)> + '_ {
         self.0.iter().enumerate().flat_map(move |(slot, kinds)| {
             kinds.iter().zip(FILTER_CCS).filter_map(move |(sent, cc)| {
                 let sent = (*sent)?;
-                Some((gear_channel(slot, sent.place?, copies)?, cc, sent.value))
+                Some((gear_channel(slot, sent.place?, copied)?, cc, sent.value))
             })
         })
     }
@@ -95,9 +95,9 @@ fn filter_place(instrument: &NativeInstrumentSlot) -> Option<FilterPlace> {
     sounds.then_some(FilterPlace::Engine)
 }
 
-fn gear_channel(slot: usize, place: FilterPlace, copies: bool) -> Option<u8> {
+fn gear_channel(slot: usize, place: FilterPlace, copied: u16) -> Option<u8> {
     match place {
-        FilterPlace::Engine => copies.then_some(slot as u8),
+        FilterPlace::Engine => (copied >> slot & 1 == 1).then_some(slot as u8),
         FilterPlace::Midi(channel) => Some(channel),
     }
 }
@@ -200,7 +200,7 @@ impl NativeRunner {
             let forget = cc(slot as u8, FORGET_FILTER_CC, FILTER_CCS[kind]);
             self.pending_note_offs.audio.push(forget);
         }
-        if let Some(channel) = gear_channel(slot, place, self.sends_copies()) {
+        if let Some(channel) = gear_channel(slot, place, self.midi_internal_note_channels()) {
             left[kind] |= 1 << channel;
         }
     }
@@ -208,20 +208,16 @@ impl NativeRunner {
     /// A filter left these MIDI channels (`left`, a mask each for Cutoff and Res): each gets the value
     /// of a slot that stays on it, or the middle.
     fn leave_channels(&mut self, left: [u16; 2]) {
-        let copies = self.sends_copies();
+        let copied = self.midi_internal_note_channels();
         for (channels, controller) in left.into_iter().zip(FILTER_CCS) {
             for channel in (0..16).filter(|channel| channels >> channel & 1 == 1) {
-                let mut heard = self.slot_filters.on_gear(copies).rev();
+                let mut heard = self.slot_filters.on_gear(copied).rev();
                 let stays = heard.find(|(on, cc, _)| (*on, *cc) == (channel, controller));
                 let value = stays.map_or(MIDDLE, |(_, _, value)| value);
                 let out = &mut self.pending_note_offs;
                 out.midi.push(cc(channel, controller, value));
             }
         }
-    }
-
-    fn sends_copies(&self) -> bool {
-        self.midi.send_instruments == MidiSendInstruments::All
     }
 
     /// MIDI Out moves to another port: the old one's gear gets every filter back and every bend, a
@@ -238,7 +234,7 @@ impl NativeRunner {
 
     fn play_all_on_gear(&mut self, held: bool) {
         let copied = self.midi_internal_note_channels();
-        let filters = self.slot_filters.on_gear(self.sends_copies());
+        let filters = self.slot_filters.on_gear(copied);
         let out = &mut self.pending_note_offs.midi;
         out.extend(filters.map(|(channel, controller, value)| {
             cc(channel, controller, if held { value } else { MIDDLE })
@@ -246,19 +242,20 @@ impl NativeRunner {
         self.slot_bends.play_on_gear(copied, held, out);
     }
 
-    /// Send MIDI changes: gear that heard an internal slot's copy gets its filter back, and gear that
-    /// hears one from now on gets the one held, as `runtime::internal_note_mirror` does with bends.
-    pub(super) fn set_send_instruments(&mut self, instruments: MidiSendInstruments) {
-        self.midi.send_instruments = instruments;
-        let mut copied = [0; 2];
+    /// Send MIDI or a mute changed which slots are `copied`: gear that heard an internal slot's copy gets
+    /// its filter back, and gear that hears one from now on gets the one held, as
+    /// `runtime::internal_note_mirror` does with bends.
+    pub(super) fn follow_send_midi(&mut self, copied: u16) {
+        let changed = copied ^ self.midi_internal_note_channels();
+        let mut left = [0; 2];
         for (slot, kinds) in self.slot_filters.0.iter().enumerate() {
             for (kind, sent) in kinds.iter().enumerate() {
                 if sent.is_some_and(|sent| sent.place == Some(FilterPlace::Engine)) {
-                    copied[kind] |= 1 << slot;
+                    left[kind] |= changed & 1 << slot;
                 }
             }
         }
-        self.leave_channels(copied);
+        self.leave_channels(left);
     }
 }
 

@@ -1881,7 +1881,8 @@ is one of the keys under test.
     however many of its slots the lane leaves, or the value last sent to a slot that stays on that
     channel (a MIDI Inst., a MIDI Drum, or an internal slot's Send MIDI copy); an internal slot
     still forgets its own value then. `Send MIDI` going from `all` to `midi` gives the copies'
-    gear its filter back the same way, and back to `all` sends the ones held again.
+    gear its filter back the same way, and back to `all` sends the ones held again; so do muting
+    and unmuting an internal instrument whose copy goes out.
   - Each value lane applies its curve after `Grid Offs`: `linear` maps position `t` directly,
     `curve` uses the quadratic ease-in `t²`. Both clamp `t` to `0..1`, hit `From` and `To` exactly,
     and stay inside the inclusive range between them, including when `From > To`.

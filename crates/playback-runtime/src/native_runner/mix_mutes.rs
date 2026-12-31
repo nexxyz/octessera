@@ -20,7 +20,9 @@ impl NativeRunner {
         if muted {
             self.release_midi_notes_on_mute(index);
         }
+        let copied = self.midi_internal_note_channels();
         self.play_live.instrument_mutes[index] = muted;
+        self.follow_send_midi(copied);
         let mut slots = [false; INSTRUMENT_COUNT];
         slots[index] = true;
         self.resend_mixer_volumes(slots, [false; BUS_COUNT]);

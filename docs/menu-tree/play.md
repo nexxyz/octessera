@@ -115,7 +115,8 @@ The menu lists the technical bank, then the musical bank, then Recording.
   playing.
 - Under `System > MIDI > Send MIDI` `All`, a muted internal instrument sends no MIDI copies:
   muting sends exact note-offs for its held copied notes, new notes and Drum/Sampler hits stay off
-  MIDI out, and unmuting does not revive the held copies.
+  MIDI out, and unmuting does not revive the held copies. The copy's bend and filter go back too,
+  and unmuting sends the ones still held.
 - LEDs: grid row 0 is green when active and red when muted. The volume marker sits at its rounded grid row
   clamped to `1..7` (low volumes show on grid row 1): green, or dimmed green while muted. `none` slots
   show dim gray on grid row 0 and at the marker; MIDI slots show only grid row 0, with `1..7` dark as on Route.
