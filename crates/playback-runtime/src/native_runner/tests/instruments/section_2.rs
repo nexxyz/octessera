@@ -140,14 +140,14 @@ pub(crate) fn sample_assignment_velocity_level_uses_configured_values() {
 #[test]
 pub(crate) fn link_velocity_and_filter_lanes_modulate_mapped_events() {
     let mut sense = NativeLinkLayer::default();
-    sense.x.velocity = NativeValueLane {
+    *sense.lane_mut(ModulationAxis::X, LaneKind::Velocity) = NativeValueLane {
         enabled: true,
         from: 10,
         to: 110,
         grid_offset: 0,
         curve: LaneCurve::Linear,
     };
-    sense.y.filter_cutoff = NativeValueLane {
+    *sense.lane_mut(ModulationAxis::Y, LaneKind::FilterCutoff) = NativeValueLane {
         enabled: true,
         from: 20,
         to: 120,
@@ -193,7 +193,7 @@ pub(crate) fn midi_instrument_channel_remaps_note_and_cc_events() {
     };
     instrument.midi_enabled = true;
     let mut sense = NativeLinkLayer::default();
-    sense.y.filter_cutoff = NativeValueLane {
+    *sense.lane_mut(ModulationAxis::Y, LaneKind::FilterCutoff) = NativeValueLane {
         enabled: true,
         from: 20,
         to: 120,

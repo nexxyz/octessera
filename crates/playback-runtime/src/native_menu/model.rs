@@ -9,7 +9,7 @@ use super::model_values::{number_from_item, value_from_item};
 use super::note_mapping::mark_selected_note_set;
 use super::{
     build_root, HelpBoard, NativeMenuAction, NativeMenuConfig, NativeMenuHelpTarget,
-    NativeMenuItem, NativeMenuModel, NativeMenuState, NativeMenuValue, NativeParamBindingSpec,
+    NativeMenuItem, NativeMenuModel, NativeMenuState, NativeMenuValue, NativeParamBinding,
     PlatformAction,
 };
 
@@ -392,7 +392,7 @@ impl NativeMenuModel {
             .map(|item| item.label.clone())
     }
 
-    pub fn binding_spec_for_key(&self, key: &str) -> Option<NativeParamBindingSpec> {
+    pub fn binding_spec_for_key(&self, key: &str) -> Option<NativeParamBinding> {
         let chain = self.root.chain(key)?;
         let (item, groups) = chain.split_last()?;
         let mut binding = binding_spec(item, key.to_string(), delay_stamp_label(item))?;
@@ -404,7 +404,7 @@ impl NativeMenuModel {
         self.current_item_path()
     }
 
-    pub fn current_param_binding(&self) -> Option<NativeParamBindingSpec> {
+    pub fn current_param_binding(&self) -> Option<NativeParamBinding> {
         let siblings = self.current_siblings();
         let item = siblings.get(self.state.cursor.min(siblings.len().saturating_sub(1)))?;
         let key = item.key.clone()?;

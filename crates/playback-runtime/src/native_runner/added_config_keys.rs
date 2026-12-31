@@ -1,8 +1,7 @@
 use super::config_documents::SYSTEM_DOCUMENT_KIND;
 use super::json_path::for_each_object;
-use super::link_payload::wheel_payload;
-use super::state_link::{bending_wheel_lanes, wheel_lanes};
-use super::CONFIG_KIND;
+use super::link_payload::source_payload;
+use super::{ModulationAxis, NativeLinkLayer, CONFIG_KIND};
 use serde_json::Value;
 
 pub(super) const SYSTEM_DOCUMENTS: &[&str] = &[SYSTEM_DOCUMENT_KIND, CONFIG_KIND];
@@ -12,6 +11,10 @@ struct AddedKey {
     kinds: &'static [&'static str],
     path: &'static [&'static str],
     default: fn() -> Value,
+}
+
+fn default_source(source: ModulationAxis) -> Value {
+    source_payload(&NativeLinkLayer::default(), source)
 }
 
 /// The keys 0.10.0 and later added: each layer's Intensity, at Amount 100 and Offset 0 with its
@@ -30,7 +33,7 @@ const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
     AddedKey {
         kinds: PATCH_DOCUMENTS,
         path: &["layers", "*", "link", "intensity"],
-        default: || super::link_payload::intensity_payload(&super::NativeLinkIntensity::default()),
+        default: || default_source(ModulationAxis::Intensity),
     },
     AddedKey {
         kinds: PATCH_DOCUMENTS,
@@ -45,17 +48,17 @@ const ADDED_RUNTIME_KEYS: &[AddedKey] = &[
     AddedKey {
         kinds: PATCH_DOCUMENTS,
         path: &["layers", "*", "link", "pitchWheel"],
-        default: || wheel_payload(&bending_wheel_lanes()),
+        default: || default_source(ModulationAxis::PitchWheel),
     },
     AddedKey {
         kinds: PATCH_DOCUMENTS,
         path: &["layers", "*", "link", "modWheel"],
-        default: || wheel_payload(&wheel_lanes()),
+        default: || default_source(ModulationAxis::ModWheel),
     },
     AddedKey {
         kinds: PATCH_DOCUMENTS,
         path: &["layers", "*", "link", "pressure"],
-        default: || wheel_payload(&wheel_lanes()),
+        default: || default_source(ModulationAxis::Pressure),
     },
     AddedKey {
         kinds: PATCH_DOCUMENTS,

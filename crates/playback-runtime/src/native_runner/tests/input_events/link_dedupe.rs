@@ -323,7 +323,9 @@ pub(crate) fn probability_filtering_happens_before_local_dedupe() {
         .trigger_probability_map
         .fill(TileProbability::Full);
     runner.layers[0].trigger_probability_map[5 * 8 + 3] = TileProbability::Zero;
-    runner.layers[0].link.x.velocity = NativeValueLane {
+    *runner.layers[0]
+        .link
+        .lane_mut(ModulationAxis::X, LaneKind::Velocity) = NativeValueLane {
         enabled: true,
         from: 10,
         to: 110,

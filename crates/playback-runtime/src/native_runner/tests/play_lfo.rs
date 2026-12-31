@@ -24,9 +24,9 @@ fn lfo_runner() -> NativeRunner {
     source.link_lfos[0].target = Some(number_binding(
         "instruments.0.mixer.volume",
         "Volume",
-        0.0,
-        100.0,
-        1.0,
+        0,
+        100,
+        1,
     ));
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner

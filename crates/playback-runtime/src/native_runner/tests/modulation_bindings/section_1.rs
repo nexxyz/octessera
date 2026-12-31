@@ -4,7 +4,7 @@ use crate::native_menu::PlatformAction;
 #[test]
 pub(crate) fn menu_binding_actions_update_param_xy_and_aux_targets() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    let binding = NativeParamBindingSpec {
+    let binding = NativeParamBinding {
         key: "instruments.0.mixer.volume".into(),
         label: Some("Volume".into()),
         kind: "number".into(),
@@ -37,7 +37,10 @@ pub(crate) fn menu_binding_actions_update_param_xy_and_aux_targets() {
         .unwrap();
 
     assert_eq!(
-        runner.layers[0].param_mods.x[0].as_ref().unwrap().key,
+        runner.layers[0].param_mods.slots(ModulationAxis::X)[0]
+            .as_ref()
+            .unwrap()
+            .key,
         "instruments.0.mixer.volume"
     );
     assert_eq!(
@@ -81,7 +84,7 @@ pub(crate) fn menu_binding_actions_update_param_xy_and_aux_targets() {
 #[test]
 pub(crate) fn representative_selector_actions_update_link_aux_and_play_xy_bindings() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    let binding = NativeParamBindingSpec {
+    let binding = NativeParamBinding {
         key: "mixer.buses.0.slot1.delay.mixPct".into(),
         label: Some("Mix".into()),
         kind: "number".into(),
@@ -104,7 +107,10 @@ pub(crate) fn representative_selector_actions_update_link_aux_and_play_xy_bindin
     }
 
     assert_eq!(
-        runner.layers[0].param_mods.x[0].as_ref().unwrap().key,
+        runner.layers[0].param_mods.slots(ModulationAxis::X)[0]
+            .as_ref()
+            .unwrap()
+            .key,
         binding.key
     );
     assert_eq!(

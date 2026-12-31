@@ -1,9 +1,10 @@
 use super::delay_stamps::{DelayStamp, DelayStampTiles, DELAY_STAMP_COUNT, NO_DELAY_STAMP_TILES};
-use super::lane_sources::{LaneKind, LANE_KIND_COUNT};
+use super::lane_sources::{LANE_KIND_COUNT, LANE_SOURCE_COUNT};
 use super::link_arp_pattern::ArpPattern;
 use super::modulation::source::ModulationAxis;
 use super::note_stamps::NoteStamps;
 use super::*;
+use platform_core::IntensityScale;
 
 impl Default for NativeLinkLayer {
     fn default() -> Self {
@@ -33,12 +34,10 @@ impl Default for NativeLinkLayer {
             root: "D".into(),
             out_of_range: RangeMode::Clamp,
             note_stamps: NoteStamps::default(),
-            x: NativeLinkAxis::with_pitch_steps(0),
-            y: NativeLinkAxis::with_pitch_steps(1),
-            intensity: NativeLinkIntensity::default(),
-            pitch_wheel: bending_wheel_lanes(),
-            mod_wheel: wheel_lanes(),
-            pressure: wheel_lanes(),
+            x_steps: 0,
+            y_steps: 1,
+            intensity: IntensityScale::default(),
+            lanes: default_lanes(),
             arp: NativeLinkArp::default(),
         }
     }
@@ -71,12 +70,13 @@ pub(crate) struct NativeLinkLayer {
     pub(crate) root: String,
     pub(crate) out_of_range: RangeMode,
     pub(crate) note_stamps: NoteStamps,
-    pub(crate) x: NativeLinkAxis,
-    pub(crate) y: NativeLinkAxis,
-    pub(crate) intensity: NativeLinkIntensity,
-    pub(crate) pitch_wheel: NativeWheelLanes,
-    pub(crate) mod_wheel: NativeWheelLanes,
-    pub(crate) pressure: NativeWheelLanes,
+    /// The scale degrees a column and a row add to a tile's pitch.
+    pub(crate) x_steps: i32,
+    pub(crate) y_steps: i32,
+    /// The Amount and Offset a tile's intensity is turned with.
+    pub(crate) intensity: IntensityScale,
+    /// The value lanes, by the `ModulationAxis` they follow and their `LaneKind`.
+    pub(crate) lanes: [[NativeValueLane; LANE_KIND_COUNT]; LANE_SOURCE_COUNT],
     pub(crate) arp: NativeLinkArp,
 }
 
@@ -87,54 +87,31 @@ pub(crate) struct NativeLinkEvent {
     pub(crate) action: TriggerAction,
 }
 
-/// How a tile's column (X) or row (Y) shapes its pitch, velocity and filter.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct NativeLinkAxis {
-    pub(crate) pitch_steps: i32,
-    pub(crate) velocity: NativeValueLane,
-    pub(crate) filter_cutoff: NativeValueLane,
-    pub(crate) filter_resonance: NativeValueLane,
-    pub(crate) bend: NativeValueLane,
-}
-
 /// The highest Intensity Amount, in percent.
 pub(crate) const MAX_INTENSITY_AMOUNT_PCT: u8 = 200;
 
-/// How hard a tile's events play: its intensity, scaled by Amount and moved by Offset, through
-/// lanes of the X/Y kinds but with no Grid Offs.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct NativeLinkIntensity {
-    pub(crate) amount_pct: u8,
-    pub(crate) offset: i32,
-    pub(crate) velocity: NativeValueLane,
-    pub(crate) filter_cutoff: NativeValueLane,
-    pub(crate) filter_resonance: NativeValueLane,
-    pub(crate) bend: NativeValueLane,
-}
-
-/// What a wheel of the layer's MIDI keyboard moves: a lane of each `LaneKind`, with no Grid Offs.
-pub(crate) type NativeWheelLanes = [NativeValueLane; LANE_KIND_COUNT];
-
-/// The lanes of a wheel nothing follows yet, with the ranges X and Y start from.
-pub(crate) fn wheel_lanes() -> NativeWheelLanes {
-    [
+/// The lanes a layer starts with: all off, but each tile's intensity plays as its velocity, so a
+/// tile at the default intensity plays at the base velocity, and the pitch wheel bends over the
+/// whole Bend Range.
+fn default_lanes() -> [[NativeValueLane; LANE_KIND_COUNT]; LANE_SOURCE_COUNT] {
+    let whole = |lane| NativeValueLane {
+        enabled: true,
+        from: 0,
+        to: 127,
+        ..lane
+    };
+    let kinds = [
         NativeValueLane::velocity_default(),
         NativeValueLane::filter_cutoff_default(),
         NativeValueLane::filter_resonance_default(),
         NativeValueLane::bend_default(),
-    ]
-}
-
-/// The lanes of a pitch wheel: it bends over the whole Bend Range.
-pub(crate) fn bending_wheel_lanes() -> NativeWheelLanes {
-    let mut lanes = wheel_lanes();
-    lanes[LaneKind::Bend as usize] = NativeValueLane {
-        enabled: true,
-        from: 0,
-        to: 127,
-        ..NativeValueLane::bend_default()
-    };
-    lanes
+    ];
+    let [velocity, cutoff, resonance, bend] = kinds;
+    ModulationAxis::ALL.map(|source| match source {
+        ModulationAxis::Intensity => [whole(velocity), cutoff, resonance, bend],
+        ModulationAxis::PitchWheel => [velocity, cutoff, resonance, whole(bend)],
+        _ => kinds,
+    })
 }
 
 pub(super) const GLOBAL_LFO_COUNT: usize = 8;
@@ -187,58 +164,6 @@ platform_core::wire_name_enum! {
     }
 }
 
-#[derive(Clone, Debug, PartialEq)]
-pub(super) struct NativeParamBinding {
-    pub(super) key: String,
-    pub(super) label: Option<String>,
-    pub(super) kind: String,
-    pub(super) min: Option<f64>,
-    pub(super) max: Option<f64>,
-    pub(super) step: Option<f64>,
-    pub(super) user_min: Option<f64>,
-    pub(super) user_max: Option<f64>,
-    pub(super) options: Vec<String>,
-    pub(super) invert: bool,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub(super) struct NativeParamMods {
-    pub(super) x: Vec<Option<NativeParamBinding>>,
-    pub(super) y: Vec<Option<NativeParamBinding>>,
-    pub(super) intensity: Vec<Option<NativeParamBinding>>,
-    pub(super) pitch_wheel: Vec<Option<NativeParamBinding>>,
-    pub(super) mod_wheel: Vec<Option<NativeParamBinding>>,
-    pub(super) pressure: Vec<Option<NativeParamBinding>>,
-}
-
-impl NativeParamMods {
-    /// The two slots that follow `axis`.
-    pub(super) fn slots(&self, axis: ModulationAxis) -> &[Option<NativeParamBinding>] {
-        match axis {
-            ModulationAxis::X => &self.x,
-            ModulationAxis::Y => &self.y,
-            ModulationAxis::Intensity => &self.intensity,
-            ModulationAxis::PitchWheel => &self.pitch_wheel,
-            ModulationAxis::ModWheel => &self.mod_wheel,
-            ModulationAxis::Pressure => &self.pressure,
-        }
-    }
-
-    pub(super) fn slots_mut(
-        &mut self,
-        axis: ModulationAxis,
-    ) -> &mut Vec<Option<NativeParamBinding>> {
-        match axis {
-            ModulationAxis::X => &mut self.x,
-            ModulationAxis::Y => &mut self.y,
-            ModulationAxis::Intensity => &mut self.intensity,
-            ModulationAxis::PitchWheel => &mut self.pitch_wheel,
-            ModulationAxis::ModWheel => &mut self.mod_wheel,
-            ModulationAxis::Pressure => &mut self.pressure,
-        }
-    }
-}
-
 impl Default for NativeLinkArp {
     fn default() -> Self {
         Self {
@@ -277,39 +202,6 @@ impl NativeLinkLayer {
 impl NativeLinkEvent {
     fn new(action: TriggerAction) -> Self {
         Self { slot: 0, action }
-    }
-}
-
-impl NativeLinkAxis {
-    fn with_pitch_steps(pitch_steps: i32) -> Self {
-        Self {
-            pitch_steps,
-            velocity: NativeValueLane::velocity_default(),
-            filter_cutoff: NativeValueLane::filter_cutoff_default(),
-            filter_resonance: NativeValueLane::filter_resonance_default(),
-            bend: NativeValueLane::bend_default(),
-        }
-    }
-}
-
-impl Default for NativeLinkIntensity {
-    /// Each tile's intensity as its velocity, so a tile at the default intensity plays at the
-    /// base velocity.
-    fn default() -> Self {
-        Self {
-            amount_pct: 100,
-            offset: 0,
-            velocity: NativeValueLane {
-                enabled: true,
-                from: 0,
-                to: 127,
-                grid_offset: 0,
-                curve: LaneCurve::Linear,
-            },
-            filter_cutoff: NativeValueLane::filter_cutoff_default(),
-            filter_resonance: NativeValueLane::filter_resonance_default(),
-            bend: NativeValueLane::bend_default(),
-        }
     }
 }
 
@@ -352,19 +244,6 @@ impl NativeValueLane {
             to: 90,
             grid_offset: 0,
             curve: LaneCurve::Linear,
-        }
-    }
-}
-
-impl Default for NativeParamMods {
-    fn default() -> Self {
-        Self {
-            x: vec![None, None],
-            y: vec![None, None],
-            intensity: vec![None, None],
-            pitch_wheel: vec![None, None],
-            mod_wheel: vec![None, None],
-            pressure: vec![None, None],
         }
     }
 }

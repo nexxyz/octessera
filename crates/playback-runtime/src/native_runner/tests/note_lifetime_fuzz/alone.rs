@@ -39,7 +39,7 @@ impl Run {
             }
             runner.layers[layer]
                 .param_mods
-                .y
+                .slots_mut(ModulationAxis::Y)
                 .iter_mut()
                 .for_each(|binding| *binding = None);
         }

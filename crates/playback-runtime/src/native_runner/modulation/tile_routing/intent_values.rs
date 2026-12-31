@@ -1,11 +1,11 @@
-use super::super::super::{LaneCurve, NativeLinkIntensity, NativeLinkLayer, NativeValueLane};
+use super::super::super::{LaneCurve, NativeLinkLayer, NativeValueLane};
 use crate::native_runner::instrument_runtime::BASE_TRIGGER_VELOCITY;
 use crate::native_runner::lane_sources::{LaneKind, TILE_SOURCES, WHEELS};
 use crate::native_runner::modulation::source::ModulationAxis;
 use crate::native_runner::slot_bend::fraction;
 use crate::native_runner::slot_control::ControlValue;
 use crate::native_runner::wheels::WheelPositions;
-use platform_core::{IntensityScale, TileTriggerIntent, GRID_HEIGHT, GRID_WIDTH};
+use platform_core::{TileTriggerIntent, GRID_HEIGHT, GRID_WIDTH};
 
 /// How many intensities an event can have.
 pub(in crate::native_runner) const INTENSITY_LEVELS: usize = 128;
@@ -81,20 +81,13 @@ impl<'a> LayerLanes<'a> {
     }
 }
 
-impl NativeLinkIntensity {
-    /// The Amount and Offset the layer's mapping turns a tile's intensity with.
-    pub(in crate::native_runner) fn scale(&self) -> IntensityScale {
-        IntensityScale {
-            amount_pct: self.amount_pct,
-            offset: self.offset,
-        }
-    }
-
-    /// The velocity an intensity `level` plays at: its Velocity lane's value, or the base
+impl NativeLinkLayer {
+    /// The velocity an intensity `level` plays at: Intensity's Velocity lane's value, or the base
     /// velocity with the lane off.
-    pub(in crate::native_runner) fn velocity(&self, level: u8) -> u8 {
-        if self.velocity.enabled {
-            value_from_lane(usize::from(level), INTENSITY_LEVELS, &self.velocity).clamp(1, 127)
+    pub(in crate::native_runner) fn intensity_velocity(&self, level: u8) -> u8 {
+        let lane = self.lane(ModulationAxis::Intensity, LaneKind::Velocity);
+        if lane.enabled {
+            value_from_lane(usize::from(level), INTENSITY_LEVELS, lane).clamp(1, 127)
         } else {
             BASE_TRIGGER_VELOCITY
         }
@@ -150,7 +143,7 @@ pub(in crate::native_runner) fn wheel_bend(lanes: LayerLanes<'_>) -> f32 {
         .into_iter()
         .filter_map(|source| {
             let position = wheels.position(source)?;
-            let lane = lanes.link.lanes(source)[LaneKind::Bend as usize];
+            let lane = lanes.link.lane(source, LaneKind::Bend);
             lane.enabled
                 .then(|| fraction(wheel_bend_position(value_at_wheel(source, position, lane))))
         })

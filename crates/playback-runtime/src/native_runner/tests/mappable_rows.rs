@@ -54,7 +54,9 @@ const LINK_ROWS: [MappableRow; 9] = [
     MappableRow {
         key: "layers.0.paramMods.x.0.invert",
         row: "layers.0.paramMods.x.0.invert",
-        setup: |runner| runner.layers[0].param_mods.x[0] = Some(volume_binding()),
+        setup: |runner| {
+            runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] = Some(volume_binding())
+        },
     },
     MappableRow {
         key: "layers.0.link.arp.degrees",
@@ -265,7 +267,7 @@ fn link_vel_curve_lfo_settings_mapping_inverts_and_arp_pattern_follow_cc_and_aux
 #[test]
 fn a_mapping_never_offers_or_takes_its_own_invert() {
     let mut runner = midi_runner();
-    runner.layers[0].param_mods.x[0] = Some(volume_binding());
+    runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] = Some(volume_binding());
     runner.rebuild_menu();
     let offers = |runner: &NativeRunner, target: &str, key: &str| {
         let mut offered = Vec::new();
@@ -301,7 +303,7 @@ fn a_mapping_never_offers_or_takes_its_own_invert() {
         assert!(!offers(&runner, target, "midiCc.0.invert"));
     }
 
-    let own = crate::native_menu::NativeParamBindingSpec {
+    let own = crate::native_menu::NativeParamBinding {
         key: "midiCc.0.invert".into(),
         label: None,
         kind: "bool".into(),
@@ -327,7 +329,7 @@ fn a_mapping_never_offers_or_takes_its_own_invert() {
 #[test]
 fn a_grid_press_never_assigns_a_slot_its_own_invert() {
     let mut runner = midi_runner();
-    runner.layers[0].param_mods.x[0] = Some(volume_binding());
+    runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] = Some(volume_binding());
     runner.rebuild_menu();
     let shift_press = |runner: &mut NativeRunner, x: usize, y: usize| {
         device_input(runner, json!({ "type": "button_shift", "pressed": true }));
@@ -337,7 +339,7 @@ fn a_grid_press_never_assigns_a_slot_its_own_invert() {
     assert!(runner.menu.focus_item_key("layers.0.paramMods.x.0.invert"));
     shift_press(&mut runner, 2, 0);
     assert_eq!(
-        runner.layers[0].param_mods.x[0]
+        runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0]
             .as_ref()
             .map(|binding| binding.key.as_str()),
         Some("instruments.0.mixer.volume")
@@ -348,7 +350,7 @@ fn a_grid_press_never_assigns_a_slot_its_own_invert() {
     );
     shift_press(&mut runner, 2, 1);
     assert_eq!(
-        runner.layers[0].param_mods.x[1]
+        runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[1]
             .as_ref()
             .map(|binding| binding.key.as_str()),
         Some("layers.0.paramMods.x.0.invert")

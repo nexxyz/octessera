@@ -15,19 +15,19 @@ pub(super) fn param_binding_payload(binding: Option<&NativeParamBinding>) -> Val
     }
     value.insert("kind".into(), json!(binding.kind));
     if let Some(min) = binding.min {
-        value.insert("min".into(), binding_number(min));
+        value.insert("min".into(), json!(min));
     }
     if let Some(max) = binding.max {
-        value.insert("max".into(), binding_number(max));
+        value.insert("max".into(), json!(max));
     }
     if let Some(step) = binding.step {
-        value.insert("step".into(), binding_number(step));
+        value.insert("step".into(), json!(step));
     }
     if let Some(user_min) = binding.user_min {
-        value.insert("userMin".into(), binding_number(user_min));
+        value.insert("userMin".into(), json!(user_min));
     }
     if let Some(user_max) = binding.user_max {
-        value.insert("userMax".into(), binding_number(user_max));
+        value.insert("userMax".into(), json!(user_max));
     }
     if !binding.options.is_empty() {
         value.insert("options".into(), json!(binding.options));
@@ -36,7 +36,7 @@ pub(super) fn param_binding_payload(binding: Option<&NativeParamBinding>) -> Val
     Value::Object(value)
 }
 
-/// A binding bound as saved: a whole number as an integer (`255`, not `255.0`).
+/// A number as saved: a whole one as an integer (`255`, not `255.0`).
 pub(super) fn binding_number(value: f64) -> Value {
     if value.fract() == 0.0 && value.abs() < 1e15 {
         json!(value as i64)
@@ -48,21 +48,16 @@ pub(super) fn binding_number(value: f64) -> Value {
 pub(super) fn param_mods_from_payload(payload: &Value) -> NativeParamMods {
     let mut mods = NativeParamMods::default();
     for source in ModulationAxis::ALL {
-        *mods.slots_mut(source) = param_axis_bindings_from_payload(payload.get(source.wire_name()));
-    }
-    mods
-}
-
-pub(super) fn param_axis_bindings_from_payload(
-    payload: Option<&Value>,
-) -> Vec<Option<NativeParamBinding>> {
-    let mut out = vec![None, None];
-    if let Some(values) = payload.and_then(Value::as_array) {
-        for (index, value) in values.iter().take(2).enumerate() {
-            out[index] = param_binding_from_payload(value);
+        let saved = payload.get(source.wire_name()).and_then(Value::as_array);
+        for (slot, value) in mods
+            .slots_mut(source)
+            .iter_mut()
+            .zip(saved.into_iter().flatten())
+        {
+            *slot = param_binding_from_payload(value);
         }
     }
-    out
+    mods
 }
 
 pub(super) fn param_binding_from_payload(payload: &Value) -> Option<NativeParamBinding> {
@@ -76,6 +71,7 @@ pub(super) fn param_binding_from_payload(payload: &Value) -> Option<NativeParamB
         _ => "number",
     }
     .to_string();
+    let whole = |bound: &str| Some(payload.get(bound)?.as_f64()? as i32);
     let mut binding = NativeParamBinding {
         key,
         label: payload
@@ -83,11 +79,11 @@ pub(super) fn param_binding_from_payload(payload: &Value) -> Option<NativeParamB
             .and_then(Value::as_str)
             .map(str::to_string),
         kind,
-        min: payload.get("min").and_then(Value::as_f64),
-        max: payload.get("max").and_then(Value::as_f64),
-        step: payload.get("step").and_then(Value::as_f64),
-        user_min: payload.get("userMin").and_then(Value::as_f64),
-        user_max: payload.get("userMax").and_then(Value::as_f64),
+        min: whole("min"),
+        max: whole("max"),
+        step: whole("step"),
+        user_min: whole("userMin"),
+        user_max: whole("userMax"),
         options: payload
             .get("options")
             .and_then(Value::as_array)

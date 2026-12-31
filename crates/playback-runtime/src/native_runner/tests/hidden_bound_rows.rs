@@ -2,7 +2,6 @@
 //! type or behavior, a Sampler slot or Drum voice that is not selected.
 
 use super::*;
-use crate::native_runner::binding_specs::native_binding_from_spec;
 use crate::MidiControlChange;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -86,7 +85,7 @@ pub(super) fn offered() -> BTreeMap<String, NativeParamBinding> {
                 .iter()
                 .any(|prefix| binding.key.starts_with(prefix))
         })
-        .map(|binding| (binding.key.clone(), native_binding_from_spec(binding)))
+        .map(|binding| (binding.key.clone(), stored_binding(binding)))
         .collect()
 }
 

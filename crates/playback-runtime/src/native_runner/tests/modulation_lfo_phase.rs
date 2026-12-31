@@ -4,9 +4,9 @@ fn volume_binding_for(index: usize) -> NativeParamBinding {
     number_binding(
         &format!("instruments.{index}.mixer.volume"),
         "Volume",
-        0.0,
-        100.0,
-        1.0,
+        0,
+        100,
+        1,
     )
 }
 
@@ -140,8 +140,8 @@ pub(crate) fn paused_active_lfo_recomputes_frozen_phase_for_setting_edits() {
     runner.recompose_lfo_audio(false).unwrap();
     let _ = runner.outbox.drain_audio_commands();
     let target = runner.link_lfos[0].target.as_mut().unwrap();
-    target.user_min = Some(20.0);
-    target.user_max = Some(80.0);
+    target.user_min = Some(20);
+    target.user_max = Some(80);
     runner.recompose_lfo_audio(false).unwrap();
     assert!(runner
         .outbox
@@ -224,9 +224,9 @@ pub(crate) fn active_lfo_tick_does_not_reapply_unrelated_held_xy_source() {
     runner.xy.x_binding = Some(number_binding(
         "layers.1.build.brain.randomSeedCells",
         "Seed Tiles",
-        0.0,
-        20.0,
-        1.0,
+        0,
+        20,
+        1,
     ));
     runner.refresh_xy_runtime_sources();
     runner.process_modulation_step(false).unwrap();

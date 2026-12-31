@@ -83,7 +83,7 @@ impl Run {
             let slot = link.live_target();
             if !slot.is_some_and(|slot| hold_synth(&self.runner.instruments[slot]))
                 || link.arp.mode != ArpMode::None
-                || link.intensity.scale().level(100) == 0
+                || link.intensity.level(100) == 0
             {
                 continue;
             }

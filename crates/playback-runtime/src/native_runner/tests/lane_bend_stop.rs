@@ -117,7 +117,10 @@ fn send_midi_lane_rig(bend_pct: i16) -> super::midi_drum::Rig {
     rig.runner.instruments[0].bend_range = 12;
     rig.runner.instruments[0].bend_pct = bend_pct;
     rig.runner.midi.respond_to_start_stop = true;
-    rig.runner.layers[0].link.y.bend.enabled = true;
+    rig.runner.layers[0]
+        .link
+        .lane_mut(ModulationAxis::Y, LaneKind::Bend)
+        .enabled = true;
     rig.runner.rebuild_menu();
     rig.turn("midi.sendInstruments", 1);
     rig.press(2, 7);

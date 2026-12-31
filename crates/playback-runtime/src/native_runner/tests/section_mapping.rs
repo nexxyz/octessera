@@ -80,8 +80,10 @@ fn runner(case: Case, mapping: ScanMapping, lit: (usize, usize)) -> NativeRunner
         .collect();
     let layer = &mut runner.layers[0];
     layer.trigger_probability_map[index(second)] = TileProbability::Zero;
-    layer.param_mods.x[0] = Some(numeric_binding("instruments.0.mixer.volume", 0.0, 127.0));
-    layer.param_mods.y[0] = Some(numeric_binding("instruments.0.mixer.pan", 0.0, 32.0));
+    layer.param_mods.slots_mut(ModulationAxis::X)[0] =
+        Some(numeric_binding("instruments.0.mixer.volume", 0, 127));
+    layer.param_mods.slots_mut(ModulationAxis::Y)[0] =
+        Some(numeric_binding("instruments.0.mixer.pan", 0, 32));
     let link = &mut layer.link;
     link.trigger_probability_mode = TriggerProbabilityMode::Custom;
     link.always_note_off = true;
@@ -89,15 +91,11 @@ fn runner(case: Case, mapping: ScanMapping, lit: (usize, usize)) -> NativeRunner
     link.scan_sections = SECTIONS as u8;
     link.scan_mapping = mapping;
     link.scan_lanes = case.lanes;
-    link.x.pitch_steps = 2;
-    link.y.pitch_steps = 3;
-    for axis in [&mut link.x, &mut link.y] {
-        for lane in [
-            &mut axis.velocity,
-            &mut axis.filter_cutoff,
-            &mut axis.filter_resonance,
-            &mut axis.bend,
-        ] {
+    link.x_steps = 2;
+    link.y_steps = 3;
+    for axis in [ModulationAxis::X, ModulationAxis::Y] {
+        for kind in LaneKind::ALL {
+            let lane = link.lane_mut(axis, kind);
             lane.enabled = true;
             lane.grid_offset = 1;
         }

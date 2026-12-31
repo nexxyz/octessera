@@ -47,7 +47,9 @@ fn a_midi_inst_sends_its_velocity_moved_by_intensity_lane_and_vel_scale() {
     assert_eq!(tap(&mut runner), [100], "no dynamics: its Velocity");
     set_menu(&mut runner, "layers.0.link.intensity.offset", 24);
     assert_eq!(tap(&mut runner), [125], "intensity 120 of the base 96");
-    let lane = &mut runner.layers[0].link.x.velocity;
+    let lane = runner.layers[0]
+        .link
+        .lane_mut(ModulationAxis::X, LaneKind::Velocity);
     (lane.enabled, lane.from, lane.to) = (true, 64, 64);
     assert_eq!(
         tap(&mut runner),

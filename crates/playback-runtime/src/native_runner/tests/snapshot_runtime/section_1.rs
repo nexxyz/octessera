@@ -181,12 +181,12 @@ pub(crate) fn selected_short_menu_row_stays_stable_while_highlighted() {
 #[test]
 pub(crate) fn selected_group_row_scrolls_full_link_target_label() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.layers[0].param_mods.x[0] = Some(number_binding(
+    runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] = Some(number_binding(
         "layers.1.link.x.filterCutoff.enabled",
         "Stale Saved Name",
-        0.0,
-        100.0,
-        1.0,
+        0,
+        100,
+        1,
     ));
     runner.rebuild_menu();
     assert!(runner.menu.focus_item_key("param:0:x:0"));

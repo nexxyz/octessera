@@ -134,5 +134,5 @@ pub(super) fn x_binding(runner: &NativeRunner, key: &str) -> NativeParamBinding 
     let mut offered = Vec::new();
     offered_bindings(&runner.menu.browsable_root(), &mut offered);
     let spec = offered.into_iter().find(|binding| binding.key == key);
-    crate::native_runner::binding_specs::native_binding_from_spec(spec.expect(key))
+    stored_binding(spec.expect(key))
 }

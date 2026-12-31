@@ -143,25 +143,25 @@ fn modulation_timeline() -> String {
         number_binding(
             "instruments.0.synth.osc2.pulseWidthPct",
             "Pulse Width",
-            5.0,
-            95.0,
-            1.0,
+            5,
+            95,
+            1,
         ),
     );
     map_cc(
         &mut runner,
         1,
-        numeric_binding("instruments.2.mixer.pan", 0.0, 32.0),
+        numeric_binding("instruments.2.mixer.pan", 0, 32),
     );
     map_cc(
         &mut runner,
         2,
-        fx_binding("mixer.buses.0.slot1.delay.feedback", 0.0, 95.0, 1.0),
+        fx_binding("mixer.buses.0.slot1.delay.feedback", 0, 95, 1),
     );
-    map_cc(&mut runner, 3, numeric_binding(BEHAVIOR_KEY, 1.0, 64.0));
-    runner.layers[0].param_mods.x[0] =
-        Some(numeric_binding("instruments.3.mixer.volume", 0.0, 100.0));
-    runner.xy.x_binding = Some(numeric_binding("instruments.1.mixer.volume", 0.0, 100.0));
+    map_cc(&mut runner, 3, numeric_binding(BEHAVIOR_KEY, 1, 64));
+    runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] =
+        Some(numeric_binding("instruments.3.mixer.volume", 0, 100));
+    runner.xy.x_binding = Some(numeric_binding("instruments.1.mixer.volume", 0, 100));
     let _ = runner.outbox.drain_audio_commands();
 
     let mut out = String::new();

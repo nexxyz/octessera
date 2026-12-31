@@ -98,7 +98,7 @@ fn a_mono_lanes_replacing_off_waits_with_the_new_note_on() {
         );
         let link = &mut runner.layers[0].link;
         link.scan_lanes = ScanLanes::Mono;
-        link.x.pitch_steps = 1;
+        link.x_steps = 1;
         if stamped {
             link.set_stamp(1, "1/2", 0);
             link.paint_tile(2, 2, 1);

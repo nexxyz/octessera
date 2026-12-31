@@ -50,7 +50,9 @@ pub(super) fn bound(
     let binding = runner.midi_cc_mappings[0].target.take();
     assert!(binding.is_some(), "{key}");
     *match control {
-        Control::WheelSlot => &mut runner.layers[0].param_mods.mod_wheel[0],
+        Control::WheelSlot => &mut runner.layers[0]
+            .param_mods
+            .slots_mut(ModulationAxis::ModWheel)[0],
         Control::CcIn => &mut runner.midi_cc_mappings[0].target,
         Control::PlayX => &mut runner.xy.x_binding,
         Control::Fader => &mut runner.faders.sliders[0][0],
@@ -245,10 +247,10 @@ fn a_depth_held_at_its_top_follows_the_top_as_the_base_moves() {
 fn a_depth_bound_or_saved_at_a_long_base_keeps_its_whole_range() {
     let runner = bound("keys", chorus(80.0), Control::CcIn, DEPTH);
     let binding = runner.midi_cc_mappings[0].target.as_ref().unwrap();
-    assert_eq!(binding.max, Some(400.0));
+    assert_eq!(binding.max, Some(400));
     let saved = json!({ "key": DEPTH, "kind": "number", "min": 0, "max": 200, "userMax": 150 });
     let loaded = param_binding_from_payload(&saved).unwrap();
-    assert_eq!((loaded.max, loaded.user_max), (Some(400.0), Some(150.0)));
+    assert_eq!((loaded.max, loaded.user_max), (Some(400), Some(150)));
 }
 
 #[test]
@@ -270,7 +272,7 @@ fn a_bound_gate_starts_where_the_type_picked_since_starts_it() {
     }
     let saved = json!({ "key": GATE, "kind": "number", "min": 10, "max": 2000, "userMax": 500 });
     let loaded = param_binding_from_payload(&saved).unwrap();
-    assert_eq!((loaded.min, loaded.user_max), (Some(0.0), Some(500.0)));
+    assert_eq!((loaded.min, loaded.user_max), (Some(0), Some(500)));
 }
 
 /// Every row a picker offers, bound with one setup and swept with another: a new row whose
@@ -324,21 +326,21 @@ fn every_bound_row_sweeps_what_it_offers_after_the_settings_around_it_change() {
 /// How many of the `bound` rows the menu shows now, each offering its binding what it shows.
 fn assert_offered_as_shown(
     runner: &NativeRunner,
-    bound: &[crate::native_menu::NativeParamBindingSpec],
+    bound: &[crate::native_menu::NativeParamBinding],
 ) -> usize {
     let mut compared = 0;
     for spec in bound {
         let Some(row) = runner.menu.item_for_key(&spec.key) else {
             continue;
         };
-        let binding = native_binding_from_spec(spec.clone());
+        let binding = stored_binding(spec.clone());
         let offered = runner.binding_as_offered(&binding);
         match row.value {
             NativeMenuValue::Enum { options, .. } => {
                 assert_eq!(offered.options, options, "{}", binding.key);
             }
             NativeMenuValue::Number { min, max, .. } => {
-                let range = (Some(f64::from(min)), Some(f64::from(max)));
+                let range = (Some(min), Some(max));
                 assert_eq!((offered.min, offered.max), range, "{}", binding.key);
             }
             _ => {}

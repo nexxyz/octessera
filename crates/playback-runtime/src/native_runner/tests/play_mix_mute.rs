@@ -207,9 +207,9 @@ pub(crate) fn lfo_volume_modulation_stays_silent_while_muted_and_returns_on_unmu
     runner.link_lfos[0].target = Some(number_binding(
         "instruments.0.mixer.volume",
         "Volume",
-        0.0,
-        100.0,
-        1.0,
+        0,
+        100,
+        1,
     ));
     runner.transport.transport = RuntimeTransportState::Playing;
     assert!(engine_volumes(&pulse(&mut runner), 0)

@@ -197,7 +197,7 @@ fn a_root_change_drops_a_delayed_press_of_the_old_pitch() {
 /// step's tile moves the Root after the step's notes, so the next step drains before its queued
 /// press of the old pitch falls due, and no note is left behind once the tiles let go.
 pub(super) fn root_on_x(runner: &mut NativeRunner, layer: usize) {
-    runner.layers[layer].param_mods.x[0] = Some(NativeParamBinding {
+    runner.layers[layer].param_mods.slots_mut(ModulationAxis::X)[0] = Some(NativeParamBinding {
         key: format!("layers.{layer}.link.pitch.root"),
         label: Some("Root".into()),
         kind: "enum".into(),

@@ -42,13 +42,13 @@ fn levels_binding(runner: &NativeRunner) -> NativeParamBinding {
     NativeParamBinding {
         kind: "enum".into(),
         options: vec!["on_off".into(), "low_med_high".into()],
-        ..number_binding(&key, "Levels", 0.0, 1.0, 1.0)
+        ..number_binding(&key, "Levels", 0, 1, 1)
     }
 }
 
 fn intensity_binding(runner: &NativeRunner) -> NativeParamBinding {
     let key = runner.behavior_setting_key(0, "intensity");
-    number_binding(&key, "Intensity", 0.0, 127.0, 1.0)
+    number_binding(&key, "Intensity", 0, 127, 1)
 }
 
 /// What changes when the menu tree is searched or layer 1's Build rows are built anew.
@@ -290,7 +290,9 @@ fn an_input_right_after_a_cc_hid_the_cursors_row_acts_on_the_next_row_shown() {
         hide(runner);
         grid_tap(runner, 3, 0);
     });
-    let slot = mapped.layers[0].param_mods.x[0].as_ref().unwrap();
+    let slot = mapped.layers[0].param_mods.slots(ModulationAxis::X)[0]
+        .as_ref()
+        .unwrap();
     assert_eq!(slot.key, low);
 }
 
@@ -302,8 +304,8 @@ fn slots_on_levels_and_a_hidden_row_play_without_building_or_searching_the_menu(
     super::scan_events::scan_layer(&mut runner, 0);
     grid_tap(&mut runner, 1, 5);
     grid_tap(&mut runner, 6, 2);
-    runner.layers[0].param_mods.x[0] = Some(levels_binding(&runner));
-    runner.layers[0].param_mods.y[0] = Some(intensity_binding(&runner));
+    runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] = Some(levels_binding(&runner));
+    runner.layers[0].param_mods.slots_mut(ModulationAxis::Y)[0] = Some(intensity_binding(&runner));
     runner.transport.transport = RuntimeTransportState::Playing;
     let step = runner.step_pulses_for_layer(0);
     let pass = |runner: &mut NativeRunner| {

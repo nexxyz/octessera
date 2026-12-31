@@ -3,9 +3,9 @@ use super::*;
 pub(crate) fn number_binding(
     key: &str,
     label: &str,
-    min: f64,
-    max: f64,
-    step: f64,
+    min: i32,
+    max: i32,
+    step: i32,
 ) -> NativeParamBinding {
     NativeParamBinding {
         key: key.into(),
@@ -22,16 +22,22 @@ pub(crate) fn number_binding(
 }
 
 /// A plain numeric binding labelled with its own key and stepping by 1.
-pub(crate) fn numeric_binding(key: &str, min: f64, max: f64) -> NativeParamBinding {
-    number_binding(key, key, min, max, 1.0)
+pub(crate) fn numeric_binding(key: &str, min: i32, max: i32) -> NativeParamBinding {
+    number_binding(key, key, min, max, 1)
 }
 
 /// A plain numeric binding labelled with its own key.
-pub(crate) fn fx_binding(key: &str, min: f64, max: f64, step: f64) -> NativeParamBinding {
+pub(crate) fn fx_binding(key: &str, min: i32, max: i32, step: i32) -> NativeParamBinding {
     number_binding(key, key, min, max, step)
 }
 
 /// Instrument 1's mixer Volume.
 pub(crate) fn volume_binding() -> NativeParamBinding {
-    number_binding("instruments.0.mixer.volume", "Volume", 0.0, 100.0, 1.0)
+    number_binding("instruments.0.mixer.volume", "Volume", 0, 100, 1)
+}
+
+/// A binding the menu offers, as its target keeps it.
+pub(crate) fn stored_binding(mut binding: NativeParamBinding) -> NativeParamBinding {
+    sanitize_binding_user_range(&mut binding);
+    binding
 }

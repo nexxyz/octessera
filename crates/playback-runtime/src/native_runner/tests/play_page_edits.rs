@@ -130,7 +130,8 @@ fn a_press_takes_a_held_row_over_and_it_stays_as_pressed() {
                 0 => {}
                 1 => runner.xy.x_binding = Some(binding.clone()),
                 _ => {
-                    runner.layers[7].param_mods.x[0] = Some(binding.clone());
+                    runner.layers[7].param_mods.slots_mut(ModulationAxis::X)[0] =
+                        Some(binding.clone());
                 }
             }
             runner.set_runtime_source_input(source, binding, held_at);

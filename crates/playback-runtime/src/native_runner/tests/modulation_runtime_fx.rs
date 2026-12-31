@@ -47,17 +47,17 @@ pub(crate) fn fx_storage_display_codec_materializes_bus_and_global_slots() {
         runner.link_lfos[0].enabled = true;
         runner.link_lfos[0].target = Some(fx_binding(
             &format!("mixer.buses.0.slot3.{fx_type}.{param}"),
-            0.0,
-            2000.0,
-            1.0,
+            0,
+            2000,
+            1,
         ));
         if global_supported {
             runner.link_lfos[1].enabled = true;
             runner.link_lfos[1].target = Some(fx_binding(
                 &format!("mixer.master.slots.0.{fx_type}.{param}"),
-                0.0,
-                2000.0,
-                1.0,
+                0,
+                2000,
+                1,
             ));
         }
         runner.transport.transport = RuntimeTransportState::Playing;
@@ -220,12 +220,7 @@ pub(crate) fn overlaid_endpoint_sibling_edit_rematerializes_complete_fx_slot() {
     runner.fx_buses[0].slots[2].fx_type = "eq".into();
     runner.fx_buses[0].slots[2].params = json!({ "midQ": 2.5, "q": 6.0, "mixPct": 100 });
     runner.link_lfos[0].enabled = true;
-    runner.link_lfos[0].target = Some(fx_binding(
-        "mixer.buses.0.slot3.eq.midQ",
-        25.0,
-        2000.0,
-        25.0,
-    ));
+    runner.link_lfos[0].target = Some(fx_binding("mixer.buses.0.slot3.eq.midQ", 25, 2000, 25));
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.recompose_lfo_audio(false).unwrap();
     let _ = runner.outbox.drain_audio_commands();
@@ -258,19 +253,9 @@ fn setup_eq_lfo_runner() -> NativeRunner {
     runner.global_fx_slots[0] = "eq".into();
     runner.global_fx_params[0] = json!({ "midQ": 2.5, "lowGainDb": 0, "mixPct": 100 });
     runner.link_lfos[0].enabled = true;
-    runner.link_lfos[0].target = Some(fx_binding(
-        "mixer.buses.0.slot3.eq.midQ",
-        25.0,
-        2000.0,
-        25.0,
-    ));
+    runner.link_lfos[0].target = Some(fx_binding("mixer.buses.0.slot3.eq.midQ", 25, 2000, 25));
     runner.link_lfos[1].enabled = true;
-    runner.link_lfos[1].target = Some(fx_binding(
-        "mixer.master.slots.0.eq.midQ",
-        25.0,
-        2000.0,
-        25.0,
-    ));
+    runner.link_lfos[1].target = Some(fx_binding("mixer.master.slots.0.eq.midQ", 25, 2000, 25));
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.recompose_lfo_audio(false).unwrap();
     let _ = runner.outbox.drain_audio_commands();
@@ -325,7 +310,7 @@ pub(crate) fn binding_fx_sibling_edits_rematerialize_owned_endpoints() {
     let mut runner = setup_eq_lfo_runner();
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Xy);
     runner.xy.smoothing_ms = 0;
-    let binding = |key: &str| number_binding(key, "Low Gain", -12.0, 12.0, 1.0);
+    let binding = |key: &str| number_binding(key, "Low Gain", -12, 12, 1);
     runner.xy.x_binding = Some(binding("mixer.buses.0.slot3.eq.lowGainDb"));
     runner.xy.y_binding = Some(binding("mixer.master.slots.0.eq.lowGainDb"));
     let _ = runner.messages_with_snapshot().unwrap();

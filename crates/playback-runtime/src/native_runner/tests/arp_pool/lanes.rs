@@ -22,7 +22,9 @@ fn cutoffs_and_notes(runner: &mut NativeRunner, pulses: u32) -> Vec<String> {
 /// A Keys layer whose X lane sets the filter cutoff from `from` at column 0 to `to` at 7.
 fn filtered(mode: ArpMode, speed: &str, (from, to): (u8, u8)) -> NativeRunner {
     let mut runner = arp_keys(mode, speed);
-    let lane = &mut runner.layers[0].link.x.filter_cutoff;
+    let lane = runner.layers[0]
+        .link
+        .lane_mut(ModulationAxis::X, LaneKind::FilterCutoff);
     lane.enabled = true;
     (lane.from, lane.to) = (from, to);
     runner
@@ -68,8 +70,14 @@ fn a_held_keys_turns_play_the_lanes_as_they_are_then() {
     let mut runner = filtered(ArpMode::Up, "1/8", (10, 10));
     press(&mut runner, 1);
     let mut played = cutoffs_and_notes(&mut runner, 12);
-    runner.layers[0].link.x.filter_cutoff.from = 90;
-    runner.layers[0].link.x.filter_cutoff.to = 90;
+    runner.layers[0]
+        .link
+        .lane_mut(ModulationAxis::X, LaneKind::FilterCutoff)
+        .from = 90;
+    runner.layers[0]
+        .link
+        .lane_mut(ModulationAxis::X, LaneKind::FilterCutoff)
+        .to = 90;
     played.extend(cutoffs_and_notes(&mut runner, 12));
     let note = format!("+{a}");
     assert_eq!(played, ["cc10", &note, "cc90", &note]);

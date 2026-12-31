@@ -154,15 +154,15 @@ fn a_sample_held_xy_on_a_behavior_setting_survives_save_and_load() {
 #[test]
 fn a_layer_axis_on_a_behavior_setting_survives_save_and_load() {
     let mut runner = factory_runner();
-    runner.layers[0].param_mods.y[0] = Some(NativeParamBinding {
+    runner.layers[0].param_mods.slots_mut(ModulationAxis::Y)[0] = Some(NativeParamBinding {
         key: INTERVAL.into(),
         label: None,
         kind: "number".into(),
-        min: Some(0.0),
-        max: Some(63.0),
-        step: Some(1.0),
-        user_min: Some(10.0),
-        user_max: Some(20.0),
+        min: Some(0),
+        max: Some(63),
+        step: Some(1),
+        user_min: Some(10),
+        user_max: Some(20),
         options: Vec::new(),
         invert: false,
     });

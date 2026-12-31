@@ -1,6 +1,6 @@
 use super::*;
 
-fn ranged_volume_binding(min: f64, max: f64) -> NativeParamBinding {
+fn ranged_volume_binding(min: i32, max: i32) -> NativeParamBinding {
     NativeParamBinding {
         user_min: Some(min),
         user_max: Some(max),
@@ -9,7 +9,7 @@ fn ranged_volume_binding(min: f64, max: f64) -> NativeParamBinding {
 }
 
 fn pan_binding() -> NativeParamBinding {
-    number_binding("instruments.0.mixer.pan", "Pan", 0.0, 32.0, 1.0)
+    number_binding("instruments.0.mixer.pan", "Pan", 0, 32, 1)
 }
 
 #[test]
@@ -126,14 +126,14 @@ pub(crate) fn multi_target_grid_modulation_aggregates_revision_and_deferred_auto
     runner.layer_behavior_rebuilds = 0;
     runner.behavior_state_serialization_calls.set(0);
     runner.pending.pending_autosave_payload_due_at = None;
-    runner.layers[0].param_mods.x[0] = Some(volume_binding());
-    runner.layers[0].param_mods.x[1] = Some(pan_binding());
-    runner.layers[0].param_mods.y[0] = Some(number_binding(
+    runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] = Some(volume_binding());
+    runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[1] = Some(pan_binding());
+    runner.layers[0].param_mods.slots_mut(ModulationAxis::Y)[0] = Some(number_binding(
         "layers.1.build.brain.randomSeedCells",
         "Seed Tiles",
-        0.0,
-        20.0,
-        1.0,
+        0,
+        20,
+        1,
     ));
 
     runner.apply_runtime_modulation(
@@ -179,7 +179,7 @@ pub(crate) fn multi_target_grid_modulation_aggregates_revision_and_deferred_auto
 
 #[test]
 pub(crate) fn lfo_ranges_only_scale_deltas_and_canonical_clamp_is_order_independent() {
-    for ranges in [[(0.0, 100.0), (20.0, 40.0)], [(20.0, 40.0), (0.0, 100.0)]] {
+    for ranges in [[(0, 100), (20, 40)], [(20, 40), (0, 100)]] {
         let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
         runner.instruments[0].volume = 50;
         for (index, (min, max)) in ranges.into_iter().enumerate() {
@@ -206,7 +206,7 @@ pub(crate) fn lfo_ranges_only_scale_deltas_and_canonical_clamp_is_order_independ
 #[test]
 pub(crate) fn velocity_shape_and_note_behavior_modulation_syncs_engine_once() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.layers[0].param_mods.x[0] = Some(NativeParamBinding {
+    runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] = Some(NativeParamBinding {
         key: "instruments.0.noteBehavior".into(),
         label: Some("Note Behavior".into()),
         kind: "enum".into(),
@@ -218,12 +218,12 @@ pub(crate) fn velocity_shape_and_note_behavior_modulation_syncs_engine_once() {
         options: vec!["oneshot".into(), "hold".into()],
         invert: false,
     });
-    runner.layers[0].param_mods.x[1] = Some(number_binding(
+    runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[1] = Some(number_binding(
         "instruments.0.velocityScalePct",
         "Vel Scale",
-        0.0,
-        2000.0,
-        10.0,
+        0,
+        2000,
+        10,
     ));
 
     runner.apply_runtime_modulation(
@@ -246,7 +246,7 @@ pub(crate) fn mapped_note_behavior_change_resends_the_sampler_slot_both_ways() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].kind = InstrumentType::Sampler;
     runner.instruments[0].note_behavior = NoteBehavior::Oneshot;
-    runner.layers[0].param_mods.x[0] = Some(NativeParamBinding {
+    runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] = Some(NativeParamBinding {
         key: "instruments.0.noteBehavior".into(),
         label: Some("Note Behavior".into()),
         kind: "enum".into(),
@@ -301,12 +301,12 @@ pub(crate) fn unchanged_ppqn_without_lfo_does_not_run_modulation_process() {
 #[test]
 pub(crate) fn active_link_modulation_refreshes_mapping_before_next_event() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.layers[0].param_mods.x[0] = Some(number_binding(
+    runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] = Some(number_binding(
         "layers.0.link.pitch.xSteps",
         "X Steps",
-        -16.0,
-        16.0,
-        1.0,
+        -16,
+        16,
+        1,
     ));
     runner.layer_link_refreshes = 0;
 
@@ -321,7 +321,7 @@ pub(crate) fn active_link_modulation_refreshes_mapping_before_next_event() {
         0,
     );
 
-    assert_eq!(runner.layers[0].link.x.pitch_steps, 16);
+    assert_eq!(runner.layers[0].link.x_steps, 16);
     assert_eq!(
         runner.active_engine().mapping_config().column_step_degrees,
         16

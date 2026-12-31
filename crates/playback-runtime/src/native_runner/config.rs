@@ -1,7 +1,4 @@
-use super::{
-    aux_binding_configs, param_binding_spec_from_native, param_mod_configs, NativeLinkLfoConfig,
-    NativeRunner, Value,
-};
+use super::{aux_binding_configs, NativeLinkLfoConfig, NativeRunner, Value};
 #[cfg(test)]
 use super::{device_runtime_config, portable_patch_projection, CONFIG_KIND, CONFIG_SCHEMA_VERSION};
 use crate::native_menu::{NativeMenuConfig, NativeMenuModel};
@@ -20,7 +17,7 @@ impl NativeRunner {
             active_layer_index: self.active_layer_index,
             link_lfos: self.link_lfos.clone().map(|lfo| NativeLinkLfoConfig {
                 enabled: lfo.enabled,
-                target: lfo.target.as_ref().map(param_binding_spec_from_native),
+                target: lfo.target.clone(),
                 period: lfo.period,
                 depth_pct: lfo.depth_pct,
             }),
@@ -28,21 +25,17 @@ impl NativeRunner {
                 crate::native_menu::NativeMidiCcConfig {
                     cc: mapping.cc,
                     channel: mapping.channel,
-                    target: mapping.target.as_ref().map(param_binding_spec_from_native),
+                    target: mapping.target.clone(),
                 }
             }),
             faders: self.faders.menu_config(),
-            param_mods: param_mod_configs(&self.layers),
-            xy_x_binding: self
-                .xy
-                .x_binding
-                .as_ref()
-                .map(param_binding_spec_from_native),
-            xy_y_binding: self
-                .xy
-                .y_binding
-                .as_ref()
-                .map(param_binding_spec_from_native),
+            param_mods: self
+                .layers
+                .iter()
+                .map(|layer| layer.param_mods.clone())
+                .collect(),
+            xy_x_binding: self.xy.x_binding.clone(),
+            xy_y_binding: self.xy.y_binding.clone(),
             aux_auto_map_enabled: self.aux_auto_map_enabled,
             aux_priority: self.aux_priority,
             aux_bindings: aux_binding_configs(&self.aux_bindings),

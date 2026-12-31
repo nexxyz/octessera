@@ -11,13 +11,13 @@ use super::{
     action_item, bool_item, group, keyed_group, mark_active, number_item, NativeMenuAction,
     NativeMenuConfig, NativeMenuItem,
 };
-use super::{NativeMenuPick, NativeMenuValue, NativeParamBindingSpec};
+use super::{NativeMenuPick, NativeMenuValue, NativeParamBinding};
 use crate::native_runner::play_pages::faders::FADER_COUNT;
 use crate::native_runner::LaunchAt;
 
 pub(super) const PLAY_FX_BINDING_GROUP: &str = "binding.group.play_fx";
 
-pub(super) fn axis_binding_label(label: &str, binding: Option<&NativeParamBindingSpec>) -> String {
+pub(super) fn axis_binding_label(label: &str, binding: Option<&NativeParamBinding>) -> String {
     binding
         .and_then(|binding| binding.label.as_deref().or(Some(binding.key.as_str())))
         .map(|binding_label| format!("{label}: {binding_label}"))
@@ -29,7 +29,7 @@ pub(super) fn axis_binding_label(label: &str, binding: Option<&NativeParamBindin
 pub(super) fn parameter_picker_group(
     prefix: &str,
     target: String,
-    current: Option<&NativeParamBindingSpec>,
+    current: Option<&NativeParamBinding>,
 ) -> NativeMenuItem {
     let mut picker = NativeMenuItem {
         label: format!("{prefix}: "),
@@ -51,9 +51,9 @@ pub(super) fn parameter_picker_group(
 
 /// A saved binding that kept only its key (an Aux turn) takes the label of its picker entry.
 pub(super) fn labelled_binding(
-    binding: &NativeParamBindingSpec,
+    binding: &NativeParamBinding,
     items: &[NativeMenuItem],
-) -> NativeParamBindingSpec {
+) -> NativeParamBinding {
     let mut binding = binding.clone();
     if binding.label.is_none() {
         binding.label = entry_label_for_key(items, &binding.key);
@@ -92,14 +92,14 @@ pub(super) fn mark_active_binding(children: &mut [NativeMenuItem], key: Option<&
 pub(super) fn parameter_picker_group_numeric(
     prefix: &str,
     target: String,
-    current: Option<&NativeParamBindingSpec>,
+    current: Option<&NativeParamBinding>,
 ) -> NativeMenuItem {
     parameter_picker_group(prefix, target, current.filter(|b| b.kind == "number"))
 }
 
 pub(super) fn current_binding_rows(
     target: &str,
-    binding: &NativeParamBindingSpec,
+    binding: &NativeParamBinding,
 ) -> Vec<NativeMenuItem> {
     let mut rows = vec![action_item(
         format!(
@@ -137,7 +137,7 @@ pub(super) fn keep_numeric_binding_item(
 /// `item` with only the entries `keep` takes, and none of the groups it leaves empty.
 pub(super) fn keep_binding_items(
     mut item: NativeMenuItem,
-    keep: &dyn Fn(&NativeParamBindingSpec) -> bool,
+    keep: &dyn Fn(&NativeParamBinding) -> bool,
 ) -> Option<NativeMenuItem> {
     if let NativeMenuValue::Action(NativeMenuAction::SetParamBinding { binding, .. }) = &item.value
     {
@@ -196,7 +196,7 @@ fn range_item(
     label: &str,
     target: &str,
     suffix: &str,
-    binding: &NativeParamBindingSpec,
+    binding: &NativeParamBinding,
 ) -> NativeMenuItem {
     let min = binding.min.unwrap_or(0);
     let max = binding.max.unwrap_or(127);

@@ -119,8 +119,14 @@ fn a_stall_drops_the_lane_values_of_the_presses_it_skips() {
     let mut runner = striking_runner();
     runner.instruments[0].kind = InstrumentType::Synth;
     runner.instruments[0].bend_range = 12;
-    runner.layers[0].link.x.filter_cutoff.enabled = true;
-    runner.layers[0].link.y.bend.enabled = true;
+    runner.layers[0]
+        .link
+        .lane_mut(ModulationAxis::X, LaneKind::FilterCutoff)
+        .enabled = true;
+    runner.layers[0]
+        .link
+        .lane_mut(ModulationAxis::Y, LaneKind::Bend)
+        .enabled = true;
     runner.rebuild_menu();
     for _ in 0..6 {
         internal_pulses(&mut runner, 1);

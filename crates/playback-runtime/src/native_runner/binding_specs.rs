@@ -2,33 +2,12 @@ use super::binding_payload::param_binding_payload;
 use super::*;
 
 pub(super) fn param_mods_payload(param_mods: &NativeParamMods) -> Value {
-    let slots = |slots: &[Option<NativeParamBinding>]| {
-        json!([
-            param_binding_payload(slots.first().and_then(Option::as_ref)),
-            param_binding_payload(slots.get(1).and_then(Option::as_ref))
-        ])
-    };
-    let by_source = ModulationAxis::ALL
-        .map(|source| (source.wire_name().into(), slots(param_mods.slots(source))));
+    let by_source = ModulationAxis::ALL.map(|source| {
+        let slots = param_mods.slots(source).each_ref();
+        let payload = slots.map(|slot| param_binding_payload(slot.as_ref()));
+        (source.wire_name().into(), json!(payload))
+    });
     Value::Object(by_source.into_iter().collect())
-}
-
-pub(super) fn param_mod_configs(layers: &[NativeLayer]) -> Vec<NativeParamModsConfig> {
-    layers
-        .iter()
-        .map(|layer| &layer.param_mods)
-        .map(|mods| {
-            let specs = |slots: &[Option<NativeParamBinding>]| {
-                [0, 1].map(|slot| {
-                    slots
-                        .get(slot)
-                        .and_then(Option::as_ref)
-                        .map(param_binding_spec_from_native)
-                })
-            };
-            NativeParamModsConfig(ModulationAxis::ALL.map(|source| specs(mods.slots(source))))
-        })
-        .collect()
 }
 
 pub(super) fn aux_binding_configs(
@@ -106,8 +85,8 @@ pub(super) fn press_action_payload(action: Option<&NativeMenuAction>) -> Value {
     }
 }
 
-pub(super) fn aux_turn_binding_spec(key: &str) -> NativeParamBindingSpec {
-    NativeParamBindingSpec {
+pub(super) fn aux_turn_binding_spec(key: &str) -> NativeParamBinding {
+    NativeParamBinding {
         key: key.into(),
         label: None,
         kind: "number".into(),
@@ -119,38 +98,4 @@ pub(super) fn aux_turn_binding_spec(key: &str) -> NativeParamBindingSpec {
         options: vec![],
         invert: false,
     }
-}
-
-pub(super) fn param_binding_spec_from_native(
-    binding: &NativeParamBinding,
-) -> NativeParamBindingSpec {
-    NativeParamBindingSpec {
-        key: binding.key.clone(),
-        label: binding.label.clone(),
-        kind: binding.kind.clone(),
-        min: binding.min.map(|value| value as i32),
-        max: binding.max.map(|value| value as i32),
-        step: binding.step.map(|value| value as i32),
-        user_min: binding.user_min.map(|value| value as i32),
-        user_max: binding.user_max.map(|value| value as i32),
-        options: binding.options.clone(),
-        invert: binding.invert,
-    }
-}
-
-pub(super) fn native_binding_from_spec(binding: NativeParamBindingSpec) -> NativeParamBinding {
-    let mut binding = NativeParamBinding {
-        key: binding.key,
-        label: binding.label,
-        kind: binding.kind,
-        min: binding.min.map(f64::from),
-        max: binding.max.map(f64::from),
-        step: binding.step.map(f64::from),
-        user_min: binding.user_min.map(f64::from),
-        user_max: binding.user_max.map(f64::from),
-        options: binding.options,
-        invert: binding.invert,
-    };
-    sanitize_binding_user_range(&mut binding);
-    binding
 }

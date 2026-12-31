@@ -100,9 +100,9 @@ fn binding_range_detents_update_their_rows_in_place() {
     runner.xy.x_binding = Some(number_binding(
         "instruments.0.mixer.volume",
         "Volume",
-        0.0,
-        100.0,
-        1.0,
+        0,
+        100,
+        1,
     ));
     runner.rebuild_menu();
 
@@ -210,7 +210,7 @@ fn an_xy_binding_moving_sections_across_1_shows_and_hides_mapping_in_place() {
     runner.xy.x_binding = Some(NativeParamBinding {
         kind: "enum".into(),
         options: ["1", "2", "4", "8"].map(String::from).to_vec(),
-        ..number_binding("layers.0.link.scanSections", "Sections", 0.0, 1.0, 1.0)
+        ..number_binding("layers.0.link.scanSections", "Sections", 0, 1, 1)
     });
     runner.rebuild_menu();
     let rebuilds = runner.menu.rebuild_count;

@@ -1,8 +1,8 @@
 use super::*;
-use crate::native_menu::NativeParamBindingSpec;
+use crate::native_menu::NativeParamBinding;
 use std::collections::BTreeMap;
 
-fn offered(runner: &mut NativeRunner, prefix: &str) -> Vec<NativeParamBindingSpec> {
+fn offered(runner: &mut NativeRunner, prefix: &str) -> Vec<NativeParamBinding> {
     runner.rebuild_menu();
     let mut bindings = Vec::new();
     offered_bindings(&runner.menu.browsable_root(), &mut bindings);
@@ -12,7 +12,7 @@ fn offered(runner: &mut NativeRunner, prefix: &str) -> Vec<NativeParamBindingSpe
     bindings
 }
 
-fn full_range(binding: &NativeParamBindingSpec) -> Vec<Value> {
+fn full_range(binding: &NativeParamBinding) -> Vec<Value> {
     if !binding.options.is_empty() {
         let mut values: Vec<Value> = binding.options.iter().map(|option| json!(option)).collect();
         values.push(json!("not-an-option"));

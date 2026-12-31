@@ -10,7 +10,10 @@ fn lane_runner() -> NativeRunner {
     let mut runner = quantized_keys();
     runner.instruments[0].kind = InstrumentType::Synth;
     runner.instruments[0].bend_range = 12;
-    runner.layers[0].link.y.bend.enabled = true;
+    runner.layers[0]
+        .link
+        .lane_mut(ModulationAxis::Y, LaneKind::Bend)
+        .enabled = true;
     runner.rebuild_menu();
     runner
 }

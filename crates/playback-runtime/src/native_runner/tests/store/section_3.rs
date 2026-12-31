@@ -117,7 +117,10 @@ pub(crate) fn patch_load_drops_mappings_on_system_settings_and_actions() {
     assert_eq!(loaded.midi_cc_mappings[0].target, None);
     assert_eq!(loaded.xy.x_binding, None);
     assert!(loaded.xy.y_binding.is_some());
-    assert_eq!(loaded.layers[0].param_mods.y[1], None);
+    assert_eq!(
+        loaded.layers[0].param_mods.slots(ModulationAxis::Y)[1],
+        None
+    );
     assert_eq!(loaded.link_lfos[0].target, None);
     assert_eq!(
         loaded.link_lfos[1]

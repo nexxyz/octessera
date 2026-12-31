@@ -71,13 +71,13 @@ pub(crate) fn curve_applies_to_velocity_cutoff_and_resonance_on_both_axes() {
     for (use_x, expected) in [(true, 18), (false, 61)] {
         let mut sense = NativeLinkLayer::default();
         if use_x {
-            sense.x.velocity = lane(10, 110, "curve");
-            sense.x.filter_cutoff = lane(10, 110, "curve");
-            sense.x.filter_resonance = lane(10, 110, "curve");
+            *sense.lane_mut(ModulationAxis::X, LaneKind::Velocity) = lane(10, 110, "curve");
+            *sense.lane_mut(ModulationAxis::X, LaneKind::FilterCutoff) = lane(10, 110, "curve");
+            *sense.lane_mut(ModulationAxis::X, LaneKind::FilterResonance) = lane(10, 110, "curve");
         } else {
-            sense.y.velocity = lane(10, 110, "curve");
-            sense.y.filter_cutoff = lane(10, 110, "curve");
-            sense.y.filter_resonance = lane(10, 110, "curve");
+            *sense.lane_mut(ModulationAxis::Y, LaneKind::Velocity) = lane(10, 110, "curve");
+            *sense.lane_mut(ModulationAxis::Y, LaneKind::FilterCutoff) = lane(10, 110, "curve");
+            *sense.lane_mut(ModulationAxis::Y, LaneKind::FilterResonance) = lane(10, 110, "curve");
         }
         let trigger = intent(2, 5);
 
@@ -122,13 +122,19 @@ pub(crate) fn link_binding_curve_accepts_only_named_lane_curves() {
         "x.velocity.curve",
         json!("curve")
     ));
-    assert_eq!(link.x.velocity.curve, LaneCurve::Curve);
+    assert_eq!(
+        link.lane(ModulationAxis::X, LaneKind::Velocity).curve,
+        LaneCurve::Curve
+    );
     assert!(!apply_link_binding_value(
         &mut link,
         "x.velocity.curve",
         json!("exp")
     ));
-    assert_eq!(link.x.velocity.curve, LaneCurve::Curve);
+    assert_eq!(
+        link.lane(ModulationAxis::X, LaneKind::Velocity).curve,
+        LaneCurve::Curve
+    );
 }
 
 #[test]
@@ -143,17 +149,17 @@ pub(crate) fn config_schema_rejects_invalid_lane_curve_without_mutating_state() 
 #[test]
 pub(crate) fn a_bend_lane_sends_its_value_as_a_14_bit_pitch_bend_with_64_as_no_bend() {
     let mut sense = NativeLinkLayer::default();
-    sense.x.bend = lane(0, 127, "linear");
+    *sense.lane_mut(ModulationAxis::X, LaneKind::Bend) = lane(0, 127, "linear");
     let bend = |sense: &NativeLinkLayer, x| match moved(&intent(x, 3), sense)[..] {
         [ControlValue::Bend(share)] => share,
         ref other => panic!("not one bend: {other:?}"),
     };
     assert_eq!(bend(&sense, 0), 0);
     assert_eq!(bend(&sense, 7), 16383);
-    sense.x.bend = lane(64, 64, "linear");
+    *sense.lane_mut(ModulationAxis::X, LaneKind::Bend) = lane(64, 64, "linear");
     assert_eq!(bend(&sense, 3), 8192);
-    sense.x.bend = lane(0, 0, "linear");
-    sense.y.bend = lane(127, 127, "linear");
+    *sense.lane_mut(ModulationAxis::X, LaneKind::Bend) = lane(0, 0, "linear");
+    *sense.lane_mut(ModulationAxis::Y, LaneKind::Bend) = lane(127, 127, "linear");
     assert_eq!(
         moved(&intent(0, 0), &sense),
         [ControlValue::Bend(bend_lane_position(63))],
@@ -164,9 +170,9 @@ pub(crate) fn a_bend_lane_sends_its_value_as_a_14_bit_pitch_bend_with_64_as_no_b
 #[test]
 pub(crate) fn x_and_y_lanes_of_a_kind_average_when_both_are_on() {
     let mut sense = NativeLinkLayer::default();
-    sense.x.filter_cutoff = lane(20, 100, "linear");
-    sense.y.filter_cutoff = lane(0, 126, "linear");
-    sense.x.filter_resonance = lane(10, 90, "linear");
+    *sense.lane_mut(ModulationAxis::X, LaneKind::FilterCutoff) = lane(20, 100, "linear");
+    *sense.lane_mut(ModulationAxis::Y, LaneKind::FilterCutoff) = lane(0, 126, "linear");
+    *sense.lane_mut(ModulationAxis::X, LaneKind::FilterResonance) = lane(10, 90, "linear");
     assert_eq!(
         moved(&intent(7, 7), &sense),
         [

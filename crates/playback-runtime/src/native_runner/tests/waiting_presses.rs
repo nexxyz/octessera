@@ -133,8 +133,8 @@ fn a_waiting_press_plays_what_its_pad_has_when_it_lands() {
 fn a_setting_a_tile_changes_plays_its_own_note() {
     let mut runner = super::substep_delay::quantized_keys();
     let key = "instruments.0.velocityScalePct";
-    let scale = number_binding(key, "Vel Scale", 50.0, 150.0, 1.0);
-    runner.layers[0].param_mods.x[0] = Some(scale);
+    let scale = number_binding(key, "Vel Scale", 50, 150, 1);
+    runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] = Some(scale);
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 1 }));
     let velocities = super::midi_note_in::audio(&internal_pulses(&mut runner, 12))
         .into_iter()

@@ -25,14 +25,14 @@ use super::section_labels::{BUILD_LABEL, LINK_LABEL, SHAPE_LABEL};
 use super::system_aux::show_aux_click_behavior_actions;
 use super::{
     NativeMenuAction, NativeMenuConfig, NativeMenuItem, NativeMenuModel, NativeMenuValue,
-    NativeParamBindingSpec,
+    NativeParamBinding,
 };
 use crate::native_runner::{ModulationAxis, NativeLinkLayer};
 
 impl NativeMenuModel {
     /// Shows a parameter picker's binding: its label and its Current and Range rows. A picker that
     /// shows `binding` already stays as it is, without the search of the whole tree.
-    pub fn show_param_binding(&mut self, target: &str, binding: Option<&NativeParamBindingSpec>) {
+    pub fn show_param_binding(&mut self, target: &str, binding: Option<&NativeParamBinding>) {
         let shown = self.root.find(target).and_then(shown_binding);
         if shown.is_some() && shown == binding {
             return;

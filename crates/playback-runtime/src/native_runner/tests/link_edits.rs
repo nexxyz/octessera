@@ -117,7 +117,7 @@ fn every_way_to_change_a_setting_does_the_same() {
         select_layer(runner, 1);
         grid_tap(runner, 4, 2);
         select_layer(runner, 0);
-        runner.layers[1].param_mods.x[0] = Some(x_binding(runner, key));
+        runner.layers[1].param_mods.slots_mut(ModulationAxis::X)[0] = Some(x_binding(runner, key));
     }
     fn bind_aux(runner: &mut NativeRunner, key: &str) {
         runner.aux_bindings[0] = Some(NativeAuxBinding {
@@ -166,7 +166,7 @@ fn every_way_to_change_a_setting_does_the_same() {
                 runner.layer_step_rate_pulses(0),
             );
             edit(&mut runner, key);
-            runner.layers[1].param_mods.x[0] = None;
+            runner.layers[1].param_mods.slots_mut(ModulationAxis::X)[0] = None;
             let link = &runner.layers[0].link;
             let now = (link.scan_direction, runner.layer_step_rate_pulses(0));
             assert_ne!(now, before, "{way}, {key}");
@@ -291,7 +291,7 @@ fn a_scan_mode_turned_on_by_another_layers_step_steps_in_time() {
                 select_layer(&mut runner, 1);
                 grid_tap(&mut runner, lit, 2);
                 select_layer(&mut runner, 0);
-                runner.layers[1].param_mods.x[0] = Some(binding);
+                runner.layers[1].param_mods.slots_mut(ModulationAxis::X)[0] = Some(binding);
                 for runner in [&mut runner, &mut since_play] {
                     play_to(runner, Clock::Internal, Some(1));
                 }

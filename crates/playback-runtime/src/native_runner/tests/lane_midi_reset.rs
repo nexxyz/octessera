@@ -46,8 +46,14 @@ fn play_on(link: &mut NativeLinkLayer, slot: usize) {
 
 fn set_filter_lane(link: &mut NativeLinkLayer, controller: u8, enabled: bool) {
     match controller {
-        74 => link.x.filter_cutoff.enabled = enabled,
-        _ => link.x.filter_resonance.enabled = enabled,
+        74 => {
+            link.lane_mut(ModulationAxis::X, LaneKind::FilterCutoff)
+                .enabled = enabled
+        }
+        _ => {
+            link.lane_mut(ModulationAxis::X, LaneKind::FilterResonance)
+                .enabled = enabled
+        }
     }
 }
 
@@ -62,7 +68,7 @@ fn tap(runner: &mut NativeRunner, layer: usize, x: usize) -> u8 {
     runner.catch_up_menu();
     let link = &runner.layers[layer].link;
     let tile = runner.layers[layer].played_tile;
-    let kind = if link.x.filter_cutoff.enabled {
+    let kind = if link.lane(ModulationAxis::X, LaneKind::FilterCutoff).enabled {
         LaneKind::FilterCutoff
     } else {
         LaneKind::FilterResonance

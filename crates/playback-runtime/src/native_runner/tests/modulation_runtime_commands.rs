@@ -82,7 +82,7 @@ pub(crate) fn config_load_resamples_a_touched_xy_and_clearing_it_keeps_the_value
 pub(crate) fn structural_instrument_modulation_emits_one_slot_command() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].kind = InstrumentType::Synth;
-    runner.layers[0].param_mods.x[0] = Some(NativeParamBinding {
+    runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] = Some(NativeParamBinding {
         key: "instruments.0.synth.filter.type".into(),
         label: Some("Filter Type".into()),
         kind: "enum".into(),
@@ -128,12 +128,8 @@ pub(crate) fn structural_instrument_modulation_emits_one_slot_command() {
 pub(crate) fn supported_synth_modulation_emits_direct_command_and_midi_emits_none() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].kind = InstrumentType::Synth;
-    runner.layers[0].param_mods.x[0] = Some(fx_binding(
-        "instruments.0.synth.filter.cutoffHz",
-        0.0,
-        255.0,
-        1.0,
-    ));
+    runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] =
+        Some(fx_binding("instruments.0.synth.filter.cutoffHz", 0, 255, 1));
     runner.apply_runtime_modulation(
         &[platform_core::TileTriggerIntent {
             x: 7,
@@ -158,7 +154,7 @@ pub(crate) fn supported_synth_modulation_emits_direct_command_and_midi_emits_non
         .any(|command| matches!(command, RuntimeAudioCommand::SetInstrumentSlot { .. })));
 
     runner.instruments[0].kind = InstrumentType::Midi;
-    runner.layers[0].param_mods.x[0] = Some(volume_binding());
+    runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] = Some(volume_binding());
     runner.apply_runtime_modulation(
         &[platform_core::TileTriggerIntent {
             x: 7,
@@ -185,7 +181,7 @@ pub(crate) fn sampler_to_midi_type_modulation_emits_slot_removal_before_midi_ski
 fn assert_type_modulation_emits_midi_slot_update(previous_kind: &str) {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].kind = InstrumentType::from_wire_name(previous_kind).unwrap();
-    runner.layers[0].param_mods.x[0] = Some(NativeParamBinding {
+    runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] = Some(NativeParamBinding {
         key: "instruments.0.type".into(),
         label: Some("Type".into()),
         kind: "enum".into(),
@@ -236,8 +232,8 @@ pub(crate) fn held_modulation_between_menu_steps_plays_the_whole_step_it_saves()
         )
         .unwrap()
     };
-    let cutoff = fx_binding("instruments.0.synth.filter.cutoffHz", 0.0, 255.0, 1.0);
-    let resonance = fx_binding("instruments.0.synth.filter.resonance", 0.0, 100.0, 1.0);
+    let cutoff = fx_binding("instruments.0.synth.filter.cutoffHz", 0, 255, 1);
+    let resonance = fx_binding("instruments.0.synth.filter.resonance", 0, 100, 1);
     runner.set_runtime_source_input(source(0), cutoff, 100.4 / 255.0);
     runner.set_runtime_source_input(source(1), resonance, 0.4025);
     runner.process_dirty_modulation_step(false).unwrap();
@@ -273,7 +269,7 @@ pub(crate) fn held_fx_modulation_between_menu_steps_plays_the_whole_step_it_save
         0,
     )
     .unwrap();
-    let mix = fx_binding("mixer.buses.0.slot1.delay.mixPct", 0.0, 100.0, 1.0);
+    let mix = fx_binding("mixer.buses.0.slot1.delay.mixPct", 0, 100, 1);
     runner.set_runtime_source_input(source, mix, 0.333);
     runner.process_dirty_modulation_step(false).unwrap();
 
@@ -303,7 +299,7 @@ pub(crate) fn a_binding_left_behind_by_an_fx_type_change_keeps_the_patch_saveabl
         0,
     )
     .unwrap();
-    let feedback = fx_binding("mixer.buses.0.slot1.delay.feedback", 0.0, 95.0, 1.0);
+    let feedback = fx_binding("mixer.buses.0.slot1.delay.feedback", 0, 95, 1);
     runner.set_runtime_source_input(source, feedback.clone(), 0.2);
     runner.process_dirty_modulation_step(false).unwrap();
     runner.fx_buses[0].slots[0].fx_type = "tremolo".into();
@@ -330,7 +326,7 @@ pub(crate) fn releasing_a_hold_after_an_fx_type_change_keeps_the_new_effects_val
         0,
     )
     .unwrap();
-    let mix = fx_binding("mixer.buses.0.slot1.delay.mixPct", 0.0, 100.0, 1.0);
+    let mix = fx_binding("mixer.buses.0.slot1.delay.mixPct", 0, 100, 1);
     runner.set_runtime_source_input(source, mix, 0.8);
     runner.process_dirty_modulation_step(false).unwrap();
 
@@ -356,7 +352,7 @@ pub(crate) fn releasing_a_hold_after_a_play_fx_type_change_leaves_the_new_type_a
         0,
     )
     .unwrap();
-    let mix = fx_binding("play.fx.freeze.mixPct", 0.0, 100.0, 1.0);
+    let mix = fx_binding("play.fx.freeze.mixPct", 0, 100, 1);
     runner.set_runtime_source_input(source, mix, 0.8);
     runner.process_dirty_modulation_step(false).unwrap();
     assert_eq!(runner.play_fx_selected.params["mixPct"], 80);

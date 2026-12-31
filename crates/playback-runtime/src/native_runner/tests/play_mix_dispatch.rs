@@ -73,9 +73,9 @@ fn mix_press_under_xy_modulation_moves_the_base_it_returns_to() {
     runner.xy.x_binding = Some(number_binding(
         "instruments.0.mixer.volume",
         "Volume",
-        0.0,
-        100.0,
-        1.0,
+        0,
+        100,
+        1,
     ));
     runner.refresh_xy_runtime_sources();
     runner.process_modulation_step(false).unwrap();

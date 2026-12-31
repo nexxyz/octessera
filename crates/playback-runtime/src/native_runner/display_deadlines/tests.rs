@@ -2,6 +2,7 @@ use super::super::{
     NativeParamBinding, NativeRunnerConfig, NativeToast, PendingNativeToast, TransportFlash,
 };
 use super::*;
+use crate::native_runner::ModulationAxis;
 
 const SNAPSHOT_TICK: Duration = Duration::from_millis(33);
 const TOAST_SCROLL_WIDTH: usize = crate::oled_frame::TOAST_RECT.columns();
@@ -213,13 +214,13 @@ fn toast_scroll_boundary_is_seventeen_columns() {
 fn continuous_deadline_uses_attempt_time_for_a_long_row() {
     let start = Instant::now();
     let mut runner = runner_at(start);
-    runner.layers[0].param_mods.x[0] = Some(NativeParamBinding {
+    runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] = Some(NativeParamBinding {
         key: "layers.1.link.x.filterCutoff.enabled".into(),
         label: None,
         kind: "number".into(),
-        min: Some(0.0),
-        max: Some(100.0),
-        step: Some(1.0),
+        min: Some(0),
+        max: Some(100),
+        step: Some(1),
         user_min: None,
         user_max: None,
         options: vec![],

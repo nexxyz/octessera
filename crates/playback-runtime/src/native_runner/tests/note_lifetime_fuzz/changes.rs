@@ -51,7 +51,7 @@ pub(super) fn set_x_binding(
     use crate::native_runner::modulation::source::{ModulationAxis, ModulationSourceId};
     let source = ModulationSourceId::layer_axis(layer, ModulationAxis::X, slot).unwrap();
     runner.clear_runtime_source_input(source);
-    runner.layers[layer].param_mods.x[slot] = binding;
+    runner.layers[layer].param_mods.slots_mut(ModulationAxis::X)[slot] = binding;
     runner.process_dirty_modulation_step(false).unwrap();
 }
 

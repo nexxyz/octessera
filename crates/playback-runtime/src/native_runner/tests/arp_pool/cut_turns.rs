@@ -58,7 +58,7 @@ fn scanned_run(kind: InstrumentType, speed: &str, long: bool) -> NativeRunner {
     }
     one_sound_on(&mut runner, kind, &(0..64).collect::<Vec<_>>());
     let link = &mut runner.layers[0].link;
-    (link.x.pitch_steps, link.y.pitch_steps) = (0, 0);
+    (link.x_steps, link.y_steps) = (0, 0);
     link.arp.mode = ArpMode::Up;
     link.arp.speed = ArpSpeed::from_wire_name(speed).unwrap();
     let actions = [

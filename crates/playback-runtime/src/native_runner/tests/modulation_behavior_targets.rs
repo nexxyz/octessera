@@ -149,9 +149,9 @@ pub(crate) fn unchanged_modulation_avoids_state_serialization_rebuild_and_autosa
     runner.xy.y_binding = Some(number_binding(
         "layers.1.build.brain.randomSeedCells",
         "Count",
-        0.0,
-        20.0,
-        1.0,
+        0,
+        20,
+        1,
     ));
     runner.config_dirty = false;
     runner.pending.pending_autosave_payload_due_at = None;
@@ -223,9 +223,9 @@ pub(crate) fn stale_bindings_to_none_behavior_layer_do_not_mutate_hidden_values(
     runner.xy.y_binding = Some(number_binding(
         "layers.2.build.brain.randomSeedCells",
         "Count",
-        0.0,
-        20.0,
-        1.0,
+        0,
+        20,
+        1,
     ));
 
     runner.apply_runtime_modulation(&[], 0);
@@ -256,7 +256,7 @@ fn a_grid_mapped_build_step_rate_moves_its_layer_and_survives_a_reload() {
         &mut runner,
         json!({ "type": "button_shift", "pressed": false }),
     );
-    let key = runner.layers[0].param_mods.x[0]
+    let key = runner.layers[0].param_mods.slots(ModulationAxis::X)[0]
         .as_ref()
         .unwrap()
         .key
@@ -274,7 +274,7 @@ fn a_grid_mapped_build_step_rate_moves_its_layer_and_survives_a_reload() {
         .apply_config_payload(runner.config_payload())
         .unwrap();
     assert_eq!(
-        reloaded.layers[0].param_mods.x[0]
+        reloaded.layers[0].param_mods.slots_mut(ModulationAxis::X)[0]
             .as_ref()
             .map(|binding| binding.key.as_str()),
         Some(key.as_str())

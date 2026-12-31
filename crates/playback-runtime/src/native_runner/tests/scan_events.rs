@@ -134,7 +134,7 @@ fn a_row_lit_at_its_last_and_first_column_holds_across_the_lap_wrap() {
 #[test]
 fn a_sectioned_scan_walks_its_sections_one_after_another() {
     let mut runner = scan_runner("hold", &[0, 7]);
-    runner.layers[0].link.y.pitch_steps = 0;
+    runner.layers[0].link.y_steps = 0;
     runner.layers[0].link.scan_sections = 2;
     runner.refresh_all_layer_links();
     set_actions(&mut runner, 0, ON_OFF);
@@ -159,7 +159,7 @@ fn a_sectioned_scan_walks_its_sections_one_after_another() {
 fn a_lit_position_after_a_lit_one_holds_in_any_section() {
     let mut runner = scan_runner("hold", &[7]);
     grid_tap(&mut runner, 0, 6);
-    runner.layers[0].link.y.pitch_steps = 0;
+    runner.layers[0].link.y_steps = 0;
     runner.layers[0].link.scan_sections = 2;
     runner.refresh_all_layer_links();
     set_actions(&mut runner, 0, ON_OFF);
@@ -334,7 +334,7 @@ fn scan_mode_off_axis_and_sections_end_a_held_scan_note() {
 fn a_row_scan_holds_down_a_column_and_a_reverse_scan_runs_it_backwards() {
     let mut rows = scan_runner("hold", &[]);
     rows.layers[0].link.scan_axis = ScanAxis::Rows;
-    rows.layers[0].link.y.pitch_steps = 0;
+    rows.layers[0].link.y_steps = 0;
     rows.refresh_all_layer_links();
     grid_tap(&mut rows, 3, 1);
     grid_tap(&mut rows, 3, 2);
@@ -365,7 +365,7 @@ fn pitch_steps_move_the_pitch_along_both_scan_axes() {
     for axis in [ScanAxis::Rows, ScanAxis::Columns] {
         let mut runner = scan_runner("oneshot", &[]);
         runner.layers[0].link.scan_axis = axis;
-        runner.layers[0].link.x.pitch_steps = 1;
+        runner.layers[0].link.x_steps = 1;
         runner.refresh_all_layer_links();
         let lit: &[(usize, usize)] = match axis {
             ScanAxis::Rows => &[(3, 0), (3, 1)],

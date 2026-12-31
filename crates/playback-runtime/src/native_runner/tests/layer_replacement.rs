@@ -69,9 +69,9 @@ pub(crate) fn inactive_layer_xy_modulation_changes_execution_state() {
     runner.xy.y_binding = Some(number_binding(
         "layers.1.build.brain.randomSeedCells",
         "Count",
-        0.0,
-        20.0,
-        1.0,
+        0,
+        20,
+        1,
     ));
 
     device_input(&mut runner, json!({ "type": "grid_press", "x": 3, "y": 7 }));

@@ -9,7 +9,9 @@ mod two_scans;
 pub(crate) use patch_overlay::{config_with, patch_with};
 mod behavior_binding_memory;
 mod binding_fixtures;
-pub(crate) use binding_fixtures::{fx_binding, number_binding, numeric_binding, volume_binding};
+pub(crate) use binding_fixtures::{
+    fx_binding, number_binding, numeric_binding, stored_binding, volume_binding,
+};
 mod runner_messages;
 pub(crate) use runner_messages::*;
 mod drum_pads;
@@ -454,7 +456,7 @@ pub(crate) fn brain_target_runner() -> NativeRunner {
 
 pub(crate) fn offered_bindings(
     node: &crate::native_menu::NativeMenuItem,
-    out: &mut Vec<crate::native_menu::NativeParamBindingSpec>,
+    out: &mut Vec<crate::native_menu::NativeParamBinding>,
 ) {
     if let crate::native_menu::NativeMenuValue::Action(
         crate::native_menu::NativeMenuAction::SetParamBinding { binding, .. },

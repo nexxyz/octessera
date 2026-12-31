@@ -98,12 +98,12 @@ fn scale_rows(layer_index: usize, prefix: &str, sense: &NativeLinkLayer) -> Vec<
             1,
         ),
     ];
-    let axes = [("X", "x", &sense.x), ("Y", "y", &sense.y)];
-    for (label, key, axis) in axes {
+    let steps = [("X", "x", sense.x_steps), ("Y", "y", sense.y_steps)];
+    for (label, key, steps) in steps {
         rows.push(number_item(
             format!("{label} Steps"),
             format!("{prefix}.pitch.{key}Steps"),
-            axis.pitch_steps,
+            steps,
             -16,
             16,
             1,

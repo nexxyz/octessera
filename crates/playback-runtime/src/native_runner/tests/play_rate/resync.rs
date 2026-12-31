@@ -16,7 +16,7 @@ fn scanning_rows_runner() -> NativeRunner {
     link.activate.slot = 0;
     link.stable.slot = 0;
     scan_every_lit_step(link);
-    link.y.pitch_steps = 1;
+    link.y_steps = 1;
     runner.refresh_all_layer_links();
     let _ = midi_note_in::press_play(&mut runner);
     runner

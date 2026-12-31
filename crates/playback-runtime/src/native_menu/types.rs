@@ -26,7 +26,7 @@ pub enum NativeMenuAction {
     PlatformEffect(PlatformAction),
     SetParamBinding {
         target: String,
-        binding: NativeParamBindingSpec,
+        binding: NativeParamBinding,
     },
     ClearParamBinding {
         target: String,
@@ -68,7 +68,7 @@ pub enum TypedSlot {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct NativeParamBindingSpec {
+pub struct NativeParamBinding {
     pub key: String,
     pub label: Option<String>,
     pub kind: String,

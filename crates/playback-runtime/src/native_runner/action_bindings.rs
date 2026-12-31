@@ -13,7 +13,7 @@ use super::modulation::assignment_validation::{
     validate_binding_changes, BindingChange, BindingValidationError,
 };
 use super::modulation::{param_mod_grid_targets, param_mod_next_toggle_mode};
-use super::{native_binding_from_spec, NativeParamBinding, NativeRunner, GRID_HEIGHT};
+use super::{NativeParamBinding, NativeRunner, GRID_HEIGHT};
 
 impl NativeRunner {
     pub(super) fn set_param_binding_target(
@@ -130,7 +130,7 @@ impl NativeRunner {
             };
             let low = target_min.min(target_max);
             let high = target_min.max(target_max);
-            let value = f64::from(value).clamp(low, high);
+            let value = value.clamp(low, high);
             let changed = if is_min {
                 binding.user_min != Some(value)
             } else {
@@ -190,7 +190,8 @@ impl NativeRunner {
     /// The menu row under the cursor as a binding; a Build row of the active layer names that
     /// layer, so the binding keeps moving it after a layer switch.
     pub(super) fn current_layer_param_binding(&self) -> Option<NativeParamBinding> {
-        let mut binding = native_binding_from_spec(self.menu.current_param_binding()?);
+        let mut binding = self.menu.current_param_binding()?;
+        super::sanitize_binding_user_range(&mut binding);
         binding.key = self.layer_scoped_key(binding.key);
         Some(binding)
     }
@@ -217,23 +218,20 @@ impl NativeRunner {
         if targets.is_empty() {
             return false;
         }
-        let Some(param_mods) = self
-            .layers
-            .get(self.active_layer_index)
-            .map(|layer| &layer.param_mods)
-        else {
+        let Some(layer) = self.layers.get(self.active_layer_index) else {
             return false;
         };
-        let current = match targets[0].0 {
-            "x" => param_mods.x[targets[0].1].as_ref(),
-            "y" => param_mods.y[targets[0].1].as_ref(),
-            _ => None,
-        };
+        let (axis, slot) = targets[0];
+        let current = layer.param_mods.slots(axis)[slot].as_ref();
         let mode = param_mod_next_toggle_mode(current, &binding.key);
         let changes = targets
             .iter()
             .map(|(axis, slot)| BindingChange {
-                key: format!("param:{}:{axis}:{slot}", self.active_layer_index),
+                key: format!(
+                    "param:{}:{}:{slot}",
+                    self.active_layer_index,
+                    axis.wire_name()
+                ),
                 binding: (mode != "clear").then(|| {
                     let mut next = binding.clone();
                     next.invert = mode == "invert";
@@ -246,24 +244,16 @@ impl NativeRunner {
             return false;
         }
         let focus_key = self.menu.current_key().map(str::to_owned);
-        let Some(param_mods) = self
-            .layers
-            .get_mut(self.active_layer_index)
-            .map(|layer| &mut layer.param_mods)
-        else {
+        let Some(layer) = self.layers.get_mut(self.active_layer_index) else {
             return false;
         };
         for ((axis, slot), change) in targets.iter().zip(changes) {
-            match *axis {
-                "x" => param_mods.x[*slot] = change.binding,
-                "y" => param_mods.y[*slot] = change.binding,
-                _ => {}
-            }
+            layer.param_mods.slots_mut(*axis)[*slot] = change.binding;
         }
         let axis_label = if targets.len() == 2 {
-            format!("X/Y Slot {}", targets[0].1 + 1)
+            format!("X/Y Slot {}", slot + 1)
         } else {
-            format!("{} Slot {}", targets[0].0.to_uppercase(), targets[0].1 + 1)
+            format!("{} Slot {}", axis.short_label(), slot + 1)
         };
         let action = match mode {
             "clear" => "cleared",
@@ -275,6 +265,7 @@ impl NativeRunner {
         self.mark_config_dirty();
         let layer = self.active_layer_index;
         for (axis, slot) in &targets {
+            let axis = axis.wire_name();
             self.show_param_binding_target(&format!("param:{layer}:{axis}:{slot}"));
             self.menu.set_bool_value_for_key(
                 &format!("layers.{layer}.paramMods.{axis}.{slot}.invert"),

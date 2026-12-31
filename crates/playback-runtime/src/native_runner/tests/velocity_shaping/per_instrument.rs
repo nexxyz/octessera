@@ -202,13 +202,9 @@ fn a_cc_moves_the_pair_without_an_engine_command() {
     let mut runner = synth_keys();
     runner.rebuild_menu();
     let _ = runner.messages_with_snapshot().unwrap();
-    runner.layers[0].param_mods.x[0] = Some(super::super::binding_fixtures::number_binding(
-        SCALE,
-        "Vel Scale",
-        0.0,
-        200.0,
-        5.0,
-    ));
+    runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] = Some(
+        super::super::binding_fixtures::number_binding(SCALE, "Vel Scale", 0, 200, 5),
+    );
     let pressed = device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 0 }));
     assert_eq!(runner.instruments[0].velocity_shape.scale_pct, 200);
     assert!(!pressed

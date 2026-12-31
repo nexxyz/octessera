@@ -21,18 +21,58 @@ pub(crate) fn link_value_lanes_load_into_runner_and_menu_curve_edits_apply() {
 
     runner.apply_config_payload(payload).unwrap();
 
-    assert!(runner.layers[0].link.x.velocity.enabled);
-    assert_eq!(runner.layers[0].link.x.velocity.from, 12);
-    assert_eq!(runner.layers[0].link.x.velocity.to, 99);
-    assert_eq!(runner.layers[0].link.x.velocity.grid_offset, 2);
-    assert_eq!(runner.layers[0].link.x.velocity.curve, LaneCurve::Curve);
-    assert!(runner.layers[0].link.y.filter_resonance.enabled);
+    assert!(
+        runner.layers[0]
+            .link
+            .lane(ModulationAxis::X, LaneKind::Velocity)
+            .enabled
+    );
+    assert_eq!(
+        runner.layers[0]
+            .link
+            .lane(ModulationAxis::X, LaneKind::Velocity)
+            .from,
+        12
+    );
+    assert_eq!(
+        runner.layers[0]
+            .link
+            .lane(ModulationAxis::X, LaneKind::Velocity)
+            .to,
+        99
+    );
+    assert_eq!(
+        runner.layers[0]
+            .link
+            .lane(ModulationAxis::X, LaneKind::Velocity)
+            .grid_offset,
+        2
+    );
+    assert_eq!(
+        runner.layers[0]
+            .link
+            .lane(ModulationAxis::X, LaneKind::Velocity)
+            .curve,
+        LaneCurve::Curve
+    );
+    assert!(
+        runner.layers[0]
+            .link
+            .lane(ModulationAxis::Y, LaneKind::FilterResonance)
+            .enabled
+    );
 
     runner.rebuild_menu();
     runner
         .edit_menu_key("layers.0.link.x.velocity.curve", -1)
         .unwrap();
-    assert_eq!(runner.layers[0].link.x.velocity.curve, LaneCurve::Linear);
+    assert_eq!(
+        runner.layers[0]
+            .link
+            .lane(ModulationAxis::X, LaneKind::Velocity)
+            .curve,
+        LaneCurve::Linear
+    );
 }
 
 #[test]
@@ -71,9 +111,9 @@ pub(crate) fn global_lfo_menu_uses_keyed_slots_and_target_only_fast_paths() {
     runner.link_lfos[0].target = Some(number_binding(
         "instruments.0.mixer.volume",
         "Volume",
-        0.0,
-        100.0,
-        1.0,
+        0,
+        100,
+        1,
     ));
     runner.link_lfos[0].enabled = true;
     runner.rebuild_menu();
@@ -114,7 +154,7 @@ pub(crate) fn global_lfo_menu_uses_keyed_slots_and_target_only_fast_paths() {
     );
     assert_eq!(
         runner.link_lfos[0].target.as_ref().unwrap().user_min,
-        Some(7.0)
+        Some(7)
     );
 }
 
@@ -131,9 +171,9 @@ pub(crate) fn lfo_assignment_rejects_exclusive_and_lfo_config_targets() {
                 key: key.into(),
                 label: None,
                 kind: "number".into(),
-                min: Some(0.0),
-                max: Some(100.0),
-                step: Some(1.0),
+                min: Some(0),
+                max: Some(100),
+                step: Some(1),
                 user_min: None,
                 user_max: None,
                 options: vec![],

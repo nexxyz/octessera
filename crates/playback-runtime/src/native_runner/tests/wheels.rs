@@ -70,13 +70,13 @@ pub(super) fn wheels_runner() -> NativeRunner {
     let mut runner = keyboard_runner("keys");
     runner.instruments[0].bend_range = 12;
     let layer = &mut runner.layers[0];
-    for lanes in [&mut layer.link.mod_wheel, &mut layer.link.pressure] {
+    for wheel in [ModulationAxis::ModWheel, ModulationAxis::Pressure] {
         for kind in [LaneKind::FilterCutoff, LaneKind::FilterResonance] {
-            let lane = &mut lanes[kind as usize];
+            let lane = layer.link.lane_mut(wheel, kind);
             (lane.enabled, lane.from, lane.to) = (true, 0, 127);
         }
     }
-    layer.param_mods.mod_wheel[0] = Some(volume_binding());
+    layer.param_mods.slots_mut(ModulationAxis::ModWheel)[0] = Some(volume_binding());
     runner.rebuild_menu();
     runner
 }
@@ -94,11 +94,15 @@ fn a_wheel_moves_the_filter_of_sounding_notes_at_once_and_averages_with_the_othe
     let next = send_note(&mut runner, [0x90, 62, 100]);
     assert_eq!(on_slot(&next, 0, FILTER_CUTOFF_CC), Some(70));
 
-    runner.layers[0].link.x.filter_cutoff = NativeValueLane {
+    *runner.layers[0]
+        .link
+        .lane_mut(ModulationAxis::X, LaneKind::FilterCutoff) = NativeValueLane {
         enabled: true,
         from: 10,
         to: 10,
-        ..runner.layers[0].link.x.filter_cutoff
+        ..*runner.layers[0]
+            .link
+            .lane(ModulationAxis::X, LaneKind::FilterCutoff)
     };
     let averaged = send(&mut runner, &[PRESSURE, 40]);
     assert_eq!(
@@ -111,7 +115,9 @@ fn a_wheel_moves_the_filter_of_sounding_notes_at_once_and_averages_with_the_othe
 #[test]
 fn a_wheels_velocity_counts_from_the_next_note_on() {
     let mut runner = keyboard_runner("keys");
-    let lane = &mut runner.layers[0].link.pressure[LaneKind::Velocity as usize];
+    let lane = runner.layers[0]
+        .link
+        .lane_mut(ModulationAxis::Pressure, LaneKind::Velocity);
     (lane.enabled, lane.from, lane.to) = (true, 0, 127);
     runner.rebuild_menu();
     let played = velocity_of(&send_note(&mut runner, [0x90, 60, 96]));
@@ -149,7 +155,10 @@ fn a_pitch_wheel_bends_every_instrument_of_its_layer_and_two_layers_add() {
 fn an_x_bend_lane_switched_off_gives_its_bend_back_while_the_pitch_wheel_bends_on() {
     let mut runner = keyboard_runner("keys");
     runner.instruments[0].bend_range = 12;
-    runner.layers[0].link.x.bend.enabled = true;
+    runner.layers[0]
+        .link
+        .lane_mut(ModulationAxis::X, LaneKind::Bend)
+        .enabled = true;
     runner.rebuild_menu();
     send(&mut runner, &[PITCH_WHEEL, 0, 0x50]);
     let press = send_note(&mut runner, [0x90, super::midi_note_in::LOWEST_KEY, 100]);

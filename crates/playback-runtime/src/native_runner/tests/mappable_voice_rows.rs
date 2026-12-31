@@ -62,13 +62,10 @@ pub(super) fn assert_modulated_rows_reach_the_engine(
             Some(NativeMenuValue::Number { min, max, .. }) => {
                 let mut deltas = std::collections::BTreeMap::new();
                 runner.apply_param_binding_value(&key, json!(min), &mut deltas);
-                modulate_to_max(
-                    &mut runner,
-                    numeric_binding(&key, f64::from(min), f64::from(max)),
-                )
+                modulate_to_max(&mut runner, numeric_binding(&key, min, max))
             }
             Some(NativeMenuValue::Enum { options, .. }) => {
-                let mut binding = numeric_binding(&key, 0.0, (options.len() - 1) as f64);
+                let mut binding = numeric_binding(&key, 0, options.len() as i32 - 1);
                 binding.kind = "enum".into();
                 binding.options = options;
                 let commands = modulate_to_max(&mut runner, binding);
@@ -199,7 +196,7 @@ fn modulated_drum_vel_levels_stay_in_the_runner() {
         runner.rebuild_menu();
         let commands = modulate_to_max(
             &mut runner,
-            numeric_binding(&format!("instruments.0.{field}"), 1.0, 127.0),
+            numeric_binding(&format!("instruments.0.{field}"), 1, 127),
         );
         let level = field.rsplit('.').next().unwrap();
         assert_eq!(
@@ -241,17 +238,17 @@ fn modulated_sampler_follows_stay_in_the_runner_and_slot_rows_go_live_to_the_ban
         sampler(&mut runner);
         runner.rebuild_menu();
         let key = format!("instruments.0.{field}");
-        let mut binding = numeric_binding(&key, 0.0, 1.0);
+        let mut binding = numeric_binding(&key, 0, 1);
         match runner.menu.item_for_key(&key).map(|item| item.value) {
             Some(NativeMenuValue::Bool { .. }) => binding.kind = "bool".into(),
             Some(NativeMenuValue::Enum { options, .. }) => {
                 binding.kind = "enum".into();
-                binding.max = Some((options.len() - 1) as f64);
+                binding.max = Some(options.len() as i32 - 1);
                 binding.options = options;
             }
             Some(NativeMenuValue::Number { min, max, .. }) => {
-                binding.min = Some(f64::from(min));
-                binding.max = Some(f64::from(max));
+                binding.min = Some(min);
+                binding.max = Some(max);
             }
             other => panic!("{key}: {other:?}"),
         }
@@ -350,7 +347,7 @@ fn a_live_sample_loop_sends_off_unless_the_note_mode_is_hold() {
         sampler(&mut runner);
         runner.instruments[0].note_behavior = mode;
         runner.rebuild_menu();
-        let mut binding = numeric_binding(key, 0.0, 2.0);
+        let mut binding = numeric_binding(key, 0, 2);
         binding.kind = "enum".into();
         binding.options = vec!["off".into(), "forward".into(), "pingpong".into()];
         let commands = modulate_to_max(&mut runner, binding);
@@ -405,7 +402,7 @@ fn a_mapped_delay_time_note_reaches_the_delay_as_its_live_pulses() {
         panic!("{key} is no number row");
     };
     assert_eq!((min, max), (0, 11));
-    let commands = modulate_to_max(&mut runner, numeric_binding(key, 0.0, 11.0));
+    let commands = modulate_to_max(&mut runner, numeric_binding(key, 0, 11));
     assert_eq!(runner.fx_buses[0].slots[0].params["timeNote"], 11);
     assert!(
         commands.iter().any(|command| matches!(

@@ -24,14 +24,14 @@ fn aux_turn(key: &str) -> Option<NativeAuxBinding> {
 #[test]
 fn a_behavior_switch_keeps_every_binding_and_its_own_come_back_with_the_behavior() {
     let mut runner = life_runner();
-    let binding = |key| Some(number_binding(key, "Interval", 1.0, 20.0, 1.0));
+    let binding = |key| Some(number_binding(key, "Interval", 1, 20, 1));
     runner.aux_bindings[0] = aux_turn(LIFE_KEY);
     runner.aux_bindings[1] = aux_turn(OTHER_KEY);
     runner.shift_aux_bindings[0] = aux_turn(LIFE_KEY);
     runner.midi_cc_mappings[0].target = binding(LIFE_KEY);
     runner.faders.sliders[0][1] = binding(LIFE_KEY);
     runner.xy.x_binding = binding(LIFE_KEY);
-    runner.layers[2].param_mods.x[0] = binding(LIFE_KEY);
+    runner.layers[2].param_mods.slots_mut(ModulationAxis::X)[0] = binding(LIFE_KEY);
     runner.display.toast = None;
 
     select_behavior(&mut runner, "brain");

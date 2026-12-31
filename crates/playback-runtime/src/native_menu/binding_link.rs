@@ -64,7 +64,7 @@ pub(super) fn link_binding_group(
     let mut sense = NativeLinkLayer::clone(config.link_layers.get(index)?);
     sense.scan_mode = ScanMode::Scanning;
     sense.scan_sections = sense.scan_sections.max(2);
-    for lane in sense.lanes_mut().into_iter().flatten() {
+    for lane in sense.lanes.iter_mut().flatten() {
         lane.enabled = true;
     }
     let prefix = format!("layers.{index}.link");

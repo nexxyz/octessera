@@ -104,7 +104,10 @@ fn a_tiles_filter_goes_back_too_when_its_instrument_moves_or_a_patch_loads() {
             event.slot = MIDI_SLOT;
         }
         let plain = runner.config_payload();
-        runner.layers[0].link.x.filter_cutoff.enabled = true;
+        runner.layers[0]
+            .link
+            .lane_mut(ModulationAxis::X, LaneKind::FilterCutoff)
+            .enabled = true;
         runner.refresh_layer_link(0);
         runner.rebuild_menu();
         runner.queue_slot_bends();
@@ -134,10 +137,14 @@ fn a_tiles_filter_goes_back_too_when_its_instrument_moves_or_a_patch_loads() {
 fn a_wheel_at_rest_leaves_a_held_note_to_the_lanes_still_on() {
     for wheel_layer in [0, 1] {
         let mut runner = wheels_runner();
-        let x = &mut runner.layers[0].link.x.filter_cutoff;
+        let x = runner.layers[0]
+            .link
+            .lane_mut(ModulationAxis::X, LaneKind::FilterCutoff);
         (x.enabled, x.from, x.to) = (true, 120, 120);
         for kind in [LaneKind::FilterCutoff, LaneKind::FilterResonance] {
-            let lane = &mut runner.layers[1].link.mod_wheel[kind as usize];
+            let lane = runner.layers[1]
+                .link
+                .lane_mut(ModulationAxis::ModWheel, kind);
             (lane.enabled, lane.from, lane.to) = (true, 0, 127);
         }
         let link = &mut runner.layers[1].link;
@@ -204,7 +211,8 @@ fn a_wheel_at_rest_leaves_no_filter_to_a_lane_no_tile_has_played() {
     for event in [&mut link.activate, &mut link.stable, &mut link.deactivate] {
         event.slot = MIDI_SLOT;
     }
-    link.x.filter_cutoff.enabled = true;
+    link.lane_mut(ModulationAxis::X, LaneKind::FilterCutoff)
+        .enabled = true;
     runner.rebuild_menu();
     let up = send(&mut runner, &[0xB0, 1, 0]);
     assert_eq!(on_wire(&up, MIDI_OUT_CHANNEL, FILTER_CUTOFF_CC), Some(0));
@@ -226,7 +234,7 @@ fn an_edited_wheel_lane_is_heard_over_another_layers_tile_lane() {
     for event in [&mut other.activate, &mut other.stable] {
         event.slot = 0;
     }
-    let x = &mut other.x.filter_cutoff;
+    let x = other.lane_mut(ModulationAxis::X, LaneKind::FilterCutoff);
     (x.enabled, x.from, x.to) = (true, 20, 20);
     runner.refresh_all_layer_links();
     runner.rebuild_menu();
@@ -252,7 +260,7 @@ fn a_channel_goes_to_the_filter_of_the_instrument_that_stays() {
     for event in [&mut other.activate, &mut other.stable] {
         event.slot = stays;
     }
-    let x = &mut other.x.filter_cutoff;
+    let x = other.lane_mut(ModulationAxis::X, LaneKind::FilterCutoff);
     (x.enabled, x.from, x.to) = (true, 20, 20);
     runner.refresh_all_layer_links();
     runner.rebuild_menu();
@@ -331,8 +339,8 @@ fn a_waiting_hit_lands_without_the_value_of_a_lane_switched_off() {
         ("bend", BEND_MSB, Some(64)),
     ] {
         let mut runner = wheels_runner();
-        let x = &mut runner.layers[0].link.x;
-        for lane in [&mut x.filter_cutoff, &mut x.bend] {
+        for kind in [LaneKind::FilterCutoff, LaneKind::Bend] {
+            let lane = runner.layers[0].link.lane_mut(ModulationAxis::X, kind);
             (lane.enabled, lane.from, lane.to) = (true, 120, 120);
         }
         with_hits_waiting(&mut runner, controller);
@@ -370,8 +378,10 @@ fn a_channel_left_as_wheels_rest_together_goes_to_the_filter_that_stays() {
     runner.instruments[MIDI_SLOT].midi_channel = 1;
     runner.midi.send_instruments = MidiSendInstruments::All;
     let other = &mut runner.layers[1].link;
-    other.mod_wheel[LaneKind::FilterCutoff as usize].enabled = true;
-    let x = &mut other.x.filter_cutoff;
+    other
+        .lane_mut(ModulationAxis::ModWheel, LaneKind::FilterCutoff)
+        .enabled = true;
+    let x = other.lane_mut(ModulationAxis::X, LaneKind::FilterCutoff);
     (x.enabled, x.from, x.to) = (true, 35, 35);
     for event in [
         &mut other.activate,

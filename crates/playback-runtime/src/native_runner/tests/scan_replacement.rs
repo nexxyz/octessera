@@ -12,7 +12,7 @@ fn scanning_runner(behavior_id: &str) -> NativeRunner {
     runner.layers[0].link.activate.slot = 0;
     runner.layers[0].link.stable.slot = 0;
     scan_every_lit_step(&mut runner.layers[0].link);
-    runner.layers[0].link.y.pitch_steps = 1;
+    runner.layers[0].link.y_steps = 1;
     runner.refresh_all_layer_links();
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.transport.layer_algorithm_step_pulses[0] = 6;

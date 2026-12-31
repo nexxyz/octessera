@@ -36,29 +36,29 @@ impl NativeRunner {
         (field == "drum.voice").then(|| drum_voice_labels(&instrument.drum_config))
     }
 
-    fn dependent_range(&self, key: &str) -> Option<(f64, f64)> {
+    fn dependent_range(&self, key: &str) -> Option<(i32, i32)> {
         if let Some((index, "gateMs")) = parse_instrument_binding_key(key) {
             let (min, max) = gate_ms_offered(self.instruments.get(index)?.kind);
-            return Some((f64::from(min), f64::from(max)));
+            return Some((i32::from(min), i32::from(max)));
         }
         if !key.ends_with(".depthMs") {
             return None;
         }
         let (_, slot_type, params, field) = self.fx_slot_for_key(key)?;
         let row = fx_param_offered(slot_type, params, fx_param_spec(slot_type, field)?);
-        Some((f64::from(row.min), f64::from(row.max)))
+        Some((row.min, row.max))
     }
 }
 
 /// The widest range the row `key` ever offers, for a row whose range follows another setting and
 /// for every FX number: what its binding keeps, so Range Min and Range Max reach all of it.
-pub(super) fn whole_range(key: &str) -> Option<(f64, f64)> {
+pub(super) fn whole_range(key: &str) -> Option<(i32, i32)> {
     if let Some((_, "gateMs")) = parse_instrument_binding_key(key) {
-        return Some((0.0, f64::from(NOTE_GATE_MS.1)));
+        return Some((0, i32::from(NOTE_GATE_MS.1)));
     }
     let (fx_type, field) = fx_slot_param_key(key)?;
     let spec = fx_param_spec(fx_type, field)?;
-    Some((f64::from(spec.min), f64::from(spec.max)))
+    Some((spec.min, spec.max))
 }
 
 /// The row whose range the row `key` bounds: a modulation delay's Base sets how far its Depth goes.

@@ -159,11 +159,9 @@ pub(in crate::native_runner) fn quantize_binding_value(
     if binding.kind == "bool" {
         return json!(norm >= 0.5);
     }
-    let min = binding.min.unwrap_or(0.0);
-    let max = binding.max.unwrap_or(127.0);
-    let (min, max) = effective_numeric_range(binding, min, max);
+    let (min, max) = effective_numeric_range(binding);
     let step = if curve == NumberCurve::Linear {
-        binding.step.unwrap_or(1.0)
+        f64::from(binding.step.unwrap_or(1))
     } else {
         1.0
     };
@@ -183,11 +181,7 @@ pub(in crate::native_runner) fn binding_normalized(
     binding: &NativeParamBinding,
     curve: NumberCurve,
 ) -> f32 {
-    let (min, max) = effective_numeric_range(
-        binding,
-        binding.min.unwrap_or(0.0),
-        binding.max.unwrap_or(127.0),
-    );
+    let (min, max) = effective_numeric_range(binding);
     if max <= min {
         return 0.0;
     }
@@ -213,20 +207,13 @@ pub(super) fn curved_binding_value(
     curve_value(fraction, (min.round() as i32, max.round() as i32), curve)
 }
 
-fn effective_numeric_range(
-    binding: &NativeParamBinding,
-    target_min: f64,
-    target_max: f64,
-) -> (f64, f64) {
+fn effective_numeric_range(binding: &NativeParamBinding) -> (f64, f64) {
+    let (target_min, target_max) = (binding.min.unwrap_or(0), binding.max.unwrap_or(127));
     let low = target_min.min(target_max);
     let high = target_min.max(target_max);
     let min = binding.user_min.unwrap_or(target_min).clamp(low, high);
     let max = binding.user_max.unwrap_or(target_max).clamp(low, high);
-    if min <= max {
-        (min, max)
-    } else {
-        (max, min)
-    }
+    (f64::from(min.min(max)), f64::from(min.max(max)))
 }
 
 #[cfg(test)]

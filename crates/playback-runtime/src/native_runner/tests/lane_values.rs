@@ -11,8 +11,14 @@ fn lane_runner() -> NativeRunner {
     .unwrap();
     runner.instruments[0].kind = InstrumentType::Synth;
     runner.instruments[0].bend_range = 12;
-    runner.layers[0].link.x.filter_cutoff.enabled = true;
-    runner.layers[0].link.y.bend.enabled = true;
+    runner.layers[0]
+        .link
+        .lane_mut(ModulationAxis::X, LaneKind::FilterCutoff)
+        .enabled = true;
+    runner.layers[0]
+        .link
+        .lane_mut(ModulationAxis::Y, LaneKind::Bend)
+        .enabled = true;
     runner.rebuild_menu();
     runner
 }
@@ -110,7 +116,10 @@ fn panic_and_a_patch_load_put_a_link_bend_lanes_bend_back_at_rest() {
 #[test]
 fn moving_a_lane_layer_to_another_instrument_gives_the_old_one_its_filter_back() {
     let mut runner = lane_runner();
-    runner.layers[0].link.x.filter_resonance.enabled = true;
+    runner.layers[0]
+        .link
+        .lane_mut(ModulationAxis::X, LaneKind::FilterResonance)
+        .enabled = true;
     runner.instruments[1].kind = InstrumentType::Synth;
     runner.rebuild_menu();
     device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
@@ -148,7 +157,9 @@ fn a_filter_lane_switched_off_leaves_the_filter_another_layers_lane_plays() {
     other.activate.slot = 0;
     other.stable.slot = 0;
     other.deactivate.slot = 0;
-    other.x.filter_cutoff.enabled = true;
+    other
+        .lane_mut(ModulationAxis::X, LaneKind::FilterCutoff)
+        .enabled = true;
     runner.refresh_all_layer_links();
     runner.rebuild_menu();
     select_layer(&mut runner, 1);
@@ -170,13 +181,21 @@ fn a_filter_lane_switched_off_leaves_the_filter_another_layers_lane_plays() {
 #[test]
 fn a_res_lane_switched_off_keeps_the_cutoff_another_layers_lane_plays() {
     let mut runner = lane_runner();
-    runner.layers[0].link.x.filter_cutoff.enabled = false;
-    runner.layers[0].link.x.filter_resonance.enabled = true;
+    runner.layers[0]
+        .link
+        .lane_mut(ModulationAxis::X, LaneKind::FilterCutoff)
+        .enabled = false;
+    runner.layers[0]
+        .link
+        .lane_mut(ModulationAxis::X, LaneKind::FilterResonance)
+        .enabled = true;
     let other = &mut runner.layers[1].link;
     other.activate.slot = 0;
     other.stable.slot = 0;
     other.deactivate.slot = 0;
-    other.x.filter_cutoff.enabled = true;
+    other
+        .lane_mut(ModulationAxis::X, LaneKind::FilterCutoff)
+        .enabled = true;
     runner.rebuild_menu();
     device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     let key = "layers.0.link.x.filterResonance.enabled";
@@ -193,13 +212,21 @@ fn a_res_lane_switched_off_sends_a_midi_inst_cc71_at_64() {
     let mut runner = lane_runner();
     runner.instruments[0].kind = InstrumentType::Midi;
     runner.instruments[0].midi_enabled = true;
-    runner.layers[0].link.x.filter_cutoff.enabled = false;
-    runner.layers[0].link.x.filter_resonance.enabled = true;
+    runner.layers[0]
+        .link
+        .lane_mut(ModulationAxis::X, LaneKind::FilterCutoff)
+        .enabled = false;
+    runner.layers[0]
+        .link
+        .lane_mut(ModulationAxis::X, LaneKind::FilterResonance)
+        .enabled = true;
     let other = &mut runner.layers[1].link;
     other.activate.slot = 0;
     other.stable.slot = 0;
     other.deactivate.slot = 0;
-    other.x.filter_cutoff.enabled = true;
+    other
+        .lane_mut(ModulationAxis::X, LaneKind::FilterCutoff)
+        .enabled = true;
     runner.rebuild_menu();
     device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     runner.messages_without_snapshot().unwrap();
@@ -237,7 +264,7 @@ fn a_bend_lane_leaving_a_slot_keeps_the_bend_another_layers_lane_plays() {
         other.activate.slot = 0;
         other.stable.slot = 0;
         other.deactivate.slot = 0;
-        other.y.bend.enabled = true;
+        other.lane_mut(ModulationAxis::Y, LaneKind::Bend).enabled = true;
         runner.rebuild_menu();
         device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 7 }));
         device_input(

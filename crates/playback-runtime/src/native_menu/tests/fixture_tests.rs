@@ -1,5 +1,6 @@
 use super::*;
 use crate::native_runner::ScanMode;
+use crate::native_runner::{LaneKind, ModulationAxis};
 
 #[test]
 pub(crate) fn unavailable_sample_display_uses_basename_across_separators() {
@@ -169,12 +170,24 @@ pub(crate) fn representative_help_menus() -> Vec<NativeMenuModel> {
 
     let mut scanning_link = link_layer();
     scanning_link.scan_mode = ScanMode::Scanning;
-    scanning_link.x.velocity.enabled = true;
-    scanning_link.x.filter_cutoff.enabled = true;
-    scanning_link.x.filter_resonance.enabled = true;
-    scanning_link.y.velocity.enabled = true;
-    scanning_link.y.filter_cutoff.enabled = true;
-    scanning_link.y.filter_resonance.enabled = true;
+    scanning_link
+        .lane_mut(ModulationAxis::X, LaneKind::Velocity)
+        .enabled = true;
+    scanning_link
+        .lane_mut(ModulationAxis::X, LaneKind::FilterCutoff)
+        .enabled = true;
+    scanning_link
+        .lane_mut(ModulationAxis::X, LaneKind::FilterResonance)
+        .enabled = true;
+    scanning_link
+        .lane_mut(ModulationAxis::Y, LaneKind::Velocity)
+        .enabled = true;
+    scanning_link
+        .lane_mut(ModulationAxis::Y, LaneKind::FilterCutoff)
+        .enabled = true;
+    scanning_link
+        .lane_mut(ModulationAxis::Y, LaneKind::FilterResonance)
+        .enabled = true;
     let mut scanning = config();
     scanning.link_layers[0] = &scanning_link;
     menus.push(NativeMenuModel::new(scanning));

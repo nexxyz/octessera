@@ -101,7 +101,7 @@ fn eight_bar_trace(mut runner: NativeRunner) -> String {
             late_scanner.scan_mode = ScanMode::Scanning;
             late_scanner.scan_unit = "1/16".into();
             late_scanner.scan_axis = ScanAxis::Columns;
-            late_scanner.x.pitch_steps = 1;
+            late_scanner.x_steps = 1;
             runner.refresh_all_layer_links();
             runner.count_in_time(7, LayerClock::Line);
         }

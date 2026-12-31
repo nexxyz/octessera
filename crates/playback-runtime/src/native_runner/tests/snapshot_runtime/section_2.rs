@@ -44,13 +44,13 @@ pub(crate) fn inactive_layer_transport_tick_applies_param_modulation() {
     runner.layers[0].link.stable.slot = 0;
     runner.layers[0].link.note_preview = false;
     runner.refresh_all_layer_links();
-    runner.layers[0].param_mods.x[0] = Some(NativeParamBinding {
+    runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] = Some(NativeParamBinding {
         key: "instruments.0.mixer.volume".into(),
         label: Some("Volume".into()),
         kind: "number".into(),
-        min: Some(0.0),
-        max: Some(100.0),
-        step: Some(1.0),
+        min: Some(0),
+        max: Some(100),
+        step: Some(1),
         user_min: None,
         user_max: None,
         options: vec![],

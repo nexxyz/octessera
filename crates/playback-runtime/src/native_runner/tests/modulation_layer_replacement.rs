@@ -12,7 +12,7 @@ pub(crate) fn keyed_behavior_menu_leaf_takes_over_a_held_value_in_place() {
         display_y: 0.5,
         active: true,
     };
-    runner.xy.x_binding = Some(number_binding(key, "Seed Tiles", 0.0, 20.0, 1.0));
+    runner.xy.x_binding = Some(number_binding(key, "Seed Tiles", 0, 20, 1));
     runner.refresh_xy_runtime_sources();
     runner.process_dirty_modulation_step(false).unwrap();
     assert_eq!(
@@ -53,7 +53,7 @@ pub(crate) fn aux_behavior_turn_takes_over_a_held_value_in_place() {
         display_y: 0.5,
         active: true,
     };
-    runner.xy.x_binding = Some(number_binding(key, "Seed Tiles", 0.0, 20.0, 1.0));
+    runner.xy.x_binding = Some(number_binding(key, "Seed Tiles", 0, 20, 1));
     runner.refresh_xy_runtime_sources();
     runner.process_dirty_modulation_step(false).unwrap();
     runner.aux_bindings[0] = Some(NativeAuxBinding {
@@ -94,7 +94,7 @@ pub(crate) fn physical_aux_turn_takes_over_its_held_target_only() {
         active: true,
     };
     let key = "layers.1.build.brain.randomSeedCells";
-    runner.xy.x_binding = Some(number_binding(key, "Seed Tiles", 0.0, 20.0, 1.0));
+    runner.xy.x_binding = Some(number_binding(key, "Seed Tiles", 0, 20, 1));
     runner.refresh_xy_runtime_sources();
     runner.process_dirty_modulation_step(false).unwrap();
     assert_eq!(runner.layers[1].behavior_config["randomSeedCells"], 10);
@@ -245,7 +245,7 @@ pub(crate) fn a_modulated_spawn_interval_keeps_the_life_world() {
         display_y: 0.5,
         active: true,
     };
-    runner.xy.x_binding = Some(number_binding(key, "Interval", 1.0, 20.0, 1.0));
+    runner.xy.x_binding = Some(number_binding(key, "Interval", 1, 20, 1));
     runner.refresh_xy_runtime_sources();
     runner.process_dirty_modulation_step(false).unwrap();
 
@@ -299,7 +299,7 @@ pub(crate) fn a_modulated_paddle_size_reaches_the_running_game() {
         display_y: 0.5,
         active: true,
     };
-    runner.xy.x_binding = Some(number_binding(key, "Paddle Size", 2.0, 4.0, 1.0));
+    runner.xy.x_binding = Some(number_binding(key, "Paddle Size", 2, 4, 1));
     runner.refresh_xy_runtime_sources();
     runner.process_dirty_modulation_step(false).unwrap();
 

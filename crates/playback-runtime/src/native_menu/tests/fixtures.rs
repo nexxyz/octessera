@@ -1,8 +1,7 @@
 use super::*;
 use crate::native_runner::{
-    ArpMode, ArpSpeed, ArpTiming, AudioOutputSet, LaneCurve, NativeFxBus, NativeInstrumentSlot,
-    NativeLinkArp, NativeLinkAxis, NativeLinkEvent, NativeLinkIntensity, NativeLinkLayer,
-    NativeValueLane, ScanAxis, ScanDirection, ScanLanes, ScanMapping, ScanMode,
+    ArpMode, ArpSpeed, ArpTiming, AudioOutputSet, NativeFxBus, NativeInstrumentSlot, NativeLinkArp,
+    NativeLinkEvent, NativeLinkLayer, ScanAxis, ScanDirection, ScanLanes, ScanMapping, ScanMode,
     TriggerProbabilityMode,
 };
 use platform_core::{RangeMode, TriggerAction};
@@ -50,13 +49,7 @@ pub(crate) fn instrument(kind: InstrumentType) -> NativeInstrumentSlot {
 }
 
 pub(crate) fn link_layer() -> NativeLinkLayer {
-    let lane = |from, to| NativeValueLane {
-        enabled: false,
-        from,
-        to,
-        grid_offset: 0,
-        curve: LaneCurve::Linear,
-    };
+    let defaults = NativeLinkLayer::default();
     NativeLinkLayer {
         scan_mode: ScanMode::None,
         scan_axis: ScanAxis::Rows,
@@ -92,24 +85,10 @@ pub(crate) fn link_layer() -> NativeLinkLayer {
         scale: "chromatic".into(),
         root: "C".into(),
         out_of_range: RangeMode::Wrap,
-        x: NativeLinkAxis {
-            pitch_steps: 1,
-            velocity: lane(1, 127),
-            filter_cutoff: lane(20, 127),
-            filter_resonance: lane(10, 90),
-            bend: lane(32, 96),
-        },
-        y: NativeLinkAxis {
-            pitch_steps: 3,
-            velocity: lane(1, 127),
-            filter_cutoff: lane(20, 127),
-            filter_resonance: lane(10, 90),
-            bend: lane(32, 96),
-        },
-        intensity: NativeLinkIntensity::default(),
-        pitch_wheel: NativeLinkLayer::default().pitch_wheel,
-        mod_wheel: NativeLinkLayer::default().mod_wheel,
-        pressure: NativeLinkLayer::default().pressure,
+        x_steps: 1,
+        y_steps: 3,
+        intensity: defaults.intensity,
+        lanes: defaults.lanes,
         arp: NativeLinkArp {
             mode: ArpMode::None,
             speed: ArpSpeed::default(),
@@ -254,7 +233,7 @@ pub(crate) fn config() -> NativeMenuConfig<'static> {
             target: None,
         }),
         faders: NativeFadersConfig::default(),
-        param_mods: vec![NativeParamModsConfig::default(); LAYER_COUNT],
+        param_mods: vec![NativeParamMods::default(); LAYER_COUNT],
         xy_x_binding: None,
         xy_y_binding: None,
         aux_auto_map_enabled: true,

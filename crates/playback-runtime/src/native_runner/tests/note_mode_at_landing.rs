@@ -76,7 +76,7 @@ fn a_modulated_type_decides_whether_the_slot_holds_its_keys() {
     let mut runner = keys_runner();
     runner.instruments[3].kind = InstrumentType::Drum;
     runner.instruments[3].note_behavior = NoteBehavior::Hold;
-    runner.layers[0].param_mods.x[0] = Some(NativeParamBinding {
+    runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] = Some(NativeParamBinding {
         key: "instruments.3.type".into(),
         label: Some("Type".into()),
         kind: "enum".into(),
@@ -98,7 +98,7 @@ fn a_modulated_type_decides_whether_the_slot_holds_its_keys() {
         }],
         0,
     );
-    runner.layers[0].param_mods.x[0] = None;
+    runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] = None;
     assert_eq!(runner.instruments[3].kind, InstrumentType::Synth);
 
     let (length, held) = press_on(&mut runner, 3);

@@ -144,12 +144,12 @@ pub(crate) fn play_xy_reset_center_overlay_returns_to_center() {
 pub(crate) fn param_mod_binding_updates_native_runtime_config() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].volume = 50;
-    runner.layers[0].param_mods.x[0] = Some(number_binding(
+    runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] = Some(number_binding(
         "instruments.0.mixer.volume",
         "Volume",
-        0.0,
-        100.0,
-        1.0,
+        0,
+        100,
+        1,
     ));
     let intents = vec![TileTriggerIntent {
         x: 7,
@@ -178,9 +178,9 @@ pub(crate) fn repeated_xy_input_does_not_dirty_or_reemit_the_same_result() {
     runner.xy.x_binding = Some(number_binding(
         "instruments.0.mixer.volume",
         "Volume",
-        0.0,
-        100.0,
-        1.0,
+        0,
+        100,
+        1,
     ));
 
     device_input(&mut runner, json!({ "type": "grid_press", "x": 6, "y": 0 }));
@@ -206,7 +206,7 @@ pub(crate) fn xy_menu_removal_keeps_the_held_value() {
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Xy);
     runner.xy.smoothing_ms = 0;
     runner.instruments[0].volume = 50;
-    let binding = number_binding("instruments.0.mixer.volume", "Volume", 0.0, 100.0, 1.0);
+    let binding = number_binding("instruments.0.mixer.volume", "Volume", 0, 100, 1);
     runner.xy.x_binding = Some(binding.clone());
     device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 0 }));
     assert_eq!(runner.instruments[0].volume, 100);

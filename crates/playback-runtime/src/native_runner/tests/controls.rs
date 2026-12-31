@@ -226,9 +226,9 @@ pub(crate) fn physical_owner_fast_handlers_apply_voice_limit_and_play_xy_keys() 
     runner.xy.x_binding = Some(number_binding(
         "instruments.0.mixer.volume",
         "Volume",
-        0.0,
-        100.0,
-        1.0,
+        0,
+        100,
+        1,
     ));
     runner.refresh_xy_runtime_sources();
     runner.process_dirty_modulation_step(false).unwrap();

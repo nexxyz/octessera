@@ -119,10 +119,10 @@ const LAYER_FIELDS: &[LinkField<NativeLinkLayer>] = &[
         set_wire(&mut l.out_of_range, v, RangeMode::from_wire_name)
     }),
     bindable("pitch.xSteps", Number, |l, v| {
-        apply_i32_value(&mut l.x.pitch_steps, v, -16, 16)
+        apply_i32_value(&mut l.x_steps, v, -16, 16)
     }),
     bindable("pitch.ySteps", Number, |l, v| {
-        apply_i32_value(&mut l.y.pitch_steps, v, -16, 16)
+        apply_i32_value(&mut l.y_steps, v, -16, 16)
     }),
     saved_only("pitch.mode", Choice, |l, v| {
         set_wire(&mut l.note_stamps.mode, v, NoteMode::from_wire_name)
@@ -208,7 +208,7 @@ const DELAY_STAMP_GROUPS: [&str; DELAY_STAMP_COUNT] = [
     "delayStamps.2.",
     "delayStamps.3.",
 ];
-/// The fields and groups of each source's lanes, as `lanes_mut` lists them.
+/// The fields and groups of each source's lanes, as `NativeLinkLayer::lanes` holds them.
 const LANE_GROUPS: [(&[LinkField<NativeValueLane>], [&str; LANE_KIND_COUNT]); LANE_SOURCE_COUNT] = [
     (
         LANE_FIELDS,
@@ -311,8 +311,8 @@ pub(super) fn set_link_fields(
     for (stamp, group) in layer.delay_stamps.iter_mut().zip(DELAY_STAMP_GROUPS) {
         changed |= set_fields(stamp, group, DELAY_STAMP_FIELDS, &mut value_for);
     }
-    for (lanes, (fields, groups)) in layer.lanes_mut().into_iter().zip(LANE_GROUPS) {
-        for (lane, group) in lanes.into_iter().zip(groups) {
+    for (lanes, (fields, groups)) in layer.lanes.iter_mut().zip(LANE_GROUPS) {
+        for (lane, group) in lanes.iter_mut().zip(groups) {
             changed |= set_fields(lane, group, fields, &mut value_for);
         }
     }

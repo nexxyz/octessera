@@ -148,7 +148,7 @@ impl Rig {
             }
             link.scale = "chromatic".into();
             (link.lowest_note, link.highest_note, link.starting_note) = (0, 127, 36);
-            (link.x.pitch_steps, link.y.pitch_steps) = (1, 8);
+            (link.x_steps, link.y_steps) = (1, 8);
             link.trigger_probability_mode = TriggerProbabilityMode::Full;
             runner.transport.layer_algorithm_step_pulses[index] = rate as u32;
             layers.push(Layer::new(id, world, playing, rate));

@@ -10,9 +10,9 @@ pub(crate) fn play_xy_binding_updates_native_runtime_config() {
         key: "instruments.0.velocityScalePct".into(),
         label: Some("Vel Scale".into()),
         kind: "number".into(),
-        min: Some(0.0),
-        max: Some(200.0),
-        step: Some(1.0),
+        min: Some(0),
+        max: Some(200),
+        step: Some(1),
         user_min: None,
         user_max: None,
         options: vec![],
@@ -38,7 +38,7 @@ pub(crate) fn xy_mapping_execute_action_keeps_menu_on_xy_axis_picker() {
     runner
         .execute_menu_action(NativeMenuAction::SetParamBinding {
             target: "xy:x".into(),
-            binding: NativeParamBindingSpec {
+            binding: NativeParamBinding {
                 key: "instruments.0.synth.filter.cutoffHz".into(),
                 label: Some("Cutoff".into()),
                 kind: "number".into(),
@@ -78,21 +78,21 @@ pub(crate) fn xy_binding_can_drive_link_fx_bus_and_global_fx_params() {
     runner.xy.x_binding = Some(number_binding(
         "layers.0.link.pitch.xSteps",
         "Steps",
-        -16.0,
-        16.0,
-        1.0,
+        -16,
+        16,
+        1,
     ));
     runner.xy.y_binding = Some(number_binding(
         "mixer.buses.0.slot1.delay.feedback",
         "Feedback",
-        0.0,
-        98.0,
-        1.0,
+        0,
+        98,
+        1,
     ));
 
     let _messages = device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 7 }));
 
-    assert_eq!(runner.layers[0].link.x.pitch_steps, 16);
+    assert_eq!(runner.layers[0].link.x_steps, 16);
     assert_eq!(runner.fx_buses[0].slots[0].params["feedback"], json!(0.98));
 
     runner.set_param_binding_target(
@@ -100,20 +100,14 @@ pub(crate) fn xy_binding_can_drive_link_fx_bus_and_global_fx_params() {
         Some(number_binding(
             "mixer.master.slots.0.vinyl.cracklePct",
             "Crackle",
-            0.0,
-            100.0,
-            1.0,
+            0,
+            100,
+            1,
         )),
     );
     runner.set_param_binding_target(
         "xy:y",
-        Some(number_binding(
-            "play.fx.stutter.rateHz",
-            "Rate",
-            1.0,
-            32.0,
-            1.0,
-        )),
+        Some(number_binding("play.fx.stutter.rateHz", "Rate", 1, 32, 1)),
     );
     runner.play_fx_selected = literal_play_fx(
         json!({ "fxType": "stutter", "targetKey": "master", "params": { "rateHz": 8, "depthPct": 100 } }),
@@ -140,16 +134,16 @@ pub(crate) fn xy_fx_param_bindings_emit_live_audio_commands_and_scale_mid_q() {
     runner.xy.x_binding = Some(number_binding(
         "mixer.buses.0.slot3.eq.midQ",
         "Mid Q",
-        25.0,
-        2000.0,
-        25.0,
+        25,
+        2000,
+        25,
     ));
     runner.xy.y_binding = Some(number_binding(
         "mixer.master.slots.0.eq.midQ",
         "Mid Q",
-        25.0,
-        2000.0,
-        25.0,
+        25,
+        2000,
+        25,
     ));
 
     let messages = device_input(&mut runner, json!({ "type": "grid_press", "x": 7, "y": 7 }));
@@ -214,11 +208,11 @@ pub(crate) fn numeric_binding_user_range_maps_values_and_round_trips() {
         key: "instruments.0.mixer.volume".into(),
         label: Some("Volume".into()),
         kind: "number".into(),
-        min: Some(0.0),
-        max: Some(100.0),
-        step: Some(1.0),
-        user_min: Some(20.0),
-        user_max: Some(80.0),
+        min: Some(0),
+        max: Some(100),
+        step: Some(1),
+        user_min: Some(20),
+        user_max: Some(80),
         options: vec![],
         invert: false,
     });
@@ -268,8 +262,8 @@ pub(crate) fn custom_range_invert_equal_and_partial_ranges_are_sanitized() {
     runner.active_play_mode = ActivePlayMode::Page(PlayMode::Xy);
     runner.xy.smoothing_ms = 0;
     let binding = runner.xy.x_binding.as_ref().unwrap();
-    assert_eq!(binding.user_min, Some(10.0));
-    assert_eq!(binding.user_max, Some(90.0));
+    assert_eq!(binding.user_min, Some(10));
+    assert_eq!(binding.user_max, Some(90));
     device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 0 }));
     assert_eq!(runner.instruments[0].volume, 67);
 
@@ -279,7 +273,7 @@ pub(crate) fn custom_range_invert_equal_and_partial_ranges_are_sanitized() {
 
     runner.xy.invert_x = false;
     runner.xy.x_binding.as_mut().unwrap().user_min = None;
-    runner.xy.x_binding.as_mut().unwrap().user_max = Some(60.0);
+    runner.xy.x_binding.as_mut().unwrap().user_max = Some(60);
     runner.refresh_xy_runtime_sources();
     runner.process_modulation_step(false).unwrap();
     assert_eq!(runner.instruments[0].volume, 43);
@@ -287,19 +281,19 @@ pub(crate) fn custom_range_invert_equal_and_partial_ranges_are_sanitized() {
 
 #[test]
 pub(crate) fn a_user_range_outside_the_target_range_is_dropped_and_a_partial_one_clamped() {
-    let ranged = |user_min: Option<f64>, user_max: Option<f64>| {
-        let mut binding = number_binding("mixer.buses.0.pan", "Pan", 0.0, 32.0, 1.0);
+    let ranged = |user_min: Option<i32>, user_max: Option<i32>| {
+        let mut binding = number_binding("mixer.buses.0.pan", "Pan", 0, 32, 1);
         binding.user_min = user_min;
         binding.user_max = user_max;
         sanitize_binding_user_range(&mut binding);
         (binding.user_min, binding.user_max)
     };
-    assert_eq!(ranged(Some(109.0), Some(207.0)), (None, None));
-    assert_eq!(ranged(Some(207.0), Some(109.0)), (None, None));
-    assert_eq!(ranged(Some(40.0), None), (None, None));
-    assert_eq!(ranged(None, Some(-5.0)), (None, None));
-    assert_eq!(ranged(Some(10.0), Some(60.0)), (Some(10.0), Some(32.0)));
-    assert_eq!(ranged(Some(10.0), Some(20.0)), (Some(10.0), Some(20.0)));
+    assert_eq!(ranged(Some(109), Some(207)), (None, None));
+    assert_eq!(ranged(Some(207), Some(109)), (None, None));
+    assert_eq!(ranged(Some(40), None), (None, None));
+    assert_eq!(ranged(None, Some(-5)), (None, None));
+    assert_eq!(ranged(Some(10), Some(60)), (Some(10), Some(32)));
+    assert_eq!(ranged(Some(10), Some(20)), (Some(10), Some(20)));
 }
 
 #[test]
@@ -339,26 +333,24 @@ pub(crate) fn range_rows_edit_xy_and_param_mod_bindings_only() {
     runner.xy.x_binding = Some(number_binding(
         "instruments.0.mixer.volume",
         "Volume",
-        0.0,
-        100.0,
-        1.0,
+        0,
+        100,
+        1,
     ));
-    runner.layers[0].param_mods.x[0] = Some(number_binding(
-        "instruments.0.mixer.pan",
-        "Pan",
-        0.0,
-        32.0,
-        1.0,
-    ));
+    runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] =
+        Some(number_binding("instruments.0.mixer.pan", "Pan", 0, 32, 1));
     runner.rebuild_menu();
 
     assert!(runner.menu.focus_item_key("xy:x.rangeMin"));
     runner.menu.state.editing = true;
     runner.menu.turn(25);
     runner.apply_current_menu_edit().unwrap();
-    assert_eq!(runner.xy.x_binding.as_ref().unwrap().user_min, Some(25.0));
+    assert_eq!(runner.xy.x_binding.as_ref().unwrap().user_min, Some(25));
     assert_eq!(
-        runner.layers[0].param_mods.x[0].as_ref().unwrap().user_min,
+        runner.layers[0].param_mods.slots(ModulationAxis::X)[0]
+            .as_ref()
+            .unwrap()
+            .user_min,
         None
     );
 
@@ -367,8 +359,11 @@ pub(crate) fn range_rows_edit_xy_and_param_mod_bindings_only() {
     runner.menu.turn(-8);
     runner.apply_current_menu_edit().unwrap();
     assert_eq!(
-        runner.layers[0].param_mods.x[0].as_ref().unwrap().user_max,
-        Some(24.0)
+        runner.layers[0].param_mods.slots(ModulationAxis::X)[0]
+            .as_ref()
+            .unwrap()
+            .user_max,
+        Some(24)
     );
     assert_eq!(runner.xy.x_binding.as_ref().unwrap().user_max, None);
 }
@@ -379,7 +374,7 @@ pub(crate) fn aux_numeric_binding_picker_hides_range_rows() {
     runner
         .execute_menu_action(NativeMenuAction::SetParamBinding {
             target: "aux:0:turn".into(),
-            binding: NativeParamBindingSpec {
+            binding: NativeParamBinding {
                 key: "instruments.0.mixer.volume".into(),
                 label: Some("Volume".into()),
                 kind: "number".into(),

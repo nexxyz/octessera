@@ -5,10 +5,7 @@ use crate::protocol::RuntimePlatformEffect;
 mod factory_instrument_load;
 mod platform_action_dispatch;
 
-use super::{
-    derive_instrument_name, native_binding_from_spec, NativeInstrumentSlot,
-    NativeManualSaveRequest, NativeRunner,
-};
+use super::{derive_instrument_name, NativeInstrumentSlot, NativeManualSaveRequest, NativeRunner};
 
 impl NativeRunner {
     pub(super) fn execute_confirmed_action(
@@ -74,7 +71,9 @@ impl NativeRunner {
                 }
             }
             NativeMenuAction::SetParamBinding { target, binding } => {
-                self.set_param_binding_target(&target, Some(native_binding_from_spec(binding)));
+                let mut binding = binding;
+                super::sanitize_binding_user_range(&mut binding);
+                self.set_param_binding_target(&target, Some(binding));
                 Ok(None)
             }
             NativeMenuAction::ClearParamBinding { target } => {

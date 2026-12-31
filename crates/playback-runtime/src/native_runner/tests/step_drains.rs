@@ -116,7 +116,7 @@ pub(super) fn layer_link_on_x(
     field: &str,
     options: &[&str],
 ) {
-    runner.layers[from].param_mods.x[0] = Some(NativeParamBinding {
+    runner.layers[from].param_mods.slots_mut(ModulationAxis::X)[0] = Some(NativeParamBinding {
         key: format!("layers.{to}.link.{field}"),
         label: Some(field.into()),
         kind: "enum".into(),

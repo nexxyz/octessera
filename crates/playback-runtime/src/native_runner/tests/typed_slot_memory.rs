@@ -31,7 +31,7 @@ fn bound_synth() -> NativeRunner {
         turn_key: Some(key.into()),
         press_action: None,
     });
-    runner.xy.x_binding = Some(number_binding(key, "Level", 0.0, 100.0, 1.0));
+    runner.xy.x_binding = Some(number_binding(key, "Level", 0, 100, 1));
     runner.rebuild_menu();
     runner
 }

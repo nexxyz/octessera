@@ -298,11 +298,7 @@ fn every_vibrato_row_is_a_binding_target_and_depth_and_rate_glide_under_an_lfo()
         );
     }
     runner.link_lfos[0].enabled = true;
-    runner.link_lfos[0].target = Some(numeric_binding(
-        "instruments.0.vibrato.depthCents",
-        0.0,
-        100.0,
-    ));
+    runner.link_lfos[0].target = Some(numeric_binding("instruments.0.vibrato.depthCents", 0, 100));
     runner.link_lfos[0].phase_pulses = 3;
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.recompose_lfo_audio(false).unwrap();

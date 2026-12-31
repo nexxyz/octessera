@@ -3,8 +3,8 @@ use super::led_color::LedColor;
 use super::pad::Pad;
 use super::play_pages::{ActivePlayMode, PlayMode};
 use super::{
-    display_index, DisplayTransientPresentation, NativeInstrumentSlot, NativeParamBinding,
-    NativeRunner, TileProbability, GRID_HEIGHT, GRID_WIDTH,
+    display_index, DisplayTransientPresentation, ModulationAxis, NativeInstrumentSlot,
+    NativeParamBinding, NativeRunner, TileProbability, GRID_HEIGHT, GRID_WIDTH,
 };
 use platform_core::palette;
 
@@ -125,17 +125,12 @@ impl NativeRunner {
             self.set_display_led(leds, 0, y, lane);
             self.set_display_led(leds, 1, y, lane);
         }
-        if let Some(binding) = param_mods.x.first().and_then(Option::as_ref) {
-            self.paint_param_mod_axis_slot(leds, binding, &highlighted.key, "x", 0);
-        }
-        if let Some(binding) = param_mods.x.get(1).and_then(Option::as_ref) {
-            self.paint_param_mod_axis_slot(leds, binding, &highlighted.key, "x", 1);
-        }
-        if let Some(binding) = param_mods.y.first().and_then(Option::as_ref) {
-            self.paint_param_mod_axis_slot(leds, binding, &highlighted.key, "y", 0);
-        }
-        if let Some(binding) = param_mods.y.get(1).and_then(Option::as_ref) {
-            self.paint_param_mod_axis_slot(leds, binding, &highlighted.key, "y", 1);
+        for axis in [ModulationAxis::X, ModulationAxis::Y] {
+            for (slot, binding) in param_mods.slots(axis).iter().enumerate() {
+                if let Some(binding) = binding {
+                    self.paint_param_mod_axis_slot(leds, binding, &highlighted.key, axis, slot);
+                }
+            }
         }
         self.set_display_led(leds, 0, 0, LedColor::WHITE);
         self.set_display_led(leds, 1, 1, LedColor::WHITE);
@@ -146,7 +141,7 @@ impl NativeRunner {
         leds: &mut [LedColor],
         binding: &NativeParamBinding,
         highlighted_key: &str,
-        axis: &str,
+        axis: ModulationAxis,
         slot: usize,
     ) {
         let color = if binding.invert {
@@ -159,7 +154,7 @@ impl NativeRunner {
         } else {
             color.dim(3)
         };
-        if axis == "x" {
+        if axis == ModulationAxis::X {
             for x in 0..GRID_WIDTH {
                 self.set_display_led(leds, x, slot, color);
             }

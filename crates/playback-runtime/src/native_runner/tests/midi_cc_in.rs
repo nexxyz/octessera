@@ -282,7 +282,7 @@ fn mappings_round_trip_through_a_saved_patch_and_load_without_input() {
     assert_eq!((mapping.cc, mapping.channel), (74, 16));
     let target = mapping.target.as_ref().unwrap();
     assert_eq!(target.key, "instruments.0.velocityScalePct");
-    assert_eq!(target.user_max, Some(120.0));
+    assert_eq!(target.user_max, Some(120));
     assert!(target.invert);
     assert_eq!(mapping.last_value, None);
     assert!(!loaded

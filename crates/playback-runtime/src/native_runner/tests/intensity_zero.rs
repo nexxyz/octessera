@@ -45,7 +45,7 @@ fn an_event_at_intensity_0_starts_no_note_and_ends_its_tiles_note() {
 #[test]
 fn a_silent_tiles_release_lets_another_tiles_press_of_its_pitch_sound() {
     let mut runner = keys_layers(true);
-    runner.layers[0].link.x.pitch_steps = 0;
+    runner.layers[0].link.x_steps = 0;
     runner.layers[0].link.intensity.offset = -40;
     runner.refresh_all_layer_links();
     let played = ons_at(&mut runner, &[((2, 3), 96), ((5, 3), 30)]);
@@ -206,8 +206,8 @@ fn a_live_press_at_intensity_0_ends_the_note_its_tile_holds() {
 fn a_silent_tap_on_a_scan_ends_no_other_tiles_note_of_its_pitch() {
     let mut runner = keys_layers(true);
     scan_layer(&mut runner, 0);
-    runner.layers[0].link.x.pitch_steps = 0;
-    runner.layers[0].link.y.pitch_steps = 0;
+    runner.layers[0].link.x_steps = 0;
+    runner.layers[0].link.y_steps = 0;
     runner.refresh_all_layer_links();
     let finger = |x: usize, down: bool| {
         let kind = if down { "grid_press" } else { "grid_release" };
@@ -242,7 +242,7 @@ fn a_silent_press_of_a_tile_let_go_ends_no_other_tiles_note_whatever_the_other_r
     );
     for actions in [[on, none, off], [on, none, none]] {
         let mut runner = keys_layers(true);
-        runner.layers[0].link.x.pitch_steps = 0;
+        runner.layers[0].link.x_steps = 0;
         set_actions(&mut runner, 0, actions);
         runner.refresh_all_layer_links();
         finger(&mut runner, 2, true);
@@ -286,7 +286,7 @@ fn a_silent_press_of_a_tile_let_go_while_unstamped_ends_no_other_tiles_note() {
     for step_quantize in [false, true] {
         let what = format!("step quantize {step_quantize}");
         let mut runner = keys_layers(true);
-        runner.layers[0].link.x.pitch_steps = 0;
+        runner.layers[0].link.x_steps = 0;
         runner.refresh_all_layer_links();
         let step = runner.step_pulses_for_layer(0);
         let quantize = "layers.0.build.keys.quantize";
@@ -329,7 +329,7 @@ fn a_silent_press_of_a_tile_let_go_after_a_scan_ends_no_other_tiles_note() {
             for held_through in [true, false] {
                 let what = format!("{lanes:?} {actions:?} held {held_through}");
                 let mut runner = keys_layers(true);
-                runner.layers[0].link.x.pitch_steps = 0;
+                runner.layers[0].link.x_steps = 0;
                 runner.layers[0].link.scan_lanes = lanes;
                 set_actions(&mut runner, 0, actions);
                 scan_layer(&mut runner, 0);
@@ -353,7 +353,7 @@ fn a_silent_press_of_a_tile_let_go_after_a_scan_ends_no_other_tiles_note() {
 #[test]
 fn a_silent_press_after_the_scan_is_turned_off_ends_no_other_tiles_note() {
     let mut runner = keys_layers(true);
-    runner.layers[0].link.x.pitch_steps = 0;
+    runner.layers[0].link.x_steps = 0;
     scan_layer(&mut runner, 0);
     runner.transport.transport = RuntimeTransportState::Playing;
     let step = runner.step_pulses_for_layer(0);
@@ -371,7 +371,7 @@ fn a_silent_press_after_the_scan_is_turned_off_ends_no_other_tiles_note() {
 #[test]
 fn a_scan_crossing_a_drained_tile_at_intensity_0_ends_no_other_tiles_note() {
     let mut runner = keys_layers(true);
-    runner.layers[0].link.x.pitch_steps = 0;
+    runner.layers[0].link.x_steps = 0;
     set_actions(
         &mut runner,
         0,

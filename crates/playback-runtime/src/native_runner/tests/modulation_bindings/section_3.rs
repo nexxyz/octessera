@@ -60,9 +60,9 @@ pub(crate) fn config_payload_includes_complete_sample_and_fx_param_shapes() {
 #[test]
 pub(crate) fn interactive_exclusive_claim_conflict_is_transactional() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    let exclusive = numeric_binding("mixer.buses.0.slot1.delay.timeMs", 0.0, 2000.0);
+    let exclusive = numeric_binding("mixer.buses.0.slot1.delay.timeMs", 0, 2000);
     runner.set_param_binding_target("param:0:x:0", Some(exclusive.clone()));
-    assert!(runner.layers[0].param_mods.x[0].is_some());
+    assert!(runner.layers[0].param_mods.slots(ModulationAxis::X)[0].is_some());
     assert!(runner.menu.focus_item_key("param:0:y:0"));
     let before_payload = runner.config_payload();
     let before_revision = runner.config_revision;
@@ -72,7 +72,7 @@ pub(crate) fn interactive_exclusive_claim_conflict_is_transactional() {
 
     runner.set_param_binding_target("param:0:y:0", Some(exclusive));
 
-    assert!(runner.layers[0].param_mods.y[0].is_none());
+    assert!(runner.layers[0].param_mods.slots(ModulationAxis::Y)[0].is_none());
     assert_eq!(runner.config_payload(), before_payload);
     assert_eq!(runner.config_revision, before_revision);
     assert_eq!(runner.dirty_revision, before_dirty);
@@ -140,7 +140,7 @@ pub(crate) fn physical_layer_and_play_xy_assignments_refresh_and_round_trip() {
     }
 
     assert_eq!(
-        runner.layers[0].param_mods.x[0]
+        runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0]
             .as_ref()
             .map(|binding| binding.key.as_str()),
         Some("instruments.0.mixer.volume")
@@ -158,7 +158,7 @@ pub(crate) fn physical_layer_and_play_xy_assignments_refresh_and_round_trip() {
         .apply_config_payload(runner.config_payload())
         .unwrap();
     assert_eq!(
-        restored.layers[0].param_mods.x[0]
+        restored.layers[0].param_mods.slots_mut(ModulationAxis::X)[0]
             .as_ref()
             .map(|binding| binding.key.as_str()),
         Some("instruments.0.mixer.volume")

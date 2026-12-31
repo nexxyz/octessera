@@ -9,8 +9,8 @@ use super::super::menu_apply::fast_values::parse_indexed_key;
 use super::super::modulation::value::{binding_normalized, quantize_binding_value};
 use super::super::toast::text::bank_head;
 use super::super::{
-    aux_turn_binding_spec, param_binding_from_payload, param_binding_payload,
-    param_binding_spec_from_native, NativeParamBinding, NativeRunner, GRID_HEIGHT, GRID_WIDTH,
+    aux_turn_binding_spec, param_binding_from_payload, param_binding_payload, NativeParamBinding,
+    NativeRunner, GRID_HEIGHT, GRID_WIDTH,
 };
 use super::fader_tiles::{NativeFaderTile, NativeFaderTileMapping};
 use crate::native_menu::NativeFadersConfig;
@@ -173,11 +173,7 @@ impl NativeFaders {
 
     pub(in crate::native_runner) fn menu_config(&self) -> NativeFadersConfig {
         NativeFadersConfig {
-            targets: self.sliders.each_ref().map(|sides| {
-                sides
-                    .each_ref()
-                    .map(|side| side.as_ref().map(param_binding_spec_from_native))
-            }),
+            targets: self.sliders.clone(),
             action_cols: self.action_cols,
             tile_type: self.draft.kind.wire_name().into(),
             tile_actions: self.draft.actions.clone(),

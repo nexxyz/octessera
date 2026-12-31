@@ -5,7 +5,6 @@
 use super::hidden_bound_rows::{runner_in, CONTEXTS, PREFIXES};
 use super::*;
 use crate::native_menu::{NativeMenuItem, NativeMenuModel};
-use crate::native_runner::binding_specs::native_binding_from_spec;
 use crate::MidiControlChange;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -14,7 +13,7 @@ fn offered(runner: &NativeRunner) -> BTreeMap<String, NativeParamBinding> {
     offered_bindings(&runner.menu.browsable_root(), &mut offered);
     offered
         .into_iter()
-        .map(|binding| (binding.key.clone(), native_binding_from_spec(binding)))
+        .map(|binding| (binding.key.clone(), stored_binding(binding)))
         .collect()
 }
 
@@ -150,9 +149,9 @@ fn sweep(mut runner: NativeRunner, prefixes: &[&str], moved: &mut Moved) {
         }
         runner.midi_cc_mappings[0].target = None;
         scan(&mut runner, &link);
-        runner.layers[0].param_mods.x[0] = Some(binding.clone());
+        runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] = Some(binding.clone());
         let behind = play_and_draw(&mut runner, key, play_a_pass);
-        runner.layers[0].param_mods.x[0] = None;
+        runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] = None;
         if behind {
             moved.by_slot.insert(key.clone());
         }
@@ -240,8 +239,10 @@ fn an_intensity_slot_a_live_press_or_a_key_moves_leaves_the_menu_waiting() {
     runner.midi.notes_in = true;
     runner.rebuild_menu();
     runner.transport.transport = RuntimeTransportState::Playing;
-    runner.layers[0].param_mods.intensity[0] = offered(&runner).remove("instruments.1.type");
-    assert!(runner.layers[0].param_mods.intensity[0].is_some());
+    runner.layers[0]
+        .param_mods
+        .slots_mut(ModulationAxis::Intensity)[0] = offered(&runner).remove("instruments.1.type");
+    assert!(runner.layers[0].param_mods.slots(ModulationAxis::Intensity)[0].is_some());
     let press = HostMessage::DeviceInput {
         input: json!({ "type": "grid_press", "x": 2, "y": 3 }),
         request_snapshot: Some(false),

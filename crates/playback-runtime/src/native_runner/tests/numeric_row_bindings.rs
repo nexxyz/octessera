@@ -45,7 +45,7 @@ pub(super) fn modulate_to_max(
     binding: NativeParamBinding,
 ) -> Vec<RuntimeAudioCommand> {
     runner.outbox.drain_audio_commands();
-    runner.layers[0].param_mods.x[0] = Some(binding);
+    runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] = Some(binding);
     runner.apply_runtime_modulation(
         &[platform_core::TileTriggerIntent {
             x: 7,
@@ -120,10 +120,7 @@ fn modulated_fm_and_pluck_rows_send_their_engine_command() {
         else {
             panic!("{key} is not a number row");
         };
-        let commands = modulate_to_max(
-            &mut runner,
-            numeric_binding(&key, f64::from(min), f64::from(max)),
-        );
+        let commands = modulate_to_max(&mut runner, numeric_binding(&key, min, max));
         let sent = commands.iter().find_map(|command| match command {
             RuntimeAudioCommand::SetFmParam { path, value, .. } if voice == "fm" => {
                 Some((path.clone(), *value))
@@ -151,7 +148,7 @@ fn modulated_fm_and_pluck_rows_send_their_engine_command() {
 #[test]
 fn a_modulated_fm_ratio_rebuilds_the_voice_and_a_modulated_gate_stays_in_the_runner() {
     let mut runner = oneshot_runner("fm");
-    let mut ratio = numeric_binding("instruments.0.fm.ratio", 0.0, 7.0);
+    let mut ratio = numeric_binding("instruments.0.fm.ratio", 0, 7);
     ratio.kind = "enum".into();
     ratio.options = FM_RATIOS.iter().map(|ratio| ratio.to_string()).collect();
     let commands = modulate_to_max(&mut runner, ratio);
@@ -163,7 +160,7 @@ fn a_modulated_fm_ratio_rebuilds_the_voice_and_a_modulated_gate_stays_in_the_run
     let mut runner = oneshot_runner("synth");
     let commands = modulate_to_max(
         &mut runner,
-        numeric_binding("instruments.0.gateMs", 10.0, 2000.0),
+        numeric_binding("instruments.0.gateMs", 10, 2000),
     );
     assert_eq!(runner.instruments[0].gate.ms, 2000);
     assert!(!commands.iter().any(|command| matches!(

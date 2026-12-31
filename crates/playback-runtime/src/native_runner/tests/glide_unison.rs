@@ -178,7 +178,7 @@ fn every_row_is_a_binding_target_time_and_detune_numeric_voices_max_voices_and_m
         );
     }
     runner.link_lfos[0].enabled = true;
-    runner.link_lfos[0].target = Some(numeric_binding("instruments.0.glide.timeMs", 0.0, 2000.0));
+    runner.link_lfos[0].target = Some(numeric_binding("instruments.0.glide.timeMs", 0, 2000));
     runner.link_lfos[0].phase_pulses = 3;
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.recompose_lfo_audio(false).unwrap();

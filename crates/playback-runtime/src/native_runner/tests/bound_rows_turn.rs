@@ -100,11 +100,11 @@ fn an_aux_turns_every_row_it_takes_outside_build_and_the_instruments() {
     link.arp.mode = ArpMode::Custom;
     link.scan_mode = ScanMode::Scanning;
     link.scan_sections = 4;
-    for lanes in [&mut link.x, &mut link.y] {
-        lanes.velocity.enabled = true;
-        lanes.filter_cutoff.enabled = true;
+    for axis in [ModulationAxis::X, ModulationAxis::Y] {
+        link.lane_mut(axis, LaneKind::Velocity).enabled = true;
+        link.lane_mut(axis, LaneKind::FilterCutoff).enabled = true;
     }
-    runner.layers[0].param_mods.x[0] = Some(volume_binding());
+    runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] = Some(volume_binding());
     for lfo in &mut runner.link_lfos {
         lfo.target = Some(volume_binding());
     }

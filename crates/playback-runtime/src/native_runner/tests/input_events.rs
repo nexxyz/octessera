@@ -418,12 +418,12 @@ pub(crate) fn link_scan_menu_keeps_only_the_scan_line_rows() {
 }
 
 fn bind_x_to_instrument_volume(runner: &mut NativeRunner) {
-    runner.layers[0].param_mods.x[0] = Some(number_binding(
+    runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] = Some(number_binding(
         "instruments.0.mixer.volume",
         "Volume",
-        0.0,
-        100.0,
-        1.0,
+        0,
+        100,
+        1,
     ));
 }
 

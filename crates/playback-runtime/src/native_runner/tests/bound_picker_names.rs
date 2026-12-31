@@ -15,7 +15,7 @@ const PICKERS: [&str; 3] = [
 ];
 
 fn bind_everywhere(runner: &mut NativeRunner, key: &str) {
-    let binding = number_binding(key, "Saved long ago", 0.0, 100.0, 1.0);
+    let binding = number_binding(key, "Saved long ago", 0, 100, 1);
     runner.midi_cc_mappings[0].target = Some(binding.clone());
     runner.link_lfos[0].target = Some(binding.clone());
     runner.faders.sliders[0][0] = Some(binding);
@@ -54,10 +54,9 @@ fn a_layer_behavior_change_names_its_bound_pickers_again() {
     runner.select_layer_behavior(2, "brain").unwrap();
     bind_everywhere(&mut runner, key);
     assert_eq!(assert_pickers_name(&runner, key), "L3 Count");
-    let stale = number_binding(key, "Stale", 0.0, 100.0, 1.0);
+    let stale = number_binding(key, "Stale", 0, 100, 1);
     for picker in PICKERS {
-        let spec = super::super::param_binding_spec_from_native(&stale);
-        runner.menu.show_param_binding(picker, Some(&spec));
+        runner.menu.show_param_binding(picker, Some(&stale));
     }
 
     runner.select_layer_behavior(2, "life").unwrap();
@@ -71,10 +70,9 @@ fn an_instrument_kind_change_names_its_bound_pickers_again() {
     let key = "instruments.0.mixer.volume";
     bind_everywhere(&mut runner, key);
     let name = assert_pickers_name(&runner, key);
-    let stale = number_binding(key, "Stale", 0.0, 100.0, 1.0);
+    let stale = number_binding(key, "Stale", 0, 100, 1);
     for picker in PICKERS {
-        let spec = super::super::param_binding_spec_from_native(&stale);
-        runner.menu.show_param_binding(picker, Some(&spec));
+        runner.menu.show_param_binding(picker, Some(&stale));
     }
 
     set_menu_enum(&mut runner, "instruments.0.type", "fm");
@@ -113,7 +111,7 @@ fn flips_leave_every_bound_picker_as_a_fresh_menu_names_it() {
         "transport.bpm",
     ];
     for (index, key) in keys.into_iter().enumerate() {
-        let binding = number_binding(key, "Saved long ago", 0.0, 100.0, 1.0);
+        let binding = number_binding(key, "Saved long ago", 0, 100, 1);
         runner.midi_cc_mappings[index].target = Some(binding.clone());
         runner.faders.sliders[index][1] = Some(binding);
     }

@@ -257,16 +257,20 @@ pub(super) fn fuzz_runner(seed: u64) -> (NativeRunner, Vec<RunnerMessage>) {
     // The keyboards' wheels move a lane of each kind, the plain layer's none.
     for layer in (0..WANDERER).filter(|layer| *layer != PLAIN) {
         let link = &mut runner.layers[layer].link;
-        link.mod_wheel[LaneKind::FilterCutoff as usize].enabled = true;
-        link.mod_wheel[LaneKind::Bend as usize].enabled = true;
-        link.pressure[LaneKind::Velocity as usize].enabled = true;
-        link.pressure[LaneKind::FilterResonance as usize].enabled = true;
+        link.lane_mut(ModulationAxis::ModWheel, LaneKind::FilterCutoff)
+            .enabled = true;
+        link.lane_mut(ModulationAxis::ModWheel, LaneKind::Bend)
+            .enabled = true;
+        link.lane_mut(ModulationAxis::Pressure, LaneKind::Velocity)
+            .enabled = true;
+        link.lane_mut(ModulationAxis::Pressure, LaneKind::FilterResonance)
+            .enabled = true;
     }
     runner.layers[LIFE].link.note_preview = false;
     let plain = &mut runner.layers[PLAIN].link;
     plain.scale = "chromatic".into();
     (plain.lowest_note, plain.highest_note, plain.starting_note) = (0, 127, 36);
-    (plain.x.pitch_steps, plain.y.pitch_steps) = (1, 8);
+    (plain.x_steps, plain.y_steps) = (1, 8);
     let delays = crate::timing_units::LinkDelay::ALL;
     let delay = delays[(seed_option(seed, 1, 4) * 3) as usize];
     plain.stamp_every_tile(delay.wire_name(), 0);
@@ -320,7 +324,7 @@ pub(super) fn fuzz_runner(seed: u64) -> (NativeRunner, Vec<RunnerMessage>) {
         link.scan_lanes = ScanLanes::Poly;
         link.scan_axis = ScanAxis::Columns;
         link.scan_sections = 1;
-        link.x.pitch_steps = 0;
+        link.x_steps = 0;
     }
     if stamps_notes(seed) {
         stamp_notes(&mut runner, seed);

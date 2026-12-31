@@ -1,8 +1,10 @@
 use super::defaults::default_link_layer;
+use super::lane_sources::{LaneKind, TILE_SOURCES};
 use super::modulation::tile_routing::{LayerLanes, TilePlace};
-use super::state_link::{NativeLinkLayer, NativeParamMods};
+use super::state_link::NativeLinkLayer;
 use super::trigger_probability::{TileProbabilityMap, FULL_PROBABILITY_MAP};
 use super::wheels::WheelPositions;
+use super::NativeParamMods;
 use super::TriggerProbabilityMode;
 use platform_core::{NativeLayerEngine, TileTriggerIntent};
 use serde_json::Value;
@@ -75,17 +77,15 @@ impl NativeLayer {
 
     /// Whether a wheel has moved or a tile moves its filter.
     pub(super) fn keeps_played_tile(&self) -> bool {
-        let (x, y, intensity) = (&self.link.x, &self.link.y, &self.link.intensity);
         self.wheels.moved()
-            || [
-                &x.filter_cutoff,
-                &x.filter_resonance,
-                &y.filter_cutoff,
-                &y.filter_resonance,
-            ]
-            .into_iter()
-            .chain([&intensity.filter_cutoff, &intensity.filter_resonance])
-            .any(|lane| lane.enabled)
+            || [LaneKind::FilterCutoff, LaneKind::FilterResonance]
+                .into_iter()
+                .any(|kind| {
+                    self.link
+                        .averaged_lanes_on(kind, TILE_SOURCES)
+                        .next()
+                        .is_some()
+                })
     }
 
     /// Its value lanes as they play now.

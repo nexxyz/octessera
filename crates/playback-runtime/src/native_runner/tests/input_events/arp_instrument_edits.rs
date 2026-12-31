@@ -115,12 +115,12 @@ fn a_binding_on_an_instruments_channel_or_type_releases_its_keys_like_the_menu()
 #[test]
 fn a_binding_from_a_steps_modulation_ends_the_key_at_the_layers_next_event() {
     let mut runner = midi_inst_arp();
-    runner.layers[0].param_mods.x[0] = Some(number_binding(
+    runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] = Some(number_binding(
         "instruments.0.midi.channel",
         "Channel",
-        1.0,
-        16.0,
-        1.0,
+        1,
+        16,
+        1,
     ));
     let landed = play_held(&mut runner, vec![note_on(60)]);
     let at_column = |x| platform_core::TileTriggerIntent {

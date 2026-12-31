@@ -159,7 +159,9 @@ const TILE_PATHS: [(&str, usize, Path); 11] = [
 const UNMOVED: u8 = 3;
 
 fn bind_slot(runner: &mut NativeRunner) {
-    runner.layers[0].param_mods.intensity[0] = Some(volume_binding());
+    runner.layers[0]
+        .param_mods
+        .slots_mut(ModulationAxis::Intensity)[0] = Some(volume_binding());
     runner.instruments[0].volume = UNMOVED;
 }
 
@@ -222,10 +224,10 @@ fn a_notes_in_key_plays_its_velocity_through_amount_and_offset() {
             scale(&mut runner, amount, offset);
             bind_slot(&mut runner);
             let mods = &mut runner.layers[0].param_mods;
-            for (slots, instrument) in [(&mut mods.x, 1), (&mut mods.y, 2)] {
+            for (axis, instrument) in [(ModulationAxis::X, 1), (ModulationAxis::Y, 2)] {
                 let mut binding = volume_binding();
                 binding.key = binding.key.replace(".0.", &format!(".{instrument}."));
-                slots[0] = Some(binding);
+                mods.slots_mut(axis)[0] = Some(binding);
             }
             runner.instruments[1].volume = UNMOVED;
             runner.instruments[2].volume = UNMOVED;
@@ -362,7 +364,7 @@ fn tiles_merged_on_one_key_play_the_loudest() {
                 release(&mut runner, (x, TILE.1));
             }
         }
-        runner.layers[0].link.x.pitch_steps = 0;
+        runner.layers[0].link.x_steps = 0;
         scale(&mut runner, amount, offset);
         bind_slot(&mut runner);
         let velocities = velocity.into_iter().collect::<Vec<_>>();

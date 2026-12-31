@@ -9,7 +9,10 @@ use super::*;
 /// A MIDI Inst. on slot 0 whose layer's Y Bend lane bent its channel from the top row's tile.
 pub(super) fn lane_bent() -> NativeRunner {
     let mut runner = midi_inst_runner();
-    runner.layers[0].link.y.bend.enabled = true;
+    runner.layers[0]
+        .link
+        .lane_mut(ModulationAxis::Y, LaneKind::Bend)
+        .enabled = true;
     runner.rebuild_menu();
     let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 7 }));
     device_input(
@@ -112,7 +115,10 @@ fn a_menu_edit_moving_a_lane_bent_midi_inst_slot_centers_its_old_channel() {
 #[test]
 fn a_bend_lane_sends_no_bend_to_a_midi_drum() {
     let mut rig = super::midi_drum::Rig::midi_drum();
-    rig.runner.layers[0].link.y.bend.enabled = true;
+    rig.runner.layers[0]
+        .link
+        .lane_mut(ModulationAxis::Y, LaneKind::Bend)
+        .enabled = true;
     rig.runner.rebuild_menu();
     rig.assign(2, -10);
     rig.press(2, 7);
@@ -139,7 +145,10 @@ fn an_internal_slots_lane_bend_follows_its_bend_range_and_its_send_midi_copy() {
         let mut runner = super::midi_note_in::keyboard_runner("keys");
         runner.instruments[0].kind = InstrumentType::Synth;
         runner.instruments[0].bend_range = range;
-        runner.layers[0].link.y.bend.enabled = true;
+        runner.layers[0]
+            .link
+            .lane_mut(ModulationAxis::Y, LaneKind::Bend)
+            .enabled = true;
         runner.rebuild_menu();
         let press = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 7 }));
         let audio: Vec<_> = press
@@ -184,7 +193,10 @@ pub(super) fn internal_lane_runner() -> NativeRunner {
     let mut runner = super::midi_note_in::keyboard_runner("keys");
     runner.instruments[0].kind = InstrumentType::Synth;
     runner.instruments[0].bend_range = 12;
-    runner.layers[0].link.y.bend.enabled = true;
+    runner.layers[0]
+        .link
+        .lane_mut(ModulationAxis::Y, LaneKind::Bend)
+        .enabled = true;
     runner.rebuild_menu();
     runner
 }

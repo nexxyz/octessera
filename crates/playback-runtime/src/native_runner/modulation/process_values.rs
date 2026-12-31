@@ -6,12 +6,12 @@ use super::target::{TargetMode, TargetValueKind};
 pub(super) fn user_binding_range(binding: &NativeParamBinding) -> Option<(f64, f64)> {
     let min = binding.user_min.or(binding.min)?;
     let max = binding.user_max.or(binding.max)?;
-    Some((min.min(max), min.max(max)))
+    Some((f64::from(min.min(max)), f64::from(min.max(max))))
 }
 
-pub(super) fn canonical_clamp(min: Option<f64>, max: Option<f64>, value: f64) -> f64 {
+pub(super) fn canonical_clamp(min: Option<i32>, max: Option<i32>, value: f64) -> f64 {
     match (min, max) {
-        (Some(min), Some(max)) => value.clamp(min.min(max), min.max(max)),
+        (Some(min), Some(max)) => value.clamp(f64::from(min.min(max)), f64::from(min.max(max))),
         _ => value,
     }
 }
@@ -30,7 +30,7 @@ pub(super) fn numeric_sample(
 
 /// The whole menu step a held value is played and saved as.
 fn stepped_binding_value(binding: &NativeParamBinding, value: f64) -> f64 {
-    match binding.step.filter(|step| *step > 0.0) {
+    match binding.step.filter(|step| *step > 0).map(f64::from) {
         Some(step) => canonical_clamp(binding.min, binding.max, (value / step).round() * step),
         None => value,
     }

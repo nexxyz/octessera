@@ -25,7 +25,10 @@ impl Rig {
         runner.instruments[0].note_behavior = NoteBehavior::Hold;
         runner.instruments[0].midi_enabled = kind == "midi";
         runner.instruments[0].midi_channel = MIDI_CHANNEL + 1;
-        runner.layers[0].link.x.filter_cutoff.enabled = true;
+        runner.layers[0]
+            .link
+            .lane_mut(ModulationAxis::X, LaneKind::FilterCutoff)
+            .enabled = true;
         runner.test_set_midi_enabled(true);
         runner.midi.clock_out_enabled = true;
         runner.midi.output_id = Some("out-1".into());
@@ -290,7 +293,10 @@ fn send_to_midi_row_shows_its_help_and_survives_a_system_save() {
 #[test]
 fn filter_lanes_switched_off_send_an_internal_slots_midi_copy_its_middle() {
     let mut rig = Rig::new("synth");
-    rig.runner.layers[0].link.x.filter_resonance.enabled = true;
+    rig.runner.layers[0]
+        .link
+        .lane_mut(ModulationAxis::X, LaneKind::FilterResonance)
+        .enabled = true;
     rig.runner.rebuild_menu();
     rig.turn_send_to_midi(1);
     rig.press_tile();
@@ -320,7 +326,9 @@ fn a_filter_lane_switched_off_leaves_the_midi_copy_to_the_value_another_layer_pl
     other.activate.slot = 0;
     other.stable.slot = 0;
     other.deactivate.slot = 0;
-    other.x.filter_cutoff.enabled = true;
+    other
+        .lane_mut(ModulationAxis::X, LaneKind::FilterCutoff)
+        .enabled = true;
     rig.runner.refresh_all_layer_links();
     rig.runner.rebuild_menu();
     rig.turn_send_to_midi(1);

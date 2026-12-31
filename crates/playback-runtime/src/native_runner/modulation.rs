@@ -75,7 +75,7 @@ impl NativeRunner {
         let Some(layer) = self.layers.get(layer_index) else {
             return false;
         };
-        let bindings = layer.param_mods.slots(axis).to_vec();
+        let bindings = layer.param_mods.slots(axis).clone();
         let mut moved = false;
         for (slot, binding) in bindings.into_iter().enumerate() {
             let source = ModulationSourceId::layer_axis(layer_index, axis, slot)
@@ -313,19 +313,19 @@ pub(super) fn parse_layer_algorithm_step_binding_key(key: &str) -> Option<usize>
         .flatten()
 }
 
-pub(super) fn param_mod_grid_targets(x: usize, y: usize) -> Vec<(&'static str, usize)> {
+pub(super) fn param_mod_grid_targets(x: usize, y: usize) -> Vec<(ModulationAxis, usize)> {
     if x == 0 && y == 0 {
-        return vec![("x", 0), ("y", 0)];
+        return vec![(ModulationAxis::X, 0), (ModulationAxis::Y, 0)];
     }
     if x == 1 && y == 1 {
-        return vec![("x", 1), ("y", 1)];
+        return vec![(ModulationAxis::X, 1), (ModulationAxis::Y, 1)];
     }
     let mut targets = Vec::new();
     if y == 0 || y == 1 {
-        targets.push(("x", y));
+        targets.push((ModulationAxis::X, y));
     }
     if x == 0 || x == 1 {
-        targets.push(("y", x));
+        targets.push((ModulationAxis::Y, x));
     }
     targets
 }

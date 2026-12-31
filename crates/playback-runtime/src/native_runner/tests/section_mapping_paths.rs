@@ -268,7 +268,7 @@ fn every_section_of_a_scan_plays_the_first_ones_note_either_way_round() {
                     let link = &mut runner.layers[0].link;
                     link.scan_direction = direction;
                     link.scan_lanes = ScanLanes::Mono;
-                    (link.x.pitch_steps, link.y.pitch_steps) = (2, 3);
+                    (link.x_steps, link.y_steps) = (2, 3);
                     repeat_sections(&mut runner, axis, sections);
                     set_actions(&mut runner, 0, ON_OFF);
                     grid_tap(&mut runner, x, y);

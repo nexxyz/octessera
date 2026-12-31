@@ -107,8 +107,8 @@ impl Run {
     /// is bound for that CC alone.
     fn send_page_cc(&mut self, at: &str, key: &str, value: &Value) {
         let mut binding = match value.as_f64() {
-            Some(number) => numeric_binding(key, number, number),
-            None => numeric_binding(key, 0.0, 1.0),
+            Some(number) => numeric_binding(key, number as i32, number as i32),
+            None => numeric_binding(key, 0, 1),
         };
         if value.is_boolean() {
             binding.kind = "bool".into();

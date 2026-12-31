@@ -40,7 +40,7 @@ pub(super) fn keyboard_runner(behavior: &str) -> NativeRunner {
         let link = &mut runner.layers[layer].link;
         link.scale = "chromatic".into();
         (link.lowest_note, link.starting_note, link.highest_note) = (0, LOWEST_KEY, 127);
-        (link.x.pitch_steps, link.y.pitch_steps) = (1, GRID_WIDTH as i32);
+        (link.x_steps, link.y_steps) = (1, GRID_WIDTH as i32);
     }
     runner.refresh_all_layer_links();
     runner.rebuild_menu();

@@ -1,7 +1,6 @@
 use super::super::{compose_system_patch_documents, split_system_patch_documents};
-use super::{added_keys, with_added_keys};
-use crate::native_runner::link_payload::wheel_payload;
-use crate::native_runner::state_link::{bending_wheel_lanes, wheel_lanes};
+use super::{added_keys, default_source, with_added_keys};
+use crate::native_runner::ModulationAxis;
 use serde_json::{json, Value};
 
 /// The value at `path`, reading a `*` step at the first array item that has the rest.
@@ -67,10 +66,10 @@ fn an_added_key_keeps_a_saved_value_and_stays_in_its_own_document() {
         "delayStamps": [], "delayStampTiles": [],
         "scanLanes": "poly",
         "alwaysNoteOff": true,
-        "intensity": super::super::link_payload::intensity_payload(&Default::default()),
-        "pitchWheel": wheel_payload(&bending_wheel_lanes()),
-        "modWheel": wheel_payload(&wheel_lanes()),
-        "pressure": wheel_payload(&wheel_lanes())
+        "intensity": default_source(ModulationAxis::Intensity),
+        "pitchWheel": default_source(ModulationAxis::PitchWheel),
+        "modWheel": default_source(ModulationAxis::ModWheel),
+        "pressure": default_source(ModulationAxis::Pressure)
     });
     assert_eq!(
         with_added_keys(&patch),

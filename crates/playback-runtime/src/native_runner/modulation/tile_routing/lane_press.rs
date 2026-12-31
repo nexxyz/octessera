@@ -55,7 +55,7 @@ fn tile_key(
 fn laned_velocity(intent: &TileTriggerIntent, velocity: u8, lanes: LayerLanes<'_>) -> u8 {
     velocity_against_base(
         velocity_from_intent(intent, lanes).unwrap_or(velocity),
-        lanes.link.intensity.velocity(intent.intensity.max(1)),
+        lanes.link.intensity_velocity(intent.intensity.max(1)),
     )
 }
 

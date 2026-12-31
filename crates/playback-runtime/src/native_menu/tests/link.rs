@@ -1,5 +1,6 @@
 use super::*;
 use crate::native_runner::ScanMode;
+use crate::native_runner::{LaneKind, ModulationAxis};
 
 fn layer_item(menu: &NativeMenuModel, index: usize) -> &NativeMenuItem {
     let prefix = format!("L{}:", index + 1);
@@ -173,7 +174,7 @@ pub(crate) fn conditional_rows_follow_scan_lane_and_sampler_state() {
 
     let mut link = link_layer();
     link.scan_mode = ScanMode::Scanning;
-    link.x.velocity.enabled = true;
+    link.lane_mut(ModulationAxis::X, LaneKind::Velocity).enabled = true;
     let instruments = [instrument(InstrumentType::Sampler)];
     let mut cfg = config();
     cfg.link_layers[0] = &link;

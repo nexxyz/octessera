@@ -302,7 +302,7 @@ fn a_drain_waiting_at_play_lets_its_live_keys_go() {
             None,
         )
         .unwrap();
-    runner.layers[0].param_mods.x[0] = Some(NativeParamBinding {
+    runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] = Some(NativeParamBinding {
         key: "layers.0.link.arp.mode".into(),
         label: None,
         kind: "enum".into(),

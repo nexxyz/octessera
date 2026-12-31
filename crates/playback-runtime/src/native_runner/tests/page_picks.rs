@@ -142,7 +142,7 @@ fn every_way_to_pick_a_page_waits_for_the_bar() {
                 select_layer(r, 1);
                 grid_tap(r, 4, 2);
                 select_layer(r, 0);
-                r.layers[1].param_mods.x[0] = Some(x_binding(r, PAGE_X));
+                r.layers[1].param_mods.slots_mut(ModulationAxis::X)[0] = Some(x_binding(r, PAGE_X));
             },
             |r| {
                 internal_pulses(r, 2 * STEP);
@@ -155,7 +155,7 @@ fn every_way_to_pick_a_page_waits_for_the_bar() {
         press_play(&mut runner);
         internal_pulses(&mut runner, 27);
         edit(&mut runner);
-        runner.layers[1].param_mods.x[0] = None;
+        runner.layers[1].param_mods.slots_mut(ModulationAxis::X)[0] = None;
         let picked = shown(&mut runner).unwrap();
         assert!(picked > 1, "{way}");
         assert_eq!(page(&runner), (1, 1), "{way}");

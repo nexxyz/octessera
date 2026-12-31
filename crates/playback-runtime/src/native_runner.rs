@@ -1,6 +1,6 @@
 use crate::native_menu::{
     NativeAuxBindingConfig, NativeLinkLfoConfig, NativeMenuAction, NativeMenuModel,
-    NativeParamBindingSpec, NativeParamModsConfig, NativeSampleAvailability, NativeSamplePlayback,
+    NativeParamBinding, NativeParamMods, NativeSampleAvailability, NativeSamplePlayback,
 };
 #[cfg(test)]
 use crate::protocol::{HostMessage, RunnerMessage, RuntimeAudioCommand, RuntimeStoreResult};
@@ -263,6 +263,7 @@ pub use config_schema_validation::is_valid_fx_string_param;
 pub use config_snapshot::NativeConfigSnapshot;
 pub(crate) use delay_stamps::{DelayStamp, MAX_RETRIGGER_COUNT};
 pub use instrument_type::InstrumentType;
+pub(crate) use lane_sources::{LaneKind, LANE_KIND_COUNT};
 pub(crate) use launch::LaunchAt;
 pub(crate) use link_arp_mode::{ArpMode, ArpSpeed, ArpTiming};
 pub(crate) use link_arp_pattern::{ArpDegrees, ArpDirection, StepVariant, PATTERN_STEPS};
@@ -282,8 +283,8 @@ pub use snapshot::scene::{
 pub use sound_analysis::set_signal_analysis_worker_start;
 pub(crate) use state_instrument_types::{NativeInstrumentSlot, NativeSampleBrowser};
 pub(crate) use state_link::{
-    LaneCurve, NativeLinkArp, NativeLinkAxis, NativeLinkEvent, NativeLinkIntensity,
-    NativeLinkLayer, NativeValueLane, NativeWheelLanes, MAX_INTENSITY_AMOUNT_PCT,
+    LaneCurve, NativeLinkArp, NativeLinkEvent, NativeLinkLayer, NativeValueLane,
+    MAX_INTENSITY_AMOUNT_PCT,
 };
 pub(crate) use state_types::NativeFxBus;
 pub(crate) use synth_config::cutoff_hz_to_display;

@@ -72,13 +72,13 @@ impl Setup {
             ScanMode::None
         };
         runner.refresh_all_layer_links();
-        for (axis, slot) in [(0, 1), (1, 2)] {
+        for (axis, slot) in [(ModulationAxis::X, 1), (ModulationAxis::Y, 2)] {
             let mods = &mut runner.layers[0].param_mods;
             let binding = NativeParamBinding {
                 key: format!("instruments.{slot}.mixer.volume"),
                 ..volume_binding()
             };
-            [&mut mods.x, &mut mods.y][axis][0] = Some(binding);
+            mods.slots_mut(axis)[0] = Some(binding);
         }
         if self.behavior == NativeBehavior::Sequencer && self.has(2) {
             // Low, Med and High are intensities of the tile's own, which Note Preview plays.

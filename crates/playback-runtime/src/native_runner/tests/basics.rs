@@ -110,8 +110,8 @@ pub(crate) fn fresh_native_runner_uses_initial_pulses_defaults() {
     assert_eq!(runner.layers[0].link.scale, "major_pentatonic");
     assert_eq!(runner.layers[0].link.root, "D");
     assert_eq!(runner.layers[0].link.out_of_range, RangeMode::Clamp);
-    assert_eq!(runner.layers[0].link.x.pitch_steps, 0);
-    assert_eq!(runner.layers[0].link.y.pitch_steps, 1);
+    assert_eq!(runner.layers[0].link.x_steps, 0);
+    assert_eq!(runner.layers[0].link.y_steps, 1);
     assert_eq!(runner.display.ui.master_volume, 73);
     assert!(!runner.auto_save_default);
     assert!(runner.layers[0]

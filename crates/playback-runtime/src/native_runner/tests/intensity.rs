@@ -77,12 +77,12 @@ fn runner() -> NativeRunner {
 
 #[test]
 fn the_default_intensity_plays_each_level_as_that_velocity() {
-    let intensity = NativeLinkIntensity::default();
+    let link = NativeLinkLayer::default();
     for value in 1..=127 {
-        assert_eq!(intensity.scale().level(value), value);
-        assert_eq!(intensity.velocity(value), value);
+        assert_eq!(link.intensity.level(value), value);
+        assert_eq!(link.intensity_velocity(value), value);
     }
-    assert_eq!(intensity.scale().level(0), 0);
+    assert_eq!(link.intensity.level(0), 0);
     assert_eq!(DEFAULT_TILE_INTENSITY, 96);
 }
 
@@ -99,14 +99,14 @@ fn amount_scales_and_offset_moves_the_intensity_inside_0_to_127() {
     let mut runner = runner();
     let intensity = &mut runner.layers[0].link.intensity;
     intensity.amount_pct = 50;
-    assert_eq!(intensity.scale().level(96), 48);
+    assert_eq!(intensity.level(96), 48);
     intensity.offset = 20;
-    assert_eq!(intensity.scale().level(96), 68);
+    assert_eq!(intensity.level(96), 68);
     intensity.amount_pct = 200;
-    assert_eq!(intensity.scale().level(96), 127);
+    assert_eq!(intensity.level(96), 127);
     intensity.amount_pct = 100;
     intensity.offset = -100;
-    assert_eq!(intensity.scale().level(96), 0);
+    assert_eq!(intensity.level(96), 0);
     runner.layers[0].link.intensity.offset = 20;
     assert_eq!(velocities(&on_at(&mut runner, (2, 3), 50)), [70]);
 }
@@ -114,7 +114,10 @@ fn amount_scales_and_offset_moves_the_intensity_inside_0_to_127() {
 #[test]
 fn with_the_velocity_lane_off_every_intensity_plays_the_base_velocity() {
     let mut runner = runner();
-    runner.layers[0].link.intensity.velocity.enabled = false;
+    runner.layers[0]
+        .link
+        .lane_mut(ModulationAxis::Intensity, LaneKind::Velocity)
+        .enabled = false;
     assert_eq!(velocities(&on_at(&mut runner, (2, 3), 20)), [96]);
 }
 
@@ -122,9 +125,12 @@ fn with_the_velocity_lane_off_every_intensity_plays_the_base_velocity() {
 fn an_intensity_filter_lane_sends_its_value_with_the_note_and_averages_with_an_x_lane() {
     let mut runner = runner();
     let link = &mut runner.layers[0].link;
-    link.intensity.filter_cutoff.enabled = true;
-    link.intensity.filter_cutoff.from = 0;
-    link.intensity.filter_cutoff.to = 127;
+    link.lane_mut(ModulationAxis::Intensity, LaneKind::FilterCutoff)
+        .enabled = true;
+    link.lane_mut(ModulationAxis::Intensity, LaneKind::FilterCutoff)
+        .from = 0;
+    link.lane_mut(ModulationAxis::Intensity, LaneKind::FilterCutoff)
+        .to = 127;
     let cutoff = |events: &[MusicalEvent]| {
         events.iter().find_map(|event| match event {
             MusicalEvent::Cc {
@@ -138,7 +144,9 @@ fn an_intensity_filter_lane_sends_its_value_with_the_note_and_averages_with_an_x
     let events = on_at(&mut runner, (2, 3), 64);
     assert_eq!(cutoff(&events), Some(64));
     assert!(matches!(events.last(), Some(MusicalEvent::NoteOn { .. })));
-    let x = &mut runner.layers[0].link.x.filter_cutoff;
+    let x = runner.layers[0]
+        .link
+        .lane_mut(ModulationAxis::X, LaneKind::FilterCutoff);
     x.enabled = true;
     x.from = 0;
     x.to = 0;
@@ -148,7 +156,9 @@ fn an_intensity_filter_lane_sends_its_value_with_the_note_and_averages_with_an_x
 #[test]
 fn an_x_velocity_lane_plays_its_value_at_the_default_intensity_and_scales_with_another() {
     let mut runner = runner();
-    let lane = &mut runner.layers[0].link.x.velocity;
+    let lane = runner.layers[0]
+        .link
+        .lane_mut(ModulationAxis::X, LaneKind::Velocity);
     lane.enabled = true;
     lane.from = 1;
     lane.to = 127;
@@ -159,7 +169,9 @@ fn an_x_velocity_lane_plays_its_value_at_the_default_intensity_and_scales_with_a
 #[test]
 fn an_intensity_slot_follows_the_loudest_event_of_the_step() {
     let mut runner = runner();
-    runner.layers[0].param_mods.intensity[0] = Some(volume_binding());
+    runner.layers[0]
+        .param_mods
+        .slots_mut(ModulationAxis::Intensity)[0] = Some(volume_binding());
     let step = [40, 127, 60].map(|intensity| intent_at(&runner, (2, 3), intensity));
     runner.apply_runtime_modulation(&step, 0);
     assert_eq!(runner.instruments[0].volume, 100);
@@ -181,7 +193,9 @@ fn an_intensity_slot_follows_a_live_press_after_amount_and_offset() {
         runner.layers[0].link.note_preview = true;
         runner.layers[0].link.intensity.amount_pct = 50;
         runner.layers[0].link.intensity.offset = 20;
-        runner.layers[0].param_mods.intensity[0] = Some(volume_binding());
+        runner.layers[0]
+            .param_mods
+            .slots_mut(ModulationAxis::Intensity)[0] = Some(volume_binding());
         runner.refresh_all_layer_links();
         let press = json!({ "type": "grid_press", "x": 2, "y": 3 });
         device_input(&mut runner, press);

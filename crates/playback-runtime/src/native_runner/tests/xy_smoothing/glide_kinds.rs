@@ -28,7 +28,10 @@ fn a_number_glides_and_a_choice_a_switch_or_a_name_jumps() {
             runner
                 .apply_layer_behavior_config_deltas(0, &[("pagesX".into(), json!(4))])
                 .unwrap();
-            runner.layers[0].link.y.velocity.enabled = true;
+            runner.layers[0]
+                .link
+                .lane_mut(ModulationAxis::Y, LaneKind::Velocity)
+                .enabled = true;
             runner.rebuild_menu();
             super::super::in_place_menu_actions::press_key(&mut runner, &format!("xy:x.{key}"));
             assert_eq!(runner.xy.x_binding.as_ref().unwrap().key, key);

@@ -3,14 +3,14 @@ use std::time::{Duration, Instant};
 
 mod glide_kinds;
 
-fn volume_binding(step: f64) -> NativeParamBinding {
-    number_binding("instruments.0.mixer.volume", "Volume", 0.0, 100.0, step)
+fn volume_binding(step: i32) -> NativeParamBinding {
+    number_binding("instruments.0.mixer.volume", "Volume", 0, 100, step)
 }
 
 fn runner_with_xy() -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.xy.x_binding = Some(volume_binding(1.0));
-    runner.xy.y_binding = Some(volume_binding(1.0));
+    runner.xy.x_binding = Some(volume_binding(1));
+    runner.xy.y_binding = Some(volume_binding(1));
     runner
 }
 
@@ -222,7 +222,7 @@ pub(crate) fn xy_smoothing_config_replacement_rebases_from_old_duration() {
 pub(crate) fn xy_smoothing_happens_before_target_step_conversion() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.xy.smoothing_ms = 100;
-    runner.xy.x_binding = Some(volume_binding(10.0));
+    runner.xy.x_binding = Some(volume_binding(10));
     runner.instruments[0].volume = 0;
     let start = Instant::now();
 
@@ -301,7 +301,7 @@ pub(crate) fn xy_sample_hold_finishes_an_in_progress_glide() {
 pub(crate) fn xy_smoothing_quantized_steps_dirty_only_changed_persistent_values() {
     let mut runner = runner_with_xy();
     runner.xy.smoothing_ms = 100;
-    runner.xy.x_binding = Some(volume_binding(10.0));
+    runner.xy.x_binding = Some(volume_binding(10));
     runner.xy.y_binding = None;
     runner.instruments[0].volume = 0;
     runner.auto_save_default = true;

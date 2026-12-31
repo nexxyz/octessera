@@ -1,16 +1,12 @@
 use super::{bool_item, group, number_item, wire_enum_item, NativeMenuItem};
 use crate::native_runner::{
-    LaneCurve, ModulationAxis, NativeLinkLayer, NativeValueLane, MAX_INTENSITY_AMOUNT_PCT,
+    LaneCurve, LaneKind, ModulationAxis, NativeLinkLayer, NativeValueLane, LANE_KIND_COUNT,
+    MAX_INTENSITY_AMOUNT_PCT,
 };
 
 const GRID_OFFSET_LIMIT: i32 = 7;
-/// Each kind of lane's name and its key, as `LaneKind` lists them.
-const LANE_ROWS: [(&str, &str); 4] = [
-    ("Velocity", "velocity"),
-    ("Filter Cutoff", "filterCutoff"),
-    ("Filter Res", "filterResonance"),
-    ("Bend", "bend"),
-];
+/// Each kind of lane's name, as `LaneKind` lists them.
+const LANE_LABELS: [&str; LANE_KIND_COUNT] = ["Velocity", "Filter Cutoff", "Filter Res", "Bend"];
 
 /// The group of what follows `source` in a layer's Link, whose keys start with `prefix`: a lane of
 /// each kind, with Grid Offs only on the grid's axes, after Intensity's own Amount and Offset.
@@ -39,9 +35,15 @@ pub(super) fn source_group(
             1,
         ));
     }
-    let lanes = LANE_ROWS.into_iter().zip(sense.lanes(source));
-    children.extend(lanes.map(|((label, key), lane)| {
-        lane_group(label, &format!("{prefix}.{key}"), lane, source.is_on_grid())
+    let lanes = LANE_LABELS.into_iter().zip(LaneKind::ALL);
+    children.extend(lanes.map(|(label, kind)| {
+        let prefix = format!("{prefix}.{}", kind.wire_name());
+        lane_group(
+            label,
+            &prefix,
+            sense.lane(source, kind),
+            source.is_on_grid(),
+        )
     }));
     group(source.label(), children)
 }

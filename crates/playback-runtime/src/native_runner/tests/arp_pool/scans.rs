@@ -33,7 +33,7 @@ fn scanned(
     let link = &mut runner.layers[0].link;
     link.scan_unit = "1/8".into();
     link.scan_lanes = lanes;
-    (link.x.pitch_steps, link.y.pitch_steps) = (0, y_steps);
+    (link.x_steps, link.y_steps) = (0, y_steps);
     link.arp.mode = mode;
     link.arp.speed = ArpSpeed::from_wire_name(speed).unwrap();
     link.arp.octave_spread = 1;
@@ -200,7 +200,7 @@ fn a_note_handed_from_tile_to_tile_keeps_the_patterns_place() {
     for (mode, from_top) in MODES {
         let mut runner = arp_keys(mode, "1/8");
         let link = &mut runner.layers[0].link;
-        link.x.pitch_steps = 0;
+        link.x_steps = 0;
         link.arp.octave_spread = 1;
         runner.refresh_all_layer_links();
         let tile = |kind: &str, x: usize| json!({ "type": format!("grid_{kind}"), "x": x, "y": 2 });

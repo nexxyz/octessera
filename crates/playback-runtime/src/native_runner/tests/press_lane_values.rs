@@ -190,7 +190,10 @@ fn a_merged_octaves_copy_leaves_with_its_own_tiles_lane_values() {
 fn each_chord_strike_octaves_copy_comes_with_its_own_tiles_lane_values() {
     let mut runner = super::arp_pool::arp_keys(ArpMode::ChordStrike, "1/8");
     runner.instruments[0].kind = InstrumentType::Synth;
-    runner.layers[0].link.x.filter_cutoff.enabled = true;
+    runner.layers[0]
+        .link
+        .lane_mut(ModulationAxis::X, LaneKind::FilterCutoff)
+        .enabled = true;
     runner.layers[0].link.arp.octave_spread = 1;
     runner.rebuild_menu();
     super::arp_pool::press(&mut runner, 1);
@@ -228,7 +231,10 @@ fn each_chord_strike_octaves_copy_comes_with_its_own_tiles_lane_values() {
 fn a_press_landing_on_an_emptied_pad_sends_no_lane_values() {
     use super::sampler_tiles::{held_on, intent, route, sampler_runner};
     let mut runner = sampler_runner("hold");
-    runner.layers[0].link.x.filter_cutoff.enabled = true;
+    runner.layers[0]
+        .link
+        .lane_mut(ModulationAxis::X, LaneKind::FilterCutoff)
+        .enabled = true;
     runner.layers[0].link.stamp_every_tile("1/2", 0);
     let on = [Some(intent(1, platform_core::TileTriggerKind::Activate))];
     assert!(route(&mut runner, vec![held_on()], &on).is_empty());
@@ -259,7 +265,10 @@ fn a_release_moves_ahead_of_a_press_and_its_lane_values() {
 #[test]
 fn a_muted_midi_inst_sends_no_lane_values() {
     let mut runner = super::bend_destination::midi_inst_runner();
-    runner.layers[0].link.x.filter_cutoff.enabled = true;
+    runner.layers[0]
+        .link
+        .lane_mut(ModulationAxis::X, LaneKind::FilterCutoff)
+        .enabled = true;
     runner.rebuild_menu();
     let cutoffs = |runner: &mut NativeRunner| {
         let press = device_input(runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));

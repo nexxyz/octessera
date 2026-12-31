@@ -9,7 +9,7 @@ use super::fx::{FX_BUSES_LABEL, GLOBAL_FX_LABEL};
 use super::model_search::{find_item_by_action, find_item_by_key};
 use super::play::play_fx_page_items;
 use super::{
-    NativeMenuAction, NativeMenuConfig, NativeMenuItem, NativeMenuValue, NativeParamBindingSpec,
+    NativeMenuAction, NativeMenuConfig, NativeMenuItem, NativeMenuValue, NativeParamBinding,
 };
 
 /// The target of a parameter picker, whose first row clears its binding.
@@ -26,7 +26,7 @@ pub(super) fn picker_target(item: &NativeMenuItem) -> Option<&str> {
 pub(super) fn show_picker_binding(
     picker: &mut NativeMenuItem,
     target: &str,
-    binding: Option<&NativeParamBindingSpec>,
+    binding: Option<&NativeParamBinding>,
 ) {
     if let Some((prefix, _)) = picker.label.split_once(": ") {
         picker.label = axis_binding_label(prefix, binding);
@@ -115,7 +115,7 @@ fn bound_key(picker: &NativeMenuItem) -> Option<&str> {
 }
 
 /// The binding a picker's Current row holds, which its label and Range rows show too.
-pub(super) fn shown_binding(picker: &NativeMenuItem) -> Option<&NativeParamBindingSpec> {
+pub(super) fn shown_binding(picker: &NativeMenuItem) -> Option<&NativeParamBinding> {
     picker.children.iter().find_map(|row| match &row.value {
         NativeMenuValue::Action(NativeMenuAction::SetParamBinding { binding, .. }) => Some(binding),
         _ => None,

@@ -132,9 +132,9 @@ fn pluck_held_xy_edit_takes_over_and_pick_position_is_next_pluck_only() {
         key: "instruments.0.pluck.brightnessPct".into(),
         label: None,
         kind: "number".into(),
-        min: Some(0.0),
-        max: Some(100.0),
-        step: Some(1.0),
+        min: Some(0),
+        max: Some(100),
+        step: Some(1),
         user_min: None,
         user_max: None,
         options: vec![],
@@ -196,7 +196,7 @@ fn pluck_live_lfo_targets_recompose_as_scalars_without_ring_replacement_commands
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].kind = InstrumentType::Pluck;
     runner.transport.transport = RuntimeTransportState::Playing;
-    for (field, min, max) in [("decayMs", 100.0, 5000.0), ("brightnessPct", 0.0, 100.0)] {
+    for (field, min, max) in [("decayMs", 100, 5000), ("brightnessPct", 0, 100)] {
         let key = format!("instruments.0.pluck.{field}");
         assert!(super::super::modulation::audio::is_live_link_lfo_target(
             &key
@@ -209,7 +209,7 @@ fn pluck_live_lfo_targets_recompose_as_scalars_without_ring_replacement_commands
             kind: "number".into(),
             min: Some(min),
             max: Some(max),
-            step: Some(1.0),
+            step: Some(1),
             user_min: None,
             user_max: None,
             options: vec![],

@@ -53,7 +53,7 @@ pub(super) struct LooperSetup {
     slots: [(&'static str, usize); 3],
     rows: [Option<String>; LOOPER_ROWS.len()],
     rate: Option<String>,
-    bindings: Vec<Option<NativeParamBinding>>,
+    bindings: [Option<NativeParamBinding>; 2],
     mode: Value,
 }
 
@@ -170,7 +170,10 @@ impl Run {
             ],
             rows: LOOPER_ROWS.map(|row| menu_shown(&mut self.runner, &looper_key(row))),
             rate: menu_shown(&mut self.runner, &rate_key),
-            bindings: self.runner.layers[LOOPER].param_mods.x.clone(),
+            bindings: self.runner.layers[LOOPER]
+                .param_mods
+                .slots(ModulationAxis::X)
+                .clone(),
             mode: self.runner.layers[LOOPER].behavior_config["mode"].clone(),
         };
         let runner = &mut self.runner;

@@ -1,14 +1,10 @@
 use super::*;
-use crate::native_menu::NativeParamBindingSpec;
+use crate::native_menu::NativeParamBinding;
 use std::collections::BTreeMap;
 
 const INSTRUMENT_KINDS: &[&str] = &["synth", "fm", "pluck", "drum", "sampler", "midi"];
 
-fn offered_keys(
-    runner: &mut NativeRunner,
-    kind: &str,
-    prefix: &str,
-) -> Vec<NativeParamBindingSpec> {
+fn offered_keys(runner: &mut NativeRunner, kind: &str, prefix: &str) -> Vec<NativeParamBinding> {
     runner.rebuild_menu();
     let mut bindings = Vec::new();
     offered_bindings(&runner.menu.browsable_root(), &mut bindings);

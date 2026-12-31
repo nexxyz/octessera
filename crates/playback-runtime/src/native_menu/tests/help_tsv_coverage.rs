@@ -94,7 +94,7 @@ fn rows_only_other_states_show() -> Vec<NativeMenuModel> {
     }
 
     let mut targeted = config();
-    targeted.faders.targets[0][0] = Some(NativeParamBindingSpec {
+    targeted.faders.targets[0][0] = Some(NativeParamBinding {
         key: "masterVolume".into(),
         label: Some("Master Vol".into()),
         kind: "number".into(),

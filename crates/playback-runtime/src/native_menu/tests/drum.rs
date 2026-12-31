@@ -292,7 +292,7 @@ fn drum_slot_filter_volume_actions_and_binding_picker_keep_voice_scope() {
             "Filter Env"
         ]
     );
-    fn offered<'a>(item: &'a NativeMenuItem, out: &mut Vec<&'a NativeParamBindingSpec>) {
+    fn offered<'a>(item: &'a NativeMenuItem, out: &mut Vec<&'a NativeParamBinding>) {
         if let NativeMenuValue::Action(NativeMenuAction::SetParamBinding { binding, .. }) =
             &item.value
         {

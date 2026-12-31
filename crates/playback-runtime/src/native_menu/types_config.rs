@@ -5,7 +5,7 @@ use crate::native_runner::{
 use crate::protocol::SyncSource;
 use realtime_engine::synth::{DspRuntimeConfig, VoiceStealingMode};
 
-use super::{NativeMenuAction, NativeMenuItem, NativeParamBindingSpec};
+use super::{NativeMenuAction, NativeMenuItem, NativeParamBinding};
 
 /// Builds a layer's rows when they are read: most changes in place read none.
 pub trait LayerRows {
@@ -26,9 +26,9 @@ pub struct NativeMenuConfig<'a> {
     pub link_lfos: [NativeLinkLfoConfig; 8],
     pub midi_cc_mappings: [NativeMidiCcConfig; 8],
     pub faders: NativeFadersConfig,
-    pub param_mods: Vec<NativeParamModsConfig>,
-    pub xy_x_binding: Option<NativeParamBindingSpec>,
-    pub xy_y_binding: Option<NativeParamBindingSpec>,
+    pub param_mods: Vec<NativeParamMods>,
+    pub xy_x_binding: Option<NativeParamBinding>,
+    pub xy_y_binding: Option<NativeParamBinding>,
     pub aux_auto_map_enabled: bool,
     pub aux_priority: AuxPriority,
     pub aux_bindings: Vec<NativeAuxBindingConfig>,
@@ -126,26 +126,32 @@ pub enum NativeSampleAvailability {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
-pub struct NativeParamModsConfig(
-    pub(crate) [[Option<NativeParamBindingSpec>; 2]; ModulationAxis::ALL.len()],
-);
+pub struct NativeParamMods(pub(crate) [[Option<NativeParamBinding>; 2]; ModulationAxis::ALL.len()]);
 
-impl NativeParamModsConfig {
-    pub(crate) fn slots(&self, source: ModulationAxis) -> &[Option<NativeParamBindingSpec>; 2] {
+impl NativeParamMods {
+    /// The two slots that follow `source`.
+    pub(crate) fn slots(&self, source: ModulationAxis) -> &[Option<NativeParamBinding>; 2] {
         &self.0[source as usize]
+    }
+
+    pub(crate) fn slots_mut(
+        &mut self,
+        source: ModulationAxis,
+    ) -> &mut [Option<NativeParamBinding>; 2] {
+        &mut self.0[source as usize]
     }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct NativeAuxBindingConfig {
-    pub turn: Option<NativeParamBindingSpec>,
+    pub turn: Option<NativeParamBinding>,
     pub click: Option<NativeMenuAction>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NativeLinkLfoConfig {
     pub enabled: bool,
-    pub target: Option<NativeParamBindingSpec>,
+    pub target: Option<NativeParamBinding>,
     pub period: String,
     pub depth_pct: u8,
 }
@@ -155,19 +161,19 @@ pub struct NativeMidiCcConfig {
     pub cc: u8,
     /// 0 is Any.
     pub channel: u8,
-    pub target: Option<NativeParamBindingSpec>,
+    pub target: Option<NativeParamBinding>,
 }
 
 /// The Play Faders page: each column's plain and Shift slider targets, the action columns and
 /// the Tile Map rows.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct NativeFadersConfig {
-    pub targets: [[Option<NativeParamBindingSpec>; 2]; 8],
+    pub targets: [[Option<NativeParamBinding>; 2]; 8],
     pub action_cols: u8,
     /// `none`, `action` or `param`.
     pub tile_type: String,
     pub tile_actions: [Option<NativeMenuAction>; 2],
-    pub tile_target: Option<NativeParamBindingSpec>,
+    pub tile_target: Option<NativeParamBinding>,
 }
 
 /// What Assign stamps onto pads, as shown in the Sampler and Drum menus.

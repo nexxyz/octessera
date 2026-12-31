@@ -85,7 +85,7 @@ fn fm_live_link_lfo_uses_scalar_endpoint_and_release_restores_base() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].kind = InstrumentType::Fm;
     runner.link_lfos[0].enabled = true;
-    runner.link_lfos[0].target = Some(numeric_binding("instruments.0.fm.index", 0.0, 100.0));
+    runner.link_lfos[0].target = Some(numeric_binding("instruments.0.fm.index", 0, 100));
     runner.link_lfos[0].phase_pulses = 3;
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.recompose_lfo_audio(false).unwrap();
@@ -117,11 +117,7 @@ fn sample_gain_modulation_reaches_the_engine_above_100_pct() {
     runner.instruments[0].kind = InstrumentType::Sampler;
     runner.instruments[0].sample_gain_pct = 286;
     runner.link_lfos[0].enabled = true;
-    runner.link_lfos[0].target = Some(numeric_binding(
-        "instruments.0.sample.amp.gainPct",
-        0.0,
-        300.0,
-    ));
+    runner.link_lfos[0].target = Some(numeric_binding("instruments.0.sample.amp.gainPct", 0, 300));
     runner.link_lfos[0].phase_pulses = 3;
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.recompose_lfo_audio(false).unwrap();
@@ -142,12 +138,12 @@ fn runner_only_sample_modulation_does_not_replace_audio_slot() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].kind = InstrumentType::Sampler;
     for (field, min, max) in [
-        ("sample.baseVelocity", 1.0, 127.0),
-        ("sample.velocityLevels.high", 1.0, 127.0),
-        ("sample.velocityLevels.medium", 1.0, 127.0),
-        ("sample.velocityLevels.low", 1.0, 127.0),
+        ("sample.baseVelocity", 1, 127),
+        ("sample.velocityLevels.high", 1, 127),
+        ("sample.velocityLevels.medium", 1, 127),
+        ("sample.velocityLevels.low", 1, 127),
     ] {
-        runner.layers[0].param_mods.x[0] =
+        runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] =
             Some(numeric_binding(&format!("instruments.0.{field}"), min, max));
         runner.apply_runtime_modulation(
             &[platform_core::TileTriggerIntent {
@@ -172,10 +168,10 @@ fn runner_only_sample_modulation_does_not_replace_audio_slot() {
             "{field}"
         );
     }
-    let mut slot_binding = numeric_binding("instruments.0.sample.selectedSlot", 1.0, 8.0);
+    let mut slot_binding = numeric_binding("instruments.0.sample.selectedSlot", 1, 8);
     slot_binding.kind = "enum".into();
     slot_binding.options = (1..=8).map(|index| index.to_string()).collect();
-    runner.layers[0].param_mods.x[0] = Some(slot_binding);
+    runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] = Some(slot_binding);
     runner.apply_runtime_modulation(
         &[platform_core::TileTriggerIntent {
             x: 7,
@@ -204,11 +200,8 @@ fn runner_only_sample_modulation_does_not_replace_audio_slot() {
 fn a_sample_slot_modulation_selects_only_a_samplers_slots() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[0].kind = InstrumentType::Synth;
-    runner.layers[0].param_mods.x[0] = Some(numeric_binding(
-        "instruments.0.sample.selectedSlot",
-        1.0,
-        12.0,
-    ));
+    runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] =
+        Some(numeric_binding("instruments.0.sample.selectedSlot", 1, 12));
     let press_column = |runner: &mut NativeRunner, x: usize| {
         runner.apply_runtime_modulation(
             &[platform_core::TileTriggerIntent {
@@ -267,7 +260,7 @@ fn sampler_envelope_and_filter_shape_rows_take_every_binding_and_load_back_from_
     ];
     for field in fields {
         let key = format!("instruments.0.{field}");
-        let binding = crate::native_menu::NativeParamBindingSpec {
+        let binding = crate::native_menu::NativeParamBinding {
             key: key.clone(),
             label: Some(field.into()),
             kind: if field.ends_with(".type") {
@@ -358,7 +351,7 @@ fn every_offered_instrument_binding_loads_back_from_its_saved_payload() {
         offered_bindings(&runner.menu.browsable_root(), &mut offered);
         offered.retain(|binding| binding.key.starts_with("instruments.0."));
         for spec in offered {
-            let binding = native_binding_from_spec(spec.clone());
+            let binding = stored_binding(spec.clone());
             let loaded = param_binding_from_payload(&param_binding_payload(Some(&binding)));
             assert_eq!(
                 loaded.map(|binding| binding.key),

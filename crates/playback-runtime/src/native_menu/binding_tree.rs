@@ -1,5 +1,5 @@
 use super::{
-    action_item, group, NativeMenuAction, NativeMenuItem, NativeMenuValue, NativeParamBindingSpec,
+    action_item, group, NativeMenuAction, NativeMenuItem, NativeMenuValue, NativeParamBinding,
 };
 use crate::native_runner::voice_param_rows::{fm_row, pluck_row, DRUM_VOICE_ROWS};
 use crate::native_runner::voice_shaping_rows::{row_in, shaping_row};
@@ -48,7 +48,7 @@ fn binding_tree_in_group(
 /// `Vel Levels`), so its toasts and targets tell the switches of one instrument or layer apart.
 /// An LFO's switch is its own (`LFO1 Enabled`).
 pub(super) fn name_group_switch(
-    binding: &mut NativeParamBindingSpec,
+    binding: &mut NativeParamBinding,
     item: &NativeMenuItem,
     parent: Option<&NativeMenuItem>,
 ) {
@@ -61,7 +61,7 @@ pub(super) fn name_group_switch(
     }
 }
 
-fn binding_spec_from_item(item: &NativeMenuItem) -> Option<NativeParamBindingSpec> {
+fn binding_spec_from_item(item: &NativeMenuItem) -> Option<NativeParamBinding> {
     let key = item.key.as_ref()?;
     if is_excluded_binding_key(key) {
         return None;
@@ -86,8 +86,8 @@ pub(super) fn binding_spec(
     item: &NativeMenuItem,
     key: String,
     label: String,
-) -> Option<NativeParamBindingSpec> {
-    let mut spec = NativeParamBindingSpec {
+) -> Option<NativeParamBinding> {
+    let mut spec = NativeParamBinding {
         key,
         label: Some(label),
         kind: "number".into(),
@@ -191,7 +191,7 @@ fn is_bindable_shaping_field(field: &str) -> bool {
     shaping_row(field, true).is_some_and(|row| row.bindable)
 }
 
-fn binding_action(binding: NativeParamBindingSpec) -> NativeMenuItem {
+fn binding_action(binding: NativeParamBinding) -> NativeMenuItem {
     action_item(
         binding.label.clone().unwrap_or_else(|| binding.key.clone()),
         format!(".{}", binding.key),

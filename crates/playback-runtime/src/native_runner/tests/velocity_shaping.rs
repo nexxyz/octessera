@@ -58,7 +58,9 @@ fn live_presses_take_vel_curve_and_vel_scale() {
 #[test]
 fn an_x_velocity_lane_replaces_the_base_scaled_by_the_intensity_then_vel_scale() {
     let mut runner = synth_keys();
-    let lane = &mut runner.layers[0].link.x.velocity;
+    let lane = runner.layers[0]
+        .link
+        .lane_mut(ModulationAxis::X, LaneKind::Velocity);
     (lane.enabled, lane.from, lane.to) = (true, 100, 100);
     assert_eq!(tapped_velocity(&mut runner, 2, 3), 100, "the lane");
 

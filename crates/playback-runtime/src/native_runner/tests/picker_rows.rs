@@ -295,7 +295,7 @@ fn a_binding_shows_one_target_name_in_its_toast_its_cc_row_and_its_fader_row() {
     runner
         .apply_config_payload(crate::pi_default_config())
         .unwrap();
-    let saved = number_binding(BUS_MIX, "Mix (saved long ago)", 0.0, 100.0, 1.0);
+    let saved = number_binding(BUS_MIX, "Mix (saved long ago)", 0, 100, 1);
     runner.aux_bindings[0] = Some(NativeAuxBinding {
         turn_key: Some(BUS_MIX.into()),
         press_action: None,

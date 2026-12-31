@@ -72,9 +72,8 @@ impl NativeRunner {
     /// hits still waiting on a Delay Stamp land with the new values.
     fn send_wheel_filter(&mut self, layer_index: usize, wheel: ModulationAxis) {
         let layer = &self.layers[layer_index];
-        let own = layer.link.lanes(wheel).map(|lane| lane.enabled);
-        let [cutoff, resonance] =
-            [LaneKind::FilterCutoff, LaneKind::FilterResonance].map(|kind| own[kind as usize]);
+        let [cutoff, resonance] = [LaneKind::FilterCutoff, LaneKind::FilterResonance]
+            .map(|kind| layer.link.lane(wheel, kind).enabled);
         self.send_layer_filters(layer_index, u16::MAX, [cutoff, resonance]);
         self.waiting_hits_follow(layer_index, [cutoff, resonance, false]);
     }

@@ -1,6 +1,7 @@
 use super::super::super::{NativeRunner, NativeRunnerConfig};
 use super::prefix_line;
 use crate::native_menu::{NativeMenuAction, NativeMenuItem, NativeMenuValue, PlatformAction};
+use crate::native_runner::ModulationAxis;
 use std::time::{Duration, Instant};
 
 const SNAPSHOT_TICK: Duration = Duration::from_millis(33);
@@ -176,18 +177,19 @@ fn a_selected_row_asks_for_scroll_ticks_only_when_it_scrolls() {
     let start = Instant::now();
     for length in 8..28 {
         let mut runner = runner_at(start);
-        runner.layers[0].param_mods.x[0] = Some(super::super::super::NativeParamBinding {
-            key: "instruments.0.sample.filter.resonance".into(),
-            label: Some("a".repeat(length)),
-            kind: "number".into(),
-            min: Some(0.0),
-            max: Some(100.0),
-            step: Some(1.0),
-            user_min: None,
-            user_max: None,
-            options: vec![],
-            invert: false,
-        });
+        runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] =
+            Some(super::super::super::NativeParamBinding {
+                key: "instruments.0.sample.filter.resonance".into(),
+                label: Some("a".repeat(length)),
+                kind: "number".into(),
+                min: Some(0),
+                max: Some(100),
+                step: Some(1),
+                user_min: None,
+                user_max: None,
+                options: vec![],
+                invert: false,
+            });
         runner.rebuild_menu();
         assert!(runner.menu.focus_item_key("param:0:x:0"));
         let shown = |runner: &mut NativeRunner, ticks: usize| {

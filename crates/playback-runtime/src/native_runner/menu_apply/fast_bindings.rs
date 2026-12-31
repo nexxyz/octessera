@@ -1,7 +1,5 @@
-use super::super::{
-    aux_turn_binding_spec, param_binding_spec_from_native, NativeParamBinding, NativeRunner,
-};
-use crate::native_menu::{NativeParamBindingSpec, FADER_TILE_TARGET};
+use super::super::{aux_turn_binding_spec, NativeParamBinding, NativeRunner};
+use crate::native_menu::FADER_TILE_TARGET;
 use crate::native_runner::modulation::source::ModulationAxis;
 
 impl NativeRunner {
@@ -25,7 +23,7 @@ impl NativeRunner {
     pub(in crate::native_runner) fn show_param_binding_target(&mut self, target: &str) {
         let binding = self
             .param_binding_target_mut(target)
-            .map(|binding| param_binding_spec_from_native(binding));
+            .map(|binding| binding.clone());
         self.show_binding_on_picker(target, binding);
     }
 
@@ -34,7 +32,7 @@ impl NativeRunner {
     pub(in crate::native_runner) fn show_binding_on_picker(
         &mut self,
         target: &str,
-        binding: Option<NativeParamBindingSpec>,
+        binding: Option<NativeParamBinding>,
     ) {
         let binding = binding.map(|mut binding| {
             binding.label = Some(self.aux_key_label_with_target(&binding.key));
@@ -79,16 +77,13 @@ impl NativeRunner {
     pub(in crate::native_runner) fn bound_pickers(
         &self,
         names: impl Fn(&str) -> bool,
-    ) -> Vec<(String, NativeParamBindingSpec)> {
+    ) -> Vec<(String, NativeParamBinding)> {
         let mut pickers = Vec::new();
-        let mut add = |target: String, binding: Option<NativeParamBindingSpec>| {
+        let mut add = |target: String, binding: Option<NativeParamBinding>| {
             if let Some(mut binding) = binding.filter(|binding| names(&binding.key)) {
                 binding.label = Some(self.aux_key_label_with_target(&binding.key));
                 pickers.push((target, binding));
             }
-        };
-        let spec = |binding: &Option<NativeParamBinding>| {
-            binding.as_ref().map(param_binding_spec_from_native)
         };
         for (layer, mods) in self
             .layers
@@ -99,22 +94,22 @@ impl NativeRunner {
             for axis in ModulationAxis::ALL {
                 let axis_name = axis.wire_name();
                 for (slot, lane) in mods.slots(axis).iter().enumerate() {
-                    add(format!("param:{layer}:{axis_name}:{slot}"), spec(lane));
+                    add(format!("param:{layer}:{axis_name}:{slot}"), lane.clone());
                 }
             }
         }
-        add("xy:x".into(), spec(&self.xy.x_binding));
-        add("xy:y".into(), spec(&self.xy.y_binding));
+        add("xy:x".into(), self.xy.x_binding.clone());
+        add("xy:y".into(), self.xy.y_binding.clone());
         for (slot, mapping) in self.midi_cc_mappings.iter().enumerate() {
-            add(format!("midiCc.{slot}.target"), spec(&mapping.target));
+            add(format!("midiCc.{slot}.target"), mapping.target.clone());
         }
         for (column, sides) in self.faders.sliders.iter().enumerate() {
             for (field, side) in ["target", "shiftTarget"].into_iter().zip(sides) {
-                add(format!("play.faders.{column}.{field}"), spec(side));
+                add(format!("play.faders.{column}.{field}"), side.clone());
             }
         }
         for (index, lfo) in self.link_lfos.iter().enumerate() {
-            add(format!("linkLfos.{index}.target"), spec(&lfo.target));
+            add(format!("linkLfos.{index}.target"), lfo.target.clone());
         }
         for (bank, shifted) in [("aux", false), ("shiftAux", true)] {
             for (index, binding) in self.aux_bindings_for_bank(shifted).iter().enumerate() {
