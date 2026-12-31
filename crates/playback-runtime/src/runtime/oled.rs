@@ -144,7 +144,11 @@ impl RuntimeOled {
         input.metrics = self.normalized_metrics.clone();
         input.runtime_error = runtime_error.map(oled_error_metadata);
         if runtime_error.is_some_and(|error| {
-            is_midi_input_list_failure(&error.domain, &error.code, &error.operation)
+            is_midi_input_list_failure(
+                &error.facts.domain,
+                &error.facts.code,
+                &error.facts.operation,
+            )
         }) {
             show_midi_input_failure(&mut input);
         }

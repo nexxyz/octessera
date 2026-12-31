@@ -31,7 +31,7 @@ fn stop_after_audio_fault(
     assert!(playback
         .latched_errors()
         .iter()
-        .all(|error| error.operation != RuntimeOperation::StoreSaveDefault));
+        .all(|error| error.facts.operation != RuntimeOperation::StoreSaveDefault));
     crate::pi_store_test_support::wait_for_store_worker(&adapter.core.platform_service);
 }
 
