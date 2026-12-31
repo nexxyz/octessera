@@ -364,6 +364,7 @@ mod wheel_filters;
 mod wheels;
 mod wifi_switch;
 mod wire_name_enum_tables;
+mod xy_glide_kinds;
 mod xy_smoothing;
 
 pub(crate) fn optimization_capable_runner() -> NativeRunner {

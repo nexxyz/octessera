@@ -2,7 +2,7 @@
 //! Phase Lock, Delay and Phase. The patch saves them with the slot; the engine runs the LFO on
 //! every voice of the slot, a note on its tempo clock.
 
-use super::modulation::target_table::FieldTag::{Live, Stepped};
+use super::modulation::target_table::FieldTag::{Live, Named, Stepped};
 use super::timing_rows::{mode_value, note_pulses, timing_groups, TimingGroup, TimingSection};
 use super::voice_shaping_rows::{row, row_in, ShapingRow};
 use super::Value;
@@ -14,8 +14,7 @@ pub(crate) const RATE_MODE_FIELD: &str = "vibrato.rateMode";
 pub(crate) const PHASE_LOCK_FIELD: &str = "vibrato.phaseLock";
 
 /// Rate Note, an index into `LFO_PERIOD_OPTIONS` from 1/32T to 1/1, 1/16 to start.
-pub(crate) const RATE_NOTE_ROW: ShapingRow =
-    row(&["rateNote"], "Rate Note", (0, 11), 1, 3, Stepped);
+pub(crate) const RATE_NOTE_ROW: ShapingRow = row(&["rateNote"], "Rate Note", (0, 11), 1, 3, Named);
 
 /// Depth in cents, Rate in hundredths of a hertz (as the FX Rate rows), Rate Note an index into
 /// `LFO_PERIOD_OPTIONS` from 1/32T to 1/1, Delay in ms and Phase in degrees; the engine clamps to

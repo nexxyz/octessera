@@ -126,8 +126,8 @@ bottom to top the other; pick them under `Play > XY > X Axis` and `Y Axis`.
 
 - **Release** decides what happens when you let go: stay put, or spring back to
   the center. *Shift* + press parks it where you pressed either way.
-- **Glide** smooths the moves of smooth settings, like a volume or a cutoff. Settings with
-  steps, like a page, a scale or a switch, jump straight to where you tapped.
+- **Glide** smooths the moves of numbers, like a volume, an attack or an octave. A choice,
+  a switch or a page has nothing in between, so it jumps straight to where you tapped.
 - **Invert X** and **Invert Y** flip an axis.
 
 ## Transpose

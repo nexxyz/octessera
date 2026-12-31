@@ -11,6 +11,9 @@ pub(crate) enum TargetMode {
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub(crate) enum TargetValueKind {
     Numeric,
+    /// A number that names one of several things rather than measuring one: a page, a pattern, a
+    /// random seed, a MIDI channel or a note length.
+    Named,
     Enum,
     Bool,
 }
@@ -55,7 +58,7 @@ pub(super) fn target_kind_for_binding(
         return Err(());
     };
     let expected = match value_kind {
-        TargetValueKind::Numeric => "number",
+        TargetValueKind::Numeric | TargetValueKind::Named => "number",
         TargetValueKind::Enum => "enum",
         TargetValueKind::Bool => "bool",
     };
@@ -65,12 +68,10 @@ pub(super) fn target_kind_for_binding(
     Ok((mode, expected))
 }
 
-/// Whether `binding` moves a smooth number, rather than a choice, a switch or a stepped number.
-pub(super) fn is_smooth(binding: &super::super::NativeParamBinding) -> bool {
-    matches!(
-        target_kind_for_binding(binding),
-        Ok((TargetMode::Numeric, _))
-    )
+/// Whether the setting `key` holds a number a move may pass through on its way to another; a
+/// choice, a switch and a number that only names something have nothing between two values.
+pub(super) fn glides(key: &str) -> bool {
+    matches!(classify_key(key), Some((TargetValueKind::Numeric, _, _)))
 }
 
 fn classify_global_key(key: &str) -> Option<(TargetValueKind, TargetMode, Endpoint)> {
@@ -78,7 +79,7 @@ fn classify_global_key(key: &str) -> Option<(TargetValueKind, TargetMode, Endpoi
         "transport.bpm" | "transport.swingA" | "transport.swingB" => {
             (TargetValueKind::Numeric, TargetMode::Numeric)
         }
-        "randomSeed" => (TargetValueKind::Numeric, TargetMode::Discrete),
+        "randomSeed" => (TargetValueKind::Named, TargetMode::Discrete),
         _ => (
             super::mapping_settings::mapping_setting_kind(key)?,
             TargetMode::Discrete,
@@ -102,12 +103,7 @@ fn classify_layer_key(
         TargetValueKind::Enum
     } else if let Some(field) = field.strip_prefix("build.") {
         let (behavior_id, field) = field.split_once('.')?;
-        match super::super::behavior_settings::behavior_setting_kind(behavior_id, field)? {
-            platform_core::BehaviorConfigItemType::Number => TargetValueKind::Numeric,
-            platform_core::BehaviorConfigItemType::Enum => TargetValueKind::Enum,
-            platform_core::BehaviorConfigItemType::Bool => TargetValueKind::Bool,
-            platform_core::BehaviorConfigItemType::Action => return None,
-        }
+        super::super::behavior_settings::behavior_setting_kind(behavior_id, field)?
     } else {
         let field = field.strip_prefix("link.")?;
         super::super::link_fields::bindable_link_field_kind(field)?
@@ -188,11 +184,12 @@ fn classify_play_key(key: &str) -> Option<(TargetValueKind, TargetMode)> {
     if key == "play.fx.type" || key == "play.fx.target" {
         return Some((TargetValueKind::Enum, TargetMode::Discrete));
     }
-    let (_, field) = super::super::play_fx::config::play_fx_param_key(key)?;
-    Some((
-        TargetValueKind::Numeric,
-        super::target_table::play_field_mode(field),
-    ))
+    let param = super::super::play_fx::config::play_fx_param_at(key)?;
+    let value_kind = match param.names_one {
+        true => TargetValueKind::Named,
+        false => TargetValueKind::Numeric,
+    };
+    Some((value_kind, super::target_table::play_field_mode(param.key)))
 }
 
 /// The target of an FX slot field `<type>.<param>`, when `is_valid` takes the type and the type

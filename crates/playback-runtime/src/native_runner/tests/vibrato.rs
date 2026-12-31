@@ -238,7 +238,7 @@ fn the_rate_mode_and_phase_lock_are_binding_targets_and_a_hidden_rate_still_read
     for (field, expected) in [
         ("vibrato.rateMode", TargetValueKind::Enum),
         ("vibrato.phaseLock", TargetValueKind::Bool),
-        ("vibrato.rateNote", TargetValueKind::Numeric),
+        ("vibrato.rateNote", TargetValueKind::Named),
     ] {
         let key = format!("instruments.1.{field}");
         assert!(supported_param_binding_key(&key), "{key}");

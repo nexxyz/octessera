@@ -15,8 +15,17 @@ pub(crate) fn number_item(
         max: Some(max),
         step: Some(step),
         options: None,
+        names_one: false,
         shown_while: None,
         asks_first: None,
+    }
+}
+
+/// A number that names one of several things; see `BehaviorConfigItem::names_one`.
+pub(crate) fn naming_item(key: &str, label: &str, min: i32, max: i32) -> BehaviorConfigItem {
+    BehaviorConfigItem {
+        names_one: true,
+        ..number_item(key, label, min, max, 1)
     }
 }
 
@@ -44,6 +53,7 @@ pub(crate) fn enum_item(key: &str, label: &str, options: &[&str]) -> BehaviorCon
         max: None,
         step: None,
         options: Some(options.iter().map(|option| (*option).to_string()).collect()),
+        names_one: false,
         shown_while: None,
         asks_first: None,
     }
@@ -65,6 +75,7 @@ pub(crate) fn action_item(key: &str, label: &str) -> BehaviorConfigItem {
         max: None,
         step: None,
         options: None,
+        names_one: false,
         shown_while: None,
         asks_first: None,
     }

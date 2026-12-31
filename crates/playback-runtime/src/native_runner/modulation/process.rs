@@ -300,7 +300,7 @@ impl NativeRunner {
         ] {
             if let Some(binding) = binding {
                 let normalized = match target {
-                    Some(target) if !super::target::is_smooth(&binding) => target,
+                    Some(target) if !super::target::glides(&binding.key) => target,
                     _ => normalized,
                 };
                 if take || self.modulation_process.has_source(source) {

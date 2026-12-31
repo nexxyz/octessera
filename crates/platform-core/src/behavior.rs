@@ -225,6 +225,10 @@ pub struct BehaviorConfigItem {
     pub step: Option<i32>,
     #[serde(default)]
     pub options: Option<Vec<String>>,
+    /// The number names one of several things, a page or a pattern, rather than measuring one, so
+    /// nothing lies between two of its values.
+    #[serde(skip)]
+    pub names_one: bool,
     /// What the other settings must hold for this row to be in effect; the menu hides it
     /// otherwise, and it keeps its value, bindings and place in saves.
     #[serde(skip)]

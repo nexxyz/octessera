@@ -11,7 +11,7 @@ use crate::behavior::{
     ActionAnswer, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput, ShownWhile,
 };
 use crate::behaviors::native_impl::config_items::{
-    action_item, bool_item, clear_grid_item, number_item,
+    action_item, bool_item, clear_grid_item, naming_item, number_item,
 };
 use crate::behaviors::native_impl::state_codec::{array_items, number_field};
 use crate::behaviors::{
@@ -281,8 +281,8 @@ impl BehaviorWorld for SequencerState {
         vec![
             number_item("pagesX", "Pages X", 1, max, 1),
             number_item("pagesY", "Pages Y", 1, max, 1),
-            while_paged(&[&["pagesX"]], number_item(PAGE_X, "Page X", 1, max, 1)),
-            while_paged(&[&["pagesY"]], number_item(PAGE_Y, "Page Y", 1, max, 1)),
+            while_paged(&[&["pagesX"]], naming_item(PAGE_X, "Page X", 1, max)),
+            while_paged(&[&["pagesY"]], naming_item(PAGE_Y, "Page Y", 1, max)),
             while_paged(SEVERAL_PAGES, bool_item(PREPARE, "Prepare")),
             while_paged(
                 SEVERAL_PAGES,

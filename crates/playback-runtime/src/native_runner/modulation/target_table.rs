@@ -2,14 +2,15 @@ use super::target::{TargetMode, TargetValueKind};
 
 mod instrument_fields;
 use self::instrument_fields::INSTRUMENT_FIELDS;
-use self::FieldTag::{Additive, Bool, Enum, Live, Stepped};
+use self::FieldTag::{Additive, Bool, Enum, Live, Named, Stepped};
 
-/// How a target field takes values: a choice, a toggle, a number one source sets at a time, or a
-/// number every source adds to; a `Live` one also follows a Link LFO between steps.
+/// How a target field takes values: a choice, a toggle, a number that names one of several things,
+/// such as a note length, a number one source sets at a time, or a number every source adds to; a `Live` one also follows a Link LFO between steps.
 #[derive(Clone, Copy, PartialEq)]
 pub(in crate::native_runner) enum FieldTag {
     Enum,
     Bool,
+    Named,
     Stepped,
     Additive,
     Live,
@@ -20,6 +21,7 @@ impl FieldTag {
         match self {
             Enum => (TargetValueKind::Enum, TargetMode::Discrete),
             Bool => (TargetValueKind::Bool, TargetMode::Discrete),
+            Named => (TargetValueKind::Named, TargetMode::Discrete),
             Stepped => (TargetValueKind::Numeric, TargetMode::Discrete),
             Additive | Live => (TargetValueKind::Numeric, TargetMode::Numeric),
         }
@@ -103,16 +105,16 @@ const FX_FIELDS: &[(&str, FieldTag)] = &[
     ("attackMs", Stepped),
     ("releaseMs", Stepped),
     ("releaseMode", Enum),
-    ("releaseNote", Stepped),
+    ("releaseNote", Named),
     ("mixPct", Additive),
     ("spreadPct", Additive),
     ("timeMode", Enum),
-    ("timeNote", Stepped),
+    ("timeNote", Named),
     ("timeMs", Stepped),
     ("feedback", Additive),
     ("rateHz", Additive),
     ("rateMode", Enum),
-    ("rateNote", Stepped),
+    ("rateNote", Named),
     ("phaseLock", Bool),
     ("phaseDeg", Stepped),
     ("depthPct", Additive),
@@ -129,7 +131,7 @@ const FX_FIELDS: &[(&str, FieldTag)] = &[
     ("chancePct", Additive),
     ("sliceMs", Stepped),
     ("sliceMode", Enum),
-    ("sliceNote", Stepped),
+    ("sliceNote", Named),
     ("thresholdDb", Additive),
     ("ratio", Additive),
     ("makeupDb", Additive),

@@ -1,4 +1,4 @@
-use super::FieldTag::{self, Bool, Enum, Live, Stepped};
+use super::FieldTag::{self, Bool, Enum, Live, Named, Stepped};
 
 pub(super) const INSTRUMENT_FIELDS: &[(&str, FieldTag)] = &[
     ("type", Enum),
@@ -39,9 +39,9 @@ pub(super) const INSTRUMENT_FIELDS: &[(&str, FieldTag)] = &[
     ("sample.velocityLevels.medium", Stepped),
     ("sample.velocityLevels.low", Stepped),
     ("midi.enabled", Bool),
-    ("midi.channel", Stepped),
+    ("midi.channel", Named),
     ("midi.velocity", Stepped),
     ("midiDrum.enabled", Bool),
-    ("midiDrum.channel", Stepped),
+    ("midiDrum.channel", Named),
     ("midiDrum.gateMs", Stepped),
 ];

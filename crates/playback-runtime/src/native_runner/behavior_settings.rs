@@ -2,13 +2,14 @@
 //! `layers.N.build.<behaviorId>.<field>`, and the values a patch leaves out of a behavior the
 //! layer is not playing.
 
-use platform_core::{BehaviorConfigItemType, NativeBehavior};
+use super::modulation::target::TargetValueKind;
+use platform_core::{BehaviorConfigItem, BehaviorConfigItemType, NativeBehavior};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
 struct BehaviorSettings {
-    rows: Vec<(String, BehaviorConfigItemType)>,
+    rows: Vec<(String, TargetValueKind)>,
     defaults: Value,
 }
 
@@ -31,8 +32,10 @@ fn fresh_settings(behavior: NativeBehavior) -> BehaviorSettings {
         .and_then(|state| behavior.config_menu(state).ok().flatten())
         .unwrap_or_default()
         .into_iter()
-        .filter(|item| item.item_type != BehaviorConfigItemType::Action)
-        .map(|item| (item.key, item.item_type))
+        .filter_map(|item| {
+            let kind = value_kind(&item)?;
+            Some((item.key, kind))
+        })
         .collect::<Vec<_>>();
     let world = state
         .and_then(|state| state.full_state().ok())
@@ -54,11 +57,19 @@ fn fresh_settings(behavior: NativeBehavior) -> BehaviorSettings {
     }
 }
 
-/// The type of `behavior_id`'s settings row `field`; `None` when it has no such row.
-pub(super) fn behavior_setting_kind(
-    behavior_id: &str,
-    field: &str,
-) -> Option<BehaviorConfigItemType> {
+/// The kind of value a settings row holds; `None` for an action, which holds none.
+fn value_kind(item: &BehaviorConfigItem) -> Option<TargetValueKind> {
+    match item.item_type {
+        BehaviorConfigItemType::Number if item.names_one => Some(TargetValueKind::Named),
+        BehaviorConfigItemType::Number => Some(TargetValueKind::Numeric),
+        BehaviorConfigItemType::Enum => Some(TargetValueKind::Enum),
+        BehaviorConfigItemType::Bool => Some(TargetValueKind::Bool),
+        BehaviorConfigItemType::Action => None,
+    }
+}
+
+/// The value kind of `behavior_id`'s settings row `field`; `None` when it has no such row.
+pub(super) fn behavior_setting_kind(behavior_id: &str, field: &str) -> Option<TargetValueKind> {
     behavior_settings(behavior_id)?
         .rows
         .iter()

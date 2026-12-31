@@ -2,7 +2,9 @@ use crate::behavior::{
     BehaviorActionInput, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput,
     TileTriggerType,
 };
-use crate::behaviors::native_impl::config_items::{action_item, clear_grid_item, number_item};
+use crate::behaviors::native_impl::config_items::{
+    action_item, clear_grid_item, naming_item, number_item,
+};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::{array_items, number_field};
 use crate::behaviors::BehaviorWorld;
@@ -164,7 +166,7 @@ impl BehaviorWorld for TwinkleState {
             number_item("fadeChancePct", "Fade Chance", 0, 100, 1),
             number_item("starLife", "Star Life", 1, 32, 1),
             number_item("clusterBiasPct", "Cluster Bias", 0, 100, 1),
-            number_item("pattern", "Pattern", 0, 65535, 1),
+            naming_item("pattern", "Pattern", 0, 65535),
             action_item("reseedStars", "Reseed Stars"),
             clear_grid_item(),
         ]

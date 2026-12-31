@@ -1,7 +1,7 @@
 use crate::behavior::{
     BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput, TileTriggerType,
 };
-use crate::behaviors::native_impl::config_items::number_item;
+use crate::behaviors::native_impl::config_items::{naming_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::trigger_types_from_tiles;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::KeptAtRestart;
@@ -258,7 +258,7 @@ pub fn pattern_config_menu() -> Vec<BehaviorConfigItem> {
         number_item("densityPct", "Density", 10, 80, 1),
         number_item("variationPct", "Variation", 0, 100, 1),
         number_item("cycleLength", "Cycle", 4, 32, 1),
-        number_item("pattern", "Pattern", 1, 9999, 1),
+        naming_item("pattern", "Pattern", 1, 9999),
     ]
 }
 

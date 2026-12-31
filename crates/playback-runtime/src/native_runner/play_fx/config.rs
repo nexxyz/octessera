@@ -14,6 +14,8 @@ pub(crate) struct PlayFxParam {
     pub(crate) min: i32,
     pub(crate) max: i32,
     pub(crate) step: i32,
+    /// The number stands for a mode or a note length, so nothing lies between two of its values.
+    pub(crate) names_one: bool,
 }
 
 const fn param(
@@ -31,6 +33,21 @@ const fn param(
         min,
         max,
         step,
+        names_one: false,
+    }
+}
+
+const fn naming_param(
+    key: &'static str,
+    label: &'static str,
+    default: i32,
+    min: i32,
+    max: i32,
+    step: i32,
+) -> PlayFxParam {
+    PlayFxParam {
+        names_one: true,
+        ..param(key, label, default, min, max, step)
     }
 }
 
@@ -42,9 +59,9 @@ const PLAY_FX_PARAMS: [(&str, &[PlayFxParam]); 11] = [
     (
         "stutter",
         &[
-            param("rateMode", "Rate Mode", 0, 0, 1, 1),
+            naming_param("rateMode", "Rate Mode", 0, 0, 1, 1),
             param("rateHz", "Rate", 8, 1, 32, 1),
-            param("rateNote", "Rate Note", 3, 0, 7, 1),
+            naming_param("rateNote", "Rate Note", 3, 0, 7, 1),
             param("depthPct", "Depth", 100, 0, 100, 1),
         ],
     ),
@@ -60,11 +77,11 @@ const PLAY_FX_PARAMS: [(&str, &[PlayFxParam]); 11] = [
         &[
             param("cutoffPct", "Cutoff", 84, 0, 100, 1),
             param("resonancePct", "Res", 0, 0, 100, 1),
-            param("timeMode", "Time Mode", 0, 0, 1, 1),
+            naming_param("timeMode", "Time Mode", 0, 0, 1, 1),
             param("sweepInMs", "Sweep In", 120, 10, 3000, 10),
-            param("sweepInNote", "In Note", 7, 0, 11, 1),
+            naming_param("sweepInNote", "In Note", 7, 0, 11, 1),
             param("sweepOutMs", "Sweep Out", 180, 10, 3000, 10),
-            param("sweepOutNote", "Out Note", 5, 0, 11, 1),
+            naming_param("sweepOutNote", "Out Note", 5, 0, 11, 1),
         ],
     ),
     (
@@ -80,28 +97,28 @@ const PLAY_FX_PARAMS: [(&str, &[PlayFxParam]); 11] = [
     (
         "tape_stop",
         &[
-            param("timeMode", "Time Mode", 0, 0, 1, 1),
+            naming_param("timeMode", "Time Mode", 0, 0, 1, 1),
             param("stopMs", "Stop", 700, 50, 2000, 10),
-            param("stopNote", "Stop Note", 7, 3, 11, 1),
+            naming_param("stopNote", "Stop Note", 7, 3, 11, 1),
             param("startMs", "Start", 300, 10, 2000, 10),
-            param("startNote", "Start Note", 5, 3, 11, 1),
+            naming_param("startNote", "Start Note", 5, 3, 11, 1),
         ],
     ),
     (
         "reverse",
         &[
             param("mixPct", "Mix", 100, 0, 100, 1),
-            param("lengthMode", "Length Mode", 0, 0, 1, 1),
+            naming_param("lengthMode", "Length Mode", 0, 0, 1, 1),
             param("lengthMs", "Length", 250, 50, 1000, 10),
-            param("lengthNote", "Length Note", 5, 0, 7, 1),
+            naming_param("lengthNote", "Length Note", 5, 0, 7, 1),
         ],
     ),
     (
         "trance_gate",
         &[
-            param("rateMode", "Rate Mode", 1, 0, 1, 1),
+            naming_param("rateMode", "Rate Mode", 1, 0, 1, 1),
             param("rateHz", "Rate", 8, 1, 32, 1),
-            param("rateNote", "Rate Note", 3, 0, 7, 1),
+            naming_param("rateNote", "Rate Note", 3, 0, 7, 1),
             param("depthPct", "Depth", 100, 0, 100, 1),
             param("smoothPct", "Smooth", 20, 0, 100, 1),
         ],
@@ -110,9 +127,9 @@ const PLAY_FX_PARAMS: [(&str, &[PlayFxParam]); 11] = [
         "dub_throw",
         &[
             param("mixPct", "Mix", 40, 0, 100, 1),
-            param("delayMode", "Time Mode", 1, 0, 1, 1),
+            naming_param("delayMode", "Time Mode", 1, 0, 1, 1),
             param("delayMs", "Time", 500, 50, 2000, 10),
-            param("delayNote", "Time Note", 7, 2, 9, 1),
+            naming_param("delayNote", "Time Note", 7, 2, 9, 1),
             param("feedbackPct", "Feedback", 55, 0, 90, 1),
         ],
     ),
@@ -129,11 +146,11 @@ const PLAY_FX_PARAMS: [(&str, &[PlayFxParam]); 11] = [
         &[
             param("cutoffPct", "Cutoff", 60, 0, 100, 1),
             param("resonancePct", "Res", 30, 0, 100, 1),
-            param("timeMode", "Time Mode", 0, 0, 1, 1),
+            naming_param("timeMode", "Time Mode", 0, 0, 1, 1),
             param("sweepInMs", "Sweep In", 2000, 10, 8000, 10),
-            param("sweepInNote", "In Note", 11, 0, 15, 1),
+            naming_param("sweepInNote", "In Note", 11, 0, 15, 1),
             param("sweepOutMs", "Sweep Out", 150, 10, 3000, 10),
-            param("sweepOutNote", "Out Note", 5, 0, 11, 1),
+            naming_param("sweepOutNote", "Out Note", 5, 0, 11, 1),
         ],
     ),
     (
@@ -195,11 +212,17 @@ pub(crate) fn play_fx_default_params(fx_type: &str) -> Value {
 /// The type and parameter a Play FX editor key names: `play.fx.<type>.<param>`, when the type
 /// has that parameter.
 pub(crate) fn play_fx_param_key(key: &str) -> Option<(&str, &str)> {
+    let param = play_fx_param_at(key)?;
+    let (fx_type, _) = key.strip_prefix("play.fx.")?.split_once('.')?;
+    Some((fx_type, param.key))
+}
+
+/// The Play FX parameter an editor key names; see `play_fx_param_key`.
+pub(crate) fn play_fx_param_at(key: &str) -> Option<&'static PlayFxParam> {
     let (fx_type, param) = key.strip_prefix("play.fx.")?.split_once('.')?;
     play_fx_param_specs(fx_type)
         .iter()
-        .any(|spec| spec.key == param)
-        .then_some((fx_type, param))
+        .find(|spec| spec.key == param)
 }
 
 /// A Play FX setup: the selected one, a tile stamp, or the one being stamped. A stamp saves as
