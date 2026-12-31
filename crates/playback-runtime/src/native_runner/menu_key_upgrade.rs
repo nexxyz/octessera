@@ -35,7 +35,8 @@ const RETIRED_TARGET_KEYS: &[&str] = &[
 /// Build actions that became one Clear Grid.
 const CLEAR_GRID_ACTIONS: &[&str] = &["clearStars", "clearInk", "clearChemicals"];
 
-/// Where a patch saves a target with its label, from `runtimeConfig`.
+/// Where a patch saves a target with its label, from `runtimeConfig`. Every place, also those no
+/// conversion has needed yet.
 pub(super) const LABELED_TARGETS: &[&[&str]] = &[
     &["faders", "sliders", "*", "target"],
     &["faders", "sliders", "*", "shiftTarget"],

@@ -32,7 +32,7 @@ fn converted_presets() -> [(&'static str, Expected); 3] {
             "v0.9.8/patches/MT_Pitch.json",
             vec![
                 ("/xy/y", mapping_target(1)),
-                ("/shiftAuxBindings/aux1/turnKey", Value::Null),
+                ("/shiftAuxBindings/aux1", Value::Null),
                 ("/layers/1/link/scanMapping", json!("repeat")),
                 ("/layers/3/link/scanMapping", json!("continue")),
             ],
@@ -44,7 +44,7 @@ fn converted_presets() -> [(&'static str, Expected); 3] {
                 ("/xy/y", Value::Null),
                 ("/auxBindings/aux1/turnKey", Value::Null),
                 ("/auxBindings/aux1/pressAction", clear_grid(5)),
-                ("/auxBindings/aux2/turnKey", Value::Null),
+                ("/auxBindings/aux2", Value::Null),
                 (
                     "/shiftAuxBindings/aux1/turnKey",
                     json!("layers.2.link.scanMapping"),
@@ -91,7 +91,8 @@ fn converted_presets() -> [(&'static str, Expected); 3] {
 }
 
 /// Each preset loads with its renamed rows, clicks and settings under their names of today and
-/// without the dropped ones, and saving and loading it again changes nothing.
+/// without the dropped ones (an Aux encoder with neither turn nor click is saved as null), and
+/// saving and loading it again changes nothing.
 #[test]
 fn a_released_preset_with_moved_rows_loads_converted_and_saves_the_same_again() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/saved_stores");
@@ -110,8 +111,10 @@ fn a_released_preset_with_moved_rows_loads_converted_and_saves_the_same_again() 
         };
         let saved = saved_by(&read_json(&path));
         for (pointer, value) in expected {
-            let loaded = saved["runtimeConfig"].pointer(pointer);
-            assert_eq!(*loaded.unwrap_or(&Value::Null), value, "{preset} {pointer}");
+            let loaded = saved["runtimeConfig"]
+                .pointer(pointer)
+                .unwrap_or_else(|| panic!("{preset} has no {pointer}"));
+            assert_eq!(*loaded, value, "{preset} {pointer}");
         }
         assert_eq!(saved_by(&saved), saved, "{preset}");
     }

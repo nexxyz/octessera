@@ -81,7 +81,8 @@ const RETIRED_RUNTIME_KEYS: &[RetiredKey] = &[
 /// Loading drops each runtime key in `RETIRED_RUNTIME_KEYS` from documents of the listed kinds
 /// when its saved value passes the entry's check (a `*` step stands for every array item), and a
 /// patch's mappings on a System setting or action, retired ones included, load with no target:
-/// mappings are for performance. Use an entry only for a value that can go; anything a save still
+/// mappings are for performance. No release from 0.9.8 on offered these; this guards against
+/// damaged or hand-edited files. Use an entry only for a value that can go; anything a save still
 /// needs means normalizing the existing stores.
 pub(crate) fn without_retired_keys(document: &Value) -> Value {
     let mut cleaned = without_runtime_keys(document, RETIRED_RUNTIME_KEYS);
