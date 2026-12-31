@@ -73,7 +73,7 @@ fn fill_retirement_storage_for_reaper(tx: &EngineEventSender, source: &mut Engin
         source.refill();
     });
     assert_eq!((allocation_count, deallocation_count), (0, 0));
-    assert!(!source.retirement_disconnected);
+    assert!(!source.retirement.disconnected);
     assert_eq!(source.retired_backlog_len(), RETIREMENT_BACKLOG_CAPACITY);
 }
 

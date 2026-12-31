@@ -160,13 +160,8 @@ impl EngineSource {
             engine,
             worker_state,
             control_rx,
-            retired_tx,
-            retired_backlog,
-            emergency_retirement,
-            retirement_disconnected,
+            retirement,
             owner_generations,
-            #[cfg(test)]
-            retired_drop_probe,
             sample_rate,
             block_frames,
             cached_profile_snapshot,
@@ -240,16 +235,8 @@ impl EngineSource {
             {
                 self.routing_tree_control_gate_calls += 1;
             }
-            let mut controls = control_drain::ControlDrain::new(
-                control_rx,
-                retired_tx,
-                retired_backlog.as_mut().expect("retired backlog"),
-                retirement_disconnected,
-                owner_generations,
-                emergency_retirement,
-                #[cfg(test)]
-                retired_drop_probe.clone(),
-            );
+            let mut controls =
+                control_drain::ControlDrain::new(control_rx, retirement, owner_generations);
             engine.render_interleaved_block_with_source_runtime_ready_with_controls(
                 runtime,
                 *block_frames,
@@ -266,10 +253,7 @@ impl EngineSource {
                 },
             )
         } else {
-            retired_backlog
-                .as_mut()
-                .expect("retired backlog")
-                .flush(retired_tx, retirement_disconnected);
+            retirement.flush();
             engine.render_interleaved_block_with_source_runtime_ready(
                 runtime,
                 *block_frames,

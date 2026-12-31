@@ -14,21 +14,23 @@ impl<'a> ControlDrain<'a> {
         match event {
             EngineEvent::SetPreparedInstruments { generation, config } => {
                 if generation < self.generations.full {
-                    self.retire_event(EngineEvent::SetPreparedInstruments { generation, config });
+                    self.retirement
+                        .retire_event(EngineEvent::SetPreparedInstruments { generation, config });
                 } else {
                     drained.config_events += 1;
                     let retired = engine.apply_prepared_instruments_config(config);
-                    self.retire_state(retired);
+                    self.retirement.retire_state(retired);
                     self.activate_full_generation(generation);
                 }
             }
             EngineEvent::SetPreparedAudioConfig { generation, config } => {
                 if generation < self.generations.full {
-                    self.retire_event(EngineEvent::SetPreparedAudioConfig { generation, config });
+                    self.retirement
+                        .retire_event(EngineEvent::SetPreparedAudioConfig { generation, config });
                 } else {
                     drained.config_events += 1;
                     let retired = engine.apply_prepared_audio_config(config);
-                    self.retire_state(retired);
+                    self.retirement.retire_state(retired);
                     self.activate_full_generation(generation);
                 }
             }
@@ -39,15 +41,16 @@ impl<'a> ControlDrain<'a> {
             } => {
                 let slot = usize::from(instrument_slot);
                 if slot >= INSTRUMENT_SLOT_COUNT || generation < self.generations.sample[slot] {
-                    self.retire_event(EngineEvent::SetPreparedSampleBank {
-                        instrument_slot,
-                        generation,
-                        bank,
-                    });
+                    self.retirement
+                        .retire_event(EngineEvent::SetPreparedSampleBank {
+                            instrument_slot,
+                            generation,
+                            bank,
+                        });
                 } else {
                     drained.config_events += 1;
                     let retired = engine.apply_prepared_sample_bank(slot, bank);
-                    self.retire_state(retired);
+                    self.retirement.retire_state(retired);
                     self.generations.sample[slot] = generation;
                 }
             }
@@ -63,16 +66,17 @@ impl<'a> ControlDrain<'a> {
                     || generation < self.generations.instrument[slot]
                     || (has_sample_bank && generation < self.generations.sample[slot])
                 {
-                    self.retire_event(EngineEvent::SetPreparedInstrumentOwner {
-                        instrument_slot,
-                        generation,
-                        config,
-                        sample_bank,
-                    });
+                    self.retirement
+                        .retire_event(EngineEvent::SetPreparedInstrumentOwner {
+                            instrument_slot,
+                            generation,
+                            config,
+                            sample_bank,
+                        });
                 } else {
                     drained.config_events += 1;
                     let retired = engine.apply_prepared_instrument_owner(slot, config, sample_bank);
-                    self.retire_state(retired);
+                    self.retirement.retire_state(retired);
                     let rejected = {
                         #[cfg(feature = "routing-tree-executor")]
                         {
@@ -103,16 +107,17 @@ impl<'a> ControlDrain<'a> {
                     || slot >= BUS_SLOTS_PER_BUS
                     || generation < self.generations.fx_bus[bus][slot]
                 {
-                    self.retire_event(EngineEvent::SetPreparedFxBusSlot {
-                        bus_index,
-                        slot_index,
-                        generation,
-                        config,
-                    });
+                    self.retirement
+                        .retire_event(EngineEvent::SetPreparedFxBusSlot {
+                            bus_index,
+                            slot_index,
+                            generation,
+                            config,
+                        });
                 } else {
                     drained.config_events += 1;
                     let retired = engine.apply_prepared_fx_bus_slot(bus, slot, config);
-                    self.retire_state(retired);
+                    self.retirement.retire_state(retired);
                     self.generations.fx_bus[bus][slot] = generation;
                 }
             }
@@ -123,32 +128,34 @@ impl<'a> ControlDrain<'a> {
             } => {
                 let slot = usize::from(slot_index);
                 if slot >= GLOBAL_FX_SLOT_COUNT || generation < self.generations.global_fx[slot] {
-                    self.retire_event(EngineEvent::SetPreparedGlobalFxSlot {
-                        slot_index,
-                        generation,
-                        config,
-                    });
+                    self.retirement
+                        .retire_event(EngineEvent::SetPreparedGlobalFxSlot {
+                            slot_index,
+                            generation,
+                            config,
+                        });
                 } else {
                     drained.config_events += 1;
                     let retired = engine.apply_prepared_global_fx_slot(slot, config);
-                    self.retire_state(retired);
+                    self.retirement.retire_state(retired);
                     self.generations.global_fx[slot] = generation;
                 }
             }
             EngineEvent::PreparedMomentaryFxStart { config } => {
                 drained.config_events += 1;
                 let retired = engine.apply_prepared_momentary_fx_start(config);
-                self.retire_state(retired);
+                self.retirement.retire_state(retired);
             }
             EngineEvent::MomentaryFxStop { epoch } => {
                 drained.config_events += 1;
                 self.control_rx.cancel_latest_epoch(epoch);
                 let retired = engine.momentary_fx_stop_by_epoch(epoch);
-                self.retire_state(retired);
+                self.retirement.retire_state(retired);
             }
             EngineEvent::ProbeMark { sent_at, report_tx } => {
                 let _ = report_tx.try_send(sent_at.elapsed().as_micros());
-                self.retire_event(EngineEvent::ProbeMark { sent_at, report_tx });
+                self.retirement
+                    .retire_event(EngineEvent::ProbeMark { sent_at, report_tx });
                 return true;
             }
             EngineEvent::PreviewSample { .. }
@@ -195,7 +202,7 @@ impl<'a> ControlDrain<'a> {
         };
         let slot = usize::from(instrument_slot);
         if slot >= INSTRUMENT_SLOT_COUNT || generation < self.generations.sample[slot] {
-            self.retire_event(EngineEvent::PreviewSample {
+            self.retirement.retire_event(EngineEvent::PreviewSample {
                 instrument_slot,
                 generation,
                 buffer,
@@ -206,7 +213,7 @@ impl<'a> ControlDrain<'a> {
         let retired = Self::apply_source_event(engine, source_event_sample_clock, |engine| {
             engine.preview_sample(buffer)
         });
-        self.retire_state(retired);
+        self.retirement.retire_state(retired);
     }
 
     pub(super) fn latest_owner_generation(&self, key: LatestKey) -> Option<u64> {

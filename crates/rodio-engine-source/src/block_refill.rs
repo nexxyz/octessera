@@ -37,10 +37,10 @@ impl EngineSource {
             .publish_master(&self.buf, self.block_frames, self.sample_rate);
         self.timed.clock.advance(self.block_frames);
         if !self.engine.pending_render_retired_is_empty()
-            && self.retirement_storage_can_accept_item()
+            && self.retirement.has_room(RETIREMENT_BACKLOG_CAPACITY)
         {
             let retired = self.engine.take_pending_render_retired();
-            self.retire_state(retired);
+            self.retirement.retire_state(retired);
         }
         let deferred_status_pending = had_pending || result.defer_status;
         let deferred_status_ready = had_pending && result.fresh;
@@ -127,13 +127,8 @@ impl EngineSource {
     pub(super) fn drain_control_events(&mut self) -> DrainedControlEvents {
         let mut controls = control_drain::ControlDrain::new(
             &mut self.control_rx,
-            &self.retired_tx,
-            self.retired_backlog.as_mut().expect("retired backlog"),
-            &mut self.retirement_disconnected,
+            &mut self.retirement,
             &mut self.owner_generations,
-            &mut self.emergency_retirement,
-            #[cfg(test)]
-            self.retired_drop_probe.clone(),
         );
         controls.drain(&mut self.engine, &mut self.timed)
     }

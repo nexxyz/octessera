@@ -163,8 +163,7 @@ impl EngineEventReceiver {
     pub(crate) fn try_take_next_allowed(
         &mut self,
         allow_emergency: bool,
-        allow_structural_owner: bool,
-        allow_structural_barrier: bool,
+        allow_structural: bool,
         allow_musical: bool,
     ) -> Result<QueueDequeueResult, crossbeam_channel::TryRecvError> {
         self.fill_heads();
@@ -180,11 +179,10 @@ impl EngineEventReceiver {
         };
         let allowed = match class {
             QueueEventClass::Emergency => allow_emergency,
-            QueueEventClass::StructuralRetiring | QueueEventClass::StructuralNonRetiring => {
-                allow_structural_owner
-            }
             QueueEventClass::Musical => allow_musical,
-            QueueEventClass::StructuralBarrier => allow_structural_barrier,
+            QueueEventClass::StructuralBarrier
+            | QueueEventClass::StructuralRetiring
+            | QueueEventClass::StructuralNonRetiring => allow_structural,
         };
         if !allowed {
             return Ok(QueueDequeueResult { class, event: None });

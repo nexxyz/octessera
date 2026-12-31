@@ -44,7 +44,7 @@ use realtime_engine::synth::{
 use realtime_engine::synth::{
     SourceWorkerLifecycle, SourceWorkerSetupError, SourceWorkerStartHook,
 };
-use retired_audio_backlog::RetiredAudioBacklog;
+use retired_audio_backlog::RetirementStore;
 pub use sample_decode::{decode_sample_file, sample_too_long};
 pub use sample_decode_cache::{SampleDecodeCache, SampleDecodeCacheError};
 use source_state::{
@@ -69,6 +69,7 @@ const OUTPUT_CHANNELS: usize = 2;
 const LOAD_REPORT_INTERVAL: Duration = Duration::from_millis(100);
 const RETIREMENT_QUEUE_CAPACITY: usize = 64;
 const RETIREMENT_BACKLOG_CAPACITY: usize = 256;
+/// Control events leave the last backlog place to what the renderer retires.
 const RETIREMENT_CONTROL_BACKLOG_CAPACITY: usize = RETIREMENT_BACKLOG_CAPACITY - 1;
 
 pub(crate) struct RetiredAudioItem {
@@ -97,14 +98,9 @@ pub struct EngineSource {
     output_restarts: u64,
     output_clipped: bool,
     telemetry: EngineTelemetry,
-    retired_tx: SourceOwned<Sender<RetiredAudioItem>>,
-    retired_backlog: Option<RetiredAudioBacklog>,
-    emergency_retirement: Option<RetiredAudioItem>,
+    retirement: SourceOwned<RetirementStore>,
     shutdown_tx: Option<Sender<SourceShutdownEnvelope>>,
-    retirement_disconnected: bool,
     owner_generations: control_drain::OwnerGenerations,
-    #[cfg(test)]
-    retired_drop_probe: Option<std::sync::mpsc::Sender<std::thread::ThreadId>>,
     #[cfg(test)]
     source_owned_drop_probe: Option<SourceOwnedDropProbe>,
     #[cfg(test)]
@@ -258,14 +254,9 @@ impl EngineSource {
             output_restarts: 0,
             output_clipped: false,
             telemetry: EngineTelemetry::default(),
-            retired_tx: SourceOwned::new(retired_tx),
-            retired_backlog: Some(RetiredAudioBacklog::new()),
-            emergency_retirement: None,
+            retirement: SourceOwned::new(RetirementStore::new(retired_tx)),
             shutdown_tx: Some(shutdown_tx),
-            retirement_disconnected: false,
             owner_generations: control_drain::OwnerGenerations::default(),
-            #[cfg(test)]
-            retired_drop_probe: None,
             #[cfg(test)]
             source_owned_drop_probe: None,
             #[cfg(test)]

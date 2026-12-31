@@ -40,29 +40,18 @@ fn empty_control_steady_state_uses_no_control_gate() {
         AutoStartLoads::RASPBERRY_LATENCY,
     )
     .expect("routing-tree runtime");
-    assert!(source
-        .retired_backlog
-        .as_mut()
-        .expect("retired backlog")
-        .enqueue(RetiredAudioItem {
-            state: None,
-            event: Some(EngineEvent::MomentaryFxStop { epoch: 0 }),
-            drop_probe: None,
-        }));
+    assert!(source.retirement.backlog.enqueue(RetiredAudioItem {
+        state: None,
+        event: Some(EngineEvent::MomentaryFxStop { epoch: 0 }),
+        drop_probe: None,
+    }));
 
     for _ in 0..(128 * 2 * 3) {
         assert_eq!(source.next(), Some(0.0));
     }
 
     assert_eq!(source.routing_tree_control_gate_calls, 0);
-    assert_eq!(
-        source
-            .retired_backlog
-            .as_ref()
-            .expect("retired backlog")
-            .len,
-        0
-    );
+    assert_eq!(source.retired_backlog_len(), 0);
     assert_eq!(source.source_worker_health(), SourceWorkerHealth::Healthy);
     drop(source);
     assert_eq!(shutdown.shutdown().joined_workers, 2);

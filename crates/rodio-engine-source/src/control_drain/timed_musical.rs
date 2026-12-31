@@ -23,14 +23,7 @@ impl ControlDrain<'_> {
                     0
                 }
             };
-            let allow_note_on = !self.emergency_retirement_is_blocked();
-            apply_musical(
-                engine,
-                event,
-                source_event_sample_clock,
-                offset,
-                allow_note_on,
-            );
+            apply_musical(engine, event, source_event_sample_clock, offset);
             applied += 1;
         }
         applied
@@ -61,14 +54,7 @@ impl ControlDrain<'_> {
                 0
             }
         };
-        let allow_note_on = !self.emergency_retirement_is_blocked();
-        apply_musical(
-            engine,
-            event,
-            source_event_sample_clock,
-            offset,
-            allow_note_on,
-        );
+        apply_musical(engine, event, source_event_sample_clock, offset);
     }
 }
 
@@ -77,7 +63,6 @@ fn apply_musical(
     event: MusicalEvent,
     source_event_sample_clock: Option<u64>,
     offset: u32,
-    allow_note_on: bool,
 ) {
     let apply = |engine: &mut SynthEngine| match event {
         MusicalEvent::NoteOn {
@@ -85,8 +70,7 @@ fn apply_musical(
             note,
             velocity,
             duration_ms,
-        } if allow_note_on => engine.note_on(instrument_slot, note, velocity, duration_ms),
-        MusicalEvent::NoteOn { .. } => {}
+        } => engine.note_on(instrument_slot, note, velocity, duration_ms),
         MusicalEvent::PadHit {
             instrument_slot,
             voice,
@@ -94,7 +78,7 @@ fn apply_musical(
             pitch_cents,
             velocity,
             duration_ms,
-        } if allow_note_on => {
+        } => {
             engine.pad_hit(
                 instrument_slot,
                 voice,
@@ -104,7 +88,6 @@ fn apply_musical(
                 duration_ms,
             );
         }
-        MusicalEvent::PadHit { .. } => {}
         MusicalEvent::PadRelease {
             instrument_slot,
             voice,

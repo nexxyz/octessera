@@ -9,16 +9,37 @@ use serde_json::json;
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 
+pub(super) fn empty_retired_item() -> RetiredAudioItem {
+    RetiredAudioItem {
+        state: None,
+        event: None,
+        drop_probe: None,
+    }
+}
+
 impl EngineSource {
+    /// Fills the reaper's ring and `backlog_len` places of the backlog behind it.
+    pub(super) fn fill_retirement_storage(&mut self, backlog_len: usize) {
+        for _ in 0..RETIREMENT_QUEUE_CAPACITY {
+            self.retirement
+                .retired_tx
+                .try_send(empty_retired_item())
+                .unwrap_or_else(|_| panic!("retirement ring place"));
+        }
+        for _ in 0..backlog_len {
+            self.retirement.backlog.enqueue(empty_retired_item());
+        }
+        assert_eq!(self.retired_backlog_len(), backlog_len);
+    }
+
     pub(super) fn retired_backlog_len(&self) -> usize {
-        self.retired_backlog.as_ref().expect("retired backlog").len
+        self.retirement.backlog.len
     }
 
     #[cfg(feature = "routing-tree-executor")]
     pub(super) fn retired_backlog_items(&self) -> impl Iterator<Item = &RetiredAudioItem> {
-        self.retired_backlog
-            .as_ref()
-            .expect("retired backlog")
+        self.retirement
+            .backlog
             .items
             .iter()
             .filter_map(Option::as_ref)
@@ -28,7 +49,7 @@ impl EngineSource {
         &mut self,
         drop_tx: std::sync::mpsc::Sender<std::thread::ThreadId>,
     ) {
-        self.retired_drop_probe = Some(drop_tx);
+        self.retirement.drop_probe = Some(drop_tx);
     }
 
     #[cfg(feature = "routing-tree-executor")]
@@ -152,19 +173,6 @@ pub(super) fn full_sample_source() -> (
     (tx, source, retired_rx)
 }
 
-/// Fills the emergency retirement slot, as an owner change does once retirement storage is full;
-/// a Panic retires nothing, so it no longer can.
-fn seed_emergency_retirement(source: &mut EngineSource) {
-    source.emergency_retirement = Some(RetiredAudioItem {
-        state: None,
-        event: None,
-        drop_probe: source
-            .retired_drop_probe
-            .clone()
-            .map(|drop_tx| RetiredAudioDropProbe { drop_tx }),
-    });
-}
-
 /// Renders the one quantum a Panic's fade takes, without draining any events.
 fn render_through_cut(source: &mut EngineSource) {
     let (mut left, mut right, mut out) = (Vec::new(), Vec::new(), Vec::new());
@@ -232,88 +240,21 @@ fn full_sample_all_notes_off_has_no_callback_memory_activity() {
 }
 
 #[test]
-fn emergency_retirement_slot_preserves_state_when_storage_is_full() {
+fn a_panic_leaves_full_retirement_storage_to_the_reaper() {
     let (tx, mut source, _retired_rx) = full_sample_source();
     let (drop_tx, drop_rx) = std::sync::mpsc::channel();
-    source.set_retired_drop_probe(drop_tx);
-    for _ in 0..RETIREMENT_QUEUE_CAPACITY {
-        source
-            .retired_tx
-            .try_send(RetiredAudioItem {
-                state: None,
-                event: None,
-                #[cfg(test)]
-                drop_probe: None,
-            })
-            .unwrap();
-    }
-    for _ in 0..RETIREMENT_BACKLOG_CAPACITY {
-        source
-            .retired_backlog
-            .as_mut()
-            .expect("retired backlog")
-            .enqueue(RetiredAudioItem {
-                state: None,
-                event: None,
-                #[cfg(test)]
-                drop_probe: None,
-            });
-    }
-    seed_emergency_retirement(&mut source);
+    source.fill_retirement_storage(RETIREMENT_BACKLOG_CAPACITY - 1);
+    source.retirement.backlog.enqueue(RetiredAudioItem {
+        drop_probe: Some(RetiredAudioDropProbe { drop_tx }),
+        ..empty_retired_item()
+    });
     tx.send(EngineEvent::AllNotesOff).unwrap();
     assert_no_callback_memory_activity(&mut source);
-    assert!(source.emergency_retirement.is_some());
+    assert_eq!(source.retired_backlog_len(), RETIREMENT_BACKLOG_CAPACITY);
     let source_thread = std::thread::current().id();
     drop(source);
-    let drop_thread = drop_rx
-        .recv()
-        .expect("emergency retirement drop notification");
+    let drop_thread = drop_rx.recv().expect("last retired item drop notification");
     assert_ne!(drop_thread, source_thread);
-}
-
-#[test]
-fn blocked_emergency_coalesces_panic_and_suppresses_note_on() {
-    let (tx, mut source, retired_rx) = full_sample_source();
-    for _ in 0..RETIREMENT_QUEUE_CAPACITY {
-        source
-            .retired_tx
-            .try_send(RetiredAudioItem {
-                state: None,
-                event: None,
-                #[cfg(test)]
-                drop_probe: None,
-            })
-            .unwrap();
-    }
-    for _ in 0..RETIREMENT_BACKLOG_CAPACITY {
-        source
-            .retired_backlog
-            .as_mut()
-            .expect("retired backlog")
-            .enqueue(RetiredAudioItem {
-                state: None,
-                event: None,
-                #[cfg(test)]
-                drop_probe: None,
-            });
-    }
-    drop(retired_rx);
-    seed_emergency_retirement(&mut source);
-    tx.send(EngineEvent::AllNotesOff).unwrap();
-    tx.send(EngineEvent::NoteOn {
-        instrument_slot: 0,
-        note: 36,
-        velocity: 100,
-        duration_ms: 10_000,
-        at: None,
-    })
-    .unwrap();
-    tx.send(EngineEvent::AllNotesOff).unwrap();
-
-    assert_no_callback_memory_activity(&mut source);
-    assert_eq!(source.engine.profile_snapshot().active_sample_voices, 0);
-    assert!(source.emergency_retirement.is_some());
-    assert!(source.control_rx.try_recv().is_err());
 }
 
 static PANIC_STORM_REPUBLISHES: AtomicUsize = AtomicUsize::new(0);
@@ -328,50 +269,19 @@ fn republish_panic_after_consume(emergency_sequence: &AtomicU64) {
 #[test]
 fn panic_storm_stays_within_callback_budget_and_carries_forward() {
     let (tx, mut source, retired_rx) = full_sample_source();
-    for _ in 0..RETIREMENT_QUEUE_CAPACITY {
-        source
-            .retired_tx
-            .try_send(RetiredAudioItem {
-                state: None,
-                event: None,
-                #[cfg(test)]
-                drop_probe: None,
-            })
-            .unwrap();
-    }
-    for _ in 0..RETIREMENT_BACKLOG_CAPACITY {
-        source
-            .retired_backlog
-            .as_mut()
-            .expect("retired backlog")
-            .enqueue(RetiredAudioItem {
-                state: None,
-                event: None,
-                #[cfg(test)]
-                drop_probe: None,
-            });
-    }
+    source.fill_retirement_storage(RETIREMENT_BACKLOG_CAPACITY);
     drop(retired_rx);
-    seed_emergency_retirement(&mut source);
     PANIC_STORM_REPUBLISHES.store(0, Ordering::Release);
     source
         .control_rx
         .set_panic_consume_hook(republish_panic_after_consume);
     tx.send(EngineEvent::AllNotesOff).unwrap();
-    tx.send(EngineEvent::NoteOn {
-        instrument_slot: 0,
-        note: 36,
-        velocity: 100,
-        duration_ms: 10_000,
-        at: None,
-    })
-    .unwrap();
 
     let first = source.drain_control_events();
     assert!(first.control_events <= realtime_engine::synth::MAX_CONTROL_EVENTS_PER_CALLBACK as u64);
     render_through_cut(&mut source);
     assert_eq!(source.engine.profile_snapshot().active_sample_voices, 0);
-    assert!(source.emergency_retirement.is_some());
+    assert_eq!(source.retired_backlog_len(), RETIREMENT_BACKLOG_CAPACITY);
     assert_eq!(PANIC_STORM_REPUBLISHES.load(Ordering::Acquire), 1);
 
     let second = source.drain_control_events();
@@ -425,7 +335,7 @@ pub(super) fn receive_retired_state(
 fn empty_retired_state_is_skipped() {
     let (_tx, rx) = event_queue();
     let mut source = EngineSource::new(rx, 44_100, AutoStartLoads::RASPBERRY_LATENCY);
-    source.retire_state(RetiredAudioState::default());
+    source.retirement.retire_state(RetiredAudioState::default());
     assert_eq!(source.retired_backlog_len(), 0);
 }
 

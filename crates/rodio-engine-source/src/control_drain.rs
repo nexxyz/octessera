@@ -1,8 +1,6 @@
-#[cfg(test)]
-use super::RetiredAudioDropProbe;
 use super::{
-    retired_audio_backlog::RetiredAudioBacklog, DrainedControlEvents, EngineEvent,
-    EngineEventReceiver, RetiredAudioItem, SynthEngine,
+    retired_audio_backlog::RetirementStore, DrainedControlEvents, EngineEvent, EngineEventReceiver,
+    SynthEngine, RETIREMENT_CONTROL_BACKLOG_CAPACITY,
 };
 use crate::latest_controls::{LatestCandidate, LatestKey};
 use crate::queue_types::QueueEventClass;
@@ -41,34 +39,20 @@ impl Default for OwnerGenerations {
 
 pub(super) struct ControlDrain<'a> {
     control_rx: &'a mut EngineEventReceiver,
-    retired_tx: &'a crossbeam_channel::Sender<RetiredAudioItem>,
-    retired_backlog: &'a mut RetiredAudioBacklog,
-    retirement_disconnected: &'a mut bool,
+    retirement: &'a mut RetirementStore,
     generations: &'a mut OwnerGenerations,
-    emergency_retirement: &'a mut Option<RetiredAudioItem>,
-    #[cfg(test)]
-    retired_drop_probe: Option<std::sync::mpsc::Sender<std::thread::ThreadId>>,
 }
 
 impl<'a> ControlDrain<'a> {
     pub(super) fn new(
         control_rx: &'a mut EngineEventReceiver,
-        retired_tx: &'a crossbeam_channel::Sender<RetiredAudioItem>,
-        retired_backlog: &'a mut RetiredAudioBacklog,
-        retirement_disconnected: &'a mut bool,
+        retirement: &'a mut RetirementStore,
         generations: &'a mut OwnerGenerations,
-        emergency_retirement: &'a mut Option<RetiredAudioItem>,
-        #[cfg(test)] retired_drop_probe: Option<std::sync::mpsc::Sender<std::thread::ThreadId>>,
     ) -> Self {
         Self {
             control_rx,
-            retired_tx,
-            retired_backlog,
-            retirement_disconnected,
+            retirement,
             generations,
-            emergency_retirement,
-            #[cfg(test)]
-            retired_drop_probe,
         }
     }
 
@@ -149,17 +133,16 @@ impl<'a> ControlDrain<'a> {
         }
 
         while work_units < MAX_CONTROL_EVENTS_PER_CALLBACK {
-            let retirement_ready = self.retirement_storage_can_accept_item();
-            let allow_structural_owner =
-                retirement_ready && !owner_mutation_applied && !*self.retirement_disconnected;
+            let retirement_ready = self
+                .retirement
+                .has_room(RETIREMENT_CONTROL_BACKLOG_CAPACITY);
+            let allow_structural =
+                retirement_ready && !owner_mutation_applied && !self.retirement.disconnected;
             let allow_emergency = !panic_processed;
-            let allow_structural_barrier =
-                retirement_ready && !owner_mutation_applied && !*self.retirement_disconnected;
             let allow_musical = !timed.park.is_full();
             let dequeue = self.control_rx.try_take_next_allowed(
                 allow_emergency,
-                allow_structural_owner,
-                allow_structural_barrier,
+                allow_structural,
                 allow_musical,
             );
             let dequeue = match dequeue {
@@ -170,12 +153,12 @@ impl<'a> ControlDrain<'a> {
             let event = match dequeue.event {
                 Some(event) => event,
                 None => {
-                    if class == QueueEventClass::Emergency
-                        || class == QueueEventClass::StructuralBarrier
-                        || class == QueueEventClass::Musical
-                        || allow_structural_owner
-                        || !allow_musical
-                    {
+                    let owner_waits = matches!(
+                        class,
+                        QueueEventClass::StructuralRetiring
+                            | QueueEventClass::StructuralNonRetiring
+                    );
+                    if !owner_waits || !allow_musical {
                         break;
                     }
                     let Some(event) = self.control_rx.try_take_musical() else {
@@ -199,25 +182,12 @@ impl<'a> ControlDrain<'a> {
                 drained.control_events += 1;
                 continue;
             }
-            let owner_class = matches!(
-                class,
-                QueueEventClass::StructuralRetiring | QueueEventClass::StructuralNonRetiring
-            );
-            let retirement_ready = self.retirement_storage_can_accept_item();
-            if owner_class
-                && (!retirement_ready || owner_mutation_applied || *self.retirement_disconnected)
-            {
-                break;
-            }
             work_units += 1;
             drained.control_events += 1;
-            let is_owner = matches!(
+            owner_mutation_applied |= matches!(
                 class,
                 QueueEventClass::StructuralRetiring | QueueEventClass::StructuralNonRetiring
             );
-            if is_owner {
-                owner_mutation_applied = true;
-            }
             let stop_after = match class {
                 QueueEventClass::Musical => {
                     self.apply_musical_event(engine, event, source_event_sample_clock, timed);
@@ -237,9 +207,11 @@ impl<'a> ControlDrain<'a> {
 
         if work_units < MAX_CONTROL_EVENTS_PER_CALLBACK
             && !owner_mutation_applied
-            && !*self.retirement_disconnected
+            && !self.retirement.disconnected
             && !self.control_rx.has_pending_structural()
-            && self.retirement_storage_can_accept_item()
+            && self
+                .retirement
+                .has_room(RETIREMENT_CONTROL_BACKLOG_CAPACITY)
         {
             if let Some(event) = self.control_rx.try_take_preview() {
                 drained.control_events += 1;
@@ -270,91 +242,5 @@ impl<'a> ControlDrain<'a> {
             self.control_rx.mark_latest_applied(candidate);
         }
         drained.config_events += 1;
-    }
-
-    fn retire_state(&mut self, state: realtime_engine::synth::RetiredAudioState) {
-        if state.is_empty() {
-            return;
-        }
-        self.retire_item(RetiredAudioItem {
-            state: Some(state),
-            event: None,
-            #[cfg(test)]
-            drop_probe: None,
-        });
-    }
-
-    fn retire_event(&mut self, event: EngineEvent) {
-        self.retire_item(RetiredAudioItem {
-            state: None,
-            event: Some(event),
-            #[cfg(test)]
-            drop_probe: None,
-        });
-    }
-
-    fn retire_item(&mut self, item: RetiredAudioItem) {
-        #[cfg(test)]
-        let mut item = item;
-        #[cfg(test)]
-        {
-            item.drop_probe =
-                self.retired_drop_probe
-                    .as_ref()
-                    .map(|drop_tx| RetiredAudioDropProbe {
-                        drop_tx: drop_tx.clone(),
-                    });
-        }
-        self.flush_retirement_storage();
-        if *self.retirement_disconnected {
-            self.hold_retirement(item);
-            return;
-        }
-        match self.retired_tx.try_send(item) {
-            Ok(()) => {}
-            Err(crossbeam_channel::TrySendError::Full(item)) => self.hold_retirement(item),
-            Err(crossbeam_channel::TrySendError::Disconnected(item)) => {
-                *self.retirement_disconnected = true;
-                self.hold_retirement(item);
-            }
-        }
-    }
-
-    fn retirement_storage_can_accept_item(&mut self) -> bool {
-        self.flush_retirement_storage();
-        self.retired_backlog.len < super::RETIREMENT_CONTROL_BACKLOG_CAPACITY
-    }
-
-    fn emergency_retirement_is_blocked(&mut self) -> bool {
-        self.flush_retirement_storage();
-        self.retired_backlog.len >= super::RETIREMENT_BACKLOG_CAPACITY
-            && self.emergency_retirement.is_some()
-    }
-
-    fn flush_retirement_storage(&mut self) {
-        self.retired_backlog
-            .flush(self.retired_tx, self.retirement_disconnected);
-        if self.emergency_retirement.is_some()
-            && self.retired_backlog.len < super::RETIREMENT_CONTROL_BACKLOG_CAPACITY
-        {
-            let item = self
-                .emergency_retirement
-                .take()
-                .expect("emergency retirement slot");
-            let _ = self.retired_backlog.enqueue(item);
-            self.retired_backlog
-                .flush(self.retired_tx, self.retirement_disconnected);
-        }
-    }
-
-    fn hold_retirement(&mut self, item: RetiredAudioItem) {
-        if self.retired_backlog.len < super::RETIREMENT_BACKLOG_CAPACITY {
-            let queued = self.retired_backlog.enqueue(item);
-            debug_assert!(queued);
-            return;
-        }
-        if self.emergency_retirement.is_none() {
-            *self.emergency_retirement = Some(item);
-        }
     }
 }

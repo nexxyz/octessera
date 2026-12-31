@@ -1,4 +1,7 @@
-use super::{source_worker_reaper, EngineSource, SourceShutdownEnvelope};
+use super::{
+    source_worker_reaper, EngineSource, RetiredAudioItem, RetirementStore, SourceShutdownEnvelope,
+};
+use crossbeam_channel::Sender;
 
 impl Drop for EngineSource {
     fn drop(&mut self) {
@@ -14,15 +17,15 @@ impl EngineSource {
         let Some(shutdown_tx) = self.shutdown_tx.take() else {
             return;
         };
-        let mut source_state = self.source_owned_drop_state();
-        let backlog = source_state
-            .retired_backlog
-            .take()
-            .unwrap_or_else(crate::retired_audio_backlog::RetiredAudioBacklog::new);
+        let RetirementStore {
+            retired_tx,
+            backlog,
+            ..
+        } = self.retirement.take();
         let envelope = SourceShutdownEnvelope {
             backlog,
             retirement: None,
-            source_state: Some(source_state),
+            source_state: Some(self.source_owned_drop_state(retired_tx)),
         };
         match shutdown_tx.try_send(envelope) {
             Ok(()) => {}
@@ -30,7 +33,10 @@ impl EngineSource {
         }
     }
 
-    fn source_owned_drop_state(&mut self) -> crate::SourceOwnedDropState {
+    fn source_owned_drop_state(
+        &mut self,
+        retired_tx: Sender<RetiredAudioItem>,
+    ) -> crate::SourceOwnedDropState {
         crate::SourceOwnedDropState {
             engine: self.engine.take(),
             control_rx: self.control_rx.take(),
@@ -38,9 +44,7 @@ impl EngineSource {
             left_buf: self.left_buf.take(),
             right_buf: self.right_buf.take(),
             load_tx: self.load_tx.take(),
-            retired_tx: Some(self.retired_tx.take()),
-            retired_backlog: self.retired_backlog.take(),
-            emergency_retirement: self.emergency_retirement.take(),
+            retired_tx: Some(retired_tx),
             mirror_producers: std::mem::take(&mut self.mirror_producers),
             late_timed_events: self.timed.late_events.take(),
             #[cfg(feature = "routing-tree-executor")]

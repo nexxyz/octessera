@@ -1,35 +1,9 @@
+use super::retirement_tests::empty_retired_item;
 use super::*;
 use realtime_engine::synth::{
     default_synth_config, prepare_instrument_slot_config, InstrumentSlotConfig, SampleBuffer,
     DEFAULT_PAN_POSITIONS,
 };
-
-impl EngineSource {
-    fn fill_retirement_storage_for_transport_test(&mut self) {
-        for _ in 0..RETIREMENT_QUEUE_CAPACITY {
-            self.retired_tx
-                .try_send(RetiredAudioItem {
-                    state: None,
-                    event: None,
-                    #[cfg(test)]
-                    drop_probe: None,
-                })
-                .unwrap();
-        }
-        for _ in 0..RETIREMENT_BACKLOG_CAPACITY {
-            self.retired_backlog
-                .as_mut()
-                .expect("retired backlog")
-                .enqueue(RetiredAudioItem {
-                    state: None,
-                    event: None,
-                    #[cfg(test)]
-                    drop_probe: None,
-                });
-        }
-        assert_eq!(self.retired_backlog_len(), RETIREMENT_BACKLOG_CAPACITY);
-    }
-}
 
 fn prepared_slot() -> realtime_engine::synth::PreparedInstrumentSlot {
     prepare_instrument_slot_config(InstrumentSlotConfig {
@@ -48,7 +22,7 @@ fn prepared_slot() -> realtime_engine::synth::PreparedInstrumentSlot {
 fn retirement_saturation_blocks_owner_work_but_not_musical_work() {
     let (tx, rx) = event_queue();
     let (mut source, _retired_rx) = EngineSource::with_test_retirement_receiver(rx, 44_100);
-    source.fill_retirement_storage_for_transport_test();
+    source.fill_retirement_storage(RETIREMENT_BACKLOG_CAPACITY);
     tx.send(EngineEvent::SetPreparedAudioConfig {
         generation: 1,
         config: realtime_engine::synth::prepare_audio_config(
@@ -81,16 +55,7 @@ fn retirement_saturation_blocks_owner_work_but_not_musical_work() {
 fn retirement_disconnect_fails_closed_for_structural_work() {
     let (tx, rx) = event_queue();
     let (mut source, retired_rx) = EngineSource::with_test_retirement_receiver(rx, 44_100);
-    source
-        .retired_backlog
-        .as_mut()
-        .expect("retired backlog")
-        .enqueue(RetiredAudioItem {
-            state: None,
-            event: None,
-            #[cfg(test)]
-            drop_probe: None,
-        });
+    source.retirement.backlog.enqueue(empty_retired_item());
     drop(retired_rx);
     tx.send(EngineEvent::SetPreparedInstrumentOwner {
         instrument_slot: 0,
@@ -120,7 +85,7 @@ fn pending_render_retirement_is_deferred_when_storage_is_full() {
         channels: 1,
         sample_rate: 44_100,
     });
-    source.fill_retirement_storage_for_transport_test();
+    source.fill_retirement_storage(RETIREMENT_BACKLOG_CAPACITY);
     let _ = source.next();
     assert_eq!(source.retired_backlog_len(), RETIREMENT_BACKLOG_CAPACITY);
 }

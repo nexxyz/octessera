@@ -1,9 +1,8 @@
-use crate::retired_audio_backlog::RetiredAudioBacklog;
 use crate::source_worker_reaper::SourceShutdownEnvelope;
 use crate::{
     AudioLoadStatusSender, EngineEventReceiver, PcmMirrorProducers, RetiredAudioItem, SynthEngine,
 };
-use crossbeam_channel::{Sender, TrySendError};
+use crossbeam_channel::Sender;
 use realtime_engine::synth::RetiredAudioState;
 #[cfg(feature = "routing-tree-executor")]
 use realtime_engine::synth::{SourceWorkerRetirement, SourceWorkerRuntime};
@@ -68,8 +67,6 @@ pub(crate) struct SourceOwnedDropState {
     pub(crate) right_buf: Vec<f32>,
     pub(crate) load_tx: Option<AudioLoadStatusSender>,
     pub(crate) retired_tx: Option<Sender<RetiredAudioItem>>,
-    pub(crate) retired_backlog: Option<RetiredAudioBacklog>,
-    pub(crate) emergency_retirement: Option<RetiredAudioItem>,
     pub(crate) mirror_producers: PcmMirrorProducers,
     pub(crate) late_timed_events: std::sync::Arc<crate::LateTimedEvents>,
     #[cfg(feature = "routing-tree-executor")]
@@ -88,8 +85,6 @@ impl Drop for SourceOwnedDropState {
             &self.right_buf,
             &self.load_tx,
             &self.retired_tx,
-            &self.retired_backlog,
-            &self.emergency_retirement,
             &self.mirror_producers,
             &self.late_timed_events,
             #[cfg(feature = "routing-tree-executor")]
@@ -137,88 +132,6 @@ pub(crate) struct SourceOwnedDropProbe {
 impl Drop for SourceOwnedDropProbe {
     fn drop(&mut self) {
         let _ = self.drop_tx.send(std::thread::current().id());
-    }
-}
-
-impl crate::EngineSource {
-    pub(crate) fn retire_state(&mut self, state: RetiredAudioState) {
-        if state.is_empty() {
-            return;
-        }
-        self.retire_item(RetiredAudioItem {
-            state: Some(state),
-            event: None,
-            #[cfg(test)]
-            drop_probe: None,
-        });
-    }
-
-    fn retire_item(&mut self, item: RetiredAudioItem) {
-        #[cfg(test)]
-        let mut item = item;
-        #[cfg(test)]
-        {
-            item.drop_probe =
-                self.retired_drop_probe
-                    .as_ref()
-                    .map(|drop_tx| RetiredAudioDropProbe {
-                        drop_tx: drop_tx.clone(),
-                    });
-        }
-        if self.retired_backlog.is_none() {
-            return;
-        }
-        self.flush_retirement_storage();
-        if self.retirement_disconnected {
-            self.hold_retirement(item);
-            return;
-        }
-        match self.retired_tx.try_send(item) {
-            Ok(()) => {}
-            Err(TrySendError::Full(item)) => self.hold_retirement(item),
-            Err(TrySendError::Disconnected(item)) => {
-                self.retirement_disconnected = true;
-                self.hold_retirement(item);
-            }
-        }
-    }
-
-    pub(crate) fn retirement_storage_can_accept_item(&mut self) -> bool {
-        if self.retired_backlog.is_none() {
-            return false;
-        }
-        self.flush_retirement_storage();
-        self.retired_backlog
-            .as_ref()
-            .is_some_and(|backlog| backlog.len < crate::RETIREMENT_BACKLOG_CAPACITY)
-    }
-
-    fn flush_retirement_storage(&mut self) {
-        let Some(backlog) = self.retired_backlog.as_mut() else {
-            return;
-        };
-        backlog.flush(&self.retired_tx, &mut self.retirement_disconnected);
-        if self.emergency_retirement.is_some() && backlog.len < crate::RETIREMENT_BACKLOG_CAPACITY {
-            let item = self
-                .emergency_retirement
-                .take()
-                .expect("emergency retirement slot");
-            let _ = backlog.enqueue(item);
-            backlog.flush(&self.retired_tx, &mut self.retirement_disconnected);
-        }
-    }
-
-    fn hold_retirement(&mut self, item: RetiredAudioItem) {
-        if let Some(backlog) = self.retired_backlog.as_mut() {
-            if backlog.len < crate::RETIREMENT_BACKLOG_CAPACITY {
-                let queued = backlog.enqueue(item);
-                debug_assert!(queued);
-                return;
-            }
-        }
-        if self.emergency_retirement.is_none() {
-            self.emergency_retirement = Some(item);
-        }
     }
 }
 
