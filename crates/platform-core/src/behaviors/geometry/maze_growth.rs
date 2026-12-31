@@ -138,9 +138,6 @@ impl BehaviorWorld for MazeGrowthState {
         let mut new_walkers = Vec::new();
         let mut walker_reserved = [false; TILE_COUNT];
         for (wi, origin) in prev_walkers.into_iter().enumerate() {
-            if origin >= TILE_COUNT {
-                continue;
-            }
             let tick = state.tick_counter + wi as u64;
             let digs = !carved && !crowded && tile_roll_pct(tick, origin, 53) < STALLED_DIG_PCT;
             let dug = digs

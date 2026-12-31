@@ -7,18 +7,8 @@ use super::{
 use crate::behavior::{TileTriggerType, DEFAULT_TILE_INTENSITY};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::{array_items, field, number_field, text_field};
-use serde::{Deserialize, Serialize};
-use serde_json::Value;
-
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-struct LooperSavedState {
-    mode: Option<String>,
-    #[serde(rename = "lengthSteps")]
-    length_steps: Option<usize>,
-    #[serde(rename = "stepIndex", skip_serializing_if = "Option::is_none")]
-    step_index: Option<usize>,
-    steps: Option<Vec<Vec<LooperEvent>>>,
-}
+use serde::Deserialize;
+use serde_json::{json, Value};
 
 /// An empty loop with the settings `data` holds.
 pub(super) fn fresh(data: &Value) -> LooperState {
@@ -46,14 +36,12 @@ pub(super) fn fresh(data: &Value) -> LooperState {
     }
 }
 
-pub(super) fn save(state: &LooperState) -> Result<Value, String> {
-    serde_json::to_value(LooperSavedState {
-        mode: Some(state.mode.as_str().into()),
-        length_steps: Some(state.length_steps),
-        step_index: None,
-        steps: Some(state.steps.clone()),
+pub(super) fn save(state: &LooperState) -> Value {
+    json!({
+        "mode": state.mode.as_str(),
+        "lengthSteps": state.length_steps,
+        "steps": state.steps,
     })
-    .map_err(|error| error.to_string())
 }
 
 pub(super) fn restore(data: &Value) -> LooperState {

@@ -105,22 +105,14 @@ impl BehaviorWorld for SequencerState {
         false
     }
 
-    fn init(config: Value) -> Result<SequencerState, String> {
-        let empty = serde_json::json!({
-            "width": GRID_WIDTH,
-            "height": GRID_HEIGHT,
-            "tiles": vec![false; TILE_COUNT],
-        });
-        let mut merged = empty;
-        if let (Some(target), Some(config)) = (merged.as_object_mut(), config.as_object()) {
-            let keys = ["pagesX", "pagesY", "pageX", "pageY", "advanceSteps"];
-            for key in keys.into_iter().chain(LevelRows::KEYS) {
-                if let Some(value) = config.get(key) {
-                    target.insert(key.into(), value.clone());
-                }
+    /// Takes the settings of `config` and draws nothing.
+    fn init(mut config: Value) -> Result<SequencerState, String> {
+        if let Some(config) = config.as_object_mut() {
+            for drawn in ["tiles", "levels", "pages", "tickCounter"] {
+                config.remove(drawn);
             }
         }
-        SequencerState::restore(merged)
+        SequencerState::restore(config)
     }
 
     fn on_input(
@@ -370,21 +362,14 @@ impl BehaviorWorld for SequencerState {
     }
 }
 
-/// Clamps the canvas and view after a config change or an older save, and shows the page in
-/// view. A save without `pages` (single-page, or from before pages) holds page 1, 1 in `tiles`.
+/// Brings the page in view onto the canvas and shows it. A save without `pages` (single-page, or from before pages) holds page 1, 1 in `tiles`.
 fn normalized(mut state: SequencerState) -> SequencerState {
-    state.tiles.resize(TILE_COUNT, false);
     state.levels = fitted(&state.tiles, &state.levels);
-    state.width = GRID_WIDTH;
-    state.height = GRID_HEIGHT;
     if state.pages.is_none() {
         let mut pages = Vec::new();
         store_page(&mut pages, 1, 1, &state.tiles, &state.levels);
         state.pages = Some(pages);
     }
-    state.pages_x = state.pages_x.clamp(1, MAX_PAGES_PER_AXIS);
-    state.pages_y = state.pages_y.clamp(1, MAX_PAGES_PER_AXIS);
-    state.advance_steps = state.advance_steps.min(MAX_ADVANCE_STEPS);
     state.page_due = (state.page_x, state.page_y);
     fit_pages(&mut state);
     show_page(&mut state);

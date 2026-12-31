@@ -304,7 +304,7 @@ impl BehaviorWorld for LooperState {
     }
 
     fn save(state: &LooperState) -> Result<Value, String> {
-        saved::save(state)
+        Ok(saved::save(state))
     }
 
     fn restore(data: Value) -> Result<LooperState, String> {

@@ -86,13 +86,6 @@ impl BehaviorWorld for KeysState {
         }
         let index = grid_index(x, y);
         let stands_still = context.step_phase.stands_still();
-        for marks in [
-            &mut state.live_keys,
-            &mut state.pressed_tiles,
-            &mut state.strikes_again,
-        ] {
-            marks.resize(TILE_COUNT, false);
-        }
         state.held_tiles[index] = is_press;
         state.strikes_again[index] = false;
         let live = if is_press {
@@ -131,9 +124,9 @@ impl BehaviorWorld for KeysState {
         let mut tiles = state.tiles.clone();
         let mut trigger_types = vec![TileTriggerType::None; TILE_COUNT];
         for index in 0..TILE_COUNT {
-            let pressed = state.pressed_tiles.get(index) == Some(&true);
+            let pressed = state.pressed_tiles[index];
             let held = state.held_tiles[index];
-            let struck = pressed || held && state.strikes_again.get(index) == Some(&true);
+            let struck = pressed || held && state.strikes_again[index];
             let sounding = held || pressed;
             match (sounding, state.tiles[index]) {
                 (true, false) => {
@@ -218,8 +211,6 @@ fn start_over(state: &mut KeysState) {
 
 /// Has the next step strike the keys again that a step struck and that are still down then.
 fn strike_held_again(state: &mut KeysState) {
-    state.strikes_again.resize(TILE_COUNT, false);
-    state.live_keys.resize(TILE_COUNT, false);
     for index in 0..TILE_COUNT {
         state.strikes_again[index] |=
             state.tiles[index] && state.held_tiles[index] && !state.live_keys[index];

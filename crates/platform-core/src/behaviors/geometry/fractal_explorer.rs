@@ -232,33 +232,19 @@ fn valu(v: Option<&Value>, d: u32, min: u32, max: u32) -> u32 {
         .clamp(u64::from(min), u64::from(max)) as u32
 }
 fn sample_classes(s: &mut FractalExplorerState) {
-    s.classes = sample_view(
-        s.center_x,
-        s.center_y,
-        s.zoom,
-        &s.mode,
-        s.julia_cx,
-        s.julia_cy,
-        s.iteration_limit,
-    );
+    s.classes = sample_view(s, s.center_x, s.center_y, s.zoom);
 }
-fn sample_view(
-    center_x: i32,
-    center_y: i32,
-    zoom: u16,
-    mode: &str,
-    julia_cx: i16,
-    julia_cy: i16,
-    iteration_limit: u8,
-) -> Vec<u8> {
+/// The classes the view of `s` would show from another center and zoom.
+fn sample_view(s: &FractalExplorerState, center_x: i32, center_y: i32, zoom: u16) -> Vec<u8> {
+    let iteration_limit = s.iteration_limit;
     let mut classes = vec![0; TILE_COUNT];
     for y in 0..GRID_HEIGHT {
         for x in 0..GRID_WIDTH {
             let idx = grid_index(x, y);
             let mx = center_x + tile_offset(x, zoom);
             let my = center_y + tile_offset(y, zoom);
-            let (mut zx, mut zy, cx, cy) = if mode == "julia" {
-                (mx, my, i32::from(julia_cx), i32::from(julia_cy))
+            let (mut zx, mut zy, cx, cy) = if s.mode == "julia" {
+                (mx, my, i32::from(s.julia_cx), i32::from(s.julia_cy))
             } else {
                 (0, 0, mx, my)
             };
@@ -320,15 +306,7 @@ fn best_candidate(s: &FractalExplorerState, zoom: u16, prefer_moving: bool) -> O
         .map(|(dx, dy)| {
             let center_x = (s.center_x + dx * spacing).clamp(-4096, 4096);
             let center_y = (s.center_y + dy * spacing).clamp(-4096, 4096);
-            let classes = sample_view(
-                center_x,
-                center_y,
-                zoom,
-                &s.mode,
-                s.julia_cx,
-                s.julia_cy,
-                s.iteration_limit,
-            );
+            let classes = sample_view(s, center_x, center_y, zoom);
             Candidate {
                 step: (dx, dy),
                 center_x,
@@ -370,15 +348,13 @@ fn is_interesting(classes: &[u8]) -> bool {
     let non_inside = TILE_COUNT as i32 - inside;
     inside.min(non_inside) >= 4 && non_inside != TILE_COUNT as i32 && edge_transitions(classes) > 0
 }
-fn jump_to_interesting_region(s: &mut FractalExplorerState) -> bool {
+fn jump_to_interesting_region(s: &mut FractalExplorerState) {
     for _ in 0..2 {
         jump_region(s);
         if recover_region(s) {
-            return true;
+            return;
         }
     }
-    sample_classes(s);
-    false
 }
 fn recover_region(s: &mut FractalExplorerState) -> bool {
     if let Some(candidate) =

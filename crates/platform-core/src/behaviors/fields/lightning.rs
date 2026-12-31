@@ -219,22 +219,7 @@ fn fit_leaders(s: &mut LightningState) {
             }
         }
     }
-    let leaders = s.leaders.clone();
-    s.tiles
-        .iter_mut()
-        .zip(s.ages.iter_mut())
-        .enumerate()
-        .for_each(|(index, (tile, age))| {
-            if *tile == LEADER
-                && !leaders
-                    .iter()
-                    .any(|leader| grid_index(leader.x, leader.y) == index)
-            {
-                *tile = TRAIL;
-                *age = 0;
-            }
-        });
-    for leader in leaders {
+    for leader in &s.leaders {
         s.tiles[grid_index(leader.x, leader.y)] = LEADER;
     }
 }
