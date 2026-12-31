@@ -237,6 +237,7 @@ impl Rig {
         let line = step.line?;
         let engine = &self.runner.layers[step.layer].engine;
         let single = steps.iter().filter(|one| one.layer == step.layer).count() == 1;
+        let layer = &self.model.layers[step.layer];
         let lit = match (step.world, engine.state()) {
             (World::Pages(pages), Played::Sequencer(state)) => {
                 let page = state.pages.iter().flatten();
@@ -244,7 +245,7 @@ impl Rig {
                 page.next()
                     .map_or(vec![false; 64], |page| page.tiles.clone())
             }
-            _ if single && self.model.layers[step.layer].world == step.world => {
+            _ if single && (layer.world, layer.changes) == (step.world, step.changes) => {
                 engine.model().unwrap().tiles
             }
             _ => return None,

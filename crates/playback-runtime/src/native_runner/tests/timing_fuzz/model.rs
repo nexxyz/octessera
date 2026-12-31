@@ -21,6 +21,7 @@ pub(super) struct Step {
     pub(super) line: Option<u64>,
     /// The world after it.
     pub(super) world: World,
+    pub(super) changes: u64,
 }
 
 #[derive(Clone, Debug)]
@@ -224,6 +225,7 @@ impl Model {
                     scan: layer.scan,
                     line,
                     world: layer.world,
+                    changes: layer.changes,
                 });
             }
             self.song.next_place += 1;

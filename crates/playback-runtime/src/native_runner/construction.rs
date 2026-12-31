@@ -19,7 +19,11 @@ impl NativeRunner {
     /// Startup and configuration transactions build the menu once, after loading.
     pub fn new_with_unbuilt_menu(config: NativeRunnerConfig) -> Result<Self, String> {
         #[cfg(test)]
-        super::random_streams::restart_test_unseeded_seeds();
+        {
+            // Made by the first patch to load, it would draw in the middle of that test's sequence.
+            super::patch_completeness::fresh_template()?;
+            super::random_streams::restart_test_unseeded_seeds();
+        }
         super::aux_auto_map::layout_file::aux_layouts();
         let mut runner = Self::new_without_system_baseline(config)?;
         let documents = super::split_system_patch_documents(&runner.config_payload())?;

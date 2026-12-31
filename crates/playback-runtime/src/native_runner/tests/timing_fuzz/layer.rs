@@ -34,6 +34,8 @@ pub(super) const LINE: usize = 1;
 pub(super) struct Layer {
     pub(super) behavior: &'static str,
     pub(super) world: World,
+    /// How often the behavior stepped or started over: its count alone can come back to where it was.
+    pub(super) changes: u64,
     pub(super) scan: Scan,
     pub(super) rate: u64,
     pub(super) parts: [Part; 2],
@@ -49,6 +51,7 @@ impl Layer {
         Self {
             behavior,
             world,
+            changes: 0,
             scan,
             rate,
             parts: [Part::default(); 2],
@@ -201,7 +204,10 @@ impl Layer {
             Does::Restart => {
                 own.start_over(place);
                 match part {
-                    BEHAVIOR => self.world.start(),
+                    BEHAVIOR => {
+                        self.world.start();
+                        self.changes += 1;
+                    }
                     _ => self.turned = false,
                 }
             }
@@ -290,6 +296,7 @@ impl Layer {
     pub(super) fn step(&mut self) {
         self.parts[BEHAVIOR].step();
         self.world.step();
+        self.changes += 1;
     }
 
     /// The step of the line due now, whose tiles it reads.

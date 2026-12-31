@@ -28,8 +28,16 @@ const KIND_SHAPED: &[&str] = &[
 /// Exempt: a layer's behavior-owned Build data, an FX slot's params, Play FX's `params`, and the Step
 /// Rate of a layer without a behavior.
 pub(super) fn require_complete_patch(patch: &Value) -> Result<(), String> {
+    match first_missing_key(fresh_template()?, patch, "") {
+        Some(path) => Err(format!("the patch leaves out {path}")),
+        None => Ok(()),
+    }
+}
+
+/// The patch of a fresh runner, made once.
+pub(super) fn fresh_template() -> Result<&'static Value, String> {
     static TEMPLATE: std::sync::OnceLock<Result<Value, String>> = std::sync::OnceLock::new();
-    let template = TEMPLATE
+    TEMPLATE
         .get_or_init(|| {
             let mut template = portable_patch_projection(
                 &NativeRunner::new_without_system_baseline(NativeRunnerConfig::default())?
@@ -43,11 +51,7 @@ pub(super) fn require_complete_patch(patch: &Value) -> Result<(), String> {
             Ok(template)
         })
         .as_ref()
-        .map_err(Clone::clone)?;
-    match first_missing_key(template, patch, "") {
-        Some(path) => Err(format!("the patch leaves out {path}")),
-        None => Ok(()),
-    }
+        .map_err(Clone::clone)
 }
 
 /// Gives each array `template` keeps empty an item holding the keys every item `factory` holds

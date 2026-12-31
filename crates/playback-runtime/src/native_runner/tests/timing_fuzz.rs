@@ -156,3 +156,37 @@ fn random_scripts_step_every_layer_where_the_docs_say() {
     }
     assert!(failures.is_empty(), "{}", failures.join("\n\n"));
 }
+
+/// The line reads a world Build's Restart Layer just emptied; then the waiting press starts the
+/// behavior over, and its first step brings the count back to where the line read it.
+#[test]
+fn a_world_that_started_over_since_the_line_read_it_is_not_the_one_it_read() {
+    use act::{By, Edit};
+    let script = [
+        Act::Swing(4, 5),
+        Act::PlayKey,
+        Act::Pick(3, "raindrops"),
+        Act::LoadPatch,
+        Act::PlayKey,
+        Act::LaunchAt(LaunchAt::Step),
+        Act::Bpm(173),
+        Act::LoadPatch,
+        Act::Stop,
+        Act::PlayKey,
+        Act::Launch(3, LaunchAction::RestartLayer, By::Tile),
+        Act::Pulses(5),
+        Act::Scan(3, Edit::On(true)),
+        Act::Pulses(3),
+        Act::Launch(3, LaunchAction::RestartBehavior, By::Tile),
+        Act::Pulses(3),
+        Act::Restart(3),
+        Act::Pulses(4),
+    ];
+    let song = Told {
+        external: false,
+        route: Route::Menu,
+        band: band(),
+    };
+    let watchdog = Watchdog::new("a world that started over".into());
+    assert_eq!(differs(&script, song, &watchdog), None);
+}
