@@ -102,7 +102,7 @@ pub(super) fn apply_composed_audio_commands(
             runner,
             &endpoint,
             application.audio_values,
-            state.active_keys_for_endpoint(&endpoint),
+            state.endpoint_keys.get(&endpoint),
         ) else {
             continue;
         };
@@ -135,5 +135,5 @@ pub(super) fn apply_composed_audio_commands(
     );
     state
         .audio_commands
-        .retain(|endpoint, _| state.active_endpoints.contains(endpoint));
+        .retain(|endpoint, _| state.endpoint_keys.contains_key(endpoint));
 }

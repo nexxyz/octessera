@@ -15,15 +15,14 @@ pub(in crate::native_runner) struct ModulationProcessState {
     pub(super) dirty_keys: BTreeSet<String>,
     pub(super) dirty_persistent_keys: BTreeSet<String>,
     pub(super) audio_commands: BTreeMap<Endpoint, Vec<crate::protocol::RuntimeAudioCommand>>,
-    pub(super) active_endpoints: BTreeSet<Endpoint>,
-    active_keys: BTreeSet<String>,
-    active_endpoint_keys: BTreeMap<Endpoint, BTreeSet<String>>,
+    pub(super) endpoint_keys: BTreeMap<Endpoint, BTreeSet<String>>,
     yielded: BTreeMap<ModulationSourceId, (String, f64)>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum HeldValue {
     Numeric(f64),
+    /// What an LFO adds; the other two are what a held source sets.
     NumericDelta(f64),
     DiscreteNormalized(f64),
 }
@@ -31,11 +30,16 @@ pub(super) enum HeldValue {
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct HeldSource {
     pub(super) binding: NativeParamBinding,
-    /// The binding's key classified when the source bound it.
-    pub(super) target: (TargetValueKind, TargetMode, Endpoint),
+    /// Where the binding's key lands, looked up when the source bound it.
+    pub(super) endpoint: Endpoint,
     pub(super) value: HeldValue,
     pub(super) normalized: Option<f64>,
-    pub(super) transient_audio: bool,
+}
+
+impl HeldSource {
+    fn is_lfo(&self) -> bool {
+        matches!(self.value, HeldValue::NumericDelta(_))
+    }
 }
 
 impl ModulationProcessState {
@@ -46,10 +50,9 @@ impl ModulationProcessState {
         binding: NativeParamBinding,
         normalized: f64,
     ) -> bool {
-        let Some(target) = classify_key(&binding.key) else {
+        let Some((value_kind, mode, endpoint)) = classify_key(&binding.key) else {
             return self.clear_source(source);
         };
-        let (value_kind, mode, _) = target;
         let normalized = normalized.clamp(0.0, 1.0);
         self.yielded.remove(&source);
         let value = if mode == TargetMode::Numeric && value_kind == TargetValueKind::Numeric {
@@ -59,30 +62,18 @@ impl ModulationProcessState {
         };
         let next = HeldSource {
             binding,
-            target,
+            endpoint,
             value,
             normalized: Some(normalized),
-            transient_audio: false,
         };
-        let key = next.binding.key.clone();
-        let rivals = self.held_sources(&key, Some(source));
+        let rivals = self.held_sources(&next.binding.key, Some(source));
         for rival in &rivals {
             self.clear_source(*rival);
         }
         if self.sources.get(&source) == Some(&next) {
             return !rivals.is_empty();
         }
-        let previous = self.sources.get(&source).cloned();
-        self.mark_source_change(previous.as_ref(), Some(&next));
-        if let Some(previous) = previous.as_ref() {
-            self.remove_source_key(previous.binding.key.as_str(), source);
-        }
-        self.sources.insert(source, next);
-        self.source_keys
-            .entry(key.clone())
-            .or_default()
-            .insert(source);
-        self.mark_key_active(&key);
+        self.bind_source(source, next);
         true
     }
 
@@ -125,49 +116,51 @@ impl ModulationProcessState {
             self.dirty_keys.insert(binding.key.clone());
             return Ok(true);
         }
-        let Some(target) = classify_key(&binding.key) else {
+        let Some((_, _, endpoint)) = classify_key(&binding.key) else {
             return Ok(self.clear_source(source));
         };
         let next = HeldSource {
             binding: binding.clone(),
-            target,
+            endpoint,
             value,
             normalized: None,
-            transient_audio: true,
         };
-        let key = next.binding.key.clone();
-        let changed = self.sources.get(&source) != Some(&next);
-        if changed {
-            let previous = self.sources.get(&source).cloned();
-            self.mark_source_change(previous.as_ref(), Some(&next));
-            if let Some(previous) = previous.as_ref() {
-                self.remove_source_key(previous.binding.key.as_str(), source);
-            }
-        }
-        self.sources.insert(source, next);
+        self.bind_source(source, next);
+        Ok(true)
+    }
+
+    /// Puts `source` where `next` holds it, off the key it was on.
+    fn bind_source(&mut self, source: ModulationSourceId, next: HeldSource) {
+        self.clear_source(source);
+        self.mark_source_dirty(&next);
+        let key = &next.binding.key;
         self.source_keys
             .entry(key.clone())
             .or_default()
             .insert(source);
-        self.mark_key_active(&key);
-        Ok(changed)
+        self.endpoint_keys
+            .entry(next.endpoint.clone())
+            .or_default()
+            .insert(key.clone());
+        self.sources.insert(source, next);
     }
 
     pub(super) fn clear_source(&mut self, source: ModulationSourceId) -> bool {
         let Some(previous) = self.sources.remove(&source) else {
             return false;
         };
-        self.mark_source_change(Some(&previous), None);
-        self.remove_source_key(previous.binding.key.as_str(), source);
+        self.mark_source_dirty(&previous);
+        let key = &previous.binding.key;
+        if remove_member(&mut self.source_keys, key, &source) {
+            remove_member(&mut self.endpoint_keys, &previous.endpoint, key);
+        }
         true
     }
 
-    fn mark_source_change(&mut self, previous: Option<&HeldSource>, next: Option<&HeldSource>) {
-        for held in previous.into_iter().chain(next) {
-            self.dirty_keys.insert(held.binding.key.clone());
-            if !held.transient_audio {
-                self.dirty_persistent_keys.insert(held.binding.key.clone());
-            }
+    fn mark_source_dirty(&mut self, held: &HeldSource) {
+        self.dirty_keys.insert(held.binding.key.clone());
+        if !held.is_lfo() {
+            self.dirty_persistent_keys.insert(held.binding.key.clone());
         }
     }
 
@@ -178,7 +171,7 @@ impl ModulationProcessState {
             .into_iter()
             .flatten()
             .find_map(|source| self.sources.get(source))
-            .map(|held| held.target.2.clone())
+            .map(|held| held.endpoint.clone())
             .or_else(|| classify_key(key).map(|(_, _, endpoint)| endpoint))
     }
 
@@ -192,13 +185,6 @@ impl ModulationProcessState {
 
     pub(in crate::native_runner) fn has_source(&self, source: ModulationSourceId) -> bool {
         self.sources.contains_key(&source)
-    }
-
-    pub(super) fn active_keys_for_endpoint(
-        &self,
-        endpoint: &Endpoint,
-    ) -> Option<&BTreeSet<String>> {
-        self.active_endpoint_keys.get(endpoint)
     }
 
     /// A manual edit owns `key` from now on: the held sources on it let go, so the edit is what
@@ -250,11 +236,7 @@ impl ModulationProcessState {
             .flatten()
             .copied()
             .filter(|source| Some(*source) != except)
-            .filter(|source| {
-                self.sources
-                    .get(source)
-                    .is_some_and(|held| !held.transient_audio)
-            })
+            .filter(|source| self.sources.get(source).is_some_and(|held| !held.is_lfo()))
             .collect()
     }
 
@@ -283,12 +265,9 @@ impl ModulationProcessState {
 
     #[cfg(test)]
     pub(super) fn overlay_for_key(&self, key: &str) -> bool {
-        self.sources.values().any(|held| {
-            held.binding.key == key
-                && matches!(held.value, HeldValue::NumericDelta(_))
-                && held.transient_audio
-                && is_live_link_lfo_target(key)
-        })
+        self.sources
+            .values()
+            .any(|held| held.binding.key == key && held.is_lfo() && is_live_link_lfo_target(key))
     }
 
     pub(super) fn sync_lfos(&mut self, runner: &NativeRunner) -> Result<bool, String> {
@@ -339,49 +318,16 @@ impl ModulationProcessState {
             .get(&source)
             .is_some_and(|(yielded_key, at)| yielded_key == key && *at == normalized)
     }
+}
 
-    fn remove_source_key(&mut self, key: &str, source: ModulationSourceId) {
-        let remove_key = self.source_keys.get_mut(key).is_some_and(|sources| {
-            sources.remove(&source);
-            sources.is_empty()
-        });
-        if remove_key {
-            self.source_keys.remove(key);
-            self.remove_active_key(key);
-        }
+/// Takes `member` out of the set at `key`, and the set with its last one; true when that was it.
+fn remove_member<K: Ord, V: Ord>(sets: &mut BTreeMap<K, BTreeSet<V>>, key: &K, member: &V) -> bool {
+    let emptied = sets.get_mut(key).is_some_and(|members| {
+        members.remove(member);
+        members.is_empty()
+    });
+    if emptied {
+        sets.remove(key);
     }
-
-    fn mark_key_active(&mut self, key: &str) {
-        if !self.active_keys.insert(key.into()) {
-            return;
-        }
-        let Some((_, _, endpoint)) = classify_key(key) else {
-            return;
-        };
-        self.active_endpoint_keys
-            .entry(endpoint.clone())
-            .or_default()
-            .insert(key.into());
-        self.active_endpoints.insert(endpoint);
-    }
-
-    fn remove_active_key(&mut self, key: &str) {
-        if !self.active_keys.remove(key) {
-            return;
-        }
-        let Some((_, _, endpoint)) = classify_key(key) else {
-            return;
-        };
-        let remove_endpoint = self
-            .active_endpoint_keys
-            .get_mut(&endpoint)
-            .is_some_and(|keys| {
-                keys.remove(key);
-                keys.is_empty()
-            });
-        if remove_endpoint {
-            self.active_endpoint_keys.remove(&endpoint);
-            self.active_endpoints.remove(&endpoint);
-        }
-    }
+    emptied
 }

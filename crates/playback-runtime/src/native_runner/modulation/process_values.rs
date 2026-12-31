@@ -1,7 +1,6 @@
 use super::super::target_curve::target_curve;
 use super::super::{NativeParamBinding, NativeRunner};
 use super::process_sources::{HeldValue, ModulationProcessState};
-use super::target::{TargetMode, TargetValueKind};
 
 pub(super) fn user_binding_range(binding: &NativeParamBinding) -> Option<(f64, f64)> {
     let min = binding.user_min.or(binding.min)?;
@@ -55,23 +54,16 @@ impl ModulationProcessState {
             let Some(source) = self.sources.get(source) else {
                 continue;
             };
-            let (value_kind, mode, _) = &source.target;
-            let numeric = *mode == TargetMode::Numeric && *value_kind == TargetValueKind::Numeric;
             match source.value {
-                HeldValue::NumericDelta(delta) if numeric && source.transient_audio => {
+                HeldValue::NumericDelta(delta) => {
                     sums.lfo.get_or_insert((&source.binding, 0.0)).1 += delta;
                 }
-                HeldValue::Numeric(value) if numeric && !source.transient_audio => {
+                HeldValue::Numeric(value) => {
                     sums.held.get_or_insert((&source.binding, value));
                 }
-                HeldValue::DiscreteNormalized(normalized)
-                    if !source.transient_audio
-                        && (*mode != TargetMode::Numeric
-                            || *value_kind != TargetValueKind::Numeric) =>
-                {
+                HeldValue::DiscreteNormalized(normalized) => {
                     sums.choice = Some((&source.binding, normalized));
                 }
-                _ => {}
             }
         }
         sums

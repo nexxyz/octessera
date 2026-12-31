@@ -59,9 +59,10 @@ impl ModulationProcessState {
             return;
         }
         let dirty_keys = if full_recomposition {
-            self.active_keys()
-                .into_iter()
-                .chain(self.dirty_keys.iter().cloned())
+            self.source_keys
+                .keys()
+                .chain(&self.dirty_keys)
+                .cloned()
                 .collect()
         } else {
             std::mem::take(&mut self.dirty_keys)
@@ -162,10 +163,6 @@ impl ModulationProcessState {
             }
             self.process(runner, false, true, mark_persistent_dirty);
         }
-    }
-
-    fn active_keys(&self) -> BTreeSet<String> {
-        self.source_keys.keys().cloned().collect()
     }
 
     fn clear_lfo_audio(&mut self, runner: &mut NativeRunner) {
