@@ -119,7 +119,7 @@ fn apply_layer_build_payload(
         runner.layers[index].seeded = seeded;
     }
     if let Some(listen_to) = build.listen_to.as_deref().and_then(ListenTo::from_wire) {
-        runner.layers[index].listen_to = listen_to;
+        runner.listen_to[index] = listen_to;
     }
     if let Some(step_rate) = &build.step_rate {
         if let Some(layer_step) = runner.transport.layer_algorithm_step_pulses.get_mut(index) {

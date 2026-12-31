@@ -91,7 +91,8 @@ pub(super) struct SoundListening {
     analyzer: Analyzer<EarAnalysis>,
     /// Counts the stretches of listening, so a reading of an earlier one is dropped.
     run: u64,
-    ears: [Option<Ear>; LAYER_COUNT],
+    /// Each layer's, and none at all while no layer listens.
+    ears: Vec<Option<Ear>>,
     heard: [Heard; LAYER_COUNT],
     #[cfg(test)]
     script: Option<scripted::Script>,
@@ -127,7 +128,7 @@ impl SoundListening {
             tap,
             analyzer,
             run: 0,
-            ears: [None; LAYER_COUNT],
+            ears: Vec::new(),
             heard: [Heard::default(); LAYER_COUNT],
             #[cfg(test)]
             script: None,
@@ -136,8 +137,8 @@ impl SoundListening {
 
     /// Stops listening and forgets what was heard.
     pub(super) fn rest(&mut self) {
-        if self.ears.iter().any(Option::is_some) {
-            self.ears = [None; LAYER_COUNT];
+        if !self.ears.is_empty() {
+            self.ears.clear();
             self.run += 1;
             self.tap
                 .select(SignalListener::Layers, SignalSet::default());
@@ -154,6 +155,7 @@ impl SoundListening {
             self.rest();
             return;
         }
+        self.ears.resize(LAYER_COUNT, None);
         for ((ear, heard), want) in self.ears.iter_mut().zip(&mut self.heard).zip(wants) {
             if ear.map(|ear| (ear.form, ear.listen_to)) != want {
                 *ear = want.map(|want| Ear::new(want, self.tap));
@@ -225,7 +227,7 @@ impl SoundListening {
 
     /// What layer `index` hears at the step it takes now; None for one that does not listen.
     fn hear(&mut self, index: usize) -> Option<[u8; GRID_WIDTH]> {
-        let form = self.ears[index]?.form;
+        let form = self.ears.get(index)?.as_ref()?.form;
         let heard = &mut self.heard[index];
         let loudest = heard.loudest.take().filter(|_| form != HeardForm::Wave);
         Some(
@@ -243,12 +245,15 @@ impl SoundListening {
 }
 
 impl NativeRunner {
-    /// Before the layers step over a clock pulse; costs nothing while no behavior listens.
+    /// Before the layers step over a clock pulse; asks no layer anything while none listens.
     pub(super) fn listen_to_the_sound(&mut self) {
+        if self.listen_to == [ListenTo::Off; LAYER_COUNT] {
+            self.sound_listening.rest();
+            return;
+        }
         let wants = std::array::from_fn(|index| {
-            let layer = self.layers.get(index)?;
-            let form = layer.engine.behavior().hears()?;
-            let listen_to = layer.listen_to.heard_as(form);
+            let form = self.layers.get(index)?.engine.behavior().hears()?;
+            let listen_to = self.listen_to[index].heard_as(form);
             (listen_to != ListenTo::Off).then_some((form, listen_to))
         });
         self.sound_listening.listen(wants);

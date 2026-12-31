@@ -233,11 +233,11 @@ fn a_pick_starts_listen_to_afresh_and_a_saved_patch_keeps_it() {
         ("waveform", Some("master")),
         ("spectrum", Some("master")),
     ] {
-        runner.layers[0].listen_to = ListenTo::Bus(2);
+        runner.listen_to[0] = ListenTo::Bus(2);
         runner.select_layer_behavior(0, behavior).unwrap();
         assert_eq!(shows(&runner).as_deref(), shown, "{behavior}");
         if shown.is_none() {
-            assert_eq!(runner.layers[0].listen_to, ListenTo::Off);
+            assert_eq!(runner.listen_to[0], ListenTo::Off);
         }
     }
     for choice in ["B3", "off"] {
@@ -247,7 +247,7 @@ fn a_pick_starts_listen_to_afresh_and_a_saved_patch_keeps_it() {
             .apply_config_payload(runner.config_payload())
             .unwrap();
         assert_eq!(shows(&loaded).as_deref(), Some(choice));
-        assert_eq!(loaded.layers[0].listen_to, runner.layers[0].listen_to);
+        assert_eq!(loaded.listen_to[0], runner.listen_to[0]);
     }
 }
 

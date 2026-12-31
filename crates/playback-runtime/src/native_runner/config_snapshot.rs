@@ -235,7 +235,7 @@ impl NativeConfigSnapshot {
                 behavior_config: layer.behavior_config_as_set(),
                 behavior_memory: layer.behavior_memory.clone(),
                 seeded: layer.seeded,
-                listen_to: layer.listen_to,
+                listen_to: runner.listen_to[index],
                 name: if layer.auto_name {
                     layer.behavior_id.clone()
                 } else {

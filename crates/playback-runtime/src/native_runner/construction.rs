@@ -109,6 +109,7 @@ impl NativeRunner {
             held_keys: Default::default(),
             pending_note_offs: Default::default(),
             layers,
+            listen_to: [super::sound_listening::ListenTo::start_of(behavior); LAYER_COUNT],
             random_seed: super::random_streams::DEFAULT_RANDOM_SEED,
             seeded_link_streams: super::random_streams::LinkStreams::seeded(
                 super::random_streams::DEFAULT_RANDOM_SEED,

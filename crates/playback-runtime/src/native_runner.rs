@@ -408,6 +408,9 @@ pub struct NativeRunner {
     /// messages.
     pending_note_offs: RoutedMusicalEvents,
     layers: Vec<NativeLayer>,
+    /// Whose sound each layer listens to, Off for a behavior that does not listen. Kept together
+    /// and beside the layers, so a clock pulse asks them all at once.
+    listen_to: [sound_listening::ListenTo; LAYER_COUNT],
     random_seed: u16,
     seeded_link_streams: random_streams::LinkStreams,
     unseeded_link_streams: random_streams::LinkStreams,

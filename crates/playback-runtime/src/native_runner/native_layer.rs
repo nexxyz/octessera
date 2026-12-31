@@ -12,8 +12,6 @@ pub(super) struct NativeLayer {
     pub(super) name: String,
     pub(super) auto_name: bool,
     pub(super) seeded: bool,
-    /// Whose sound it listens to, for a behavior that does.
-    pub(super) listen_to: super::sound_listening::ListenTo,
     pub(super) behavior_config: Value,
     /// The settings of the behaviors this layer played and is not playing now.
     pub(super) behavior_memory: super::type_memory::TypeMemory,
@@ -51,7 +49,6 @@ impl NativeLayer {
             name: super::behavior_menu::behavior_display_label(behavior_id),
             auto_name: true,
             seeded: false,
-            listen_to: super::sound_listening::ListenTo::start_of(engine.behavior()),
             behavior_config,
             behavior_memory: Default::default(),
             engine,

@@ -31,8 +31,8 @@ impl NativeRunner {
         }
         if let Some(layer) = self.layers.get_mut(layer_index) {
             layer.behavior_id = behavior_id.to_string();
-            layer.listen_to = ListenTo::start_of(behavior);
         }
+        self.listen_to[layer_index] = ListenTo::start_of(behavior);
         self.apply_behavior_link_defaults(layer_index, behavior);
         let scans = self.layers[layer_index].link.scan_mode == ScanMode::Scanning;
         self.let_go_of_rows(&format!("layers.{layer_index}."), |row| match row {

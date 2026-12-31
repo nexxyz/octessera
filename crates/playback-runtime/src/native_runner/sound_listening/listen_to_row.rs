@@ -21,7 +21,7 @@ impl NativeRunner {
     ) -> Option<NativeMenuItem> {
         let layer = self.layers.get(layer_index)?;
         let form = layer.engine.behavior().hears()?;
-        let current = layer.listen_to.heard_as(form);
+        let current = self.listen_to[layer_index].heard_as(form);
         Some(NativeMenuItem {
             label: "Listen To".into(),
             breadcrumb: None,
@@ -58,15 +58,15 @@ impl NativeRunner {
         layer_index: usize,
         name: &str,
     ) -> bool {
-        let Some(layer) = self.layers.get_mut(layer_index) else {
+        let Some(layer) = self.layers.get(layer_index) else {
             return false;
         };
         let form = layer.engine.behavior().hears();
         let chosen = ListenTo::from_wire(name)
             .filter(|choice| form.is_some_and(|form| choice.offered_to(form)));
         match chosen {
-            Some(chosen) if chosen != layer.listen_to => {
-                layer.listen_to = chosen;
+            Some(chosen) if chosen != self.listen_to[layer_index] => {
+                self.listen_to[layer_index] = chosen;
                 true
             }
             _ => false,
