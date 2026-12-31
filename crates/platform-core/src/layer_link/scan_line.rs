@@ -3,7 +3,6 @@
 
 use super::LayerLink;
 use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
-use crate::interpretation::GridSnapshot;
 use crate::interpretation_scan::{scan_line, scan_pass, turned_round_tick};
 use crate::step_cycle::same_step;
 use crate::TickStrategy;
@@ -16,16 +15,6 @@ pub(super) const SCAN_LINE_LEN: usize = if GRID_WIDTH > GRID_HEIGHT {
 };
 
 impl LayerLink {
-    /// Stores the tiles under the line at this step, position by position, for the next step to
-    /// compare with, whichever section or way the line moves next.
-    pub(super) fn remember_scan_line(&mut self, next: &GridSnapshot) {
-        let strategy = &self.interpretation_profile.state.tick;
-        let line = scan_line(next.width, next.height, self.tick, strategy);
-        for (seen, tile) in self.scan_line.iter_mut().zip(line) {
-            *seen = next.tiles.get(tile).copied().unwrap_or(false);
-        }
-    }
-
     pub(crate) fn playing_scan_line(&self) -> Vec<usize> {
         if !self.interpretation_profile.scans() {
             return Vec::new();

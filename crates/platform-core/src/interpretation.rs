@@ -2,13 +2,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::interpretation_scan::{compute_degree, scan_line};
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct GridSnapshot {
-    pub width: usize,
-    pub height: usize,
-    pub tiles: Vec<bool>,
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum TileTriggerKind {
@@ -104,87 +97,36 @@ pub struct TileTriggerIntent {
 }
 
 /// What a scan step at `tick` plays: each tile under the line against `seen`, the tile states the
-/// line held one step before, position by position.
+/// line held one step before, position by position along the line, so dark to lit is On, lit to lit
+/// Hold if `stable` asks for it, and lit to dark Off. `seen` then holds this step's tiles, for the
+/// next step to compare with, whichever section or way the line moves next.
 pub(crate) fn interpret_scan_step(
-    seen: &[bool],
-    next: &GridSnapshot,
+    seen: &mut [bool],
+    tiles: &[bool],
+    (width, height): (usize, usize),
     tick: usize,
     profile: &InterpretationProfile,
     stable: bool,
 ) -> Vec<TileTriggerIntent> {
-    scan_candidates(seen, next, tick, profile, stable)
+    scan_line(width, height, tick, &profile.state.tick)
         .into_iter()
-        .map(|(x, y, kind)| TileTriggerIntent {
-            x,
-            y,
-            kind,
-            degree: compute_degree(next.width, next.height, x, y, profile),
-            intensity: crate::DEFAULT_TILE_INTENSITY,
-        })
-        .collect()
-}
-
-/// A scan plays the tiles under its line like a direct step whose grid before was, position by
-/// position along the line, what `seen` held one step before, so dark to lit is On, lit to lit Hold
-/// and lit to dark Off.
-fn scan_candidates(
-    seen: &[bool],
-    next: &GridSnapshot,
-    tick: usize,
-    profile: &InterpretationProfile,
-    stable: bool,
-) -> Vec<(usize, usize, TileTriggerKind)> {
-    let blank = || GridSnapshot {
-        width: next.width,
-        height: next.height,
-        tiles: vec![false; next.tiles.len()],
-    };
-    let (mut before, mut after) = (blank(), blank());
-    let line = scan_line(next.width, next.height, tick, &profile.state.tick);
-    for (position, tile) in line.into_iter().enumerate() {
-        if let Some(lit) = next.tiles.get(tile) {
-            before.tiles[tile] = seen.get(position).copied().unwrap_or(false);
-            after.tiles[tile] = *lit;
-        }
-    }
-    let mut candidates = boolean_transition_candidates(&before, &after);
-    if stable {
-        let held = select_stable_candidates(&before, &after, &candidates);
-        candidates.extend(held);
-    }
-    candidates.sort_by_key(|&(x, y, _)| y * next.width + x);
-    candidates
-}
-
-/// A tile lit before and after the step that fired no On or Off event this step.
-fn select_stable_candidates(
-    previous: &GridSnapshot,
-    next: &GridSnapshot,
-    events: &[(usize, usize, TileTriggerKind)],
-) -> Vec<(usize, usize, TileTriggerKind)> {
-    let len = previous.tiles.len().min(next.tiles.len());
-    (0..len)
-        .filter(|&index| previous.tiles[index] && next.tiles[index])
-        .map(|index| (index % next.width, index / next.width))
-        .filter(|&(x, y)| !events.iter().any(|event| (event.0, event.1) == (x, y)))
-        .map(|(x, y)| (x, y, TileTriggerKind::Stable))
-        .collect()
-}
-
-fn boolean_transition_candidates(
-    previous: &GridSnapshot,
-    next: &GridSnapshot,
-) -> Vec<(usize, usize, TileTriggerKind)> {
-    let len = previous.tiles.len().min(next.tiles.len());
-    (0..len)
-        .filter(|&index| previous.tiles[index] != next.tiles[index])
-        .map(|index| {
-            let kind = if next.tiles[index] {
-                TileTriggerKind::Activate
-            } else {
-                TileTriggerKind::Deactivate
+        .zip(seen)
+        .filter_map(|(tile, seen)| {
+            let lit = tiles.get(tile).copied().unwrap_or(false);
+            let kind = match (std::mem::replace(seen, lit), lit) {
+                (false, true) => TileTriggerKind::Activate,
+                (true, false) => TileTriggerKind::Deactivate,
+                (true, true) if stable => TileTriggerKind::Stable,
+                _ => return None,
             };
-            (index % previous.width, index / previous.width, kind)
+            let (x, y) = (tile % width, tile / width);
+            Some(TileTriggerIntent {
+                x,
+                y,
+                kind,
+                degree: compute_degree(width, height, x, y, profile),
+                intensity: crate::DEFAULT_TILE_INTENSITY,
+            })
         })
         .collect()
 }

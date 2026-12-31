@@ -38,8 +38,8 @@ pub use grid::{
     grid_index, logical_to_display_index, logical_to_display_tile, GRID_HEIGHT, GRID_WIDTH,
 };
 pub use interpretation::{
-    AxisStrategy, GridSnapshot, InterpretationEventProfile, InterpretationProfile,
-    InterpretationStateProfile, ScanDirection, TickStrategy, TileTriggerIntent, TileTriggerKind,
+    AxisStrategy, InterpretationEventProfile, InterpretationProfile, InterpretationStateProfile,
+    ScanDirection, TickStrategy, TileTriggerIntent, TileTriggerKind,
 };
 pub use mapping::{
     default_mapping_config, map_intents_to_musical_events, IntensityScale, MappingConfig,

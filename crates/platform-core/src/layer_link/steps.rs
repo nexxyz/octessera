@@ -4,7 +4,7 @@
 use super::LayerLink;
 use crate::behavior::BehaviorRenderModel;
 use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
-use crate::interpretation::{interpret_scan_step, GridSnapshot, TileTriggerIntent};
+use crate::interpretation::{interpret_scan_step, TileTriggerIntent};
 use crate::interpretation_scan::compute_degree;
 use crate::layer_tiles::TileEvent;
 use crate::mapping::{map_intents_to_musical_events, TriggerAction};
@@ -22,7 +22,14 @@ impl LayerLink {
         let scanning = self.scans();
         let stable = self.mapping_config.stable.action != TriggerAction::None;
         let intents = if scanning {
-            self.read_scan_line(&now, stable)
+            interpret_scan_step(
+                &mut self.scan_line,
+                &now.tiles,
+                (GRID_WIDTH, GRID_HEIGHT),
+                self.tick,
+                &self.interpretation_profile,
+                stable,
+            )
         } else {
             self.read_events(events, stable)
         };
@@ -54,22 +61,6 @@ impl LayerLink {
             unstamped_offs: mapped.unstamped_offs,
             model: now,
         }
-    }
-
-    fn read_scan_line(
-        &mut self,
-        now: &BehaviorRenderModel,
-        stable: bool,
-    ) -> Vec<TileTriggerIntent> {
-        let next = GridSnapshot {
-            width: GRID_WIDTH,
-            height: GRID_HEIGHT,
-            tiles: now.tiles.clone(),
-        };
-        let profile = &self.interpretation_profile;
-        let intents = interpret_scan_step(&self.scan_line, &next, self.tick, profile, stable);
-        self.remember_scan_line(&next);
-        intents
     }
 
     fn read_events(&self, events: Vec<TileEvent>, stable: bool) -> Vec<TileTriggerIntent> {

@@ -1,12 +1,6 @@
 use super::*;
 
-fn snapshot(tiles: &[u8]) -> GridSnapshot {
-    GridSnapshot {
-        width: 4,
-        height: 2,
-        tiles: tiles.iter().map(|tile| *tile != 0).collect(),
-    }
-}
+const SIZE: (usize, usize) = (4, 2);
 
 fn profile(tick: TickStrategy) -> InterpretationProfile {
     InterpretationProfile {
@@ -19,20 +13,6 @@ fn profile(tick: TickStrategy) -> InterpretationProfile {
         x: AxisStrategy::ScaleStep { step: 1 },
         y: AxisStrategy::ScaleStep { step: 2 },
     }
-}
-
-#[test]
-fn extracts_transitions() {
-    let previous = snapshot(&[0, 1, 0, 0, 1, 1, 0, 0]);
-    let next = snapshot(&[1, 1, 0, 0, 0, 1, 1, 0]);
-    assert_eq!(
-        boolean_transition_candidates(&previous, &next),
-        vec![
-            (0, 0, TileTriggerKind::Activate),
-            (0, 1, TileTriggerKind::Deactivate),
-            (2, 1, TileTriggerKind::Activate),
-        ]
-    );
 }
 
 fn rows(sections: Option<usize>, reverse: bool) -> TickStrategy {
@@ -59,7 +39,7 @@ fn scan(
     tick: usize,
     profile: &InterpretationProfile,
 ) -> Vec<(usize, usize, TileTriggerKind)> {
-    interpret_scan_step(&bar(previous), &snapshot(next), tick, profile, true)
+    interpret_scan_step(&mut bar(previous), &bar(next), SIZE, tick, profile, true)
         .into_iter()
         .map(|intent| (intent.x, intent.y, intent.kind))
         .collect()
@@ -68,8 +48,9 @@ fn scan(
 #[test]
 fn a_scan_compares_each_tile_with_the_tile_the_line_touched_one_step_before() {
     let intents = interpret_scan_step(
-        &bar(&[1, 1, 0, 0]),
-        &snapshot(&[0, 0, 0, 0, 1, 0, 1, 0]),
+        &mut bar(&[1, 1, 0, 0]),
+        &bar(&[0, 0, 0, 0, 1, 0, 1, 0]),
+        SIZE,
         1,
         &profile(rows(None, false)),
         false,
@@ -184,14 +165,10 @@ fn note_preview_off_leaves_a_scan_every_event() {
 
 #[test]
 fn zero_sized_scan_snapshot_is_safe() {
-    let empty = GridSnapshot {
-        width: 0,
-        height: 0,
-        tiles: Vec::new(),
-    };
     assert!(interpret_scan_step(
+        &mut [],
         &[],
-        &empty,
+        (0, 0),
         12,
         &profile(TickStrategy::ScanRowActive {
             sections: None,
@@ -205,13 +182,14 @@ fn zero_sized_scan_snapshot_is_safe() {
 
 #[test]
 fn repeat_mapping_plays_each_section_at_the_first_ones_degrees() {
-    let next = snapshot(&[1, 1, 1, 1, 1, 1, 1, 1]);
+    let next = [true; 8];
     let degrees = |tick: TickStrategy, step: usize| {
-        let mut intents = interpret_scan_step(&[false; 4], &next, step, &profile(tick), false)
-            .into_iter()
-            .filter(|intent| intent.kind == TileTriggerKind::Activate)
-            .map(|intent| (intent.x, intent.y, intent.degree))
-            .collect::<Vec<_>>();
+        let mut intents =
+            interpret_scan_step(&mut [false; 4], &next, SIZE, step, &profile(tick), false)
+                .into_iter()
+                .filter(|intent| intent.kind == TileTriggerKind::Activate)
+                .map(|intent| (intent.x, intent.y, intent.degree))
+                .collect::<Vec<_>>();
         intents.sort();
         intents
     };
