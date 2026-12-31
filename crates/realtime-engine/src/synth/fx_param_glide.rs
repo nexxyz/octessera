@@ -15,7 +15,7 @@ pub(super) fn fx_param_glide_frames(sample_rate: u32) -> u32 {
 /// phase carries on smoothly anyway; attack and release times, Glitch chance and slice length,
 /// and the Bitcrusher's bits and rate divider are steps or time constants, not levels. Delay
 /// Time switches here and glides inside the delay line. The rows that put the kind on the tempo
-/// clock switch too; a locked LFO glides onto its new grid on its own.
+/// clock switch too; a locked LFO glides onto its new beat on its own.
 fn glides(kind: FxKind, id: FxParamId) -> bool {
     !ClockRows::of(kind).syncs(id)
         && !matches!(

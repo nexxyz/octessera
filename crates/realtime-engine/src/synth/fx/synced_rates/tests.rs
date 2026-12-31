@@ -121,7 +121,7 @@ fn a_locked_note_lfo_takes_its_phase_from_the_clock() {
 
 /// Phase reads as the instrument Vibrato's: 270, the default, is the low point on the beat, as
 /// without the row; 90 puts the top there and 0 the middle rising, and a Phase edit glides onto
-/// the new grid instead of jumping.
+/// the new beat instead of jumping.
 #[test]
 fn a_locked_lfo_sits_its_phase_on_the_beat() {
     let on_the_beat = Beat {
@@ -153,7 +153,7 @@ fn a_locked_lfo_sits_its_phase_on_the_beat() {
     synced.follow(&moved, &mut state, 120.0, 48_000);
     synced.lock_phase(&moved, &mut state, &on_the_beat);
     assert_eq!(tremolo_phase(&state), bottom, "no jump");
-    assert!(synced.rate_hz > 2.0, "it glides ahead onto the new grid");
+    assert!(synced.rate_hz > 2.0, "it glides ahead onto the new beat");
 }
 
 #[test]
@@ -204,7 +204,7 @@ fn a_clamped_locked_lfo_runs_on_from_where_it_is() {
     assert_eq!(
         tremolo_phase(&state),
         1.0,
-        "back in range, it glides to its grid"
+        "back in range, it glides to its beat"
     );
     let gap = 0.5 * PI - 1.0;
     assert!((synced.rate_hz - (24.0 + gap / (2.0 * PI * 0.25))).abs() < 1.0e-4);

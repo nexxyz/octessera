@@ -1,9 +1,9 @@
 use super::state::{land_delay_time, FxBusState};
 use super::{FxBusParams, PI};
+use crate::synth::beat_lock::{phase_gap, BeatLock};
 use crate::synth::fx_param::{ranged_fx_kind, FxParamId};
 use crate::synth::fx_param_ranges::fx_param_range;
 use crate::synth::fx_params::{ClockSync, FxKind};
-use crate::synth::grid_lock::{grid_gap, GridLock};
 use crate::synth::tempo_clock::{pulse_frames, pulse_hz, Beat};
 
 /// A bus slot's times and rates that follow the tempo clock, resolved once per block from its
@@ -18,8 +18,8 @@ pub(in crate::synth) struct SyncedRates {
     /// Until the first block after its line was built or loaded, the slot lands its delay line on
     /// its Time instead of gliding there.
     fresh: bool,
-    /// A locked LFO's hold on its grid.
-    grid: GridLock,
+    /// A locked LFO's hold on its beat.
+    beat_lock: BeatLock,
 }
 
 impl SyncedRates {
@@ -27,7 +27,7 @@ impl SyncedRates {
         time_ms: 0.0,
         rate_hz: 0.0,
         fresh: true,
-        grid: GridLock::landed(None),
+        beat_lock: BeatLock::landed(None),
     };
 
     /// The slot's times and rates at the tempo clock's `bpm`.
@@ -54,7 +54,7 @@ impl SyncedRates {
             time_ms,
             rate_hz,
             fresh: false,
-            grid: GridLock::landed(locked_grid(params)),
+            beat_lock: BeatLock::landed(locked_beat(params)),
         }
     }
 
@@ -72,7 +72,7 @@ impl SyncedRates {
         if last.fresh {
             land_delay_time(state, self.time_ms, sample_rate);
         } else {
-            self.grid = last.grid;
+            self.beat_lock = last.beat_lock;
         }
     }
 
@@ -80,7 +80,7 @@ impl SyncedRates {
     /// the clock's phase tempo, so the next block starts where this one leaves off. While its
     /// note is faster or slower than its Rate row allows, it runs at that limit from where it is.
     /// After a Mode, note, Phase Lock or Phase change, or once back in range, it catches up with
-    /// its grid over a short glide instead of jumping there; a Start or a load still lands it at
+    /// its beat over a short glide instead of jumping there; a Start or a load still lands it at
     /// once.
     pub(in crate::synth) fn lock_phase(
         &mut self,
@@ -88,30 +88,30 @@ impl SyncedRates {
         state: &mut FxBusState,
         beat: &Beat,
     ) {
-        let Some((pulses, offset)) = locked_grid(params) else {
-            self.grid = GridLock::landed(None);
+        let Some((pulses, offset)) = locked_beat(params) else {
+            self.beat_lock = BeatLock::landed(None);
             return;
         };
         let turns = (beat.cycle_turns(pulses) + f64::from(offset)).fract();
-        let grid = (2.0 * std::f64::consts::PI * turns) as f32 % (2.0 * PI);
+        let on_beat = (2.0 * std::f64::consts::PI * turns) as f32 % (2.0 * PI);
         let phase = state.lfo_phase_mut();
         let gap = phase
             .as_ref()
-            .map(|phase| grid_gap(grid, **phase, 2.0 * PI));
+            .map(|phase| phase_gap(on_beat, **phase, 2.0 * PI));
         let hz = beat.phase_hz(pulses) as f32;
-        let (rate_hz, lands) = self
-            .grid
-            .rate_hz((pulses, offset), hz, rate_range(params), gap);
+        let (rate_hz, lands) =
+            self.beat_lock
+                .rate_hz((pulses, offset), hz, rate_range(params), gap);
         self.rate_hz = rate_hz;
         if let Some(phase) = phase.filter(|_| lands) {
-            *phase = grid;
+            *phase = on_beat;
         }
     }
 }
 
-/// The grid a locked note LFO sits on: its note in pulses and its Phase in turns, where in its
+/// The beat a locked note LFO sits on: its note in pulses and its Phase in turns, where in its
 /// sine it is on the beat (0 the middle rising, a quarter the top, three quarters the bottom).
-fn locked_grid(params: &FxBusParams) -> Option<(f32, f32)> {
+fn locked_beat(params: &FxBusParams) -> Option<(f32, f32)> {
     match clock_synced(params) {
         ClockSynced::Rate(_, sync) if sync.is_note() && sync.lock => {
             Some((sync.pulses, sync.phase_deg / 360.0))

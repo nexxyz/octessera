@@ -1,4 +1,5 @@
 mod audio_config;
+mod beat_lock;
 mod drum_config;
 mod drum_state;
 mod dsp_config;
@@ -10,7 +11,6 @@ mod fx_param;
 mod fx_param_glide;
 mod fx_param_ranges;
 mod fx_params;
-mod grid_lock;
 mod note_glide;
 mod param_path_validation;
 mod pluck_config;

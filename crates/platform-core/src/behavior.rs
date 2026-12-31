@@ -157,7 +157,7 @@ pub struct BehaviorRenderModel {
     #[serde(default)]
     pub trigger_types: Option<Vec<TileTriggerType>>,
     /// Per-tile colors for lit tiles, in place of the palette's trigger colors, for behaviors
-    /// whose things each keep their own color (pong's ball, blockout's block rows).
+    /// whose things each keep their own color.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tile_colors: Option<Vec<[u8; 3]>>,
     /// Per-tile intensities 0..127, by tile index, for behaviors whose things play some tiles

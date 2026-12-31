@@ -1,4 +1,4 @@
-//! A locked LFO off its grid, from a clamp, a tempo sweep or a Rate Note, Phase Lock, Phase or
+//! A locked LFO off its beat, from a clamp, a tempo sweep or a Rate Note, Phase Lock, Phase or
 //! Rate Mode change, glides back to it rather than stepping.
 
 use super::*;
@@ -27,7 +27,7 @@ fn a_clamped_locked_lfo_only_advances_and_glides_back_once_in_range() {
     let back = engine.sample_clock;
     let pulse_at_back = back as f64 * 96.0 / f64::from(SAMPLE_RATE);
     engine.tempo_anchor(TempoAnchor::Tempo { bpm: 120.0 });
-    // Back at 24 Hz it glides to its grid at no more than 2 Hz off its rate.
+    // Back at 24 Hz it glides to its beat at no more than 2 Hz off its rate.
     let largest_glide = TAU * 2.0 * block_turns + 1.0e-4;
     for _ in 0..400 {
         let before = phase(&engine);
@@ -42,7 +42,7 @@ fn a_clamped_locked_lfo_only_advances_and_glides_back_once_in_range() {
     let off = off.min(TAU - off);
     assert!(
         off < 1.0e-3,
-        "24 Hz at 120 BPM is back on its grid: {off} rad off"
+        "24 Hz at 120 BPM is back on its beat: {off} rad off"
     );
 }
 
@@ -79,10 +79,10 @@ fn a_locked_tremolo_under_a_tempo_sweep_never_steps() {
 }
 
 /// A Rate Note, Phase Lock, Phase or Rate Mode change while a locked Tremolo, Chorus or Flanger
-/// plays glides it to its new grid: no block moves its phase more than its rate plus the 2 Hz
-/// glide, so its gain or delay read never steps, and it ends on the grid.
+/// plays glides it to its new beat: no block moves its phase more than its rate plus the 2 Hz
+/// glide, so its gain or delay read never steps, and it ends on the beat.
 #[test]
-fn a_locked_lfo_glides_to_its_grid_after_a_note_lock_phase_or_mode_change() {
+fn a_locked_lfo_glides_to_its_beat_after_a_note_lock_phase_or_mode_change() {
     let block_turns = BLOCK as f64 / f64::from(SAMPLE_RATE);
     let largest_step = TAU * (2.0 + 2.0) * block_turns + 1.0e-4;
     let changes = [
@@ -129,16 +129,16 @@ fn a_locked_lfo_glides_to_its_grid_after_a_note_lock_phase_or_mode_change() {
         let off = (lfo_phase(&engine) - expected).rem_euclid(TAU);
         assert!(
             off.min(TAU - off) < 1.0e-3,
-            "{kind}: {off} rad off its grid"
+            "{kind}: {off} rad off its beat"
         );
     }
 }
 
 /// A slow locked LFO (2/1 and 8/1 at 120 BPM) whose Phase edit leaves it most of half a wave
-/// behind its grid lands there within about a second and a half instead of halting until the grid
+/// behind its beat lands there within about a second and a half instead of halting until the beat
 /// comes round, and no block moves it faster than 4 Hz.
 #[test]
-fn a_slow_locked_lfo_far_behind_its_grid_lands_within_a_second_and_a_half() {
+fn a_slow_locked_lfo_far_behind_its_beat_lands_within_a_second_and_a_half() {
     let block_seconds = BLOCK as f64 / f64::from(SAMPLE_RATE);
     for pulses in [192_u32, 768] {
         let mut engine = holding(
@@ -164,17 +164,17 @@ fn a_slow_locked_lfo_far_behind_its_grid_lands_within_a_second_and_a_half() {
         let off = (lfo_phase(&engine) - expected).rem_euclid(TAU);
         assert!(
             off.min(TAU - off) < 1.0e-3,
-            "{pulses}: {off} rad off its grid"
+            "{pulses}: {off} rad off its beat"
         );
     }
 }
 
 /// A locked 8/1 Chorus at 60 BPM (1/32 Hz) whose Phase steps back 5 or 10 degrees slows down
-/// until its grid catches up, landing within about a second and a half: no block moves it by more
+/// until its beat catches up, landing within about a second and a half: no block moves it by more
 /// than twice its own step (the sample-by-sample phase rounds a slow LFO's steps) or back by more
-/// than the 0.01 radians it lands from, so it never sweeps the cycle round to the grid.
+/// than the 0.01 radians it lands from, so it never sweeps the cycle round to the beat.
 #[test]
-fn a_slow_locked_lfo_a_little_ahead_of_its_grid_slows_down_to_it() {
+fn a_slow_locked_lfo_a_little_ahead_of_its_beat_slows_down_to_it() {
     let block_seconds = BLOCK as f64 / f64::from(SAMPLE_RATE);
     let own_step = TAU * block_seconds / 32.0;
     for back in [5.0_f32, 10.0] {
@@ -205,7 +205,7 @@ fn a_slow_locked_lfo_a_little_ahead_of_its_grid_slows_down_to_it() {
         let off = (lfo_phase(&engine) - expected).rem_euclid(TAU);
         assert!(
             off.min(TAU - off) < 1.0e-3,
-            "{back}°: {off} rad off its grid"
+            "{back}°: {off} rad off its beat"
         );
     }
 }

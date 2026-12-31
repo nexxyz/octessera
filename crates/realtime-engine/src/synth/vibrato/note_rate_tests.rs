@@ -116,7 +116,7 @@ fn a_locked_note_sits_on_the_beat_after_start_and_after_a_tempo_change() {
 }
 
 /// Plays `blocks` blocks of a held note from block `first`, asserting no block moves its LFO
-/// further than its rate plus the 2 Hz glide or 4 Hz (a slow note running ahead to its grid), or
+/// further than its rate plus the 2 Hz glide or 4 Hz (a slow note running ahead to its beat), or
 /// back by more than the 0.01 radians it lands from, and returns how far it then sits off the beat.
 fn glide(
     voice: &mut VibratoVoice,
@@ -130,7 +130,7 @@ fn glide(
         let rate = block_rate(block);
         let last = voice.phase;
         voice.next_block_st(config, &rate, BLOCK, RATE);
-        let step = grid_gap(voice.phase, last, 1.0);
+        let step = phase_gap(voice.phase, last, 1.0);
         let most = (rate.hz.clamp(VIBRATO_RATE_HZ.0, VIBRATO_RATE_HZ.1) + 2.0).max(4.0)
             * BLOCK as f32
             / RATE as f32;
@@ -140,11 +140,11 @@ fn glide(
             "block {block}: {step} turns, from {least} to {most}"
         );
     }
-    let grid = block_rate(first + blocks)
+    let on_beat = block_rate(first + blocks)
         .on_beat
         .expect("a locked note")
-        .grid;
-    grid_gap(grid, voice.phase, 1.0).abs()
+        .phase;
+    phase_gap(on_beat, voice.phase, 1.0).abs()
 }
 
 #[test]
@@ -164,7 +164,7 @@ fn a_clamped_locked_note_runs_free_and_glides_back_once_in_range() {
     }
     assert!(
         glide(&mut voice, &config, &clock, 400, 1) > 0.01,
-        "the clamped run had drifted off the grid and does not jump back"
+        "the clamped run had drifted off the beat and does not jump back"
     );
     assert!(glide(&mut voice, &config, &clock, 401, 800) < 1e-5);
 }

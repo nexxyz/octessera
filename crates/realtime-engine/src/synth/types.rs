@@ -50,10 +50,10 @@ pub const SAMPLE_VOICE_RETIREMENT_CAPACITY: usize =
 pub(super) const VOICE_PARTITION_COUNT: usize = 2;
 const _: () = assert!(SYNTH_VOICE_LANE_CAPACITY <= (u8::MAX as usize) + 1);
 const _: () = assert!(SAMPLE_VOICE_LANE_CAPACITY <= (u8::MAX as usize) + 1);
-/// The top of an instrument's Max Voices row, the grid's 64 tiles: the most voices one instrument
-/// ever plays in each pool, which bounds its Glide chord memory.
+/// The top of an instrument's Max Voices row: the most voices one instrument ever plays in
+/// each pool, which bounds its Glide chord memory.
 pub const MAX_VOICES_PER_SLOT: usize = 64;
-/// An instrument's Max Voices until it is set: one row of the grid, what a scanning layer plays.
+/// An instrument's Max Voices until it is set.
 pub const SLOT_MAX_VOICES_DEFAULT: usize = 8;
 const _: () = assert!(MAX_VOICES_PER_SLOT <= SYNTH_VOICE_LANE_CAPACITY);
 const _: () = assert!(MAX_VOICES_PER_SLOT <= SAMPLE_VOICE_LANE_CAPACITY);

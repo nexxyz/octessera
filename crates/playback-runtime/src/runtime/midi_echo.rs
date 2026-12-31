@@ -5,10 +5,10 @@ use super::{MidiControlChange, MidiNote, CHANNEL_PRESSURE, PITCH_BEND};
 use crate::protocol::HostMessage;
 use std::time::{Duration, Instant};
 
-/// For this long after this runtime plays a note-on of its own (a layer's note, a Keys press or a
-/// Send MIDI copy) or a Start, Continue or Stop on MIDI out, an incoming note-on on that channel
-/// and key, or the same transport message, is taken as its echo and dropped. Device echoes and
-/// DAW thru arrive well within it.
+/// For this long after this runtime plays a note-on of its own (a layer's note, by step or by
+/// hand, or a Send MIDI copy) or a Start, Continue or Stop on MIDI out, an incoming note-on on
+/// that channel and key, or the same transport message, is taken as its echo and dropped. Device
+/// echoes and DAW thru arrive well within it.
 const PLAYED_WINDOW: Duration = Duration::from_millis(250);
 
 /// A note a keyboard's key played whose key is already up (its note-off came in) still takes its

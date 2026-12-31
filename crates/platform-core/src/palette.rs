@@ -10,8 +10,8 @@ pub const BEHAVIOR_PRIMARY_YELLOW: [u8; 3] = [255, 255, 0];
 pub const BEHAVIOR_PRIMARY_RED: [u8; 3] = [255, 0, 0];
 pub const BEHAVIOR_DIM_GREEN: [u8; 3] = [0, 48, 0];
 
-/// The soft-to-strong ramp: Sequencer levels, Sampler tile levels and the probability map
-/// light their low, middle and top tiles in these.
+/// The soft-to-strong ramp: whatever shows how strong or how likely a tile is lights its low,
+/// middle and top in these.
 pub const LEVEL_LOW: [u8; 3] = GREEN;
 pub const LEVEL_MEDIUM: [u8; 3] = YELLOW;
 pub const LEVEL_HIGH: [u8; 3] = MAGENTA;

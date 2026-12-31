@@ -1,52 +1,52 @@
-//! How an LFO locked to the tempo clock stays on its grid, shared by the bus LFOs and every
-//! voice's instrument Vibrato: on the grid it runs at the clock's phase tempo and lands there
-//! each block; a change that moves it off its grid closes the gap over a short glide instead of
-//! jumping, so the sound never steps.
+//! How an LFO locked to the tempo clock stays on its beat, where the clock puts it in its cycle.
+//! The bus LFOs and every voice's instrument Vibrato share it: on the beat an LFO runs at the
+//! clock's phase tempo and lands there each block; a change that moves it off its beat closes the
+//! gap over a short glide instead of jumping, so the sound never steps.
 
 use std::f32::consts::TAU;
 
-/// How fast a locked LFO a change moved off its grid closes the gap: its rate gains the gap's
+/// How fast a locked LFO a change moved off its beat closes the gap: its rate gains the gap's
 /// turns over this many seconds, as the clock folds a bar's drift. Within half a turn the glide
-/// adds at most 2 Hz, and running round to a grid behind it, when that lands sooner than slowing,
-/// adds up to 4 Hz; otherwise a grid behind the LFO slows it instead.
+/// adds at most 2 Hz, and running round to a beat behind it, when that lands sooner than slowing,
+/// adds up to 4 Hz; otherwise a beat behind the LFO slows it instead.
 const CATCH_UP_SECONDS: f32 = 0.25;
-/// The slowest a locked LFO ahead of its grid plays while the grid catches up, as a share of its
+/// The slowest a locked LFO ahead of its beat plays while the beat catches up, as a share of its
 /// own rate, so it never stops.
 const SLOWEST_SHARE: f32 = 0.25;
 /// A gap this small lands in one go.
 const CAUGHT_RADIANS: f32 = 0.01;
 
-/// An LFO's hold on its grid: the grid it was locked to last block, as its note in pulses and
-/// its offset from the beat in turns, and whether a change moved it off the grid.
+/// An LFO's hold on its beat: the one it was locked to last block, as its note in pulses and
+/// its offset in turns, and whether a change moved it off the beat.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub(crate) struct GridLock {
-    grid: Option<(f32, f32)>,
+pub(crate) struct BeatLock {
+    beat: Option<(f32, f32)>,
     catching_up: bool,
 }
 
-impl GridLock {
-    /// An LFO that is on `grid`, a note in pulses and an offset in turns, or not locked at all.
-    pub(crate) const fn landed(grid: Option<(f32, f32)>) -> Self {
+impl BeatLock {
+    /// An LFO that is on `beat`, a note in pulses and an offset in turns, or not locked at all.
+    pub(crate) const fn landed(beat: Option<(f32, f32)>) -> Self {
         Self {
-            grid,
+            beat,
             catching_up: false,
         }
     }
 
-    /// The rate a locked LFO on `grid`, a note in pulses and an offset in turns, runs this block,
+    /// The rate a locked LFO on `beat`, a note in pulses and an offset in turns, runs this block,
     /// from its clock rate `hz` and the `range` its Rate row allows, and whether it lands on its
-    /// grid now. `gap_radians` is how far the grid is ahead of the LFO, within half a turn either
+    /// beat now. `gap_radians` is how far the beat is ahead of the LFO, within half a turn either
     /// way, if the LFO is there to move. Past its range it runs at the limit from where it is;
-    /// after a note, offset or lock change, or once back in range, it glides onto its grid,
+    /// after a note, offset or lock change, or once back in range, it glides onto its beat,
     /// whichever way lands sooner.
     pub(crate) fn rate_hz(
         &mut self,
-        grid: (f32, f32),
+        beat: (f32, f32),
         hz: f32,
         (min, max): (f32, f32),
         gap_radians: Option<f32>,
     ) -> (f32, bool) {
-        let moved = self.grid.replace(grid) != Some(grid);
+        let moved = self.beat.replace(beat) != Some(beat);
         if hz > max || hz < min {
             self.catching_up = true;
             return (hz.clamp(min, max), false);
@@ -72,7 +72,7 @@ impl GridLock {
     }
 }
 
-/// Whether a locked LFO at `hz` that is `ahead` radians past its grid lands on it sooner by
+/// Whether a locked LFO at `hz` that is `ahead` radians past its beat lands on it sooner by
 /// slowing down, to no less than [`SLOWEST_SHARE`] of its rate, than by running ahead the rest of
 /// the turn at up to 4 Hz more. Either way it lands within about a second and a half; a slow LFO
 /// that a small Phase edit put a little ahead slows down rather than sweeping a whole cycle.
@@ -83,12 +83,12 @@ fn lands_sooner_slowing(ahead: f32, hz: f32) -> bool {
     (ahead - glide).max(0.0) <= closing * (gliding(TAU - ahead) - gliding(ahead.min(glide)))
 }
 
-/// How far `grid` is ahead of `phase`, both in a cycle `cycle` long, within half a cycle either
+/// How far `target` is ahead of `phase`, both in a cycle `cycle` long, within half a cycle either
 /// way.
 #[inline]
-pub(crate) fn grid_gap(grid: f32, phase: f32, cycle: f32) -> f32 {
+pub(crate) fn phase_gap(target: f32, phase: f32, cycle: f32) -> f32 {
     let half = 0.5 * cycle;
-    (grid - phase + half).rem_euclid(cycle) - half
+    (target - phase + half).rem_euclid(cycle) - half
 }
 
 #[cfg(test)]
