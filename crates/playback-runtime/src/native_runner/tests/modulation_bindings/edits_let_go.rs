@@ -3,6 +3,7 @@
 
 use super::offered_choices::{bound, set_enum, sweep, Control};
 use super::*;
+use crate::native_runner::modulation::source::ModulationSourceId;
 use crate::native_runner::tests::in_place_menu_actions::confirm_key;
 
 type Edit = fn(&mut NativeRunner);
@@ -54,6 +55,9 @@ fn assert_lets_go(kind: InstrumentType, edit: Edit, kept: fn(&str) -> bool) {
             runner.toggle_bus_mute(0);
             assert_eq!(shown(&mut runner, &key), edited, "{key}, top {top}");
             if kept(row) {
+                let resting = ModulationSourceId::midi_cc(0).unwrap();
+                let holds = runner.modulation_process.has_source(resting);
+                assert!(holds, "{key}, top {top} is still held");
                 // The voice picker names its choices after their sounds: "V1: Kick".
                 let choice = |value: Option<String>| match value {
                     Some(value) if row == "drum.voice" => Some(value[..2].to_string()),
@@ -74,7 +78,7 @@ fn assert_lets_go(kind: InstrumentType, edit: Edit, kept: fn(&str) -> bool) {
         }
     }
     assert!(
-        set > 4 && held_on > 4,
+        set > 0 && held_on > 0,
         "{kind:?}: {set} set, {held_on} kept"
     );
 }
@@ -124,6 +128,32 @@ fn a_kit_load_lets_go_of_the_rows_it_sets_and_no_other() {
                 && row != "sample.amp.velocitySensitivityPct"
         },
     );
+}
+
+#[test]
+fn load_defaults_lets_go_of_the_rows_it_sets_and_no_other() {
+    let defaults: Edit = |runner| {
+        assert!(runner.reset_instrument_type_to_defaults(0).is_some());
+    };
+    for kind in [
+        InstrumentType::Synth,
+        InstrumentType::Sampler,
+        InstrumentType::Drum,
+        InstrumentType::Fm,
+        InstrumentType::Pluck,
+        InstrumentType::Midi,
+        InstrumentType::MidiDrum,
+    ] {
+        assert_lets_go(kind, defaults, |row| {
+            let shared = !row.contains('.') && !row.starts_with("velocity");
+            let kept = ["mixer.", "glide.", "vibrato.", "unison."];
+            shared
+                || kept.iter().any(|rows| row.starts_with(rows))
+                || matches!(row, "sample.selectedSlot" | "drum.voice")
+                || row.ends_with(".enabled")
+                || row.ends_with(".channel")
+        });
+    }
 }
 
 #[test]

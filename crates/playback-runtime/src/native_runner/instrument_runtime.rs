@@ -83,7 +83,10 @@ impl NativeRunner {
         self.queue_slot_bends();
         let type_rows = format!("{block}.");
         self.let_go_of_rows(&format!("instruments.{index}."), |row| {
-            row.starts_with(&type_rows) || matches!(row, "velocityScalePct" | "velocityCurve")
+            row.strip_prefix(&type_rows).map_or(
+                matches!(row, "velocityScalePct" | "velocityCurve"),
+                |field| !KEPT_BY_DEFAULTS.contains(&field),
+            )
         });
         self.queue_instrument_slot_config(index);
         self.mark_fast_autosave_dirty();
@@ -92,10 +95,13 @@ impl NativeRunner {
     }
 }
 
-/// Defaults resets settings, not content or routing: the assigned pads, a Sampler's chosen samples
-/// and selected slot, and a MIDI type's Enabled and Channel keep the values `current` holds.
+/// Defaults resets settings, not content or routing: the assigned pads, the selected Sampler
+/// slot or Drum voice and a MIDI type's Enabled and Channel stay as they are.
+const KEPT_BY_DEFAULTS: [&str; 5] = ["assignments", "selectedSlot", "voice", "enabled", "channel"];
+
+/// The fields Defaults keeps, and a Sampler's chosen samples, take the values `current` holds.
 fn keep_type_content(defaults: &mut Value, current: &Value) {
-    for field in ["assignments", "selectedSlot", "enabled", "channel"] {
+    for field in KEPT_BY_DEFAULTS {
         if let Some(value) = current.get(field) {
             defaults[field] = value.clone();
         }

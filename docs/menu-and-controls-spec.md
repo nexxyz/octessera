@@ -549,7 +549,7 @@ Faders slider targets share one menu-mirrored picker.
   lets go until it moves again, and settings the edit leaves alone keep their control. Picking a
   behavior sets `Listen To`, `Scan Mode`, `Scan Dir` and `Note Preview` (and `Scan Axis` for one that
   scans), a drum voice's `Sound` all of that voice, a factory instrument or kit load all it brings,
-  Load Defaults the type's settings, and an instrument's Reset or Clone the whole slot that changes.
+  Load Defaults the settings it puts back, and an instrument's Reset or Clone the whole slot that changes.
 - LFO target pickers list only numeric, live-safe targets and never another LFO's settings. The
   instrument-specific numeric targets are listed in [shape.md](menu-tree/shape.md#binding-targets).
 - Mappings are for performance: no picker, Faders tile, Fn + Aux bind or param-mod lane takes a
