@@ -906,8 +906,8 @@ change; only the distance per detent does.
     final visible prose row gets `...`. Desktop and both boards draw cards and rows with the one
     shared native OLED renderer.
 - Splash graphics use the shared static `SPLASH_SLEEP_SHUTDOWN` logo and wordmark for sleep and
-  shutdown with the existing toast geometry. The sleep toast is exactly `Going to sleep`. Startup
-  and wake keep the regular logo.
+  shutdown with the existing toast geometry. The sleep toast is exactly `Going to sleep`.
+  Either toast stays as long as its splash does. Startup and wake keep the regular logo.
 
 ### Performance view
 

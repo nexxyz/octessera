@@ -140,6 +140,26 @@ pub(crate) fn fresh_startup_timed_snapshots_reach_sleep_without_input() {
 }
 
 #[test]
+fn the_sleep_toast_lasts_as_long_as_the_sleep_splash() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.skip_startup_splash();
+    runner.display.ui.screen_sleep_seconds = 1;
+    runner.display.last_interaction_at = Instant::now() - Duration::from_secs(2);
+    let _ = runner.messages_with_snapshot().unwrap();
+
+    runner.age_toast_state_for_test(20_000);
+    let shown = runner.messages_with_snapshot().unwrap();
+    let display = &snapshot_from(&shown)["display"];
+    assert_eq!(display["splash"], "sleep");
+    assert_eq!(display["toast"], "Going to sleep");
+
+    runner.display.oled_splash_until = Some(Instant::now());
+    let shown = runner.messages_with_snapshot().unwrap();
+    assert_eq!(snapshot_from(&shown)["display"]["off"], true);
+    assert!(runner.display.toast.is_none());
+}
+
+#[test]
 pub(crate) fn startup_splash_completion_resets_sleep_deadline() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.display.ui.screen_sleep_seconds = 1;

@@ -2,7 +2,7 @@ use std::time::{Duration, Instant};
 
 use super::super::{
     NativeOledMode, NativeRunner, NativeToast, PendingNativeToast, AUTO_SAVE_FLASH_MS,
-    OLED_SHUTDOWN_SPLASH_KEY,
+    OLED_STARTUP_SPLASH_KEY,
 };
 use super::text::{fitted_turn_toast, toast_lifetime};
 use crate::oled_frame::TOAST_RECT;
@@ -65,11 +65,11 @@ impl NativeRunner {
         self.display.menu_scroll_offset = self.display.menu_scroll_offset.saturating_add(1);
     }
 
-    /// When the visible toast goes: with the shutdown splash while that is up, since the toast says
-    /// what the splash is for, else at its own time.
+    /// When the visible toast goes: with the sleep or shutdown splash while one is up, since the
+    /// toast says what the splash is for, else at its own time.
     pub(in crate::native_runner) fn toast_shown_until(&self) -> Option<Instant> {
         if self.display.oled_mode == NativeOledMode::Splash
-            && self.display.oled_splash_text == OLED_SHUTDOWN_SPLASH_KEY
+            && self.display.oled_splash_text != OLED_STARTUP_SPLASH_KEY
         {
             self.display.oled_splash_until
         } else {
