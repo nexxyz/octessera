@@ -9,7 +9,7 @@ use super::{
 };
 
 mod results;
-mod sample_availability;
+pub(super) mod sample_availability;
 
 impl NativeRunner {
     /// Opens the browser at `dir`; from a slot's loaded-sample row it opens that slot's browse
@@ -79,26 +79,18 @@ impl NativeRunner {
         let repicked_missing = self
             .current_sample_path(instrument_slot, sample_slot)
             .is_some_and(|current| same_sample_path(current, &path))
-            && self
-                .sample_availability
-                .get(instrument_slot)
-                .and_then(|slots| slots.get(sample_slot))
-                == Some(&NativeSampleAvailability::Unavailable);
+            && self.sample_availability(instrument_slot, sample_slot)
+                == NativeSampleAvailability::Unavailable;
         let mut changed = false;
         if let Some(instrument) = self.instruments.get_mut(instrument_slot) {
             if sample_slot < instrument.sample_paths.len() {
                 instrument.sample_paths[sample_slot] = Some(path);
-                if let Some(availability) = self
-                    .sample_availability
-                    .get_mut(instrument_slot)
-                    .and_then(|slots| slots.get_mut(sample_slot))
-                {
-                    *availability = if repicked_missing {
-                        NativeSampleAvailability::Unknown
-                    } else {
-                        NativeSampleAvailability::Available
-                    };
-                }
+                let availability = if repicked_missing {
+                    NativeSampleAvailability::Unknown
+                } else {
+                    NativeSampleAvailability::Available
+                };
+                self.set_sample_availability(instrument_slot, sample_slot, availability);
                 changed = true;
             }
         }
@@ -148,9 +140,17 @@ impl NativeRunner {
             .iter()
             .any(|entry| !entry.is_dir && same_sample_path(&entry.path, &path))
         {
-            self.mark_sample_available(instrument_slot, sample_slot);
+            self.set_sample_availability(
+                instrument_slot,
+                sample_slot,
+                NativeSampleAvailability::Available,
+            );
         } else {
-            self.mark_sample_unavailable(instrument_slot, sample_slot);
+            self.set_sample_availability(
+                instrument_slot,
+                sample_slot,
+                NativeSampleAvailability::Unavailable,
+            );
             entries.push(SampleEntry {
                 name: sample_display_name(&path, NativeSampleAvailability::Unavailable),
                 path,
@@ -176,7 +176,11 @@ impl NativeRunner {
         if parent_dir(&path) != dir {
             return vec![];
         }
-        self.mark_sample_unavailable(instrument_slot, sample_slot);
+        self.set_sample_availability(
+            instrument_slot,
+            sample_slot,
+            NativeSampleAvailability::Unavailable,
+        );
         vec![SampleEntry {
             name: sample_display_name(&path, NativeSampleAvailability::Unavailable),
             path,
@@ -184,7 +188,11 @@ impl NativeRunner {
         }]
     }
 
-    fn current_sample_path(&self, instrument_slot: usize, sample_slot: usize) -> Option<&str> {
+    pub(super) fn current_sample_path(
+        &self,
+        instrument_slot: usize,
+        sample_slot: usize,
+    ) -> Option<&str> {
         self.instruments
             .get(instrument_slot)
             .and_then(|instrument| instrument.sample_paths.get(sample_slot))
