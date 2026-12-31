@@ -150,8 +150,8 @@ fn a_restart_row_on_a_factory_layer_keeps_the_other_rows() {
     );
 }
 
-/// Boids and Orbit keep their count in the world as `activeCount`; with no config the row shows
-/// that count, and Restart Layer starts the world over with it.
+/// With no config the count row of Boids and Orbit shows the world's count, and Restart Layer
+/// starts the world over with it.
 #[test]
 fn a_layer_with_no_config_shows_and_resets_to_its_boids_and_orbit_count() {
     for (behavior, key, default, count) in [
@@ -170,7 +170,7 @@ fn a_layer_with_no_config_shows_and_resets_to_its_boids_and_orbit_count() {
                 0,
                 behavior_kind,
                 json!({}),
-                Some(json!({ "activeCount": count })),
+                Some(json!({ key: count })),
             )
             .unwrap();
         runner.set_layer_behavior_config(0, json!({}));
