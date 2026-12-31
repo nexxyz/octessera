@@ -1,5 +1,4 @@
-use super::super::type_memory::TypeMemory;
-use super::super::{fx_default_params, json, NativeParamBinding, Value};
+use super::super::{fx_default_params, json, FxSlot, NativeParamBinding, Value};
 use crate::native_menu::{curve_fraction, curve_value, NumberCurve};
 
 pub(in crate::native_runner) fn apply_string_value(
@@ -79,19 +78,21 @@ pub(in crate::native_runner) fn apply_i32_value(
 /// Switches an FX slot to the type `value` names: the slot remembers the old type's params and
 /// plays the new type's remembered params, or its defaults on first use.
 pub(in crate::native_runner) fn apply_fx_slot_type_value(
-    slot: (&mut String, &mut Value, &mut TypeMemory),
+    slot: &mut FxSlot,
     value: Value,
     is_valid: fn(&str) -> bool,
 ) -> bool {
-    let (slot_type, params, memory) = slot;
     let Some(value) = value.as_str().filter(|value| is_valid(value)) else {
         return false;
     };
-    if slot_type == value {
+    if slot.fx_type == value {
         return false;
     }
-    *params = memory.switch(slot_type, std::mem::take(params), value, fx_default_params);
-    *slot_type = value.into();
+    let params = std::mem::take(&mut slot.params);
+    slot.params = slot
+        .memory
+        .switch(&slot.fx_type, params, value, fx_default_params);
+    slot.fx_type = value.into();
     true
 }
 

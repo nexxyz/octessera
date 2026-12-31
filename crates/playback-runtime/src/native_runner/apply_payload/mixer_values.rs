@@ -5,7 +5,7 @@ use super::super::{FxSlot, NativeFxBus, Value};
 pub(super) fn apply_mixer_payload(
     mixer: Option<&MixerDto>,
     fx_buses: &mut [NativeFxBus],
-    global_fx: GlobalFxSlots<'_>,
+    global_fx: &mut [FxSlot],
 ) {
     let Some(mixer) = mixer else {
         return;
@@ -17,21 +17,10 @@ pub(super) fn apply_mixer_payload(
         .master
         .as_ref()
         .and_then(|master| master.slots.as_ref());
-    let (types, params, memory) = global_fx;
-    for (index, payload) in slots.into_iter().flatten().take(types.len()).enumerate() {
-        let mut slot = FxSlot {
-            fx_type: std::mem::take(&mut types[index]),
-            params: params[index].take(),
-            memory: std::mem::take(&mut memory[index]),
-        };
-        apply_fx_slot_payload(Some(payload), &mut slot, false);
-        (types[index], params[index], memory[index]) = (slot.fx_type, slot.params, slot.memory);
+    for (payload, slot) in slots.into_iter().flatten().zip(global_fx) {
+        apply_fx_slot_payload(Some(payload), slot, false);
     }
 }
-
-/// The master slots' types, params and remembered params, as the runner keeps them.
-pub(in crate::native_runner) type GlobalFxSlots<'a> =
-    (&'a mut [String], &'a mut [Value], &'a mut [TypeMemory]);
 
 fn apply_fx_bus_payload(payload: &FxBusDto, bus: &mut NativeFxBus) {
     let [slot1, slot2, slot3] = &mut bus.slots;

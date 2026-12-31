@@ -41,8 +41,8 @@ pub(crate) fn fx_storage_display_codec_materializes_bus_and_global_slots() {
         runner.fx_buses[0].slots[2].fx_type = fx_type.into();
         runner.fx_buses[0].slots[2].params = params.clone();
         if global_supported {
-            runner.global_fx_slots[0] = fx_type.into();
-            runner.global_fx_params[0] = params.clone();
+            runner.global_fx[0].fx_type = fx_type.into();
+            runner.global_fx[0].params = params.clone();
         }
         runner.link_lfos[0].enabled = true;
         runner.link_lfos[0].target = Some(fx_binding(
@@ -101,13 +101,13 @@ pub(crate) fn fx_storage_display_codec_materializes_bus_and_global_slots() {
     ] {
         let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
         runner.fx_buses[0].slots[2].fx_type = "tremolo".into();
-        runner.global_fx_slots[0] = "compressor".into();
+        runner.global_fx[0].fx_type = "compressor".into();
         let mut bus_params = json!({});
         bus_params[param] = json!(storage);
         runner.fx_buses[0].slots[2].params = bus_params;
         let mut global_params = json!({});
         global_params[param] = json!(storage);
-        runner.global_fx_params[0] = global_params;
+        runner.global_fx[0].params = global_params;
         let mut effective = BTreeMap::new();
         effective.insert(format!("mixer.buses.0.slot3.tremolo.{param}"), display);
         effective.insert(format!("mixer.master.slots.0.compressor.{param}"), display);
@@ -250,8 +250,8 @@ fn setup_eq_lfo_runner() -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.fx_buses[0].slots[2].fx_type = "eq".into();
     runner.fx_buses[0].slots[2].params = json!({ "midQ": 2.5, "lowGainDb": 0, "mixPct": 100 });
-    runner.global_fx_slots[0] = "eq".into();
-    runner.global_fx_params[0] = json!({ "midQ": 2.5, "lowGainDb": 0, "mixPct": 100 });
+    runner.global_fx[0].fx_type = "eq".into();
+    runner.global_fx[0].params = json!({ "midQ": 2.5, "lowGainDb": 0, "mixPct": 100 });
     runner.link_lfos[0].enabled = true;
     runner.link_lfos[0].target = Some(fx_binding("mixer.buses.0.slot3.eq.midQ", 25, 2000, 25));
     runner.link_lfos[1].enabled = true;

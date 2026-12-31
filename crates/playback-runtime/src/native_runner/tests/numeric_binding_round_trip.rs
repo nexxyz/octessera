@@ -136,7 +136,7 @@ fn every_offered_fx_target_writes_the_value_its_menu_row_shows() {
         let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
         let mut deltas = BTreeMap::new();
         runner.apply_param_binding_value("mixer.master.slots.0.type", json!(fx), &mut deltas);
-        assert_eq!(runner.global_fx_slots[0], fx);
+        assert_eq!(runner.global_fx[0].fx_type, fx);
         let checked =
             assert_targets_with_prefix(&mut runner, &format!("mixer.master.slots.0.{fx}."));
         assert!(checked >= 1, "global {fx} offered no numeric targets");

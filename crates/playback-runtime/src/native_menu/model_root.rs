@@ -124,7 +124,7 @@ fn shape_group(config: &NativeMenuConfig) -> NativeMenuItem {
             .map(|(index, label)| instrument_item(config, index, label))
             .chain([
                 fx_buses_group(config.fx_buses),
-                global_fx_group(config.global_fx_slots, config.global_fx_params),
+                global_fx_group(config.global_fx),
             ])
             .collect(),
         pick: NativeMenuPick::None,

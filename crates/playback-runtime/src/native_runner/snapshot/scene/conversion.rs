@@ -120,12 +120,9 @@ impl PresentationScene {
             let Some(settings) = snapshot.get_mut("settings").and_then(Value::as_object_mut) else {
                 unreachable!("scene settings are an object");
             };
-            let Value::Object(payload) = audio_payload(
-                &audio.instruments,
-                &audio.buses,
-                &audio.slots,
-                &audio.params,
-            ) else {
+            let Value::Object(payload) =
+                audio_payload(&audio.instruments, &audio.buses, &audio.global_fx)
+            else {
                 unreachable!("audio snapshot payload is an object");
             };
             settings.extend(payload);

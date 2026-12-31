@@ -15,8 +15,8 @@ use crate::runtime::CoreRunner;
 use crate::runtime::RuntimeConfig;
 use crate::timing_units::{note_unit_from_pulses, note_unit_to_pulses};
 use defaults::{
-    default_fx_buses, default_global_fx_params, default_global_fx_slots, default_instruments,
-    derive_bus_name, derive_instrument_name, fx_default_params, fx_slot_payload,
+    default_fx_buses, default_instruments, derive_bus_name, derive_instrument_name,
+    fx_default_params, fx_slot_payload,
 };
 use grid_assign::GridAssign;
 use modulation::keys::{parse_behavior_setting_key, parse_instrument_binding_key};
@@ -286,7 +286,7 @@ pub(crate) use state_link::{
     LaneCurve, NativeLinkArp, NativeLinkEvent, NativeLinkLayer, NativeValueLane,
     MAX_INTENSITY_AMOUNT_PCT,
 };
-pub(crate) use state_types::NativeFxBus;
+pub(crate) use state_types::{FxSlot, NativeFxBus};
 pub(crate) use synth_config::cutoff_hz_to_display;
 pub use usb_data_role::{DeviceIoConfig, UsbDataRole};
 pub(crate) use user_data::patch_document::{
@@ -426,9 +426,7 @@ pub struct NativeRunner {
     active_layer_index: usize,
     instruments: Vec<NativeInstrumentSlot>,
     fx_buses: Vec<NativeFxBus>,
-    global_fx_slots: Vec<String>,
-    global_fx_params: Vec<Value>,
-    global_fx_memory: Vec<type_memory::TypeMemory>,
+    global_fx: [FxSlot; platform_core::GLOBAL_FX_SLOT_COUNT],
     play_fx_memory: type_memory::TypeMemory,
     sample_browser: Option<NativeSampleBrowser>,
     sample_availability: Vec<Vec<NativeSampleAvailability>>,

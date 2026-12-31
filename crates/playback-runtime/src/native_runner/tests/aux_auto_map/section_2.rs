@@ -136,8 +136,8 @@ pub(crate) fn auto_map_fx_slot_uses_effect_specific_param_layout() {
 #[test]
 pub(crate) fn auto_map_global_fx_covers_vinyl_params() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.global_fx_slots[0] = "vinyl".into();
-    runner.global_fx_params[0] = json!({
+    runner.global_fx[0].fx_type = "vinyl".into();
+    runner.global_fx[0].params = json!({
         "saturationPct": 15,
         "cracklePct": 8,
         "warpDepthPct": 5,

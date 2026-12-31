@@ -28,7 +28,8 @@ impl NativeRunner {
     fn fx_slot_of_key<'key>(&self, key: &'key str) -> Option<(Vec<&str>, usize, &'key str)> {
         if let Some(rest) = key.strip_prefix("mixer.master.slots.") {
             let (index, row) = rest.split_once('.')?;
-            let types = self.global_fx_slots.iter().map(String::as_str).collect();
+            let slots = self.global_fx.iter();
+            let types = slots.map(|slot| slot.fx_type.as_str()).collect();
             return Some((types, index.parse().ok()?, row));
         }
         let (bus, rest) = key.strip_prefix("mixer.buses.")?.split_once('.')?;

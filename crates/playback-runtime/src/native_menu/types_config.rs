@@ -1,5 +1,5 @@
 use crate::native_runner::{
-    AudioOptimization, AudioOutputSet, AuxPriority, MidiSendInstruments, ModulationAxis,
+    AudioOptimization, AudioOutputSet, AuxPriority, FxSlot, MidiSendInstruments, ModulationAxis,
     NativeFxBus, NativeInstrumentSlot, NativeLinkLayer, NativeSampleBrowser, UsbDataRole,
 };
 use crate::protocol::SyncSource;
@@ -38,8 +38,7 @@ pub struct NativeMenuConfig<'a> {
     pub instrument_sample_availability: &'a [Vec<NativeSampleAvailability>],
     pub instrument_drum_selected_voices: &'a [usize],
     pub fx_buses: &'a [NativeFxBus],
-    pub global_fx_slots: &'a [String],
-    pub global_fx_params: &'a [serde_json::Value],
+    pub(crate) global_fx: &'a [FxSlot],
     pub sample_browser: Option<&'a NativeSampleBrowser>,
     pub sample_favourite_dirs: &'a [String],
     pub sample_builtin_favourite_dirs: &'a [String],

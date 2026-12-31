@@ -218,21 +218,13 @@ impl NativeRunner {
             return changed;
         } else if let Some((index, field)) = parse_global_fx_binding_key(key) {
             let old_type = (field == "type")
-                .then(|| self.global_fx_slots.get(index).cloned())
+                .then(|| Some(self.global_fx.get(index)?.fx_type.clone()))
                 .flatten();
-            let changed = apply_global_fx_binding_value(
-                (
-                    &mut self.global_fx_slots,
-                    &mut self.global_fx_params,
-                    &mut self.global_fx_memory,
-                ),
-                index,
-                field,
-                value,
-            );
+            let changed =
+                apply_global_fx_binding_value(self.global_fx.get_mut(index), field, value);
             if changed && field == "type" {
                 self.show_rows(StaleRows::MasterSlot(index));
-                let new_type = self.global_fx_slots.get(index).cloned();
+                let new_type = self.global_fx.get(index).map(|slot| slot.fx_type.clone());
                 let prefix = format!("mixer.master.slots.{index}.");
                 self.finish_type_switch(&prefix, old_type.as_deref(), new_type);
             }

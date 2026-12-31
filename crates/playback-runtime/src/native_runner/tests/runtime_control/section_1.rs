@@ -125,7 +125,7 @@ pub(crate) fn clear_all_confirm_stops_and_resets_patch_state() {
         .fx_buses
         .iter()
         .all(|bus| bus.slots[0].fx_type == "none" && bus.slots[1].fx_type == "none"));
-    assert!(runner.global_fx_slots.iter().all(|slot| slot == "none"));
+    assert!(runner.global_fx.iter().all(|slot| slot.fx_type == "none"));
     assert_eq!(runner.grid_assign, None);
     assert!(runner.shift_aux_bindings.iter().all(Option::is_none));
     assert!(runner

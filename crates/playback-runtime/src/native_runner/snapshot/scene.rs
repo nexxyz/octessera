@@ -2,8 +2,8 @@ use super::super::grid_assign::GridAssign;
 use super::super::snapshot::display_active_tiles;
 use super::super::toast::text::scrolled_toast;
 use super::super::{
-    display_transients::DisplayTransientPresentation, GridInteraction, NativeFxBus,
-    NativeInstrumentSlot, NativeOledMode, NativeRunner, NativeTransportState, NativeUiState, Value,
+    display_transients::DisplayTransientPresentation, FxSlot, GridInteraction, NativeFxBus,
+    NativeInstrumentSlot, NativeOledMode, NativeRunner, NativeTransportState, NativeUiState,
     GRID_HEIGHT, GRID_WIDTH,
 };
 use super::leds::base_led_snapshot;
@@ -32,8 +32,7 @@ mod hardware_tests;
 struct AudioScene {
     instruments: Vec<NativeInstrumentSlot>,
     buses: Vec<NativeFxBus>,
-    slots: Vec<String>,
-    params: Vec<Value>,
+    global_fx: [FxSlot; platform_core::GLOBAL_FX_SLOT_COUNT],
 }
 
 enum HdmiGrid {
@@ -212,8 +211,7 @@ impl NativeRunner {
         let audio = include_audio_config.then(|| AudioScene {
             instruments: self.instruments.clone(),
             buses: self.fx_buses.clone(),
-            slots: self.global_fx_slots.clone(),
-            params: self.global_fx_params.clone(),
+            global_fx: self.global_fx.clone(),
         });
         Ok(PresentationScene {
             generation: self.display.transients.generation(),

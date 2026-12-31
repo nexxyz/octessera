@@ -30,11 +30,7 @@ impl NativeRunner {
         apply_mixer_payload(
             runtime.mixer.as_ref(),
             &mut self.fx_buses,
-            (
-                &mut self.global_fx_slots,
-                &mut self.global_fx_params,
-                &mut self.global_fx_memory,
-            ),
+            &mut self.global_fx,
         );
         self.apply_ui_payload(runtime);
         self.apply_midi_payload(runtime);
@@ -53,11 +49,7 @@ impl NativeRunner {
         apply_mixer_payload(
             runtime.mixer.as_ref(),
             &mut self.fx_buses,
-            (
-                &mut self.global_fx_slots,
-                &mut self.global_fx_params,
-                &mut self.global_fx_memory,
-            ),
+            &mut self.global_fx,
         );
         self.apply_aux_mapping_payload(runtime);
         Ok(())

@@ -204,7 +204,7 @@ fn an_fx_slot_switch_remembers_each_effect_and_counts_the_bindings_it_leaves() {
         let saturator = fx_default_params("saturator");
         let params = |runner: &NativeRunner| match prefix {
             "mixer.buses.0.slot1" => runner.fx_buses[0].slots[0].params.clone(),
-            _ => runner.global_fx_params[0].clone(),
+            _ => runner.global_fx[0].params.clone(),
         };
         assert_eq!(params(&runner), saturator, "{prefix}");
         runner.apply_param_binding_value(&drive, json!(5), &mut deltas);

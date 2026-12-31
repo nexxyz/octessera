@@ -2,7 +2,7 @@ use super::super::super::{NativeConfirmDialog, NativeHelpPopup, NativeRuntimeErr
 use super::*;
 use crate::native_menu::NativeMenuAction;
 use crate::oled_frame::{presentation_input_from_snapshot, render_oled_frame};
-use serde_json::json;
+use serde_json::{json, Value};
 
 fn shipped_runner() -> NativeRunner {
     let payload: Value = crate::pi_default_config();

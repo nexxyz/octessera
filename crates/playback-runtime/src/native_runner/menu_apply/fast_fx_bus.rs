@@ -38,7 +38,7 @@ impl NativeRunner {
         }
         if let Some(rest) = key.strip_prefix("mixer.master.slots.") {
             let (slot_index, field) = parse_indexed_key(rest)?;
-            let param_path = fx_field_param(self.global_fx_slots.get(slot_index)?, field)?;
+            let param_path = fx_field_param(&self.global_fx.get(slot_index)?.fx_type, field)?;
             let param_path = param_path.to_string();
             return Some(self.fast_global_fx_param_key(slot_index, &param_path, key));
         }
@@ -198,7 +198,6 @@ impl NativeRunner {
             return false;
         };
         let old_type = slot.fx_type.clone();
-        let slot = (&mut slot.fx_type, &mut slot.params, &mut slot.memory);
         if !apply_fx_slot_type_value(slot, Value::from(next_type), is_valid_fx_bus_slot_type) {
             return true;
         }

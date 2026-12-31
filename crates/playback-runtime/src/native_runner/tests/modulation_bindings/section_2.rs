@@ -72,8 +72,8 @@ pub(crate) fn xy_binding_can_drive_link_fx_bus_and_global_fx_params() {
     runner.xy.smoothing_ms = 0;
     runner.fx_buses[0].slots[0].fx_type = "delay".into();
     runner.fx_buses[0].slots[0].params = json!({ "feedback": 0.35, "timeMs": 250, "mixPct": 35 });
-    runner.global_fx_slots[0] = "vinyl".into();
-    runner.global_fx_params[0] =
+    runner.global_fx[0].fx_type = "vinyl".into();
+    runner.global_fx[0].params =
         json!({ "cracklePct": 8, "saturationPct": 15, "warpDepthPct": 5, "mixPct": 100 });
     runner.xy.x_binding = Some(number_binding(
         "layers.0.link.pitch.xSteps",
@@ -116,7 +116,7 @@ pub(crate) fn xy_binding_can_drive_link_fx_bus_and_global_fx_params() {
     runner.refresh_xy_runtime_sources();
     runner.process_modulation_step(false).unwrap();
 
-    assert_eq!(runner.global_fx_params[0]["cracklePct"], json!(100));
+    assert_eq!(runner.global_fx[0].params["cracklePct"], json!(100));
     assert_eq!(runner.play_fx_selected.params["rateHz"], 32);
     validate_config_payload(&runner.config_payload()).unwrap();
 }
@@ -129,8 +129,8 @@ pub(crate) fn xy_fx_param_bindings_emit_live_audio_commands_and_scale_mid_q() {
     runner.xy.smoothing_ms = 0;
     runner.fx_buses[0].slots[2].fx_type = "eq".into();
     runner.fx_buses[0].slots[2].params = json!({ "midQ": 1.0, "mixPct": 100 });
-    runner.global_fx_slots[0] = "eq".into();
-    runner.global_fx_params[0] = json!({ "midQ": 1.0, "mixPct": 100 });
+    runner.global_fx[0].fx_type = "eq".into();
+    runner.global_fx[0].params = json!({ "midQ": 1.0, "mixPct": 100 });
     runner.xy.x_binding = Some(number_binding(
         "mixer.buses.0.slot3.eq.midQ",
         "Mid Q",
@@ -156,7 +156,7 @@ pub(crate) fn xy_fx_param_bindings_emit_live_audio_commands_and_scale_mid_q() {
         .unwrap_or_default();
 
     assert_eq!(runner.fx_buses[0].slots[2].params["midQ"], json!(20.0));
-    assert_eq!(runner.global_fx_params[0]["midQ"], json!(20.0));
+    assert_eq!(runner.global_fx[0].params["midQ"], json!(20.0));
     assert!(
         commands.iter().any(|command| matches!(
             command,

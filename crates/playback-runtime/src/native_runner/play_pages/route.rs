@@ -161,19 +161,15 @@ impl NativeRunner {
                 });
             }
         }
-        for (slot_index, fx_type) in self.global_fx_slots.iter().enumerate() {
+        for (slot_index, slot) in self.global_fx.iter().enumerate() {
             if !global_slot_matches(slot_index) {
                 continue;
             }
-            let params = self
-                .global_fx_params
-                .get(slot_index)
-                .unwrap_or(&Value::Null);
             commands.push(RuntimeAudioCommand::SetGlobalFxSlot {
                 slot_index,
                 generation: 0,
-                fx_type: fx_type.clone(),
-                params: audio_params_for_fx(fx_type, params),
+                fx_type: slot.fx_type.clone(),
+                params: audio_params_for_fx(&slot.fx_type, &slot.params),
             });
         }
         for command in commands {

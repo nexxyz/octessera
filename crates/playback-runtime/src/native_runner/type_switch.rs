@@ -163,7 +163,7 @@ impl NativeRunner {
                 ))
             }
             TypedSlot::MasterFx(slot) => {
-                let fx_type = self.global_fx_slots.get(slot)?;
+                let fx_type = &self.global_fx.get(slot)?.fx_type;
                 Some((format!("Global Slot {}", slot + 1), fx_label(fx_type)?, ""))
             }
             TypedSlot::PlayFx => Some((
@@ -214,10 +214,10 @@ impl NativeRunner {
 
     /// Global FX slot `slot` takes its type's default params; `None` when it is empty.
     fn reset_master_fx_to_defaults(&mut self, slot: usize) -> Option<String> {
-        let fx_type = self.global_fx_slots.get(slot)?.clone();
-        let label = fx_label(&fx_type)?;
-        let params = fx_default_params(&fx_type);
-        *self.global_fx_params.get_mut(slot)? = params.clone();
+        let fx_slot = self.global_fx.get_mut(slot)?;
+        let label = fx_label(&fx_slot.fx_type)?;
+        fx_slot.params = fx_default_params(&fx_slot.fx_type);
+        let (fx_type, params) = (fx_slot.fx_type.clone(), fx_slot.params.clone());
         self.queue_audio_command(RuntimeAudioCommand::SetGlobalFxSlot {
             slot_index: slot,
             generation: 0,

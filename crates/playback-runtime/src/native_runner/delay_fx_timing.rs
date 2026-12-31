@@ -89,10 +89,9 @@ impl NativeRunner {
             if let Some(rest) = key.strip_prefix("mixer.master.slots.") {
                 let (index, rest) = rest.split_once('.')?;
                 let index = index.parse::<usize>().ok()?;
-                let slot_type = self.global_fx_slots.get(index)?;
-                let params = self.global_fx_params.get(index)?;
+                let slot = self.global_fx.get(index)?;
                 let prefix = &key[..key.len() - rest.len() - 1];
-                (prefix, slot_type.as_str(), params, rest)
+                (prefix, slot.fx_type.as_str(), &slot.params, rest)
             } else {
                 let rest = key.strip_prefix("mixer.buses.")?;
                 let (bus_index, after_bus) = rest.split_once(".slot")?;

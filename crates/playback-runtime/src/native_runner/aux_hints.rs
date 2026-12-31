@@ -122,11 +122,15 @@ impl NativeRunner {
                 slot.fx_type.hash(&mut hasher);
             }
         }
-        self.global_fx_slots.hash(&mut hasher);
+        self.global_fx_types().hash(&mut hasher);
         for instrument in &self.instruments {
             instrument.kind.hash(&mut hasher);
         }
         hasher.finish()
+    }
+
+    fn global_fx_types(&self) -> [&str; platform_core::GLOBAL_FX_SLOT_COUNT] {
+        self.global_fx.each_ref().map(|slot| slot.fx_type.as_str())
     }
 
     /// The parts of `aux_target_context`, each as the prefix of the keys whose names read it and
@@ -142,7 +146,7 @@ impl NativeRunner {
         let instruments = self.instruments.iter().enumerate();
         [
             (String::new(), hash(self.active_behavior().id())),
-            ("mixer.master.".into(), hash(&self.global_fx_slots)),
+            ("mixer.master.".into(), hash(self.global_fx_types())),
         ]
         .into_iter()
         .chain(layers.map(|(index, layer)| (format!("layers.{index}."), hash(&layer.behavior_id))))

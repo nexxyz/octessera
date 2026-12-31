@@ -190,7 +190,7 @@ fn global_fx_bypass_passes_its_slot_through() {
     let bypassed = press(&mut runner, 4, 5);
     assert_eq!(toast(&runner), "G1 FX bypassed");
     assert_eq!(engine_global_slot(&bypassed, 0), Some("none".into()));
-    assert_eq!(runner.global_fx_slots[0], "compressor");
+    assert_eq!(runner.global_fx[0].fx_type, "compressor");
 
     let restored = press(&mut runner, 4, 5);
     assert_eq!(toast(&runner), "G1 FX on");

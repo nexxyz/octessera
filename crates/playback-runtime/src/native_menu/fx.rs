@@ -4,8 +4,7 @@ use super::{
     bool_item, enum_item, group, number_item, selected_index, signal_item, text_item,
     NativeMenuItem, TypedSlot,
 };
-use crate::native_runner::NativeFxBus;
-use platform_core::GLOBAL_FX_SLOT_COUNT;
+use crate::native_runner::{FxSlot, NativeFxBus};
 use realtime_engine::synth::SignalSource;
 
 pub(crate) const FX_BUSES_LABEL: &str = "FX Buses";
@@ -81,18 +80,18 @@ pub(super) fn fx_buses_group(buses: &[NativeFxBus]) -> NativeMenuItem {
     )
 }
 
-pub(super) fn global_fx_group(config: &[String], params: &[serde_json::Value]) -> NativeMenuItem {
-    let mut children: Vec<NativeMenuItem> = (0..GLOBAL_FX_SLOT_COUNT)
-        .map(|slot_index| {
+pub(super) fn global_fx_group(slots: &[FxSlot]) -> NativeMenuItem {
+    let mut children: Vec<NativeMenuItem> = slots
+        .iter()
+        .enumerate()
+        .map(|(slot_index, slot)| {
             let prefix = format!("mixer.master.slots.{slot_index}");
-            let slot_type = config.get(slot_index).map(String::as_str).unwrap_or("none");
-            let slot_params = params.get(slot_index).unwrap_or(&serde_json::Value::Null);
             group(
-                slot_group_label(slot_index + 1, slot_type),
+                slot_group_label(slot_index + 1, &slot.fx_type),
                 fx_slot_children(
                     &prefix,
-                    slot_type,
-                    slot_params,
+                    &slot.fx_type,
+                    &slot.params,
                     TypedSlot::MasterFx(slot_index),
                 ),
             )

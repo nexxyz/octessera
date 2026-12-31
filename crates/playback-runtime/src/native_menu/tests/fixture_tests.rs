@@ -221,13 +221,11 @@ pub(crate) fn representative_help_menus() -> Vec<NativeMenuModel> {
     }
 
     for fx_type in GLOBAL_FX_SLOT_OPTIONS {
-        let mut global_fx_slots = config().global_fx_slots.to_vec();
-        let mut global_fx_params = config().global_fx_params.to_vec();
-        global_fx_slots[0] = (*fx_type).into();
-        global_fx_params[0] = serde_json::json!({});
+        let mut global_fx = config().global_fx.to_vec();
+        global_fx[0].fx_type = (*fx_type).into();
+        global_fx[0].params = serde_json::json!({});
         let mut cfg = config();
-        cfg.global_fx_slots = &global_fx_slots;
-        cfg.global_fx_params = &global_fx_params;
+        cfg.global_fx = &global_fx;
         menus.push(NativeMenuModel::new(cfg));
     }
 

@@ -65,7 +65,7 @@ impl NativeRunner {
 
     fn global_fx_slot_auto_map_context(&self, layers: &[&str]) -> Option<(&str, String)> {
         let slot_index = layers.get(3)?.parse::<usize>().ok()?;
-        let slot_type = self.global_fx_slots.get(slot_index)?.as_str();
+        let slot_type = self.global_fx.get(slot_index)?.fx_type.as_str();
         Some((
             slot_type,
             format!("mixer.master.slots.{slot_index}.{slot_type}"),

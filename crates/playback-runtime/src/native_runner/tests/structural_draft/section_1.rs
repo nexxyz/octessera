@@ -140,7 +140,7 @@ pub(crate) fn global_fx_type_turn_applies_immediately() {
             .as_deref(),
         Some("vinyl")
     );
-    assert_eq!(runner.global_fx_slots[0], "vinyl");
+    assert_eq!(runner.global_fx[0].fx_type, "vinyl");
     assert_eq!(runner.audio_revisions.revision, 0);
     assert!(messages.iter().any(|message| matches!(
         message,
@@ -153,7 +153,7 @@ pub(crate) fn global_fx_type_turn_applies_immediately() {
     )));
 
     let flushed = press_main(&mut runner);
-    assert_eq!(runner.global_fx_slots[0], "vinyl");
+    assert_eq!(runner.global_fx[0].fx_type, "vinyl");
     assert_eq!(runner.audio_revisions.revision, 0);
     assert_no_audio_commands(&flushed);
 }

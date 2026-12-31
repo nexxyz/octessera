@@ -96,7 +96,7 @@ fn typed_slot(runner: &NativeRunner, key: &str) -> Option<(String, String)> {
             (4, bus.slots.get(slot - 1)?.fx_type.clone())
         }
         ["mixer", "master", "slots", _, _, _, ..] => {
-            (4, runner.global_fx_slots.get(index(3)?)?.clone())
+            (4, runner.global_fx.get(index(3)?)?.fx_type.clone())
         }
         ["play", "fx", _, _, ..] => (2, runner.play_fx_selected.fx_type.clone()),
         _ => return None,

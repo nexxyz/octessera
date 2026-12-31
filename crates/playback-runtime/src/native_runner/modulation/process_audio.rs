@@ -1,7 +1,7 @@
 use super::super::fx_param_specs::fx_field_param;
 use super::super::fx_timing_params::{audio_params_for_fx, fixed_row_silenced, live_fx_paths};
 use super::super::timing_rows::note_pulses;
-use super::super::{NativeParamBinding, NativeRunner, Value};
+use super::super::{FxSlot, NativeParamBinding, NativeRunner, Value};
 use super::target::Endpoint;
 use crate::native_runner::InstrumentType;
 use crate::protocol::RuntimeAudioCommand;
@@ -150,9 +150,9 @@ pub(in crate::native_runner) fn audio_base_value(runner: &NativeRunner, key: &st
         };
     }
     let (index, field) = super::keys::parse_global_fx_binding_key(key)?;
-    let params = runner.global_fx_params.get(index)?;
-    let field = fx_field_param(runner.global_fx_slots.get(index)?, field)?;
-    params
+    let slot = runner.global_fx.get(index)?;
+    let field = fx_field_param(&slot.fx_type, field)?;
+    slot.params
         .get(field)
         .and_then(Value::as_f64)
         .map(|value| super::super::fx_param_codec::storage_to_display(field, value))
@@ -250,15 +250,16 @@ pub(in crate::native_runner) fn materialize_endpoint(
             })
         }
         Endpoint::GlobalFxSlot { slot } => {
-            let fx_type = runner.global_fx_slots.get(*slot)?;
-            let persistent = runner.global_fx_params.get(*slot)?;
+            let FxSlot {
+                fx_type, params, ..
+            } = runner.global_fx.get(*slot)?;
             Some(RuntimeAudioCommand::SetGlobalFxSlot {
                 slot_index: *slot,
                 generation: 0,
                 fx_type: fx_type.clone(),
                 params: fx_slot_audio_params(
                     fx_type,
-                    persistent,
+                    params,
                     &format!("mixer.master.slots.{slot}.{fx_type}."),
                     values,
                 ),
@@ -303,9 +304,9 @@ pub(super) fn materialize_endpoint_commands(
             keys,
             &format!(
                 "mixer.master.slots.{slot}.{}.",
-                runner.global_fx_slots.get(*slot)?
+                runner.global_fx.get(*slot)?.fx_type
             ),
-            runner.global_fx_params.get(*slot),
+            runner.global_fx.get(*slot).map(|slot| &slot.params),
             |param, value| RuntimeAudioCommand::SetGlobalFxParam {
                 slot_index: *slot,
                 generation: 0,

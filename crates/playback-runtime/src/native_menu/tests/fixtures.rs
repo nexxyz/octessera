@@ -1,8 +1,8 @@
 use super::*;
 use crate::native_runner::{
-    ArpMode, ArpSpeed, ArpTiming, AudioOutputSet, NativeFxBus, NativeInstrumentSlot, NativeLinkArp,
-    NativeLinkEvent, NativeLinkLayer, ScanAxis, ScanDirection, ScanLanes, ScanMapping, ScanMode,
-    TriggerProbabilityMode,
+    ArpMode, ArpSpeed, ArpTiming, AudioOutputSet, FxSlot, NativeFxBus, NativeInstrumentSlot,
+    NativeLinkArp, NativeLinkEvent, NativeLinkLayer, ScanAxis, ScanDirection, ScanLanes,
+    ScanMapping, ScanMode, TriggerProbabilityMode,
 };
 use platform_core::{RangeMode, TriggerAction};
 use realtime_engine::synth::DspRuntimeConfig;
@@ -14,8 +14,7 @@ struct FixtureState {
     instruments: [NativeInstrumentSlot; 1],
     link_layer: NativeLinkLayer,
     fx_buses: Vec<NativeFxBus>,
-    global_fx_slots: Vec<String>,
-    global_fx_params: Vec<serde_json::Value>,
+    global_fx: [FxSlot; GLOBAL_FX_SLOT_COUNT],
     sample_availability: [Vec<NativeSampleAvailability>; 1],
 }
 
@@ -23,8 +22,7 @@ static FIXTURE_STATE: LazyLock<FixtureState> = LazyLock::new(|| FixtureState {
     instruments: [instrument(InstrumentType::Synth)],
     link_layer: link_layer(),
     fx_buses: vec![fx_bus(); FX_BUS_COUNT],
-    global_fx_slots: vec!["none".into(); GLOBAL_FX_SLOT_COUNT],
-    global_fx_params: vec![serde_json::json!({}); GLOBAL_FX_SLOT_COUNT],
+    global_fx: Default::default(),
     sample_availability: [vec![NativeSampleAvailability::Unknown; 8]],
 });
 
@@ -245,8 +243,7 @@ pub(crate) fn config() -> NativeMenuConfig<'static> {
         instrument_sample_availability: &state.sample_availability,
         instrument_drum_selected_voices: &[0],
         fx_buses: &state.fx_buses,
-        global_fx_slots: &state.global_fx_slots,
-        global_fx_params: &state.global_fx_params,
+        global_fx: &state.global_fx,
         sample_browser: None,
         sample_favourite_dirs: &[],
         sample_builtin_favourite_dirs: &[],

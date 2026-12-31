@@ -236,8 +236,7 @@ pub(super) fn parameter_tree_groups(config: &NativeMenuConfig) -> Vec<NativeMenu
         config.fx_buses,
     )));
     voice_children.extend(binding_tree_from_menu_item(&global_fx_group(
-        config.global_fx_slots,
-        config.global_fx_params,
+        config.global_fx,
     )));
     if !voice_children.is_empty() {
         groups.push(keyed_group(

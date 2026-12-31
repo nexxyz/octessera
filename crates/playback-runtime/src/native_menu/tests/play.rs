@@ -354,17 +354,15 @@ pub(crate) fn link_lfo_picker_only_exposes_live_safe_targets() {
 #[test]
 pub(crate) fn parameter_picker_includes_behavior_link_fx_and_global_fx_families() {
     let mut fx_buses = config().fx_buses.to_vec();
-    let mut global_fx_slots = config().global_fx_slots.to_vec();
-    let mut global_fx_params = config().global_fx_params.to_vec();
+    let mut global_fx = config().global_fx.to_vec();
     fx_buses[0].slots[0].fx_type = "delay".into();
     fx_buses[0].slots[0].params =
         serde_json::json!({ "feedback": 0.35, "timeMs": 250, "mixPct": 35 });
-    global_fx_slots[0] = "vinyl".into();
-    global_fx_params[0] = serde_json::json!({ "cracklePct": 8, "saturationPct": 15, "warpDepthPct": 5, "mixPct": 100 });
+    global_fx[0].fx_type = "vinyl".into();
+    global_fx[0].params = serde_json::json!({ "cracklePct": 8, "saturationPct": 15, "warpDepthPct": 5, "mixPct": 100 });
     let mut cfg = config();
     cfg.fx_buses = &fx_buses;
-    cfg.global_fx_slots = &global_fx_slots;
-    cfg.global_fx_params = &global_fx_params;
+    cfg.global_fx = &global_fx;
     cfg.play_fx_type = "stutter".into();
     let menu = NativeMenuModel::new(cfg);
 

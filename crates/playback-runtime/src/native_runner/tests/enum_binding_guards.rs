@@ -64,10 +64,7 @@ fn play_fx_target_bindings_take_every_fx_bus() {
 fn fx_slot_type_bindings_take_only_their_slot_type_lists() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     let bus_before = runner.fx_buses[0].clone();
-    let global_before = (
-        runner.global_fx_slots.clone(),
-        runner.global_fx_params.clone(),
-    );
+    let global_before = runner.global_fx.clone();
     for (key, value) in [
         ("mixer.buses.0.slot1.type", "reverbb"),
         ("mixer.buses.0.slot2.type", ""),
@@ -77,18 +74,12 @@ fn fx_slot_type_bindings_take_only_their_slot_type_lists() {
         assert!(!write(&mut runner, key, value), "{key} accepted {value}");
     }
     assert_eq!(runner.fx_buses[0], bus_before);
-    assert_eq!(
-        (
-            runner.global_fx_slots.clone(),
-            runner.global_fx_params.clone()
-        ),
-        global_before
-    );
+    assert_eq!(runner.global_fx, global_before);
 
     assert!(write(&mut runner, "mixer.buses.0.slot1.type", "bitcrusher"));
     assert!(write(&mut runner, "mixer.master.slots.0.type", "saturator"));
     assert_eq!(runner.fx_buses[0].slots[0].fx_type, "bitcrusher");
-    assert_eq!(runner.global_fx_slots[0], "saturator");
+    assert_eq!(runner.global_fx[0].fx_type, "saturator");
 }
 
 #[test]

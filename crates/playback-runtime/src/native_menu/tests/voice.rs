@@ -207,16 +207,14 @@ pub(crate) fn mixer_pan_is_non_editable_when_routed_to_fx_bus() {
 #[test]
 pub(crate) fn fx_slot_groups_show_selected_effect_params() {
     let mut fx_buses = config().fx_buses.to_vec();
-    let mut global_fx_slots = config().global_fx_slots.to_vec();
-    let mut global_fx_params = config().global_fx_params.to_vec();
+    let mut global_fx = config().global_fx.to_vec();
     fx_buses[0].slots[0].fx_type = "delay".into();
     fx_buses[0].slots[0].params = serde_json::json!({ "timeMode": 1, "timeNote": 6, "timeMs": 333, "feedback": 0.42, "mixPct": 44, "spreadPct": 12 });
-    global_fx_slots[0] = "vinyl".into();
-    global_fx_params[0] = serde_json::json!({ "cracklePct": 9, "warpDepthPct": 6, "mixPct": 80 });
+    global_fx[0].fx_type = "vinyl".into();
+    global_fx[0].params = serde_json::json!({ "cracklePct": 9, "warpDepthPct": 6, "mixPct": 80 });
     let mut config = config();
     config.fx_buses = &fx_buses;
-    config.global_fx_slots = &global_fx_slots;
-    config.global_fx_params = &global_fx_params;
+    config.global_fx = &global_fx;
     let mut menu = NativeMenuModel::new(config);
     menu.open_labels(&["Shape", "FX Buses", "B1: Delay+Duck"]);
     assert!(menu
