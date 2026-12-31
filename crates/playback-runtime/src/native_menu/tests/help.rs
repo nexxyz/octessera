@@ -3,25 +3,26 @@ use std::collections::HashSet;
 
 const MENU_HELP_TSV: &str = include_str!("../../../../../resources/menu-help-texts.tsv");
 
+/// Each different help target of `menus`, once. They repeat nearly every target of each other, tens
+/// of millions in all, so only the different ones are kept, menu by menu.
+pub(super) fn distinct_help_targets(
+    menus: impl IntoIterator<Item = NativeMenuModel>,
+) -> HashSet<NativeMenuHelpTarget> {
+    let mut targets = HashSet::new();
+    for menu in menus {
+        targets.extend(menu.help_targets());
+    }
+    targets
+}
+
 #[test]
 pub(crate) fn native_menu_help_targets_resolve_to_specific_tsv_rows() {
-    let mut targets = Vec::new();
-    for menu in representative_help_menus()
+    let menus = representative_help_menus()
         .into_iter()
-        .chain(super::row_width::behavior_menus())
-    {
-        targets.extend(
-            menu.help_targets()
-                .into_iter()
-                .filter(|target| target.kind != "action" || !target.key.is_empty()),
-        );
-    }
-    targets.sort_by(|a, b| {
-        (&a.kind, &a.key, &a.path, a.board as u8).cmp(&(&b.kind, &b.key, &b.path, b.board as u8))
-    });
-    targets.dedup();
-    let mut missing = targets
+        .chain(super::row_width::behavior_menus());
+    let mut missing = distinct_help_targets(menus)
         .into_iter()
+        .filter(|target| target.kind != "action" || !target.key.is_empty())
         .filter(|target| crate::native_help::resolve_native_help_entry(target).is_none())
         .map(|target| format!("{} {} {}", target.kind, target.key, target.path))
         .collect::<Vec<_>>();

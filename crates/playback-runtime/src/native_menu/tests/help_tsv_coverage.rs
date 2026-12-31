@@ -1,22 +1,17 @@
 //! Every help TSV row must be the help some live menu row shows; a row no menu state reaches is
 //! dead text.
 
-use super::help::same_help_entry;
+use super::help::{distinct_help_targets, same_help_entry};
 use super::*;
 
 #[test]
 pub(crate) fn every_help_tsv_row_is_shown_for_some_live_menu_row() {
-    let mut targets = representative_help_menus()
+    let menus = representative_help_menus()
         .into_iter()
         .chain(rows_only_other_states_show())
-        .chain(super::row_width::behavior_menus())
-        .flat_map(|menu| menu.help_targets())
-        .collect::<Vec<_>>();
-    targets.sort_by(|a, b| {
-        (&a.kind, &a.key, &a.path, a.board as u8).cmp(&(&b.kind, &b.key, &b.path, b.board as u8))
-    });
-    targets.dedup();
-    targets.push(NativeMenuHelpTarget {
+        .chain(super::row_width::behavior_menus());
+    let mut targets = distinct_help_targets(menus);
+    targets.insert(NativeMenuHelpTarget {
         path: "Performance View".into(),
         key: "view:performance".into(),
         kind: "view".into(),

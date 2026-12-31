@@ -215,7 +215,7 @@ pub struct NativeMenuBarValue {
     pub style: Option<String>,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct NativeMenuHelpTarget {
     pub path: String,
     pub key: String,
@@ -225,7 +225,7 @@ pub struct NativeMenuHelpTarget {
 }
 
 /// Where the help is read: a board has its own text for menu rows about its USB ports.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum HelpBoard {
     #[default]
     Desktop,
