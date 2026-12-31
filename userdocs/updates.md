@@ -37,8 +37,10 @@ patch the instrument starts with are kept separately for each version:
 | **Rollback** | Go back to how they were on the old version |
 | **Rollback** again | Go back to how they were on the new version. But if you changed any setting or saved your patch on the old one, you keep the old version's settings and patch instead |
 
-**Octessera restarts. Save your patch first.** Make it a preset, because presets
-always stay.
+**Octessera restarts.** Want to keep what you're playing? Save it as a preset
+first, because presets always stay.
+
+### Presets from the newer version
 
 A preset or a saved copy (Recovery Copy or Bak) from the newer version may not
 load in the older one. Your presets stay on the card, and work again once you go

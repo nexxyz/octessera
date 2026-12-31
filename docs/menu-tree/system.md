@@ -182,7 +182,7 @@ nothing changes until Confirm.
 | Setup Portal | `Open Wi-Fi Setup` | see [Setup Portal](#setup-portal); options `Cancel` / `Open Portal` |
 | Live Show Mode > Start 48h | `Live Show Mode` | options `Cancel` / `Start` |
 | Updates > Apply | `Confirm Update` | `Apply the update now? Octessera restarts. Save your patch first.` |
-| Updates > Rollback | `Confirm Roll Back` | `Roll back to the previous release? Octessera restarts. Save your patch first.` |
+| Updates > Rollback | `Confirm Roll Back` | `Go back to the version before? Octessera restarts with the settings and startup patch you had there.` |
 | Hardware Test | `Confirm Hardware Test` | `Run the hardware test? Playback stops.` |
 | Reset > Empty Patch | `Confirm Load` | `Load an empty patch? Unsaved changes are lost. Device settings stay.` (with Auto Save on: `It replaces your saved patch. Save As first to keep it.`) |
 | Reset > Factory System | `Confirm Reset` | `Put device settings back to factory? Patches and presets stay. Then it asks to restart.` |
@@ -664,6 +664,9 @@ Board-only (Raspberry and Orange); desktop reports it as board-only.
 - The switch then restarts the runtime. If it is not active with its readiness marker within
   60 seconds, the previous release comes back automatically. The device keeps the current and the
   previous release and removes older ones.
+- Before each switch the updater copies the settings and the startup patch of the version it leaves.
+  Rollback puts back the older version's copy. Going forward again brings back the newer one, unless
+  something was changed on the older version. Presets, Recovery Copy and Bak are left as they are.
 
 ### Backup / Restore
 
