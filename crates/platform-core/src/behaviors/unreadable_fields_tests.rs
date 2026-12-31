@@ -201,7 +201,13 @@ fn an_unreadable_field_of_a_game_or_a_pattern_loses_only_itself() {
         assert_eq!(load(&saved), saved, "{id}");
         for key in saved.as_object().unwrap().keys() {
             let mut edited = saved.clone();
-            edited[key.as_str()] = json!({ "not": "readable" });
+            edited[key.as_str()] = json!("x");
+            let named = (key != "kind").then(|| key.clone());
+            assert_eq!(
+                unreadable(behavior, &edited, true),
+                Some(named.into_iter().collect()),
+                "{id} names {key}"
+            );
             let mut loaded = load(&edited);
             loaded[key.as_str()] = saved[key.as_str()].clone();
             assert_eq!(loaded, saved, "{id} without {key}");

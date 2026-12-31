@@ -31,15 +31,15 @@ pub fn unreadable_fields(
                 .zip(value.as_str())
                 .is_some_and(|(options, word)| !options.iter().any(|option| option == word));
             let kind = match row.map(|row| row.item_type) {
-                Some(BehaviorConfigItemType::Number) => Value::from(0),
-                Some(BehaviorConfigItemType::Bool) => Value::from(false),
-                Some(BehaviorConfigItemType::Enum) => Value::from(""),
-                Some(BehaviorConfigItemType::Action) | None => Value::Null,
+                Some(BehaviorConfigItemType::Number) => Some(Value::from(0)),
+                Some(BehaviorConfigItemType::Bool) => Some(Value::from(false)),
+                Some(BehaviorConfigItemType::Enum) => Some(Value::from("")),
+                Some(BehaviorConfigItemType::Action) | None => None,
             };
             not_an_option
                 || loaded
                     .get(key)
-                    .or(row.map(|_| &kind))
+                    .or(kind.as_ref())
                     .is_some_and(|loaded| !reads_as(value, loaded))
         })
         .map(|(key, _)| key.clone())
@@ -47,12 +47,12 @@ pub fn unreadable_fields(
 }
 
 /// Whether `value` reads as the kind `loaded` has, item by item and key by key: null reads as
-/// missing, a null part of `loaded` takes any value, items past the loaded ones read as its first
+/// missing, a null part of `loaded` is one the read could not take, items past the loaded ones read as its first
 /// (so an unreadable item the read left out at the end still counts), and a fraction is no whole
 /// number.
 fn reads_as(value: &Value, loaded: &Value) -> bool {
     match (value, loaded) {
-        (Value::Null, _) | (_, Value::Null) => true,
+        (Value::Null, _) => true,
         (Value::Number(value), Value::Number(loaded)) => loaded.is_f64() || !value.is_f64(),
         (Value::Array(items), Value::Array(loaded)) => {
             items.iter().enumerate().all(|(index, item)| {
