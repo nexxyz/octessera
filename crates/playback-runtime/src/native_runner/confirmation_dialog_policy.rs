@@ -141,7 +141,7 @@ impl NativeRunner {
                 }
                 PlatformAction::SystemRollback => (
                     "Confirm Roll Back",
-                    "Go back to the version before? Octessera restarts with the settings and startup patch you had there.".into(),
+                    "Restart in the version before, normally with its settings and startup patch? Save a preset to keep this patch.".into(),
                 ),
                 PlatformAction::FactoryInstrumentLoad { kind, slot, id } => {
                     let (title, collection) = match kind {

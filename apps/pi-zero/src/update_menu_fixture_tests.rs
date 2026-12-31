@@ -340,10 +340,12 @@ fn native_update_menu_fixture_exercises_pi_update_flow() {
     fixture.assert_dialog(
         "Confirm Roll Back",
         json!([
-            "Roll back to the",
-            "previous release?",
-            "Octessera restarts.",
-            "Save your patch first.",
+            "Restart in the version",
+            "before, normally with",
+            "its settings and",
+            "startup patch? Save a",
+            "preset to keep this",
+            "patch.",
             "Cancel",
             "Confirm"
         ]),
@@ -359,10 +361,12 @@ fn native_update_menu_fixture_exercises_pi_update_flow() {
     fixture.assert_dialog(
         "Confirm Roll Back",
         json!([
-            "Roll back to the",
-            "previous release?",
-            "Octessera restarts.",
-            "Save your patch first.",
+            "Restart in the version",
+            "before, normally with",
+            "its settings and",
+            "startup patch? Save a",
+            "preset to keep this",
+            "patch.",
             "Cancel",
             "Confirm"
         ]),
@@ -378,10 +382,12 @@ fn native_update_menu_fixture_exercises_pi_update_flow() {
     fixture.assert_dialog(
         "Confirm Roll Back",
         json!([
-            "Roll back to the",
-            "previous release?",
-            "Octessera restarts.",
-            "Save your patch first.",
+            "Restart in the version",
+            "before, normally with",
+            "its settings and",
+            "startup patch? Save a",
+            "preset to keep this",
+            "patch.",
             "Cancel",
             "Confirm"
         ]),
