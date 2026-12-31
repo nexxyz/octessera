@@ -37,6 +37,28 @@ pub(in crate::native_runner) struct DisplayScrollMetadata {
     pub(in crate::native_runner) visible_rows: usize,
 }
 
+impl DisplaySnapshot {
+    /// A body of plain white lines.
+    pub(in crate::native_runner) fn text(
+        title: impl Into<String>,
+        lines: Vec<String>,
+        selected_row: Option<usize>,
+    ) -> Self {
+        let line_count = lines.len();
+        Self {
+            body_layout: OledDisplayLayout::Rows,
+            title: title.into(),
+            lines,
+            colors: vec![platform_core::palette::WHITE_RGB565; line_count],
+            bar_values: vec![None; line_count],
+            full_lines: vec![None; line_count],
+            rows: vec![None; line_count],
+            scroll: None,
+            selected_row,
+        }
+    }
+}
+
 impl NativeRunner {
     pub(super) fn display_snapshot(
         &self,
@@ -97,15 +119,7 @@ impl NativeRunner {
             && self.transfer_confirmation().is_none()
         {
             if let Some(error) = &self.display.runtime_error_presentation {
-                display.body_layout = OledDisplayLayout::Rows;
-                display.title = error.title.clone();
-                display.lines = error.lines.clone();
-                display.colors = vec![platform_core::palette::WHITE_RGB565; display.lines.len()];
-                display.bar_values = vec![None; display.lines.len()];
-                display.full_lines = vec![None; display.lines.len()];
-                display.rows = vec![None; display.lines.len()];
-                display.scroll = None;
-                display.selected_row = None;
+                display = DisplaySnapshot::text(&error.title, error.lines.clone(), None);
             }
         }
         if display.body_layout != OledDisplayLayout::Card {

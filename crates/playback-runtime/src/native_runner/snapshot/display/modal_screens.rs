@@ -11,15 +11,15 @@ use crate::RuntimeSetupPortalErrorCode;
 pub(super) fn user_data_restore_display(state: &NativeUserDataRestoreState) -> DisplaySnapshot {
     let (title, lines, selected_row) = match state.status.phase {
         RuntimeUserDataRestorePhase::Restoring => {
-            ("Restoring...".into(), vec!["Please wait".into()], None)
+            ("Restoring...", vec!["Please wait".into()], None)
         }
         RuntimeUserDataRestorePhase::Succeeded => (
-            "Restore complete".into(),
+            "Restore complete",
             vec!["Data restored".into(), "Close".into()],
             Some(1),
         ),
         RuntimeUserDataRestorePhase::Failed => (
-            "Restore failed".into(),
+            "Restore failed",
             vec![
                 "Data may have".into(),
                 "changed. Old data".into(),
@@ -29,12 +29,12 @@ pub(super) fn user_data_restore_display(state: &NativeUserDataRestoreState) -> D
             Some(3),
         ),
         RuntimeUserDataRestorePhase::FailedUnchanged => (
-            "Restore failed".into(),
+            "Restore failed",
             vec!["Nothing was".into(), "changed.".into(), "Close".into()],
             Some(2),
         ),
         RuntimeUserDataRestorePhase::EarlierRestoreUnfinished => (
-            "Restore blocked".into(),
+            "Restore blocked",
             vec![
                 "Earlier restore".into(),
                 "unfinished.".into(),
@@ -45,18 +45,7 @@ pub(super) fn user_data_restore_display(state: &NativeUserDataRestoreState) -> D
             Some(4),
         ),
     };
-    let line_count = lines.len();
-    DisplaySnapshot {
-        body_layout: OledDisplayLayout::Rows,
-        title,
-        lines,
-        colors: vec![platform_core::palette::WHITE_RGB565; line_count],
-        bar_values: vec![None; line_count],
-        full_lines: vec![None; line_count],
-        rows: vec![None; line_count],
-        scroll: None,
-        selected_row,
-    }
+    DisplaySnapshot::text(title, lines, selected_row)
 }
 
 pub(super) fn confirm_dialog_display(confirm: &NativeConfirmDialog) -> DisplaySnapshot {
@@ -71,33 +60,21 @@ pub(super) fn confirm_dialog_display(confirm: &NativeConfirmDialog) -> DisplaySn
     let shown_detail = lines.len();
     lines.extend(confirm.options.iter().cloned());
     lines.truncate(OLED_BODY_ROWS);
-    let line_count = lines.len();
-    DisplaySnapshot {
-        body_layout: OledDisplayLayout::Rows,
-        title: confirm.title.clone(),
+    DisplaySnapshot::text(
+        confirm.title.clone(),
         lines,
-        colors: vec![platform_core::palette::WHITE_RGB565; line_count],
-        bar_values: vec![None; line_count],
-        full_lines: vec![None; line_count],
-        rows: vec![None; line_count],
-        scroll: None,
-        selected_row: Some(
+        Some(
             shown_detail
                 .saturating_add(confirm.cursor)
                 .min(OLED_BODY_ROWS.saturating_sub(1)),
         ),
-    }
+    )
 }
 
 pub(super) fn setup_portal_display(state: &NativeSetupPortalState) -> DisplaySnapshot {
-    let (title, mut lines, action) = match state.status.phase {
-        RuntimeSetupPortalPhase::Starting => (
-            "Wi-Fi Setup".to_string(),
-            vec!["Starting hotspot...".into()],
-            "Stop hotspot",
-        ),
+    let (mut lines, action) = match state.status.phase {
+        RuntimeSetupPortalPhase::Starting => (vec!["Starting hotspot...".into()], "Stop hotspot"),
         RuntimeSetupPortalPhase::PortalReady => (
-            "Wi-Fi Setup".to_string(),
             [
                 Some("Join this Wi-Fi:".into()),
                 Some(format!(
@@ -117,13 +94,8 @@ pub(super) fn setup_portal_display(state: &NativeSetupPortalState) -> DisplaySna
             .collect(),
             "Stop hotspot",
         ),
-        RuntimeSetupPortalPhase::Finalizing => (
-            "Wi-Fi Setup".to_string(),
-            vec!["Applying settings...".into()],
-            "Close",
-        ),
+        RuntimeSetupPortalPhase::Finalizing => (vec!["Applying settings...".into()], "Close"),
         RuntimeSetupPortalPhase::Succeeded => (
-            "Wi-Fi Setup".to_string(),
             vec![
                 "Setup complete".into(),
                 "IP in Maintenance > Sys. Info".into(),
@@ -131,49 +103,33 @@ pub(super) fn setup_portal_display(state: &NativeSetupPortalState) -> DisplaySna
             ],
             "Close",
         ),
-        RuntimeSetupPortalPhase::Stopped => (
-            "Wi-Fi Setup".to_string(),
-            vec!["Hotspot stopped".into()],
-            "Close",
-        ),
+        RuntimeSetupPortalPhase::Stopped => (vec!["Hotspot stopped".into()], "Close"),
         RuntimeSetupPortalPhase::Failed
             if state.status.error_code
                 == Some(RuntimeSetupPortalErrorCode::RadioRestartRequired) =>
         {
             (
-                "Wi-Fi Setup".to_string(),
                 vec!["Wi-Fi chip stopped".into(), "Restart the device".into()],
                 "Close",
             )
         }
         RuntimeSetupPortalPhase::Failed => (
-            "Wi-Fi Setup".to_string(),
             vec!["Setup failed".into(), "Close, then try again.".into()],
             "Close",
         ),
         RuntimeSetupPortalPhase::TimedOut => (
-            "Wi-Fi Setup".to_string(),
             vec!["Setup timed out".into(), "Portal closed".into()],
             "Close",
         ),
-        RuntimeSetupPortalPhase::Unsupported => (
-            "Wi-Fi Setup".to_string(),
-            vec!["Not available on".into(), "desktop".into()],
-            "Close",
-        ),
+        RuntimeSetupPortalPhase::Unsupported => {
+            (vec!["Not available on".into(), "desktop".into()], "Close")
+        }
     };
     lines.push(action.to_string());
     let line_count = lines.len();
     DisplaySnapshot {
         body_layout: OledDisplayLayout::Card,
-        title,
-        lines,
-        colors: vec![platform_core::palette::WHITE_RGB565; line_count],
-        bar_values: vec![None; line_count],
-        full_lines: vec![None; line_count],
-        rows: vec![None; line_count],
-        scroll: None,
-        selected_row: Some(line_count - 1),
+        ..DisplaySnapshot::text("Wi-Fi Setup", lines, Some(line_count - 1))
     }
 }
 
@@ -191,7 +147,7 @@ pub(super) fn user_data_transfer_display(
                 .map(|seconds| u32::from(seconds).div_ceil(60))
                 .unwrap_or_default();
             (
-                "Backup / Restore".into(),
+                "Backup / Restore",
                 vec![
                     "From your computer:".into(),
                     format!("IP {host}"),
@@ -203,7 +159,7 @@ pub(super) fn user_data_transfer_display(
             )
         }
         RuntimeUserDataTransferPhase::ConfirmRestore => (
-            "Restore backup?".into(),
+            "Restore backup?",
             if playing {
                 vec![
                     "Stop playback".into(),
@@ -223,7 +179,7 @@ pub(super) fn user_data_transfer_display(
             },
         ),
         RuntimeUserDataTransferPhase::ConfirmExport => (
-            "Export backup?".into(),
+            "Export backup?",
             vec![
                 "Stop playback".into(),
                 "and export?".into(),
@@ -232,7 +188,7 @@ pub(super) fn user_data_transfer_display(
             ],
         ),
         RuntimeUserDataTransferPhase::ConfirmStop => (
-            "Stop service?".into(),
+            "Stop service?",
             vec![
                 "A transfer is".into(),
                 "still running.".into(),
@@ -241,7 +197,7 @@ pub(super) fn user_data_transfer_display(
             ],
         ),
         RuntimeUserDataTransferPhase::Unsupported => (
-            "Backup / Restore".into(),
+            "Backup / Restore",
             vec![
                 "Not supported here".into(),
                 "Use a Pi device".into(),
@@ -253,14 +209,11 @@ pub(super) fn user_data_transfer_display(
     let line_count = lines.len();
     DisplaySnapshot {
         body_layout: OledDisplayLayout::Card,
-        title,
-        lines,
-        colors: vec![platform_core::palette::WHITE_RGB565; line_count],
-        bar_values: vec![None; line_count],
-        full_lines: vec![None; line_count],
-        rows: vec![None; line_count],
-        scroll: None,
-        selected_row: (!state.status.phase.is_confirmation()).then(|| line_count.saturating_sub(1)),
+        ..DisplaySnapshot::text(
+            title,
+            lines,
+            (!state.status.phase.is_confirmation()).then(|| line_count.saturating_sub(1)),
+        )
     }
 }
 
@@ -283,17 +236,11 @@ pub(super) fn usb_sd_transfer_modal_display(modal: &NativeUsbSdTransferModal) ->
     lines.push("Stop Transfer".into());
     lines.truncate(OLED_BODY_ROWS);
     let line_count = lines.len();
-    DisplaySnapshot {
-        body_layout: OledDisplayLayout::Rows,
-        title: modal.title.clone(),
+    DisplaySnapshot::text(
+        modal.title.clone(),
         lines,
-        colors: vec![platform_core::palette::WHITE_RGB565; line_count],
-        bar_values: vec![None; line_count],
-        full_lines: vec![None; line_count],
-        rows: vec![None; line_count],
-        scroll: None,
-        selected_row: Some(line_count.saturating_sub(1)),
-    }
+        Some(line_count.saturating_sub(1)),
+    )
 }
 
 pub(super) fn system_info_modal_display(modal: &NativeSystemInfoModal) -> DisplaySnapshot {
@@ -301,19 +248,12 @@ pub(super) fn system_info_modal_display(modal: &NativeSystemInfoModal) -> Displa
     lines.push("Back".into());
     let line_count = lines.len();
     DisplaySnapshot {
-        body_layout: OledDisplayLayout::Rows,
-        title: "Sys. Info".into(),
-        lines,
-        colors: vec![platform_core::palette::WHITE_RGB565; line_count],
-        bar_values: vec![None; line_count],
-        full_lines: vec![None; line_count],
-        rows: vec![None; line_count],
         scroll: Some(DisplayScrollMetadata {
             scroll_offset: modal.scroll,
             total_rows: modal.total_lines() + 1,
             visible_rows: line_count,
         }),
-        selected_row: Some(line_count.saturating_sub(1)),
+        ..DisplaySnapshot::text("Sys. Info", lines, Some(line_count.saturating_sub(1)))
     }
 }
 
@@ -347,23 +287,21 @@ pub(super) fn help_popup_display(help: &NativeHelpPopup) -> DisplaySnapshot {
     rows.push(None);
     let line_count = lines.len();
     DisplaySnapshot {
-        body_layout: OledDisplayLayout::Rows,
-        title: help.title.clone(),
-        lines,
-        colors: vec![platform_core::palette::WHITE_RGB565; line_count],
-        bar_values: vec![None; line_count],
-        full_lines: vec![None; line_count],
         rows,
         scroll: Some(DisplayScrollMetadata {
             scroll_offset: help.scroll,
             total_rows: help.lines.len() + 1,
             visible_rows: line_count,
         }),
-        selected_row: Some(
-            help.lines
-                .len()
-                .saturating_sub(help.scroll)
-                .min(OLED_BODY_ROWS - 1),
-        ),
+        ..DisplaySnapshot::text(
+            help.title.clone(),
+            lines,
+            Some(
+                help.lines
+                    .len()
+                    .saturating_sub(help.scroll)
+                    .min(OLED_BODY_ROWS - 1),
+            ),
+        )
     }
 }

@@ -2,7 +2,6 @@ use super::super::snapshot::display::DisplaySnapshot;
 use super::super::{DeviceInput, NativeRunner};
 use super::VisualKind;
 use crate::native_menu::NativeMenuModel;
-use crate::oled_frame::OledDisplayLayout;
 use crate::protocol::RunnerMessage;
 use realtime_engine::synth::SignalSource;
 
@@ -20,17 +19,11 @@ impl NativeFullScreenSignal {
     /// The signal view's screen: the page it opened from with its picture's name, and an empty
     /// body the signal fills.
     pub(in crate::native_runner) fn display(&self, menu: &NativeMenuModel) -> DisplaySnapshot {
-        DisplaySnapshot {
-            body_layout: OledDisplayLayout::Rows,
-            title: menu.breadcrumb_with_page(self.kind.label()),
-            lines: Vec::new(),
-            colors: Vec::new(),
-            bar_values: Vec::new(),
-            full_lines: Vec::new(),
-            rows: Vec::new(),
-            scroll: None,
-            selected_row: None,
-        }
+        DisplaySnapshot::text(
+            menu.breadcrumb_with_page(self.kind.label()),
+            Vec::new(),
+            None,
+        )
     }
 }
 

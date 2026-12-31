@@ -1,7 +1,6 @@
 use super::snapshot::display::DisplaySnapshot;
 use super::{DeviceInput, NativeRunner, OLED_BODY_ROWS};
 use crate::native_menu::NativeBluetoothRows;
-use crate::oled_frame::OledDisplayLayout;
 use crate::protocol::{
     RunnerMessage, RuntimeBluetoothDevice, RuntimeBluetoothDeviceAction,
     RuntimeBluetoothDeviceKind, RuntimeBluetoothPairing, RuntimeBluetoothStatus,
@@ -235,16 +234,6 @@ pub(super) fn bluetooth_pairing_display(pairing: &RuntimeBluetoothPairing) -> Di
     }
     lines.push("Cancel".into());
     lines.truncate(OLED_BODY_ROWS);
-    let line_count = lines.len();
-    DisplaySnapshot {
-        body_layout: OledDisplayLayout::Rows,
-        title: "Bluetooth".into(),
-        lines,
-        colors: vec![platform_core::palette::WHITE_RGB565; line_count],
-        bar_values: vec![None; line_count],
-        full_lines: vec![None; line_count],
-        rows: vec![None; line_count],
-        scroll: None,
-        selected_row: Some(line_count.saturating_sub(1)),
-    }
+    let cancel_row = lines.len() - 1;
+    DisplaySnapshot::text("Bluetooth", lines, Some(cancel_row))
 }

@@ -4,7 +4,6 @@
 use super::led_color::LedColor;
 use super::snapshot::display::DisplaySnapshot;
 use super::{display_index, NativeRunner, RoutedMusicalEvents, GRID_HEIGHT, GRID_WIDTH};
-use crate::oled_frame::OledDisplayLayout;
 use crate::protocol::RunnerMessage;
 use platform_core::{DeviceInput, MusicalEvent};
 
@@ -143,19 +142,7 @@ impl NativeHardwareTest {
     }
 
     pub(super) fn display(&self) -> DisplaySnapshot {
-        let lines = self.lines();
-        let line_count = lines.len();
-        DisplaySnapshot {
-            body_layout: OledDisplayLayout::Rows,
-            title: self.title().into(),
-            lines,
-            colors: vec![platform_core::palette::WHITE_RGB565; line_count],
-            bar_values: vec![None; line_count],
-            full_lines: vec![None; line_count],
-            rows: vec![None; line_count],
-            scroll: None,
-            selected_row: None,
-        }
+        DisplaySnapshot::text(self.title(), self.lines(), None)
     }
 
     fn title(&self) -> &'static str {

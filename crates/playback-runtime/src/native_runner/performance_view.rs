@@ -7,7 +7,6 @@ use super::signal_view::VisualKind;
 use super::snapshot::display::DisplaySnapshot;
 use super::{DeviceInput, NativeRunner};
 use crate::native_menu::{HelpBoard, NativeMenuHelpTarget, PlatformAction};
-use crate::oled_frame::OledDisplayLayout;
 use crate::protocol::RunnerMessage;
 
 /// What the performance view's body shows this session; the home band shows the same signal.
@@ -129,17 +128,7 @@ impl NativeRunner {
             title.push_str("  ");
             title.push_str(play_mode_label(mode));
         }
-        DisplaySnapshot {
-            body_layout: OledDisplayLayout::Rows,
-            title,
-            lines: Vec::new(),
-            colors: Vec::new(),
-            bar_values: Vec::new(),
-            full_lines: Vec::new(),
-            rows: Vec::new(),
-            scroll: None,
-            selected_row: None,
-        }
+        DisplaySnapshot::text(title, Vec::new(), None)
     }
 
     /// The tempo the view's header right-aligns, while the view is what the screen shows.
