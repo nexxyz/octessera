@@ -221,6 +221,48 @@ voice_param_ids!(SampleBankParamId serialized as paths {
     FilterEnvReleaseMs => "sample.filterEnv.releaseMs",
 });
 
+/// One live parameter of an instrument slot, in the family whose config holds it.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum VoiceParam {
+    Synth(SynthParamId),
+    Fm(FmParamId),
+    Pluck(PluckParamId),
+    /// One kit voice's parameter, or one the whole kit shares, whose `voice` is 0.
+    Drum {
+        voice: u8,
+        param: DrumParamId,
+    },
+    SampleBank(SampleBankParamId),
+    Vibrato(VibratoParamId),
+    GlideUnison(GlideUnisonParamId),
+}
+
+impl VoiceParam {
+    /// The parameter at the dotted path an instrument's config has it at: `fm.index`, or
+    /// `drum.voices.2.tuneSemis` for one kit voice's.
+    pub fn from_path(path: &str) -> Option<Self> {
+        if let Some((voice, field)) = path
+            .strip_prefix("drum.voices.")
+            .and_then(|path| path.split_once('.'))
+        {
+            return Some(Self::Drum {
+                voice: voice.parse().ok()?,
+                param: DrumParamId::from_path(&format!("drum.{field}"))?,
+            });
+        }
+        match path.split('.').next()? {
+            "synth" => SynthParamId::from_path(path).map(Self::Synth),
+            "fm" => FmParamId::from_path(path).map(Self::Fm),
+            "pluck" => PluckParamId::from_path(path).map(Self::Pluck),
+            "drum" => DrumParamId::from_path(path).map(|param| Self::Drum { voice: 0, param }),
+            "sample" => SampleBankParamId::from_path(path).map(Self::SampleBank),
+            "vibrato" => VibratoParamId::from_path(path).map(Self::Vibrato),
+            _ => GlideUnisonParamId::from_path(path).map(Self::GlideUnison),
+        }
+    }
+}
+
 /// Which part of a sample slot's playback a live bank parameter sets.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SampleSlotField {

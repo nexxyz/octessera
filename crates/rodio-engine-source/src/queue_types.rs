@@ -77,13 +77,7 @@ pub(crate) fn event_route(event: &EngineEvent) -> (QueueKind, QueueEventClass) {
         | E::SetVoiceStealingMode { .. }
         | E::SetInstrumentMixer { .. }
         | E::SetFxBusMixer { .. }
-        | E::SetSynthParam { .. }
-        | E::SetFmParam { .. }
-        | E::SetPluckParam { .. }
-        | E::SetDrumParam { .. }
-        | E::SetSampleBankParam { .. }
-        | E::SetVibratoParam { .. }
-        | E::SetGlideUnisonParam { .. }
+        | E::SetVoiceParam { .. }
         | E::SetFxBusParam { .. }
         | E::SetGlobalFxParam { .. }
         | E::MomentaryFxUpdate(_) => (QueueKind::Latest, QueueEventClass::StructuralNonRetiring),

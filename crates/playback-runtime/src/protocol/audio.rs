@@ -1,4 +1,4 @@
-use realtime_engine::synth::{DspRuntimeConfig, FxParamId, MomentaryFxTarget};
+use realtime_engine::synth::{DspRuntimeConfig, FxParamId, MomentaryFxTarget, VoiceParam};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -64,54 +64,11 @@ pub enum RuntimeAudioCommand {
         #[serde(default, rename = "volumePct")]
         volume_pct: Option<f32>,
     },
-    SetSynthParam {
+    SetVoiceParam {
         #[serde(rename = "instrumentSlot")]
         instrument_slot: usize,
         generation: u64,
-        path: String,
-        value: f32,
-    },
-    SetFmParam {
-        #[serde(rename = "instrumentSlot")]
-        instrument_slot: usize,
-        generation: u64,
-        path: String,
-        value: f32,
-    },
-    SetPluckParam {
-        #[serde(rename = "instrumentSlot")]
-        instrument_slot: usize,
-        generation: u64,
-        path: String,
-        value: f32,
-    },
-    SetDrumParam {
-        #[serde(rename = "instrumentSlot")]
-        instrument_slot: usize,
-        voice: u8,
-        generation: u64,
-        path: String,
-        value: f32,
-    },
-    SetSampleBankParam {
-        #[serde(rename = "instrumentSlot")]
-        instrument_slot: usize,
-        generation: u64,
-        path: String,
-        value: f32,
-    },
-    SetVibratoParam {
-        #[serde(rename = "instrumentSlot")]
-        instrument_slot: usize,
-        generation: u64,
-        path: String,
-        value: f32,
-    },
-    SetGlideUnisonParam {
-        #[serde(rename = "instrumentSlot")]
-        instrument_slot: usize,
-        generation: u64,
-        path: String,
+        param: VoiceParam,
         value: f32,
     },
     SetFxBusParam {

@@ -98,12 +98,12 @@ fn a_cc_held_while_away_lands_when_the_type_returns_and_an_aux_turn_writes_again
 /// The cutoff an audio command plays on instrument 1's Synth, if it is about it.
 fn synth_cutoff(command: &RuntimeAudioCommand) -> Option<f32> {
     match command {
-        RuntimeAudioCommand::SetSynthParam {
+        RuntimeAudioCommand::SetVoiceParam {
             instrument_slot: 0,
-            path,
+            param,
             value,
             ..
-        } if path == "synth.filter.cutoffHz" => Some(*value),
+        } if *param == voice_param("synth.filter.cutoffHz") => Some(*value),
         _ => None,
     }
 }

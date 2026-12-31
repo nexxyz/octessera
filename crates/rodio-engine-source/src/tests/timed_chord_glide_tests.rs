@@ -11,10 +11,10 @@ const SECOND: [u8; 3] = [62, 65, 67];
 const SECOND_BLOCK: usize = 40;
 
 fn glide(time_ms: f32) -> EngineEvent {
-    EngineEvent::SetGlideUnisonParam {
+    EngineEvent::SetVoiceParam {
         instrument_slot: 0,
         generation: 0,
-        param: GlideUnisonParamId::GlideTimeMs,
+        param: realtime_engine::synth::VoiceParam::GlideUnison(GlideUnisonParamId::GlideTimeMs),
         value: time_ms,
     }
 }

@@ -119,9 +119,13 @@ pub(crate) fn structural_instrument_modulation_emits_one_slot_command() {
             .count(),
         1
     );
-    assert!(!commands
-        .iter()
-        .any(|command| matches!(command, RuntimeAudioCommand::SetSynthParam { .. })));
+    assert!(!commands.iter().any(|command| matches!(
+        command,
+        RuntimeAudioCommand::SetVoiceParam {
+            param: VoiceParam::Synth(_),
+            ..
+        }
+    )));
 }
 
 #[test]
@@ -143,11 +147,11 @@ pub(crate) fn supported_synth_modulation_emits_direct_command_and_midi_emits_non
     let synth_commands = runner.outbox.drain_audio_commands();
     assert!(synth_commands.iter().any(|command| matches!(
         command,
-        RuntimeAudioCommand::SetSynthParam {
+        RuntimeAudioCommand::SetVoiceParam {
             instrument_slot: 0,
-            path,
+            param,
             ..
-        } if path == "synth.filter.cutoffHz"
+        } if *param == voice_param("synth.filter.cutoffHz")
     )));
     assert!(!synth_commands
         .iter()
@@ -214,10 +218,9 @@ fn assert_type_modulation_emits_midi_slot_update(previous_kind: &str) {
             config, ..
         } if config["type"] == "midi"
     )));
-    assert!(!commands.iter().any(|command| matches!(
-        command,
-        RuntimeAudioCommand::SetSynthParam { .. } | RuntimeAudioCommand::SetSampleBankParam { .. }
-    )));
+    assert!(!commands
+        .iter()
+        .any(|command| matches!(command, RuntimeAudioCommand::SetVoiceParam { .. })));
 }
 
 #[test]
@@ -241,12 +244,12 @@ pub(crate) fn held_modulation_between_menu_steps_plays_the_whole_step_it_saves()
     let commands = runner.outbox.drain_audio_commands();
     let sent = |path: &str| {
         commands.iter().find_map(|command| match command {
-            RuntimeAudioCommand::SetSynthParam {
+            RuntimeAudioCommand::SetVoiceParam {
                 instrument_slot: 0,
-                path: sent,
+                param,
                 value,
                 ..
-            } if sent == path => Some(f64::from(*value)),
+            } if *param == voice_param(path) => Some(f64::from(*value)),
             _ => None,
         })
     };

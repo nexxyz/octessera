@@ -98,7 +98,7 @@ fn sampler_velocity_and_loop_rows_send_no_slot_reload() {
             assert!(
                 commands.iter().any(|command| matches!(
                     command,
-                    RuntimeAudioCommand::SetSampleBankParam { path: sent, .. } if *sent == path
+                    RuntimeAudioCommand::SetVoiceParam { param, .. } if *param == voice_param(&path)
                 )),
                 "{key}: {commands:?}"
             );

@@ -11,10 +11,8 @@ fn assert_only_scalar(messages: &[RunnerMessage], slot: usize, path: &str) {
     assert_eq!(commands.len(), 1, "{path}: {commands:?}");
     assert!(
         matches!(commands[0],
-            RuntimeAudioCommand::SetSynthParam { instrument_slot, path: actual, .. }
-            | RuntimeAudioCommand::SetFmParam { instrument_slot, path: actual, .. }
-            | RuntimeAudioCommand::SetSampleBankParam { instrument_slot, path: actual, .. }
-            if *instrument_slot == slot && actual == path
+            RuntimeAudioCommand::SetVoiceParam { instrument_slot, param, .. }
+            if *instrument_slot == slot && *param == voice_param(path)
         ),
         "{commands:?}"
     );
@@ -170,7 +168,7 @@ fn held_fm_xy_menu_edit_takes_over_with_one_command_and_unbinding_keeps_it() {
         .unwrap();
     assert!(messages.iter().any(|message| matches!(message,
         RunnerMessage::AudioCommands { commands } if commands.iter().any(|command| matches!(command,
-            RuntimeAudioCommand::SetFmParam { value, .. } if *value == edited as f32)))));
+            RuntimeAudioCommand::SetVoiceParam { value, param: VoiceParam::Fm(_), .. } if *value == edited as f32)))));
     assert_eq!(runner.instruments[0].fm_config["index"], edited);
     runner.set_param_binding_target("xy:x", None);
     assert_eq!(runner.instruments[0].fm_config["index"], edited);
@@ -237,5 +235,5 @@ fn aux_turn_on_a_kit_level_sample_gain_moves_on_above_100_pct() {
     assert!(gain > 286, "{gain}");
     assert!(messages.iter().any(|message| matches!(message,
         RunnerMessage::AudioCommands { commands } if commands.iter().any(|command| matches!(command,
-            RuntimeAudioCommand::SetSampleBankParam { value, .. } if *value == f32::from(gain))))));
+            RuntimeAudioCommand::SetVoiceParam { value, param: VoiceParam::SampleBank(_), .. } if *value == f32::from(gain))))));
 }

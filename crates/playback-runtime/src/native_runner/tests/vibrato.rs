@@ -11,7 +11,7 @@ const FIELDS: [&str; 5] = [
     "vibrato.phaseDeg",
 ];
 
-fn vibrato_commands(messages: &[RunnerMessage]) -> Vec<(usize, String, f32)> {
+fn vibrato_commands(messages: &[RunnerMessage]) -> Vec<(usize, VoiceParam, f32)> {
     messages
         .iter()
         .filter_map(|message| match message {
@@ -20,12 +20,12 @@ fn vibrato_commands(messages: &[RunnerMessage]) -> Vec<(usize, String, f32)> {
         })
         .flatten()
         .filter_map(|command| match command {
-            RuntimeAudioCommand::SetVibratoParam {
+            RuntimeAudioCommand::SetVoiceParam {
                 instrument_slot,
-                path,
+                param,
                 value,
                 ..
-            } => Some((*instrument_slot, path.clone(), *value)),
+            } => Some((*instrument_slot, *param, *value)),
             _ => None,
         })
         .collect()
@@ -75,7 +75,7 @@ fn device_edits_send_the_engine_each_vibrato_value_and_save_it() {
             .unwrap_or(f64::from(u8::from(vibrato.enabled)));
         assert_eq!(
             vibrato_commands(&messages),
-            [(1, field.to_string(), stored as f32)],
+            [(1, voice_param(field), stored as f32)],
             "{field}"
         );
     }
@@ -152,7 +152,7 @@ fn rate_mode_note_shows_rate_note_and_phase_lock_under_it_and_sends_the_engine_p
     let messages = device_step(&mut runner, "instruments.0.vibrato.rateMode", 1);
     assert_eq!(
         vibrato_commands(&messages),
-        [(0, "vibrato.rateMode".to_string(), 1.0)]
+        [(0, voice_param("vibrato.rateMode"), 1.0)]
     );
     assert_eq!(
         labels(&mut runner),
@@ -174,13 +174,13 @@ fn rate_mode_note_shows_rate_note_and_phase_lock_under_it_and_sends_the_engine_p
     let messages = device_step(&mut runner, "instruments.0.vibrato.rateNote", 2);
     assert_eq!(
         vibrato_commands(&messages),
-        [(0, "vibrato.ratePulses".to_string(), 12.0)],
+        [(0, voice_param("vibrato.ratePulses"), 12.0)],
         "1/8 is 12 clock pulses"
     );
     let messages = device_step(&mut runner, "instruments.0.vibrato.phaseLock", -1);
     assert_eq!(
         vibrato_commands(&messages),
-        [(0, "vibrato.phaseLock".to_string(), 0.0)]
+        [(0, voice_param("vibrato.phaseLock"), 0.0)]
     );
     let saved = &runner.config_payload()["runtimeConfig"]["instruments"][0]["vibrato"];
     assert_eq!(
@@ -207,13 +207,13 @@ fn the_rate_mode_and_phase_lock_are_binding_targets_and_a_hidden_rate_still_read
     }
     assert!(matches!(
         instrument_modulation_audio_command(1, "vibrato.rateNote", &json!(9.4)),
-        Some(RuntimeAudioCommand::SetVibratoParam { path, value, .. })
-            if path == "vibrato.ratePulses" && value == 48.0
+        Some(RuntimeAudioCommand::SetVoiceParam { param, value, .. })
+            if param == voice_param("vibrato.ratePulses") && value == 48.0
     ));
     assert!(matches!(
         instrument_modulation_audio_command(1, "vibrato.rateMode", &json!("note")),
-        Some(RuntimeAudioCommand::SetVibratoParam { path, value, .. })
-            if path == "vibrato.rateMode" && value == 1.0
+        Some(RuntimeAudioCommand::SetVoiceParam { param, value, .. })
+            if param == voice_param("vibrato.rateMode") && value == 1.0
     ));
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.instruments[1].kind = InstrumentType::Sampler;
@@ -277,12 +277,12 @@ fn every_vibrato_row_is_a_binding_target_and_depth_and_rate_glide_under_an_lfo()
     }
     assert!(matches!(
         instrument_modulation_audio_command(3, "vibrato.rateHz", &json!(612.5)),
-        Some(RuntimeAudioCommand::SetVibratoParam { instrument_slot: 3, path, value, .. })
-            if path == "vibrato.rateHz" && value == 612.5
+        Some(RuntimeAudioCommand::SetVoiceParam { instrument_slot: 3, param, value, .. })
+            if param == voice_param("vibrato.rateHz") && value == 612.5
     ));
     assert!(matches!(
         instrument_modulation_audio_command(3, "vibrato.enabled", &json!(true)),
-        Some(RuntimeAudioCommand::SetVibratoParam { value, .. }) if value == 1.0
+        Some(RuntimeAudioCommand::SetVoiceParam { value, param: VoiceParam::Vibrato(_), .. }) if value == 1.0
     ));
 
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
@@ -304,13 +304,13 @@ fn every_vibrato_row_is_a_binding_target_and_depth_and_rate_glide_under_an_lfo()
     runner.recompose_lfo_audio(false).unwrap();
     let commands = runner.outbox.drain_audio_commands();
     assert!(
-        matches!(&commands[..], [RuntimeAudioCommand::SetVibratoParam { instrument_slot: 0, path, .. }] if path == "vibrato.depthCents"),
+        matches!(&commands[..], [RuntimeAudioCommand::SetVoiceParam { instrument_slot: 0, param, .. }] if *param == voice_param("vibrato.depthCents")),
         "{commands:?}"
     );
     runner.link_lfos[0].enabled = false;
     runner.recompose_lfo_audio(false).unwrap();
     assert!(
-        matches!(&runner.outbox.drain_audio_commands()[..], [RuntimeAudioCommand::SetVibratoParam { instrument_slot: 0, path, value: 20.0, .. }] if path == "vibrato.depthCents"),
+        matches!(&runner.outbox.drain_audio_commands()[..], [RuntimeAudioCommand::SetVoiceParam { instrument_slot: 0, param, value: 20.0, .. }] if *param == voice_param("vibrato.depthCents")),
         "release restores the stored Depth"
     );
 }

@@ -134,10 +134,10 @@ fn send_lfo_values(
         _ => 50.0 + 40.0 * phase.sin(),
     };
     for slot in 0..realtime_engine::synth::INSTRUMENT_SLOT_COUNT {
-        tx.send(rodio_engine_source::EngineEvent::SetSynthParam {
+        tx.send(rodio_engine_source::EngineEvent::SetVoiceParam {
             instrument_slot: slot as u8,
             generation: 0,
-            param,
+            param: realtime_engine::synth::VoiceParam::Synth(param),
             value,
         })
         .map_err(|error| format!("LFO event send failed: {error}"))?;

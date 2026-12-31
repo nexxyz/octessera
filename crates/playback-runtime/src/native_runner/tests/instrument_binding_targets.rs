@@ -61,7 +61,10 @@ fn instrument_scalar_target_matrix_takes_fm_filter_type_as_a_choice() {
         );
         assert!(matches!(
             instrument_modulation_audio_command(0, field, &json!(75)),
-            Some(RuntimeAudioCommand::SetSampleBankParam { .. })
+            Some(RuntimeAudioCommand::SetVoiceParam {
+                param: VoiceParam::SampleBank(_),
+                ..
+            })
         ));
     }
     for field in [
@@ -75,7 +78,10 @@ fn instrument_scalar_target_matrix_takes_fm_filter_type_as_a_choice() {
     ] {
         assert!(matches!(
             instrument_modulation_audio_command(0, field, &json!(50)),
-            Some(RuntimeAudioCommand::SetSynthParam { .. })
+            Some(RuntimeAudioCommand::SetVoiceParam {
+                param: VoiceParam::Synth(_),
+                ..
+            })
         ));
     }
 }
@@ -90,12 +96,12 @@ fn fm_live_link_lfo_uses_scalar_endpoint_and_release_restores_base() {
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.recompose_lfo_audio(false).unwrap();
     let commands = runner.outbox.drain_audio_commands();
-    assert!(commands.iter().all(|command| matches!(command, RuntimeAudioCommand::SetFmParam { instrument_slot: 0, path, .. } if path == "fm.index")), "{commands:?}");
+    assert!(commands.iter().all(|command| matches!(command, RuntimeAudioCommand::SetVoiceParam { instrument_slot: 0, param, .. } if *param == voice_param("fm.index"))), "{commands:?}");
     assert_eq!(commands.len(), 1);
     runner.link_lfos[0].enabled = false;
     runner.recompose_lfo_audio(false).unwrap();
     assert!(
-        matches!(&runner.outbox.drain_audio_commands()[..], [RuntimeAudioCommand::SetFmParam { instrument_slot: 0, path, value: 50.0, .. }] if path == "fm.index")
+        matches!(&runner.outbox.drain_audio_commands()[..], [RuntimeAudioCommand::SetVoiceParam { instrument_slot: 0, param, value: 50.0, .. }] if *param == voice_param("fm.index"))
     );
 }
 
@@ -106,7 +112,11 @@ fn sample_gain_modulation_reaches_the_engine_above_100_pct() {
         field,
         &json!(value),
     ) {
-        Some(RuntimeAudioCommand::SetSampleBankParam { value, .. }) => value,
+        Some(RuntimeAudioCommand::SetVoiceParam {
+            value,
+            param: VoiceParam::SampleBank(_),
+            ..
+        }) => value,
         other => panic!("{field}: {other:?}"),
     };
     assert_eq!(sent("sample.amp.gainPct", 286.0), 286.0);
@@ -123,13 +133,13 @@ fn sample_gain_modulation_reaches_the_engine_above_100_pct() {
     runner.recompose_lfo_audio(false).unwrap();
     let commands = runner.outbox.drain_audio_commands();
     assert!(
-        matches!(&commands[..], [RuntimeAudioCommand::SetSampleBankParam { instrument_slot: 0, path, value, .. }] if path == "sample.amp.gainPct" && *value > 100.0),
+        matches!(&commands[..], [RuntimeAudioCommand::SetVoiceParam { instrument_slot: 0, param, value, .. }] if *param == voice_param("sample.amp.gainPct") && *value > 100.0),
         "{commands:?}"
     );
     runner.link_lfos[0].enabled = false;
     runner.recompose_lfo_audio(false).unwrap();
     assert!(
-        matches!(&runner.outbox.drain_audio_commands()[..], [RuntimeAudioCommand::SetSampleBankParam { instrument_slot: 0, path, value: 286.0, .. }] if path == "sample.amp.gainPct")
+        matches!(&runner.outbox.drain_audio_commands()[..], [RuntimeAudioCommand::SetVoiceParam { instrument_slot: 0, param, value: 286.0, .. }] if *param == voice_param("sample.amp.gainPct"))
     );
 }
 

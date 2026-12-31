@@ -201,7 +201,7 @@ fn a_held_cc_on_an_instrument_vibrato_rate_lands_when_a_mapped_rate_mode_goes_ba
     assert!(
         !sent.iter().any(|command| matches!(
             command,
-            RuntimeAudioCommand::SetVibratoParam { path, .. } if path == "vibrato.rateHz"
+            RuntimeAudioCommand::SetVoiceParam { param, .. } if *param == voice_param("vibrato.rateHz")
         )),
         "{sent:?}"
     );
@@ -235,8 +235,8 @@ fn vibrato_in_note_mode_with_ccs() -> NativeRunner {
 fn sent_vibrato_rates(sent: &[RuntimeAudioCommand]) -> Vec<f32> {
     sent.iter()
         .filter_map(|command| match command {
-            RuntimeAudioCommand::SetVibratoParam { path, value, .. }
-                if path == "vibrato.rateHz" =>
+            RuntimeAudioCommand::SetVoiceParam { param, value, .. }
+                if *param == voice_param("vibrato.rateHz") =>
             {
                 Some(*value)
             }

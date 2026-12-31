@@ -17,7 +17,7 @@ pub(super) fn apply_json_voice_number(
         let stored = field.stored(value);
         set_json_path_number(config, field.path, f64::from(stored));
         if !runner.rebase_and_recompose_modulation_key(key) {
-            runner.queue_audio_command(voice.command(index, suffix, stored as f32));
+            runner.queue_voice_param(index, suffix, stored as f32);
         }
         runner.mark_fast_autosave_dirty();
     }

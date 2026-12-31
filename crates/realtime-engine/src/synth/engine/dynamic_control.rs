@@ -2,7 +2,7 @@ use super::super::dsp_config::DspRuntimeConfig;
 use super::super::fx_param::{FxParamId, FxParamMutation};
 use super::super::fx_param_glide::fx_param_glide_frames;
 use super::super::scalar_param::{
-    SampleBankParamId, SampleSlotField, ScalarMutation, SynthParamId,
+    SampleBankParamId, SampleSlotField, ScalarMutation, SynthParamId, VoiceParam,
 };
 use super::instrument_param_glide::InstrumentGlideParam as Glide;
 use super::*;
@@ -97,6 +97,27 @@ impl SynthEngine {
             mutation = combine_mutation(mutation, volume);
         }
         mutation
+    }
+
+    pub fn set_voice_param(
+        &mut self,
+        instrument_slot: usize,
+        param: VoiceParam,
+        value: f32,
+    ) -> ScalarMutation {
+        match param {
+            VoiceParam::Synth(id) => self.set_synth_param_typed(instrument_slot, id, value),
+            VoiceParam::Fm(id) => self.set_fm_param_typed(instrument_slot, id, value),
+            VoiceParam::Pluck(id) => self.set_pluck_param_typed(instrument_slot, id, value),
+            VoiceParam::Drum { voice, param } => {
+                self.set_drum_param_typed(instrument_slot, voice, param, value)
+            }
+            VoiceParam::SampleBank(id) => {
+                self.set_sample_bank_param_typed(instrument_slot, id, value)
+            }
+            VoiceParam::Vibrato(id) => self.set_vibrato_param(instrument_slot, id, value),
+            VoiceParam::GlideUnison(id) => self.set_glide_unison_param(instrument_slot, id, value),
+        }
     }
 
     pub fn set_synth_param_typed(

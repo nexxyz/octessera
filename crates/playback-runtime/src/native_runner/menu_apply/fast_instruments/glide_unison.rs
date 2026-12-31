@@ -1,4 +1,4 @@
-use super::super::super::glide_unison::{glide_unison_audio_command, MODE_FIELD};
+use super::super::super::glide_unison::MODE_FIELD;
 use super::super::super::NativeRunner;
 
 /// Stores a Glide or Unison row and sends the engine its value, unless a modulation recomposes
@@ -36,7 +36,7 @@ pub(super) fn apply_glide_unison_menu_key(
         return true;
     };
     if !runner.rebase_and_recompose_modulation_key(key) {
-        runner.queue_audio_command(glide_unison_audio_command(index, field, stored));
+        runner.queue_voice_param(index, field, stored);
     }
     runner.mark_fast_autosave_dirty();
     true

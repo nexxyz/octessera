@@ -1,4 +1,5 @@
 use super::*;
+use realtime_engine::synth::SampleBankParamId;
 
 fn full_config(generation: u64) -> RuntimeAudioCommand {
     RuntimeAudioCommand::SetAudioConfig {
@@ -21,10 +22,10 @@ fn instrument_slot(kind: &str) -> RuntimeAudioCommand {
 }
 
 fn sample_param(generation: u64) -> RuntimeAudioCommand {
-    RuntimeAudioCommand::SetSampleBankParam {
+    RuntimeAudioCommand::SetVoiceParam {
         instrument_slot: 0,
         generation,
-        path: "sample.tune".into(),
+        param: VoiceParam::SampleBank(SampleBankParamId::TuneSemis),
         value: 2.0,
     }
 }
@@ -35,7 +36,11 @@ fn generations(commands: &[RuntimeAudioCommand]) -> (u64, u64) {
         _ => None,
     });
     let sample = commands.iter().find_map(|command| match command {
-        RuntimeAudioCommand::SetSampleBankParam { generation, .. } => Some(*generation),
+        RuntimeAudioCommand::SetVoiceParam {
+            generation,
+            param: VoiceParam::SampleBank(_),
+            ..
+        } => Some(*generation),
         _ => None,
     });
     (
@@ -81,7 +86,11 @@ fn non_sampler_replacement_preserves_queued_sample_scalar() {
     assert_eq!(generations(&commands), (22, 21));
     assert!(matches!(
         commands[0],
-        RuntimeAudioCommand::SetSampleBankParam { generation: 21, .. }
+        RuntimeAudioCommand::SetVoiceParam {
+            generation: 21,
+            param: VoiceParam::SampleBank(_),
+            ..
+        }
     ));
 }
 
@@ -113,7 +122,7 @@ fn repeated_full_barriers_rebaseline_sample_owner() {
             commands.as_slice(),
             [
                 RuntimeAudioCommand::SetAudioConfig { generation: full, .. },
-                RuntimeAudioCommand::SetSampleBankParam { generation: sample, .. }
+                RuntimeAudioCommand::SetVoiceParam { generation: sample, param: VoiceParam::SampleBank(_), .. }
             ] if *full == generation && *sample == generation
         ));
     }

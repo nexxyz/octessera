@@ -5,7 +5,7 @@ use realtime_engine::synth::{
     prepare_momentary_fx_update, FxBusConfig, FxBusSlotConfig, InstrumentSlotConfig,
     InstrumentsConfig, MasterFxConfig, MixerConfig, MixerRoute, MomentaryFxTarget,
     SampleBankConfig, SampleBankParamId, SampleBuffer, SourceWorkerHealth, SynthParamId,
-    DEFAULT_PAN_POSITIONS, INSTRUMENT_SLOT_COUNT,
+    VoiceParam, DEFAULT_PAN_POSITIONS, INSTRUMENT_SLOT_COUNT,
 };
 use serde_json::json;
 use std::collections::BTreeMap;
@@ -77,17 +77,17 @@ fn routing_tree_full_bank_controls_previews_and_momentary_fx_run_through_rodio()
         .unwrap(),
     })
     .unwrap();
-    tx.send(EngineEvent::SetSynthParam {
+    tx.send(EngineEvent::SetVoiceParam {
         instrument_slot: 0,
         generation: 0,
-        param: SynthParamId::AmpGainPct,
+        param: VoiceParam::Synth(SynthParamId::AmpGainPct),
         value: 72.0,
     })
     .unwrap();
-    tx.send(EngineEvent::SetSampleBankParam {
+    tx.send(EngineEvent::SetVoiceParam {
         instrument_slot: 1,
         generation: 0,
-        param: SampleBankParamId::AmpGainPct,
+        param: VoiceParam::SampleBank(SampleBankParamId::AmpGainPct),
         value: 65.0,
     })
     .unwrap();

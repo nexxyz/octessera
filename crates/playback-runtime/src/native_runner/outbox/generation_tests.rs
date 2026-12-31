@@ -1,6 +1,6 @@
 use super::*;
 use platform_core::{BUS_COUNT, GLOBAL_FX_SLOT_COUNT};
-use realtime_engine::synth::{FxParamId, BUS_SLOTS_PER_BUS};
+use realtime_engine::synth::{FxParamId, SampleBankParamId, SynthParamId, BUS_SLOTS_PER_BUS};
 use std::collections::BTreeMap;
 
 fn full_config(generation: u64) -> RuntimeAudioCommand {
@@ -22,19 +22,19 @@ fn instrument_mixer(generation: u64, volume_pct: f32) -> RuntimeAudioCommand {
 }
 
 fn synth_param(generation: u64) -> RuntimeAudioCommand {
-    RuntimeAudioCommand::SetSynthParam {
+    RuntimeAudioCommand::SetVoiceParam {
         instrument_slot: 0,
         generation,
-        path: "filter.cutoff".into(),
+        param: VoiceParam::Synth(SynthParamId::FilterCutoffHz),
         value: 440.0,
     }
 }
 
 fn sample_param(generation: u64) -> RuntimeAudioCommand {
-    RuntimeAudioCommand::SetSampleBankParam {
+    RuntimeAudioCommand::SetVoiceParam {
         instrument_slot: 0,
         generation,
-        path: "sample.tune".into(),
+        param: VoiceParam::SampleBank(SampleBankParamId::TuneSemis),
         value: 2.0,
     }
 }
@@ -159,11 +159,19 @@ fn full_barrier_baselines_each_instrument_scalar_and_replacement_owner() {
     ));
     assert!(matches!(
         commands[2],
-        RuntimeAudioCommand::SetSynthParam { generation: 20, .. }
+        RuntimeAudioCommand::SetVoiceParam {
+            generation: 20,
+            param: VoiceParam::Synth(_),
+            ..
+        }
     ));
     assert!(matches!(
         commands[3],
-        RuntimeAudioCommand::SetSampleBankParam { generation: 20, .. }
+        RuntimeAudioCommand::SetVoiceParam {
+            generation: 20,
+            param: VoiceParam::SampleBank(_),
+            ..
+        }
     ));
 
     outbox.push_audio_command(RuntimeAudioCommand::SetInstrumentSlot {
@@ -186,11 +194,19 @@ fn full_barrier_baselines_each_instrument_scalar_and_replacement_owner() {
     ));
     assert!(matches!(
         commands[2],
-        RuntimeAudioCommand::SetSynthParam { generation: 21, .. }
+        RuntimeAudioCommand::SetVoiceParam {
+            generation: 21,
+            param: VoiceParam::Synth(_),
+            ..
+        }
     ));
     assert!(matches!(
         commands[3],
-        RuntimeAudioCommand::SetSampleBankParam { generation: 20, .. }
+        RuntimeAudioCommand::SetVoiceParam {
+            generation: 20,
+            param: VoiceParam::SampleBank(_),
+            ..
+        }
     ));
 
     outbox.push_audio_command(full_config(30));
@@ -201,8 +217,7 @@ fn full_barrier_baselines_each_instrument_scalar_and_replacement_owner() {
     assert!(commands.iter().all(|command| match command {
         RuntimeAudioCommand::SetAudioConfig { generation, .. }
         | RuntimeAudioCommand::SetInstrumentMixer { generation, .. }
-        | RuntimeAudioCommand::SetSynthParam { generation, .. }
-        | RuntimeAudioCommand::SetSampleBankParam { generation, .. } => *generation == 30,
+        | RuntimeAudioCommand::SetVoiceParam { generation, .. } => *generation == 30,
         _ => false,
     }));
 }

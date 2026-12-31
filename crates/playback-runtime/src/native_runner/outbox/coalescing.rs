@@ -1,6 +1,7 @@
 use super::super::instrument_payload_owns_sample_bank;
 use crate::protocol::RuntimeAudioCommand;
 use crate::protocol::RuntimePlatformEffect;
+use realtime_engine::synth::VoiceParam;
 use std::collections::BTreeMap;
 
 pub(super) fn push_audio_command(
@@ -136,6 +137,11 @@ fn same_replacement_owner(left: &RuntimeAudioCommand, right: &RuntimeAudioComman
             config: right_config,
             ..
         } => match left {
+            RuntimeAudioCommand::SetVoiceParam {
+                instrument_slot: left_slot,
+                param: VoiceParam::SampleBank(_),
+                ..
+            } => left_slot == right_slot && instrument_payload_owns_sample_bank(right_config),
             RuntimeAudioCommand::SetInstrumentSlot {
                 instrument_slot: left_slot,
                 ..
@@ -144,38 +150,10 @@ fn same_replacement_owner(left: &RuntimeAudioCommand, right: &RuntimeAudioComman
                 instrument_slot: left_slot,
                 ..
             }
-            | RuntimeAudioCommand::SetSynthParam {
+            | RuntimeAudioCommand::SetVoiceParam {
                 instrument_slot: left_slot,
                 ..
-            }
-            | RuntimeAudioCommand::SetFmParam {
-                instrument_slot: left_slot,
-                ..
-            }
-            | RuntimeAudioCommand::SetPluckParam {
-                instrument_slot: left_slot,
-                ..
-            }
-            | RuntimeAudioCommand::SetVibratoParam {
-                instrument_slot: left_slot,
-                ..
-            }
-            | RuntimeAudioCommand::SetGlideUnisonParam {
-                instrument_slot: left_slot,
-                ..
-            }
-            | RuntimeAudioCommand::SetDrumParam {
-                instrument_slot: left_slot,
-                ..
-            }
-            | RuntimeAudioCommand::SetSampleBankParam {
-                instrument_slot: left_slot,
-                ..
-            } => {
-                left_slot == right_slot
-                    && (!matches!(left, RuntimeAudioCommand::SetSampleBankParam { .. })
-                        || instrument_payload_owns_sample_bank(right_config))
-            }
+            } => left_slot == right_slot,
             _ => false,
         },
         RuntimeAudioCommand::SetFxBusSlot {
@@ -221,91 +199,17 @@ fn same_scalar_key(left: &RuntimeAudioCommand, right: &RuntimeAudioCommand) -> b
             RuntimeAudioCommand::SetMasterVolume { .. },
         ) => true,
         (
-            RuntimeAudioCommand::SetSynthParam {
+            RuntimeAudioCommand::SetVoiceParam {
                 instrument_slot: left_slot,
-                path: left_path,
+                param: left_param,
                 ..
             },
-            RuntimeAudioCommand::SetSynthParam {
+            RuntimeAudioCommand::SetVoiceParam {
                 instrument_slot: right_slot,
-                path: right_path,
+                param: right_param,
                 ..
             },
-        ) => left_slot == right_slot && left_path == right_path,
-        (
-            RuntimeAudioCommand::SetDrumParam {
-                instrument_slot: left_slot,
-                voice: left_voice,
-                path: left_path,
-                ..
-            },
-            RuntimeAudioCommand::SetDrumParam {
-                instrument_slot: right_slot,
-                voice: right_voice,
-                path: right_path,
-                ..
-            },
-        ) => left_slot == right_slot && left_voice == right_voice && left_path == right_path,
-        (
-            RuntimeAudioCommand::SetPluckParam {
-                instrument_slot: left_slot,
-                path: left_path,
-                ..
-            },
-            RuntimeAudioCommand::SetPluckParam {
-                instrument_slot: right_slot,
-                path: right_path,
-                ..
-            },
-        )
-        | (
-            RuntimeAudioCommand::SetVibratoParam {
-                instrument_slot: left_slot,
-                path: left_path,
-                ..
-            },
-            RuntimeAudioCommand::SetVibratoParam {
-                instrument_slot: right_slot,
-                path: right_path,
-                ..
-            },
-        )
-        | (
-            RuntimeAudioCommand::SetGlideUnisonParam {
-                instrument_slot: left_slot,
-                path: left_path,
-                ..
-            },
-            RuntimeAudioCommand::SetGlideUnisonParam {
-                instrument_slot: right_slot,
-                path: right_path,
-                ..
-            },
-        ) => left_slot == right_slot && left_path == right_path,
-        (
-            RuntimeAudioCommand::SetFmParam {
-                instrument_slot: left_slot,
-                path: left_path,
-                ..
-            },
-            RuntimeAudioCommand::SetFmParam {
-                instrument_slot: right_slot,
-                path: right_path,
-                ..
-            },
-        ) => left_slot == right_slot && left_path == right_path,
-        (
-            RuntimeAudioCommand::SetSampleBankParam {
-                instrument_slot: left_slot,
-                path: left_path,
-                ..
-            },
-            RuntimeAudioCommand::SetSampleBankParam {
-                instrument_slot: right_slot,
-                path: right_path,
-                ..
-            },
-        ) => left_slot == right_slot && left_path == right_path,
+        ) => left_slot == right_slot && left_param == right_param,
         (
             RuntimeAudioCommand::SetFxBusParam {
                 bus_index: left_bus,

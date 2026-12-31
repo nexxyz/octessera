@@ -91,8 +91,8 @@ pub(crate) fn fast_path_audio_param_still_applies_immediately() {
         RunnerMessage::AudioCommands { commands }
             if commands.iter().any(|command| matches!(
                 command,
-                RuntimeAudioCommand::SetSynthParam { instrument_slot: 0, path, value, .. }
-                    if path == "synth.amp.gainPct" && (*value - 70.0).abs() < f32::EPSILON
+                RuntimeAudioCommand::SetVoiceParam { instrument_slot: 0, param, value, .. }
+                    if *param == voice_param("synth.amp.gainPct") && (*value - 70.0).abs() < f32::EPSILON
             ))
     )));
 }
@@ -125,8 +125,8 @@ pub(crate) fn sampler_fast_path_uses_direct_audio_command_without_revision_bump(
         RunnerMessage::AudioCommands { commands }
             if commands.iter().any(|command| matches!(
                 command,
-                RuntimeAudioCommand::SetSampleBankParam { instrument_slot: 0, path, value, .. }
-                    if path == "sample.tuneSemis" && (*value - 7.0).abs() < f32::EPSILON
+                RuntimeAudioCommand::SetVoiceParam { instrument_slot: 0, param, value, .. }
+                    if *param == voice_param("sample.tuneSemis") && (*value - 7.0).abs() < f32::EPSILON
             ))
     )));
 }
@@ -358,8 +358,8 @@ pub(crate) fn sampler_filter_edit_reaches_audio_as_a_direct_sample_bank_command(
         RunnerMessage::AudioCommands { commands }
             if commands.iter().any(|command| matches!(
                 command,
-                RuntimeAudioCommand::SetSampleBankParam { instrument_slot: 0, path, .. }
-                    if path == "sample.filter.cutoffHz"
+                RuntimeAudioCommand::SetVoiceParam { instrument_slot: 0, param, .. }
+                    if *param == voice_param("sample.filter.cutoffHz")
             ))
     )));
     assert_no_full_audio_config(&messages);
@@ -392,8 +392,8 @@ fn assert_direct_synth_param(messages: &[RunnerMessage], expected_path: &str, ex
         RunnerMessage::AudioCommands { commands }
             if commands.iter().any(|command| matches!(
                 command,
-                RuntimeAudioCommand::SetSynthParam { instrument_slot: 0, path, value, .. }
-                    if path == expected_path && (*value - expected).abs() < f32::EPSILON
+                RuntimeAudioCommand::SetVoiceParam { instrument_slot: 0, param, value, .. }
+                    if *param == voice_param(expected_path) && (*value - expected).abs() < f32::EPSILON
             ))
     )));
 }

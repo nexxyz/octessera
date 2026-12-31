@@ -222,16 +222,16 @@ fn desktop_maps_all_runtime_audio_command_shapes() {
             pan_pos: Some(16),
             volume_pct: Some(80.0),
         },
-        RuntimeAudioCommand::SetSynthParam {
+        RuntimeAudioCommand::SetVoiceParam {
             instrument_slot: 0,
             generation: 0,
-            path: "synth.filter.cutoffHz".into(),
+            param: realtime_engine::synth::VoiceParam::from_path("synth.filter.cutoffHz").unwrap(),
             value: 440.0,
         },
-        RuntimeAudioCommand::SetSampleBankParam {
+        RuntimeAudioCommand::SetVoiceParam {
             instrument_slot: 0,
             generation: 0,
-            path: "sample.tuneSemis".into(),
+            param: realtime_engine::synth::VoiceParam::from_path("sample.tuneSemis").unwrap(),
             value: 0.0,
         },
         RuntimeAudioCommand::SetFxBusParam {
@@ -384,20 +384,14 @@ fn desktop_maps_full_audio_config_to_prepared_generation() {
 }
 
 #[test]
-fn desktop_rejects_invalid_paths_nonfinite_values_and_fx_types() {
+fn desktop_rejects_nonfinite_values_and_fx_types() {
     let (mut adapter, _) = test_adapter();
     let invalid = [
-        RuntimeAudioCommand::SetSynthParam {
+        RuntimeAudioCommand::SetVoiceParam {
             instrument_slot: 0,
             generation: 0,
-            path: "synth.nope".into(),
-            value: 1.0,
-        },
-        RuntimeAudioCommand::SetSampleBankParam {
-            instrument_slot: 0,
-            generation: 0,
-            path: "sample.nope".into(),
-            value: 1.0,
+            param: realtime_engine::synth::VoiceParam::from_path("synth.filter.cutoffHz").unwrap(),
+            value: f32::INFINITY,
         },
         RuntimeAudioCommand::SetMasterVolume {
             generation: 0,

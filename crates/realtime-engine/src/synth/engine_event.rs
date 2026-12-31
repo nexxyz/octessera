@@ -1,8 +1,7 @@
 use super::{
-    DrumParamId, DspRuntimeConfig, FmParamId, FxParamId, GlideUnisonParamId, PluckParamId,
-    PreparedAudioConfig, PreparedFxBusSlot, PreparedGlobalFxSlot, PreparedInstrumentSlot,
-    PreparedInstrumentsConfig, PreparedMomentaryFxStart, PreparedMomentaryFxUpdate,
-    SampleBankConfig, SampleBankParamId, SampleBuffer, SynthParamId, TempoAnchor, VibratoParamId,
+    DspRuntimeConfig, FxParamId, PreparedAudioConfig, PreparedFxBusSlot, PreparedGlobalFxSlot,
+    PreparedInstrumentSlot, PreparedInstrumentsConfig, PreparedMomentaryFxStart,
+    PreparedMomentaryFxUpdate, SampleBankConfig, SampleBuffer, TempoAnchor, VoiceParam,
     VoiceStealingMode,
 };
 use std::sync::mpsc::SyncSender;
@@ -103,47 +102,10 @@ pub enum EngineEvent {
         pan_pos: Option<usize>,
         volume_pct: Option<f32>,
     },
-    SetSynthParam {
+    SetVoiceParam {
         instrument_slot: u8,
         generation: u64,
-        param: SynthParamId,
-        value: f32,
-    },
-    SetFmParam {
-        instrument_slot: u8,
-        generation: u64,
-        param: FmParamId,
-        value: f32,
-    },
-    SetPluckParam {
-        instrument_slot: u8,
-        generation: u64,
-        param: PluckParamId,
-        value: f32,
-    },
-    SetDrumParam {
-        instrument_slot: u8,
-        voice: u8,
-        generation: u64,
-        param: DrumParamId,
-        value: f32,
-    },
-    SetSampleBankParam {
-        instrument_slot: u8,
-        generation: u64,
-        param: SampleBankParamId,
-        value: f32,
-    },
-    SetVibratoParam {
-        instrument_slot: u8,
-        generation: u64,
-        param: VibratoParamId,
-        value: f32,
-    },
-    SetGlideUnisonParam {
-        instrument_slot: u8,
-        generation: u64,
-        param: GlideUnisonParamId,
+        param: VoiceParam,
         value: f32,
     },
     SetFxBusParam {

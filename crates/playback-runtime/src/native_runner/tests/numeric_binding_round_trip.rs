@@ -90,9 +90,8 @@ fn every_offered_instrument_target_writes_the_value_its_menu_row_shows() {
                     0, field, &value,
                 )
             {
-                assert_eq!(
-                    super::pi_audio_command_rejection(&command),
-                    None,
+                assert!(
+                    crate::protocol::validate_audio_command(&command).is_ok(),
                     "{kind} {field}"
                 );
             }

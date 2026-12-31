@@ -1,12 +1,12 @@
 use super::*;
-use realtime_engine::synth::FxParamId;
+use realtime_engine::synth::{FxParamId, SynthParamId};
 use std::collections::BTreeMap;
 
-fn synth(generation: u64, path: &str, value: f32) -> RuntimeAudioCommand {
-    RuntimeAudioCommand::SetSynthParam {
+fn synth(generation: u64, param: SynthParamId, value: f32) -> RuntimeAudioCommand {
+    RuntimeAudioCommand::SetVoiceParam {
         instrument_slot: 0,
         generation,
-        path: path.into(),
+        param: VoiceParam::Synth(param),
         value,
     }
 }
@@ -15,17 +15,20 @@ fn synth(generation: u64, path: &str, value: f32) -> RuntimeAudioCommand {
 fn coalesces_ten_thousand_updates_per_scalar_key() {
     let mut outbox = NativeRunnerOutbox::default();
     for value in 0..10_000 {
-        outbox.push_audio_command(synth(1, "filter.cutoff", value as f32));
+        outbox.push_audio_command(synth(1, SynthParamId::FilterCutoffHz, value as f32));
     }
     assert_eq!(outbox.audio_commands.len(), 1);
-    assert_eq!(outbox.audio_commands[0], synth(1, "filter.cutoff", 9_999.0));
+    assert_eq!(
+        outbox.audio_commands[0],
+        synth(1, SynthParamId::FilterCutoffHz, 9_999.0)
+    );
 }
 
 #[test]
 fn distinct_scalar_keys_survive_coalescing() {
     let mut outbox = NativeRunnerOutbox::default();
-    outbox.push_audio_command(synth(1, "filter.cutoff", 100.0));
-    outbox.push_audio_command(synth(1, "filter.resonance", 20.0));
+    outbox.push_audio_command(synth(1, SynthParamId::FilterCutoffHz, 100.0));
+    outbox.push_audio_command(synth(1, SynthParamId::FilterResonance, 20.0));
     assert_eq!(outbox.audio_commands.len(), 2);
 }
 
@@ -47,7 +50,7 @@ fn owner_stamps_increment_only_on_replacement_boundaries() {
         generation: 0,
         config: serde_json::json!({}),
     });
-    outbox.push_audio_command(synth(0, "filter.cutoff", 100.0));
+    outbox.push_audio_command(synth(0, SynthParamId::FilterCutoffHz, 100.0));
     outbox.push_audio_command(RuntimeAudioCommand::SetInstrumentSlot {
         instrument_slot: 0,
         generation: 0,
@@ -113,7 +116,7 @@ fn owner_stamps_increment_only_on_replacement_boundaries() {
 #[test]
 fn full_config_is_first_but_keeps_momentary_lifecycle_and_latest_preview() {
     let mut outbox = NativeRunnerOutbox::default();
-    outbox.push_audio_command(synth(1, "filter.cutoff", 100.0));
+    outbox.push_audio_command(synth(1, SynthParamId::FilterCutoffHz, 100.0));
     outbox.push_audio_command(RuntimeAudioCommand::MomentaryFxStart {
         id: "x".into(),
         epoch: 1,
@@ -172,7 +175,7 @@ fn slot_replacement_removes_only_its_owner_and_later_scalar_survives() {
         param: FxParamId::MixPct,
         value: 0.2,
     });
-    outbox.push_audio_command(synth(1, "filter.cutoff", 100.0));
+    outbox.push_audio_command(synth(1, SynthParamId::FilterCutoffHz, 100.0));
     outbox.push_audio_command(RuntimeAudioCommand::SetFxBusSlot {
         bus_index: 0,
         slot_index: 0,
@@ -191,7 +194,10 @@ fn slot_replacement_removes_only_its_owner_and_later_scalar_survives() {
     assert_eq!(commands.len(), 3);
     assert!(matches!(
         commands[0],
-        RuntimeAudioCommand::SetSynthParam { .. }
+        RuntimeAudioCommand::SetVoiceParam {
+            param: VoiceParam::Synth(_),
+            ..
+        }
     ));
     assert!(matches!(
         commands[1],

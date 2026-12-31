@@ -113,10 +113,12 @@ fn prepared_config_note_and_dynamic_control_cross_source_blocks() {
     let before = block(&mut source);
     assert!(energy(&before) > 0.0);
 
-    tx.send(EngineEvent::SetSynthParam {
+    tx.send(EngineEvent::SetVoiceParam {
         instrument_slot: 0,
         generation: 0,
-        param: realtime_engine::synth::SynthParamId::AmpGainPct,
+        param: realtime_engine::synth::VoiceParam::Synth(
+            realtime_engine::synth::SynthParamId::AmpGainPct,
+        ),
         value: 0.0,
     })
     .unwrap();

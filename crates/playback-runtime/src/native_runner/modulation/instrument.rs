@@ -230,11 +230,7 @@ impl NativeRunner {
             .keys_under(&format!("instruments.{index}.vibrato.rateHz"))
             .is_empty();
         if let Some(rate) = kept_rate.filter(|_| !held) {
-            self.queue_audio_command(super::super::vibrato::vibrato_audio_command(
-                index,
-                "vibrato.rateHz",
-                rate,
-            ));
+            self.queue_voice_param(index, "vibrato.rateHz", rate);
         }
         let Some(instrument) = self.instruments.get(index) else {
             return false;

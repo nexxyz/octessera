@@ -261,10 +261,10 @@ fn fm_saved_state_survives_type_switch_round_trip_clone_reset_and_audio_payload(
 #[test]
 fn fm_scalar_outbox_coalesces_and_replacement_advances_generation() {
     let mut outbox = super::super::outbox::NativeRunnerOutbox::default();
-    let param = |value| RuntimeAudioCommand::SetFmParam {
+    let param = |value| RuntimeAudioCommand::SetVoiceParam {
         instrument_slot: 0,
         generation: 0,
-        path: "fm.index".into(),
+        param: voice_param("fm.index"),
         value,
     };
     outbox.push_audio_command(param(51.0));
@@ -272,9 +272,10 @@ fn fm_scalar_outbox_coalesces_and_replacement_advances_generation() {
     let commands = outbox.drain_audio_commands();
     assert!(matches!(
         &commands[..],
-        [RuntimeAudioCommand::SetFmParam {
+        [RuntimeAudioCommand::SetVoiceParam {
             generation: 0,
             value: 52.0,
+            param: VoiceParam::Fm(_),
             ..
         }]
     ));
@@ -291,14 +292,18 @@ fn fm_scalar_outbox_coalesces_and_replacement_advances_generation() {
     outbox.push_audio_command(param(54.0));
     assert!(matches!(
         &outbox.drain_audio_commands()[..],
-        [RuntimeAudioCommand::SetFmParam { generation: 1, .. }]
+        [RuntimeAudioCommand::SetVoiceParam {
+            generation: 1,
+            param: VoiceParam::Fm(_),
+            ..
+        }]
     ));
     let encoded = serde_json::to_value(param(55.0)).unwrap();
     assert_eq!(
         encoded,
         json!({
-            "type": "set_fm_param", "instrumentSlot": 0, "generation": 0,
-            "path": "fm.index", "value": 55.0
+            "type": "set_voice_param", "instrumentSlot": 0, "generation": 0,
+            "param": { "fm": "Index" }, "value": 55.0
         })
     );
     assert_eq!(

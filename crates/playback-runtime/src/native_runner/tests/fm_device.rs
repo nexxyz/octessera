@@ -51,8 +51,8 @@ fn fm_device_type_switch_and_numeric_encoder_edits_emit_prepared_slot_and_scalar
         );
         assert!(messages.iter().any(|message| matches!(message,
             RunnerMessage::AudioCommands { commands } if commands.iter().any(|command| matches!(command,
-                RuntimeAudioCommand::SetFmParam { instrument_slot: 0, path: actual, value, .. }
-                    if actual == path && (*value - expected).abs() < f32::EPSILON
+                RuntimeAudioCommand::SetVoiceParam { instrument_slot: 0, param, value, .. }
+                    if *param == voice_param(path) && (*value - expected).abs() < f32::EPSILON
             ))
         )), "{key}: {messages:?}");
         assert!(!messages.iter().any(|message| matches!(message,
@@ -140,8 +140,8 @@ fn fm_fine_cents_device_edit_shows_split_value_then_selected_value_and_typed_com
         assert_eq!(runner.instruments[0].fm_config["ratioFineCents"], expected);
         assert!(messages.iter().any(|message| matches!(message,
             RunnerMessage::AudioCommands { commands } if commands.iter().any(|command| matches!(command,
-                RuntimeAudioCommand::SetFmParam { instrument_slot: 0, path, value, .. }
-                    if path == "fm.ratioFineCents" && (*value - expected as f32).abs() < f32::EPSILON
+                RuntimeAudioCommand::SetVoiceParam { instrument_slot: 0, param, value, .. }
+                    if *param == voice_param("fm.ratioFineCents") && (*value - expected as f32).abs() < f32::EPSILON
             ))
         )), "{messages:?}");
         assert!(!messages.iter().any(|message| matches!(message,

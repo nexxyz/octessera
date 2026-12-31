@@ -53,12 +53,12 @@ fn sent_cutoffs(messages: Vec<RunnerMessage>) -> Vec<f64> {
             _ => Vec::new(),
         })
         .filter_map(|command| match command {
-            RuntimeAudioCommand::SetSynthParam {
+            RuntimeAudioCommand::SetVoiceParam {
                 instrument_slot: 0,
-                path,
+                param,
                 value,
                 ..
-            } if path == "synth.filter.cutoffHz" => Some(f64::from(value)),
+            } if param == voice_param("synth.filter.cutoffHz") => Some(f64::from(value)),
             _ => None,
         })
         .collect()

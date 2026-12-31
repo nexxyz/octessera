@@ -1,7 +1,8 @@
 use super::*;
 use crate::DspRuntimeConfig;
 use realtime_engine::synth::{
-    FxParamId, BUS_COUNT, INSTRUMENT_SLOT_COUNT, SAMPLE_SLOTS_PER_INSTRUMENT,
+    DrumParamId, FxParamId, VoiceParam, BUS_COUNT, INSTRUMENT_SLOT_COUNT,
+    SAMPLE_SLOTS_PER_INSTRUMENT,
 };
 use serde_json::json;
 use std::collections::BTreeMap;
@@ -67,41 +68,40 @@ fn accepts_every_valid_runtime_audio_command_shape() {
             pan_pos: Some(16),
             volume_pct: Some(80.0),
         },
-        RuntimeAudioCommand::SetSynthParam {
+        RuntimeAudioCommand::SetVoiceParam {
             instrument_slot: 0,
             generation: 0,
-            path: "synth.filter.cutoffHz".into(),
+            param: VoiceParam::from_path("synth.filter.cutoffHz").unwrap(),
             value: 440.0,
         },
-        RuntimeAudioCommand::SetSynthParam {
+        RuntimeAudioCommand::SetVoiceParam {
             instrument_slot: 0,
             generation: 0,
-            path: "synth.osc1.detuneCents".into(),
+            param: VoiceParam::from_path("synth.osc1.detuneCents").unwrap(),
             value: -12.0,
         },
-        RuntimeAudioCommand::SetFmParam {
+        RuntimeAudioCommand::SetVoiceParam {
             instrument_slot: 0,
             generation: 0,
-            path: "fm.indexEnv.decayMs".into(),
+            param: VoiceParam::from_path("fm.indexEnv.decayMs").unwrap(),
             value: 250.0,
         },
-        RuntimeAudioCommand::SetPluckParam {
+        RuntimeAudioCommand::SetVoiceParam {
             instrument_slot: 0,
             generation: 0,
-            path: "pluck.brightnessPct".into(),
+            param: VoiceParam::from_path("pluck.brightnessPct").unwrap(),
             value: 65.0,
         },
-        RuntimeAudioCommand::SetDrumParam {
+        RuntimeAudioCommand::SetVoiceParam {
             instrument_slot: 0,
-            voice: 4,
             generation: 0,
-            path: "drum.decayMs".into(),
+            param: VoiceParam::from_path("drum.voices.4.decayMs").unwrap(),
             value: 350.0,
         },
-        RuntimeAudioCommand::SetSampleBankParam {
+        RuntimeAudioCommand::SetVoiceParam {
             instrument_slot: 0,
             generation: 0,
-            path: "sample.tuneSemis".into(),
+            param: VoiceParam::from_path("sample.tuneSemis").unwrap(),
             value: 0.0,
         },
         RuntimeAudioCommand::SetFxBusParam {
@@ -159,49 +159,20 @@ fn accepts_every_valid_runtime_audio_command_shape() {
 }
 
 #[test]
-fn rejects_invalid_paths_and_nonfinite_scalar_values() {
-    let commands = |path: &str, value: f32| {
-        [
-            RuntimeAudioCommand::SetSynthParam {
-                instrument_slot: 0,
-                generation: 0,
-                path: path.into(),
-                value,
-            },
-            RuntimeAudioCommand::SetFmParam {
-                instrument_slot: 0,
-                generation: 0,
-                path: path.into(),
-                value,
-            },
-            RuntimeAudioCommand::SetPluckParam {
-                instrument_slot: 0,
-                generation: 0,
-                path: path.into(),
-                value,
-            },
-            RuntimeAudioCommand::SetSampleBankParam {
-                instrument_slot: 0,
-                generation: 0,
-                path: path.into(),
-                value,
-            },
-        ]
-    };
-    for command in commands("synth.amp.gainPct.nope", 1.0) {
-        invalid_code(&command);
-    }
-    for (index, path) in [
+fn rejects_nonfinite_scalar_values() {
+    for path in [
         "synth.filter.cutoffHz",
         "fm.index",
         "pluck.decayMs",
         "sample.tuneSemis",
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let command = commands(path, f32::NAN).into_iter().nth(index).unwrap();
-        let facts = invalid_code(&command);
+        "drum.filter.cutoffHz",
+    ] {
+        let facts = invalid_code(&RuntimeAudioCommand::SetVoiceParam {
+            instrument_slot: 0,
+            generation: 0,
+            param: VoiceParam::from_path(path).unwrap(),
+            value: f32::NAN,
+        });
         assert!(facts.message.unwrap().ends_with("must be finite"));
     }
     invalid_code(&RuntimeAudioCommand::SetMasterVolume {
@@ -211,19 +182,13 @@ fn rejects_invalid_paths_and_nonfinite_scalar_values() {
 }
 
 #[test]
-fn rejects_invalid_drum_voice_path_and_nonfinite_value() {
-    for (voice, path, value) in [
-        (8, "drum.decayMs", 250.0),
-        (1, "drum.amp.gainPct", 70.0),
-        (0, "drum.voices.0.decayMs", 250.0),
-        (0, "drum.filter.cutoffHz", f32::NAN),
-    ] {
-        invalid_code(&RuntimeAudioCommand::SetDrumParam {
+fn rejects_a_drum_voice_outside_the_kit_or_on_a_kit_parameter() {
+    for (voice, param) in [(8, DrumParamId::DecayMs), (1, DrumParamId::AmpGainPct)] {
+        invalid_code(&RuntimeAudioCommand::SetVoiceParam {
             instrument_slot: 0,
-            voice,
             generation: 0,
-            path: path.into(),
-            value,
+            param: VoiceParam::Drum { voice, param },
+            value: 70.0,
         });
     }
 }

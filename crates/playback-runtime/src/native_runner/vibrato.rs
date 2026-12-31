@@ -2,6 +2,7 @@
 //! Phase Lock, Delay and Phase. The patch saves them with the slot; the engine runs the LFO on
 //! every voice of the slot, a note on its tempo clock.
 
+use super::json_voice_fields::voice_param_command;
 use super::modulation::target_table::FieldTag::{Live, Named, Stepped};
 use super::timing_rows::{mode_value, note_pulses, timing_groups, TimingGroup, TimingSection};
 use super::voice_shaping_rows::{row, row_in, ShapingRow};
@@ -191,22 +192,21 @@ pub(crate) fn switch_value(field: &str, value: &Value) -> Option<bool> {
 
 /// The engine command setting `field` (`vibrato.rateHz`) of slot `index`; On, Rate Mode and
 /// Phase Lock take `1` or `0`, and Rate Note goes out as the clock pulses it plays.
-pub(crate) fn vibrato_audio_command(index: usize, field: &str, value: f32) -> RuntimeAudioCommand {
+pub(crate) fn vibrato_audio_command(
+    index: usize,
+    field: &str,
+    value: f32,
+) -> Option<RuntimeAudioCommand> {
     let pulses = field
         .strip_prefix("vibrato.")
         .and_then(|row| rate_group().pulses_key(row));
-    let (path, value) = match pulses {
-        Some(pulses) => (
-            format!("vibrato.{pulses}"),
+    match pulses {
+        Some(pulses) => voice_param_command(
+            index,
+            &format!("vibrato.{pulses}"),
             note_pulses(i64::from(value.round() as i32)) as f32,
         ),
-        None => (field.to_string(), value),
-    };
-    RuntimeAudioCommand::SetVibratoParam {
-        instrument_slot: index,
-        generation: 0,
-        path,
-        value,
+        None => voice_param_command(index, field, value),
     }
 }
 

@@ -273,10 +273,13 @@ fn internal_musical_events_use_host_audio_path_and_forward_audio_commands() {
                     }],
                 },
                 RunnerMessage::AudioCommands {
-                    commands: vec![RuntimeAudioCommand::SetSynthParam {
+                    commands: vec![RuntimeAudioCommand::SetVoiceParam {
                         instrument_slot: 0,
                         generation: 0,
-                        path: "oscillator.pitch".into(),
+                        param: realtime_engine::synth::VoiceParam::from_path(
+                            "synth.osc1.detuneCents",
+                        )
+                        .unwrap(),
                         value: 440.0,
                     }],
                 },
@@ -313,10 +316,10 @@ fn internal_musical_events_use_host_audio_path_and_forward_audio_commands() {
     assert!(host.midi_messages.is_empty());
     assert_eq!(
         host.audio_commands,
-        vec![RuntimeAudioCommand::SetSynthParam {
+        vec![RuntimeAudioCommand::SetVoiceParam {
             instrument_slot: 0,
             generation: 0,
-            path: "oscillator.pitch".into(),
+            param: realtime_engine::synth::VoiceParam::from_path("synth.osc1.detuneCents").unwrap(),
             value: 440.0,
         }]
     );

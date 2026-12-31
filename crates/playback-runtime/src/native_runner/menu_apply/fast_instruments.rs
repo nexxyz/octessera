@@ -2,6 +2,7 @@ use crate::native_runner::InstrumentType;
 use crate::protocol::RuntimeAudioCommand;
 use platform_core::NoteBehavior;
 
+use super::super::json_voice_fields::voice_param_command;
 use super::super::modulation::instrument::set_voice_choice;
 use super::super::velocity_shape::{is_velocity_shape_field, set_velocity_shape_field};
 use super::super::voice_param_rows::sampler_row;
@@ -335,12 +336,7 @@ impl NativeRunner {
             return false;
         };
         if !self.rebase_and_recompose_modulation_key(&path_key(index, path)) {
-            self.queue_audio_command(RuntimeAudioCommand::SetSynthParam {
-                instrument_slot: index,
-                generation: 0,
-                path: path.into(),
-                value: audio_value,
-            });
+            self.queue_voice_param(index, path, audio_value);
         }
         true
     }
@@ -362,12 +358,7 @@ impl NativeRunner {
             return false;
         };
         if !self.rebase_and_recompose_modulation_key(&path_key(index, command_path)) {
-            self.queue_audio_command(RuntimeAudioCommand::SetSynthParam {
-                instrument_slot: index,
-                generation: 0,
-                path: command_path.into(),
-                value: audio_value,
-            });
+            self.queue_voice_param(index, command_path, audio_value);
         }
         true
     }
@@ -388,14 +379,21 @@ impl NativeRunner {
         }
         row.set(instrument, stored);
         if !self.rebase_and_recompose_modulation_key(&path_key(index, path)) {
-            self.queue_audio_command(RuntimeAudioCommand::SetSampleBankParam {
-                instrument_slot: index,
-                generation: 0,
-                path: path.into(),
-                value: stored as f32,
-            });
+            self.queue_voice_param(index, path, stored as f32);
         }
         true
+    }
+
+    /// Sends slot `index` the edited value of its live parameter `field` (`fm.index`).
+    pub(in crate::native_runner) fn queue_voice_param(
+        &mut self,
+        index: usize,
+        field: &str,
+        value: f32,
+    ) {
+        if let Some(command) = voice_param_command(index, field, value) {
+            self.queue_audio_command(command);
+        }
     }
 
     /// Sends slot `index` its whole audio config; false when the slot has none.

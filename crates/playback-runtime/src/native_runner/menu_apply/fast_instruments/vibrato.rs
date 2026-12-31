@@ -55,10 +55,12 @@ pub(super) fn apply_vibrato_menu_key(
         runner.show_instruments_rows(&[index]);
     }
     if let Some(rate) = kept_rate {
-        runner.queue_audio_command(vibrato_audio_command(index, "vibrato.rateHz", rate));
+        runner.queue_voice_param(index, "vibrato.rateHz", rate);
     }
     if !runner.rebase_and_recompose_modulation_key(key) {
-        runner.queue_audio_command(vibrato_audio_command(index, field, stored));
+        if let Some(command) = vibrato_audio_command(index, field, stored) {
+            runner.queue_audio_command(command);
+        }
     }
     if field == RATE_MODE_FIELD && stored == 0.0 {
         for fixed in fixed_rows_of_mode_key(key) {

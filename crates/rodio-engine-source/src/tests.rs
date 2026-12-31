@@ -4,7 +4,7 @@ use crossbeam_channel::bounded;
 use realtime_engine::synth::{
     default_synth_config, prepare_audio_config, prepare_momentary_fx_start_with_epoch,
     prepare_momentary_fx_update, InstrumentSlotConfig, InstrumentsConfig, MomentaryFxTarget,
-    SampleBankConfig, SampleBankParamId, SampleBuffer, SynthParamId,
+    SampleBankConfig, SampleBankParamId, SampleBuffer, SynthParamId, VoiceParam,
     DEFAULT_AUDIO_RENDER_QUANTUM_FRAMES, DEFAULT_PAN_POSITIONS, MAX_CONTROL_EVENTS_PER_CALLBACK,
 };
 use serde_json::json;
@@ -294,17 +294,17 @@ fn mixed_lifecycle_callback_path_does_not_allocate_or_drop_heap_state() {
         prepare_momentary_fx_update(0, "filter_sweep".into(), momentary_update, 44_100).unwrap();
     tx.send(EngineEvent::MomentaryFxUpdate(momentary_update))
         .unwrap();
-    tx.send(EngineEvent::SetSynthParam {
+    tx.send(EngineEvent::SetVoiceParam {
         instrument_slot: 0,
         generation: 0,
-        param: SynthParamId::AmpGainPct,
+        param: VoiceParam::Synth(SynthParamId::AmpGainPct),
         value: 90.0,
     })
     .unwrap();
-    tx.send(EngineEvent::SetSampleBankParam {
+    tx.send(EngineEvent::SetVoiceParam {
         instrument_slot: 0,
         generation: 0,
-        param: SampleBankParamId::AmpGainPct,
+        param: VoiceParam::SampleBank(SampleBankParamId::AmpGainPct),
         value: 90.0,
     })
     .unwrap();

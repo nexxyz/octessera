@@ -235,11 +235,11 @@ fn autoaux_command_profile_ignores_runner_commands_rejected_by_host() {
     assert!(messages.iter().any(|message| matches!(message,
     RunnerMessage::AudioCommands { commands }
         if commands.iter().any(|command| matches!(command,
-            RuntimeAudioCommand::SetSynthParam {
+            RuntimeAudioCommand::SetVoiceParam {
                 instrument_slot: 0,
-                path,
+                param,
                 ..
-            } if path == "synth.filter.cutoffHz"
+            } if *param == realtime_engine::synth::VoiceParam::from_path("synth.filter.cutoffHz").unwrap()
         )))));
     fixture
         .playback

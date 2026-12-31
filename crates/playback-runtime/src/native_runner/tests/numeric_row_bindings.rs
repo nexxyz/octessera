@@ -122,18 +122,10 @@ fn modulated_fm_and_pluck_rows_send_their_engine_command() {
         };
         let commands = modulate_to_max(&mut runner, numeric_binding(&key, min, max));
         let sent = commands.iter().find_map(|command| match command {
-            RuntimeAudioCommand::SetFmParam { path, value, .. } if voice == "fm" => {
-                Some((path.clone(), *value))
-            }
-            RuntimeAudioCommand::SetPluckParam { path, value, .. } if voice == "pluck" => {
-                Some((path.clone(), *value))
-            }
+            RuntimeAudioCommand::SetVoiceParam { param, value, .. } => Some((*param, *value)),
             _ => None,
         });
-        assert_eq!(sent, Some((field.to_string(), max as f32)), "{commands:?}");
-        assert!(commands
-            .iter()
-            .all(|command| pi_audio_command_rejection(command).is_none()));
+        assert_eq!(sent, Some((voice_param(field), max as f32)), "{commands:?}");
         assert!(!commands
             .iter()
             .any(|command| matches!(command, RuntimeAudioCommand::SetInstrumentSlot { .. })));

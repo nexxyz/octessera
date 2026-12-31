@@ -1,4 +1,4 @@
-use super::super::json_voice_fields::JsonVoice;
+use super::super::json_voice_fields::{voice_param_command, JsonVoice};
 use super::super::voice_param_rows::sampler_row;
 use super::super::voice_shaping_rows::shaping_row;
 use super::super::Value;
@@ -93,15 +93,11 @@ pub(in crate::native_runner) fn sounding_sample_value(
     }
 }
 
-/// A sample slot's Start (`sample.slots.2.startPct`), Loop, Loop Start, Loop End or Loop Fade as
-/// the live bank parameter: a voice reads them when it starts, so the change reaches the next
-/// hits without a slot reload.
-fn sample_slot_audio_command(
-    index: usize,
-    field: &str,
-    value: &Value,
-) -> Option<RuntimeAudioCommand> {
-    let value = match super::target_table::sample_slot_field(field)? {
+/// What a sample slot's Start (`sample.slots.2.startPct`), Loop, Loop Start, Loop End or Loop Fade
+/// sends as the live bank parameter: a voice reads them when it starts, so the change reaches the
+/// next hits without a slot reload.
+fn sample_slot_engine_value(field: &str, value: &Value) -> Option<f32> {
+    Some(match super::target_table::sample_slot_field(field)? {
         "startPct" => value
             .as_f64()?
             .round()
@@ -112,13 +108,24 @@ fn sample_slot_audio_command(
         }
         "loopStartPct" | "loopEndPct" | "loopFadeMs" => value.as_f64()? as f32,
         _ => return None,
-    };
-    Some(RuntimeAudioCommand::SetSampleBankParam {
-        instrument_slot: index,
-        generation: 0,
-        path: field.into(),
-        value,
     })
+}
+
+/// What the engine takes for a modulated number row of a voice.
+fn voice_engine_value(field: &str, value: f64) -> Option<f32> {
+    if let Some((_, row)) = super::super::drum_config::voice_numeric_field(field) {
+        let (min, max) = row.range;
+        return Some(value.round().clamp(f64::from(min), f64::from(max)) as f32);
+    }
+    if let Some((_, numeric)) = JsonVoice::numeric_field(field) {
+        return Some(numeric.engine_value(value));
+    }
+    if let Some(row) = sampler_row(field) {
+        return Some(row.engine_value(value));
+    }
+    let row = shaping_row(field.strip_prefix("synth.")?, true)
+        .or_else(|| super::super::synth_scalar_field(field))?;
+    Some(row.numeric().engine_value(value))
 }
 
 pub(in crate::native_runner) fn instrument_modulation_audio_command(
@@ -126,47 +133,18 @@ pub(in crate::native_runner) fn instrument_modulation_audio_command(
     field: &str,
     value: &Value,
 ) -> Option<RuntimeAudioCommand> {
-    if let Some(command) = sample_slot_audio_command(index, field, value) {
-        return Some(command);
+    if let Some(value) = sample_slot_engine_value(field, value)
+        .or_else(|| super::super::glide_unison::glide_unison_engine_value(field, value))
+    {
+        return voice_param_command(index, field, value);
     }
     if let Some(on) = super::super::vibrato::switch_value(field, value) {
-        return Some(super::super::vibrato::vibrato_audio_command(
-            index,
-            field,
-            f32::from(u8::from(on)),
-        ));
-    }
-    if let Some(value) = super::super::glide_unison::glide_unison_engine_value(field, value) {
-        return Some(super::super::glide_unison::glide_unison_audio_command(
-            index, field, value,
-        ));
+        let on = f32::from(u8::from(on));
+        return super::super::vibrato::vibrato_audio_command(index, field, on);
     }
     let value = value.as_f64()?;
     if let Some(value) = super::super::vibrato::vibrato_engine_value(field, value) {
-        return Some(super::super::vibrato::vibrato_audio_command(
-            index, field, value,
-        ));
-    }
-    if let Some((voice, row)) = super::super::drum_config::voice_numeric_field(field) {
-        let (min, max) = row.range;
-        return Some(RuntimeAudioCommand::SetDrumParam {
-            instrument_slot: index,
-            voice: voice as u8,
-            generation: 0,
-            path: format!("drum.{}", row.path[0]),
-            value: value.round().clamp(f64::from(min), f64::from(max)) as f32,
-        });
-    }
-    if let Some((voice, numeric)) = JsonVoice::numeric_field(field) {
-        return Some(voice.command(index, field, numeric.engine_value(value)));
-    }
-    if let Some(row) = sampler_row(field) {
-        return Some(RuntimeAudioCommand::SetSampleBankParam {
-            instrument_slot: index,
-            generation: 0,
-            path: field.into(),
-            value: row.engine_value(value),
-        });
+        return super::super::vibrato::vibrato_audio_command(index, field, value);
     }
     match field {
         "mixer.volume" => Some(RuntimeAudioCommand::SetInstrumentMixer {
@@ -181,17 +159,6 @@ pub(in crate::native_runner) fn instrument_modulation_audio_command(
             volume_pct: None,
             pan_pos: Some(value.round().clamp(0.0, 32.0) as usize),
         }),
-        field if field.starts_with("synth.") => {
-            let numeric = shaping_row(&field[6..], true)
-                .or_else(|| super::super::synth_scalar_field(field))?
-                .numeric();
-            Some(RuntimeAudioCommand::SetSynthParam {
-                instrument_slot: index,
-                generation: 0,
-                path: field.into(),
-                value: numeric.engine_value(value),
-            })
-        }
-        _ => None,
+        _ => voice_param_command(index, field, voice_engine_value(field, value)?),
     }
 }

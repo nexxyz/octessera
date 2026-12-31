@@ -107,64 +107,13 @@ pub(crate) fn apply_events(
             } => {
                 let _ = engine.set_fx_bus_mixer((*bus_index).into(), *pan_pos, *volume_pct);
             }
-            EngineEvent::SetSynthParam {
+            EngineEvent::SetVoiceParam {
                 instrument_slot,
                 param,
                 value,
                 ..
             } => {
-                let _ = engine.set_synth_param_typed((*instrument_slot).into(), *param, *value);
-            }
-            EngineEvent::SetFmParam {
-                instrument_slot,
-                param,
-                value,
-                ..
-            } => {
-                let _ = engine.set_fm_param_typed((*instrument_slot).into(), *param, *value);
-            }
-            EngineEvent::SetPluckParam {
-                instrument_slot,
-                param,
-                value,
-                ..
-            } => {
-                let _ = engine.set_pluck_param_typed((*instrument_slot).into(), *param, *value);
-            }
-            EngineEvent::SetDrumParam {
-                instrument_slot,
-                voice,
-                param,
-                value,
-                ..
-            } => {
-                let _ =
-                    engine.set_drum_param_typed((*instrument_slot).into(), *voice, *param, *value);
-            }
-            EngineEvent::SetSampleBankParam {
-                instrument_slot,
-                param,
-                value,
-                ..
-            } => {
-                let _ =
-                    engine.set_sample_bank_param_typed((*instrument_slot).into(), *param, *value);
-            }
-            EngineEvent::SetVibratoParam {
-                instrument_slot,
-                param,
-                value,
-                ..
-            } => {
-                let _ = engine.set_vibrato_param((*instrument_slot).into(), *param, *value);
-            }
-            EngineEvent::SetGlideUnisonParam {
-                instrument_slot,
-                param,
-                value,
-                ..
-            } => {
-                let _ = engine.set_glide_unison_param((*instrument_slot).into(), *param, *value);
+                let _ = engine.set_voice_param((*instrument_slot).into(), *param, *value);
             }
             EngineEvent::SetPreparedFxBusSlot {
                 bus_index,

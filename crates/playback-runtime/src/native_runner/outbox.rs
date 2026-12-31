@@ -1,5 +1,6 @@
 use super::instrument_payload_owns_sample_bank;
 use crate::protocol::{RuntimeAudioCommand, RuntimePlatformEffect};
+use realtime_engine::synth::VoiceParam;
 use std::collections::BTreeMap;
 
 mod coalescing;
@@ -163,83 +164,19 @@ impl NativeRunnerOutbox {
                 pan_pos,
                 volume_pct,
             },
-            RuntimeAudioCommand::SetSynthParam {
+            RuntimeAudioCommand::SetVoiceParam {
                 instrument_slot,
                 generation,
-                path,
+                param,
                 value,
-            } => RuntimeAudioCommand::SetSynthParam {
+            } => RuntimeAudioCommand::SetVoiceParam {
                 instrument_slot,
-                generation: self.instrument_generation(instrument_slot, generation),
-                path,
-                value,
-            },
-            RuntimeAudioCommand::SetFmParam {
-                instrument_slot,
-                generation,
-                path,
-                value,
-            } => RuntimeAudioCommand::SetFmParam {
-                instrument_slot,
-                generation: self.instrument_generation(instrument_slot, generation),
-                path,
-                value,
-            },
-            RuntimeAudioCommand::SetPluckParam {
-                instrument_slot,
-                generation,
-                path,
-                value,
-            } => RuntimeAudioCommand::SetPluckParam {
-                instrument_slot,
-                generation: self.instrument_generation(instrument_slot, generation),
-                path,
-                value,
-            },
-            RuntimeAudioCommand::SetVibratoParam {
-                instrument_slot,
-                generation,
-                path,
-                value,
-            } => RuntimeAudioCommand::SetVibratoParam {
-                instrument_slot,
-                generation: self.instrument_generation(instrument_slot, generation),
-                path,
-                value,
-            },
-            RuntimeAudioCommand::SetGlideUnisonParam {
-                instrument_slot,
-                generation,
-                path,
-                value,
-            } => RuntimeAudioCommand::SetGlideUnisonParam {
-                instrument_slot,
-                generation: self.instrument_generation(instrument_slot, generation),
-                path,
-                value,
-            },
-            RuntimeAudioCommand::SetDrumParam {
-                instrument_slot,
-                voice,
-                generation,
-                path,
-                value,
-            } => RuntimeAudioCommand::SetDrumParam {
-                instrument_slot,
-                voice,
-                generation: self.instrument_generation(instrument_slot, generation),
-                path,
-                value,
-            },
-            RuntimeAudioCommand::SetSampleBankParam {
-                instrument_slot,
-                generation,
-                path,
-                value,
-            } => RuntimeAudioCommand::SetSampleBankParam {
-                instrument_slot,
-                generation: self.sample_generation(instrument_slot, generation),
-                path,
+                generation: if matches!(param, VoiceParam::SampleBank(_)) {
+                    self.sample_generation(instrument_slot, generation)
+                } else {
+                    self.instrument_generation(instrument_slot, generation)
+                },
+                param,
                 value,
             },
             RuntimeAudioCommand::SetFxBusParam {

@@ -6,7 +6,6 @@
 use super::modulation::target_table::FieldTag::{Live, Stepped};
 use super::voice_shaping_rows::{row, row_in, ShapingRow};
 use super::{InstrumentType, Value};
-use crate::protocol::RuntimeAudioCommand;
 use serde_json::json;
 
 pub(crate) const MODE_FIELD: &str = "glide.mode";
@@ -150,21 +149,6 @@ fn clamp_row(row: &ShapingRow, value: f64) -> i32 {
     value
         .round()
         .clamp(f64::from(row.range.0), f64::from(row.range.1)) as i32
-}
-
-/// The engine command setting `field` (`glide.timeMs`) of slot `index`; Mode takes `1` for
-/// Legato and `0` for Always.
-pub(crate) fn glide_unison_audio_command(
-    index: usize,
-    field: &str,
-    value: f32,
-) -> RuntimeAudioCommand {
-    RuntimeAudioCommand::SetGlideUnisonParam {
-        instrument_slot: index,
-        generation: 0,
-        path: field.into(),
-        value,
-    }
 }
 
 /// What the engine takes for a modulated row: a number between menu steps for Time and Detune,

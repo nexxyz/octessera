@@ -117,9 +117,9 @@ fn fm_tone_auto_map_turns_index_without_replacing_any_slot() {
         json!({ "type": "button_fn", "pressed": false }),
     );
     assert!(
-        matches!(&commands[..], [RuntimeAudioCommand::SetFmParam {
-        instrument_slot: 0, path, value: 51.0, ..
-    }] if path == "fm.index"),
+        matches!(&commands[..], [RuntimeAudioCommand::SetVoiceParam {
+        instrument_slot: 0, param, value: 51.0, ..
+    }] if *param == voice_param("fm.index")),
         "{commands:?}"
     );
     assert_eq!(runner.instruments[1], other);
@@ -170,9 +170,9 @@ fn plucked_string_auto_map_turns_decay_without_replacing_any_slot() {
         json!({ "type": "button_fn", "pressed": false }),
     );
     assert!(
-        matches!(&commands[..], [RuntimeAudioCommand::SetPluckParam {
-        instrument_slot: 0, path, value: 1075.0, ..
-    }] if path == "pluck.decayMs"),
+        matches!(&commands[..], [RuntimeAudioCommand::SetVoiceParam {
+        instrument_slot: 0, param, value: 1075.0, ..
+    }] if *param == voice_param("pluck.decayMs")),
         "{commands:?}"
     );
     assert_eq!(runner.instruments[1], other);
@@ -257,9 +257,9 @@ fn drum_voice_auto_map_follows_selected_voice_and_edits_only_its_tone() {
     let original = runner.instruments[0].drum_config["voices"][0].clone();
     let commands = turn(&mut runner, "aux3");
     assert!(
-        matches!(&commands[..], [RuntimeAudioCommand::SetDrumParam {
-        instrument_slot: 0, voice: 2, path, ..
-    }] if path == "drum.tonePct"),
+        matches!(&commands[..], [RuntimeAudioCommand::SetVoiceParam {
+        instrument_slot: 0, param, ..
+    }] if *param == voice_param("drum.voices.2.tonePct")),
         "{commands:?}"
     );
     assert_eq!(runner.instruments[0].drum_config["voices"][0], original);
@@ -310,18 +310,18 @@ fn sampler_auto_map_covers_filter_envelopes_and_amp_like_other_instruments() {
     };
     let commands = fine_turn(&mut runner, "aux3");
     assert!(
-        matches!(&commands[..], [RuntimeAudioCommand::SetSampleBankParam {
-        instrument_slot: 0, path, value: 1.0, ..
-    }] if path == "sample.filter.envAmountPct"),
+        matches!(&commands[..], [RuntimeAudioCommand::SetVoiceParam {
+        instrument_slot: 0, param, value: 1.0, ..
+    }] if *param == voice_param("sample.filter.envAmountPct")),
         "{commands:?}"
     );
     assert_eq!(runner.instruments[0].sample_filter["envAmountPct"], 1);
     focus(&mut runner, "instruments.0.sample.ampEnv.attackMs");
     let commands = fine_turn(&mut runner, "aux1");
     assert!(
-        matches!(&commands[..], [RuntimeAudioCommand::SetSampleBankParam {
-        instrument_slot: 0, path, value: 1.0, ..
-    }] if path == "sample.ampEnv.attackMs"),
+        matches!(&commands[..], [RuntimeAudioCommand::SetVoiceParam {
+        instrument_slot: 0, param, value: 1.0, ..
+    }] if *param == voice_param("sample.ampEnv.attackMs")),
         "{commands:?}"
     );
     assert_eq!(runner.instruments[0].sample_amp_env["attackMs"], 1);

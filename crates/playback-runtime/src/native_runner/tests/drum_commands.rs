@@ -26,54 +26,20 @@ fn sound_is_structural_but_kit_voice_and_common_numeric_edits_are_typed() {
     let mut runner = drum_runner();
     let revision = runner.audio_revisions.revision;
     let other = runner.instruments[1].clone();
-    for (key, path, voice, delta) in [
-        ("instruments.0.drum.voices.0.decayMs", "drum.decayMs", 0, 1),
-        ("instruments.0.drum.voices.0.tonePct", "drum.tonePct", 0, 1),
-        (
-            "instruments.0.drum.voices.0.attackMs",
-            "drum.attackMs",
-            0,
-            1,
-        ),
-        (
-            "instruments.0.drum.voices.0.tuneSemis",
-            "drum.tuneSemis",
-            0,
-            1,
-        ),
-        (
-            "instruments.0.drum.voices.0.sweepSemis",
-            "drum.sweepSemis",
-            0,
-            1,
-        ),
-        ("instruments.0.drum.voices.0.sweepMs", "drum.sweepMs", 0, 1),
-        (
-            "instruments.0.drum.voices.0.noiseMixPct",
-            "drum.noiseMixPct",
-            0,
-            1,
-        ),
-        (
-            "instruments.0.drum.voices.0.levelPct",
-            "drum.levelPct",
-            0,
-            -1,
-        ),
-        ("instruments.0.drum.amp.gainPct", "drum.amp.gainPct", 0, 1),
-        (
-            "instruments.0.drum.filter.resonance",
-            "drum.filter.resonance",
-            0,
-            1,
-        ),
-        (
-            "instruments.0.drum.filterEnv.decayMs",
-            "drum.filterEnv.decayMs",
-            0,
-            1,
-        ),
+    for (path, delta) in [
+        ("drum.voices.0.decayMs", 1),
+        ("drum.voices.0.tonePct", 1),
+        ("drum.voices.0.attackMs", 1),
+        ("drum.voices.0.tuneSemis", 1),
+        ("drum.voices.0.sweepSemis", 1),
+        ("drum.voices.0.sweepMs", 1),
+        ("drum.voices.0.noiseMixPct", 1),
+        ("drum.voices.0.levelPct", -1),
+        ("drum.amp.gainPct", 1),
+        ("drum.filter.resonance", 1),
+        ("drum.filterEnv.decayMs", 1),
     ] {
+        let key = &format!("instruments.0.{path}");
         assert!(runner.menu.focus_item_key(key), "{key}");
         runner.menu.state.editing = true;
         let edited = commands(&device_input(
@@ -81,9 +47,9 @@ fn sound_is_structural_but_kit_voice_and_common_numeric_edits_are_typed() {
             json!({ "type": "encoder_turn", "id": "main", "delta": delta }),
         ));
         assert!(
-            matches!(&edited[..], [RuntimeAudioCommand::SetDrumParam {
-            instrument_slot: 0, voice: actual_voice, path: actual_path, ..
-        }] if *actual_voice == voice && actual_path == path),
+            matches!(&edited[..], [RuntimeAudioCommand::SetVoiceParam {
+            instrument_slot: 0, param, ..
+        }] if *param == voice_param(path)),
             "{key}: {edited:?}"
         );
     }
@@ -132,9 +98,9 @@ fn filter_env_edits_and_aux_turns_reach_the_kit_and_save() {
         json!({ "type": "encoder_turn", "id": "aux1", "delta": 4 }),
     ));
     assert!(
-        matches!(&aux[..], [RuntimeAudioCommand::SetDrumParam {
-        instrument_slot: 0, voice: 0, path, value, ..
-    }] if path == "drum.filterEnv.attackMs" && *value > 5.0),
+        matches!(&aux[..], [RuntimeAudioCommand::SetVoiceParam {
+        instrument_slot: 0, param, value, ..
+    }] if *param == voice_param("drum.filterEnv.attackMs") && *value > 5.0),
         "{aux:?}"
     );
     let saved = runner.config_payload();
@@ -199,9 +165,9 @@ fn aux_and_xy_next_hit_voice_targets_emit_only_voice_scoped_scalars() {
         json!({ "type": "encoder_turn", "id": "aux1", "delta": -1 }),
     ));
     assert!(
-        matches!(&aux[..], [RuntimeAudioCommand::SetDrumParam {
-        instrument_slot: 0, voice: 2, path, ..
-    }] if path == "drum.tonePct"),
+        matches!(&aux[..], [RuntimeAudioCommand::SetVoiceParam {
+        instrument_slot: 0, param, ..
+    }] if *param == voice_param("drum.voices.2.tonePct")),
         "{aux:?}"
     );
     assert_eq!(runner.instruments[1], other);
@@ -226,9 +192,9 @@ fn aux_and_xy_next_hit_voice_targets_emit_only_voice_scoped_scalars() {
         json!({ "type": "grid_press", "x": 7, "y": 0 }),
     ));
     assert!(
-        matches!(&xy[..], [RuntimeAudioCommand::SetDrumParam {
-        instrument_slot: 0, voice: 2, path, ..
-    }] if path == "drum.decayMs"),
+        matches!(&xy[..], [RuntimeAudioCommand::SetVoiceParam {
+        instrument_slot: 0, param, ..
+    }] if *param == voice_param("drum.voices.2.decayMs")),
         "{xy:?}"
     );
     assert_eq!(runner.instruments[1], other);

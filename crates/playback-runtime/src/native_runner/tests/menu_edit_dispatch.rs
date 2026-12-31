@@ -64,8 +64,8 @@ fn rejected_edits(
                 rejected.push(format!("{key} {delta:+}: {error}"));
             }
             for command in runner.outbox.drain_audio_commands() {
-                if let Some(error) = super::pi_audio_command_rejection(&command) {
-                    rejected.push(format!("{key} {delta:+}: the Pi would drop it: {error}"));
+                if let Err(error) = crate::protocol::validate_audio_command(&command) {
+                    rejected.push(format!("{key} {delta:+}: the Pi would drop it: {error:?}"));
                 }
             }
         }

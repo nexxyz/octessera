@@ -5,6 +5,7 @@ use super::{
     NativeInstrumentSlot, Value,
 };
 use crate::protocol::RuntimeAudioCommand;
+use realtime_engine::synth::VoiceParam;
 use std::sync::Arc;
 
 impl ShapingRow {
@@ -72,8 +73,8 @@ impl NumericField {
     }
 }
 
-/// A voice that keeps every numeric row in its JSON config and takes live changes as path
-/// params: FM, Plucked, and a Drum kit's shared rows.
+/// A voice that keeps every numeric row in its JSON config: FM, Plucked, and a Drum kit's shared
+/// rows.
 #[derive(Clone, Copy)]
 pub(crate) enum JsonVoice {
     Fm,
@@ -111,30 +112,20 @@ impl JsonVoice {
             Self::Drum => Arc::make_mut(&mut instrument.drum_config),
         }
     }
+}
 
-    /// The engine command setting `field` (`fm.index`) of slot `index`.
-    pub(crate) fn command(self, index: usize, field: &str, value: f32) -> RuntimeAudioCommand {
-        let path = field.into();
-        match self {
-            Self::Fm => RuntimeAudioCommand::SetFmParam {
-                instrument_slot: index,
-                generation: 0,
-                path,
-                value,
-            },
-            Self::Pluck => RuntimeAudioCommand::SetPluckParam {
-                instrument_slot: index,
-                generation: 0,
-                path,
-                value,
-            },
-            Self::Drum => RuntimeAudioCommand::SetDrumParam {
-                instrument_slot: index,
-                voice: 0,
-                generation: 0,
-                path,
-                value,
-            },
-        }
-    }
+/// The engine command setting the live parameter `field` (`fm.index`) of slot `index`.
+pub(crate) fn voice_param_command(
+    index: usize,
+    field: &str,
+    value: f32,
+) -> Option<RuntimeAudioCommand> {
+    let param = VoiceParam::from_path(field);
+    debug_assert!(param.is_some(), "{field} is no live parameter");
+    Some(RuntimeAudioCommand::SetVoiceParam {
+        instrument_slot: index,
+        generation: 0,
+        param: param?,
+        value,
+    })
 }

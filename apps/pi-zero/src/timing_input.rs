@@ -8,6 +8,7 @@ use crate::timing_autoplay::{start_playback, AUTOPLAY_ENV};
 use playback_runtime::{
     HostMessage, NativeRunner, PlaybackRuntime, RuntimeAudioCommand, RuntimeStoreResult,
 };
+use realtime_engine::synth::{SynthParamId, VoiceParam};
 use std::time::{Duration, Instant};
 
 mod cutoff_frames;
@@ -34,18 +35,15 @@ pub(crate) struct TimingStudyEvidence {
 
 impl TimingStudyEvidence {
     pub(crate) fn record_command(&mut self, command: &RuntimeAudioCommand) {
-        let RuntimeAudioCommand::SetSynthParam {
+        let RuntimeAudioCommand::SetVoiceParam {
             instrument_slot: 0,
-            path,
+            param: VoiceParam::Synth(SynthParamId::FilterCutoffHz),
             value,
             ..
         } = command
         else {
             return;
         };
-        if path != "synth.filter.cutoffHz" {
-            return;
-        }
         self.cutoff_commands = self.cutoff_commands.saturating_add(1);
         let bits = value.to_bits();
         if self

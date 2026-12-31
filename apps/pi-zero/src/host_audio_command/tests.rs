@@ -32,10 +32,10 @@ fn pi_pluck_scalar_command_accepts_coalesced_audio_lane() {
     send_audio_command(
         Some(&audio),
         &mut momentary,
-        &RuntimeAudioCommand::SetPluckParam {
+        &RuntimeAudioCommand::SetVoiceParam {
             instrument_slot: 2,
             generation: 42,
-            path: "pluck.decayMs".into(),
+            param: realtime_engine::synth::VoiceParam::from_path("pluck.decayMs").unwrap(),
             value: 220.0,
         },
         Path::new("samples"),

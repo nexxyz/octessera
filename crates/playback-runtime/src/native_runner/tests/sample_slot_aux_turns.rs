@@ -57,7 +57,7 @@ fn an_aux_turn_on_a_slot_start_or_loop_turns_that_slot_while_another_is_shown() 
         assert!(
             commands.iter().any(|command| matches!(
                 command,
-                RuntimeAudioCommand::SetSampleBankParam { path: sent, .. } if *sent == path
+                RuntimeAudioCommand::SetVoiceParam { param, .. } if *param == voice_param(&path)
             )),
             "{key} goes live to the bank: {commands:?}"
         );

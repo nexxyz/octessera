@@ -275,7 +275,7 @@ The runtime owns musical time in the host `Instant` domain: starting internal pl
 
 ### Audio commands
 
-Desktop and board adapters hand runtime audio commands to the shared `playback_runtime::apply_runtime_audio_command` and implement only its `RuntimeAudioCommandHost` transport: engine sends, preparation-lane enqueues, and the adapter-owned momentary FX map. It runs `validate_audio_command` (slot/bus ranges, parameter paths, finite values, FX types and string params, full-config and instrument-slot parsing), checks momentary epochs, maps string-path controls into fixed native parameter IDs, and prepares momentary payloads before audio transport. Adapters prepare structural owners off-callback and preserve playback-runtime generations/epochs unchanged. Safe latest-value controls bypass preparation queues; complete configs, owner replacements, and previews use bounded preparation lanes.
+Desktop and board adapters hand runtime audio commands to the shared `playback_runtime::apply_runtime_audio_command` and implement only its `RuntimeAudioCommandHost` transport: engine sends, preparation-lane enqueues, and the adapter-owned momentary FX map. It runs `validate_audio_command` (slot/bus ranges, Drum voices, finite values, FX types and string params, full-config and instrument-slot parsing), checks momentary epochs, and prepares momentary payloads before audio transport. Adapters prepare structural owners off-callback and preserve playback-runtime generations/epochs unchanged. Safe latest-value controls bypass preparation queues; complete configs, owner replacements, and previews use bounded preparation lanes.
 
 ### Desktop audio source
 

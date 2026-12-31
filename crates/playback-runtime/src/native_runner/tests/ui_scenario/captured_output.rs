@@ -113,19 +113,21 @@ impl CapturedOutput {
         self.audio_commands.push(command.clone());
         match command {
             RuntimeAudioCommand::SetInstrumentSlot { .. } => self.set_instrument_slot_count += 1,
-            RuntimeAudioCommand::SetSynthParam { .. } => self.synth_param_count += 1,
-            RuntimeAudioCommand::SetSampleBankParam { .. } => self.sample_bank_param_count += 1,
+            RuntimeAudioCommand::SetVoiceParam {
+                param: VoiceParam::Synth(_),
+                ..
+            } => self.synth_param_count += 1,
+            RuntimeAudioCommand::SetVoiceParam {
+                param: VoiceParam::SampleBank(_),
+                ..
+            } => self.sample_bank_param_count += 1,
             RuntimeAudioCommand::MomentaryFxStart { .. } => self.momentary_fx_start_count += 1,
             RuntimeAudioCommand::MomentaryFxStop { .. } => self.momentary_fx_stop_count += 1,
             RuntimeAudioCommand::SetAudioConfig { .. }
             | RuntimeAudioCommand::SetDspConfig { .. }
             | RuntimeAudioCommand::SetMasterVolume { .. }
             | RuntimeAudioCommand::SetInstrumentMixer { .. }
-            | RuntimeAudioCommand::SetFmParam { .. }
-            | RuntimeAudioCommand::SetPluckParam { .. }
-            | RuntimeAudioCommand::SetVibratoParam { .. }
-            | RuntimeAudioCommand::SetGlideUnisonParam { .. }
-            | RuntimeAudioCommand::SetDrumParam { .. }
+            | RuntimeAudioCommand::SetVoiceParam { .. }
             | RuntimeAudioCommand::SetFxBusMixer { .. }
             | RuntimeAudioCommand::SetFxBusParam { .. }
             | RuntimeAudioCommand::SetFxBusSlot { .. }

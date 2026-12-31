@@ -62,13 +62,10 @@ pub use fx_kind::fx_listens_to_source;
 pub use fx_param::{FxParamId, FxParamMutation};
 pub use fx_params::{fx_param_saved_range, MOD_DELAY_MAX_MS};
 pub use note_glide::{GlideConfig, GlideMode, GLIDE_TIME_MS_MAX};
-pub use param_path_validation::{
-    validate_fm_param_path, validate_fx_type, validate_momentary_fx_type,
-    validate_pluck_param_path, validate_sample_bank_param_path, validate_synth_param_path,
-};
+pub use param_path_validation::{validate_fx_type, validate_momentary_fx_type};
 pub use scalar_param::{
     DrumParamId, FmParamId, GlideUnisonParamId, PluckParamId, SampleBankParamId, SampleSlotField,
-    ScalarMutation, SynthParamId, VibratoParamId,
+    ScalarMutation, SynthParamId, VibratoParamId, VoiceParam,
 };
 pub use signal_tap::{master_signal_tap, SignalListener, SignalSet, SignalSource, SignalTap};
 pub use slot_bend::{

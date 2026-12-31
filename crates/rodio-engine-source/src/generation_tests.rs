@@ -4,7 +4,7 @@ use realtime_engine::synth::{
     prepare_instrument_slot_config, DrumConfig, DrumParamId, FmConfig, FmParamId, FxBusConfig,
     FxBusSlotConfig, FxParamId, InstrumentSlotConfig, InstrumentsConfig, MasterFxConfig,
     MixerConfig, PluckConfig, PluckParamId, SampleBankConfig, SampleBankParamId, SynthParamId,
-    DEFAULT_PAN_POSITIONS,
+    VoiceParam, DEFAULT_PAN_POSITIONS,
 };
 use std::collections::BTreeMap;
 
@@ -86,38 +86,40 @@ fn run_sequence(
 }
 
 fn instrument_scalar(generation: u64) -> EngineEvent {
-    EngineEvent::SetSynthParam {
+    EngineEvent::SetVoiceParam {
         instrument_slot: 0,
         generation,
-        param: SynthParamId::AmpGainPct,
+        param: VoiceParam::Synth(SynthParamId::AmpGainPct),
         value: 60.0,
     }
 }
 
 fn fm_scalar(generation: u64) -> EngineEvent {
-    EngineEvent::SetFmParam {
+    EngineEvent::SetVoiceParam {
         instrument_slot: 0,
         generation,
-        param: FmParamId::Index,
+        param: VoiceParam::Fm(FmParamId::Index),
         value: 73.0,
     }
 }
 
 fn pluck_scalar(generation: u64) -> EngineEvent {
-    EngineEvent::SetPluckParam {
+    EngineEvent::SetVoiceParam {
         instrument_slot: 0,
         generation,
-        param: PluckParamId::DecayMs,
+        param: VoiceParam::Pluck(PluckParamId::DecayMs),
         value: 250.0,
     }
 }
 
 fn drum_scalar(generation: u64) -> EngineEvent {
-    EngineEvent::SetDrumParam {
+    EngineEvent::SetVoiceParam {
         instrument_slot: 0,
-        voice: 3,
         generation,
-        param: DrumParamId::DecayMs,
+        param: VoiceParam::Drum {
+            voice: 3,
+            param: DrumParamId::DecayMs,
+        },
         value: 320.0,
     }
 }
@@ -192,10 +194,10 @@ fn fm_instrument_generation_rejects_stale_scalar_after_replacement() {
 }
 
 fn sample_scalar(generation: u64) -> EngineEvent {
-    EngineEvent::SetSampleBankParam {
+    EngineEvent::SetVoiceParam {
         instrument_slot: 0,
         generation,
-        param: SampleBankParamId::AmpGainPct,
+        param: VoiceParam::SampleBank(SampleBankParamId::AmpGainPct),
         value: 60.0,
     }
 }

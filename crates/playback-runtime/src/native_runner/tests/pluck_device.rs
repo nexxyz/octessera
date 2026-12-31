@@ -9,9 +9,9 @@ fn assert_scalar(messages: &[RunnerMessage], path: &str) {
         })
         .collect::<Vec<_>>();
     assert!(
-        matches!(&commands[..], [RuntimeAudioCommand::SetPluckParam {
-        instrument_slot: 0, path: actual, ..
-    }] if actual == path),
+        matches!(&commands[..], [RuntimeAudioCommand::SetVoiceParam {
+        instrument_slot: 0, param, ..
+    }] if *param == voice_param(path)),
         "{path}: {commands:?}"
     );
 }
@@ -163,9 +163,9 @@ fn pluck_held_xy_edit_takes_over_and_pick_position_is_next_pluck_only() {
         })
         .collect::<Vec<_>>();
     assert!(
-        matches!(&commands[..], [RuntimeAudioCommand::SetPluckParam {
-        instrument_slot: 0, path, value, ..
-    }] if path == "pluck.brightnessPct" && *value == edited as f32),
+        matches!(&commands[..], [RuntimeAudioCommand::SetVoiceParam {
+        instrument_slot: 0, param, value, ..
+    }] if *param == voice_param("pluck.brightnessPct") && *value == edited as f32),
         "{commands:?}"
     );
     runner.set_param_binding_target("xy:x", None);
@@ -217,9 +217,9 @@ fn pluck_live_lfo_targets_recompose_as_scalars_without_ring_replacement_commands
         });
         runner.recompose_lfo_audio(false).unwrap();
         assert!(
-            matches!(&runner.outbox.drain_audio_commands()[..], [RuntimeAudioCommand::SetPluckParam {
-            instrument_slot: 0, path, ..
-        }] if path == &format!("pluck.{field}"))
+            matches!(&runner.outbox.drain_audio_commands()[..], [RuntimeAudioCommand::SetVoiceParam {
+            instrument_slot: 0, param, ..
+        }] if *param == voice_param(&format!("pluck.{field}")))
         );
         runner.link_lfos[0].enabled = false;
         runner.recompose_lfo_audio(false).unwrap();
@@ -229,8 +229,9 @@ fn pluck_live_lfo_targets_recompose_as_scalars_without_ring_replacement_commands
             .iter()
             .all(|command| matches!(
                 command,
-                RuntimeAudioCommand::SetPluckParam {
+                RuntimeAudioCommand::SetVoiceParam {
                     instrument_slot: 0,
+                    param: VoiceParam::Pluck(_),
                     ..
                 }
             )));

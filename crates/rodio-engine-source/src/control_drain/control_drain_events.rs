@@ -1,7 +1,7 @@
 use super::{ControlDrain, DrainedControlEvents, EngineEvent, SynthEngine};
 use crate::latest_controls::{decode_dsp_config, decode_voice_mode, LatestKey};
 use realtime_engine::synth::{
-    BUS_COUNT, BUS_SLOTS_PER_BUS, GLOBAL_FX_SLOT_COUNT, INSTRUMENT_SLOT_COUNT,
+    VoiceParam, BUS_COUNT, BUS_SLOTS_PER_BUS, GLOBAL_FX_SLOT_COUNT, INSTRUMENT_SLOT_COUNT,
 };
 
 impl<'a> ControlDrain<'a> {
@@ -164,13 +164,7 @@ impl<'a> ControlDrain<'a> {
             | EngineEvent::SetVoiceStealingMode { .. }
             | EngineEvent::SetInstrumentMixer { .. }
             | EngineEvent::SetFxBusMixer { .. }
-            | EngineEvent::SetSynthParam { .. }
-            | EngineEvent::SetFmParam { .. }
-            | EngineEvent::SetPluckParam { .. }
-            | EngineEvent::SetDrumParam { .. }
-            | EngineEvent::SetSampleBankParam { .. }
-            | EngineEvent::SetVibratoParam { .. }
-            | EngineEvent::SetGlideUnisonParam { .. }
+            | EngineEvent::SetVoiceParam { .. }
             | EngineEvent::SetFxBusParam { .. }
             | EngineEvent::SetGlobalFxParam { .. }
             | EngineEvent::MomentaryFxUpdate(_)
@@ -221,15 +215,12 @@ impl<'a> ControlDrain<'a> {
             LatestKey::MasterVolume | LatestKey::DspConfig | LatestKey::VoiceStealingMode => {
                 Some(self.generations.full)
             }
+            LatestKey::VoiceParam(slot, VoiceParam::SampleBank(_)) => {
+                Some(self.generations.sample[slot])
+            }
             LatestKey::InstrumentVolume(slot)
             | LatestKey::InstrumentPan(slot)
-            | LatestKey::SynthParam(slot, _)
-            | LatestKey::FmParam(slot, _)
-            | LatestKey::PluckParam(slot, _)
-            | LatestKey::VibratoParam(slot, _)
-            | LatestKey::GlideUnisonParam(slot, _) => Some(self.generations.instrument[slot]),
-            LatestKey::DrumParam(slot, _, _) => Some(self.generations.instrument[slot]),
-            LatestKey::SampleBankParam(slot, _) => Some(self.generations.sample[slot]),
+            | LatestKey::VoiceParam(slot, _) => Some(self.generations.instrument[slot]),
             LatestKey::FxBusVolume(bus) | LatestKey::FxBusPan(bus) => {
                 Some(self.generations.bus_mixer[bus])
             }
@@ -276,26 +267,8 @@ impl<'a> ControlDrain<'a> {
             LatestKey::FxBusPan(bus) => {
                 engine.set_fx_bus_mixer(bus, Some(candidate.value as usize), None);
             }
-            LatestKey::SynthParam(slot, param) => {
-                engine.set_synth_param_typed(slot, param, value);
-            }
-            LatestKey::FmParam(slot, param) => {
-                engine.set_fm_param_typed(slot, param, value);
-            }
-            LatestKey::PluckParam(slot, param) => {
-                engine.set_pluck_param_typed(slot, param, value);
-            }
-            LatestKey::DrumParam(slot, voice, param) => {
-                engine.set_drum_param_typed(slot, voice as u8, param, value);
-            }
-            LatestKey::SampleBankParam(slot, param) => {
-                engine.set_sample_bank_param_typed(slot, param, value);
-            }
-            LatestKey::VibratoParam(slot, param) => {
-                engine.set_vibrato_param(slot, param, value);
-            }
-            LatestKey::GlideUnisonParam(slot, param) => {
-                engine.set_glide_unison_param(slot, param, value);
+            LatestKey::VoiceParam(slot, param) => {
+                engine.set_voice_param(slot, param, value);
             }
             LatestKey::FxBusParam(bus, slot, param) => {
                 engine.set_fx_bus_param(bus, slot, param, value);

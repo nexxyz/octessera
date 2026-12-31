@@ -121,7 +121,11 @@ fn json_at<'a>(value: &'a Value, path: &[&str]) -> &'a Value {
 
 fn synth_command_value(command: Option<RuntimeAudioCommand>) -> Option<f32> {
     match command? {
-        RuntimeAudioCommand::SetSynthParam { value, .. } => Some(value),
+        RuntimeAudioCommand::SetVoiceParam {
+            value,
+            param: VoiceParam::Synth(_),
+            ..
+        } => Some(value),
         other => panic!("unexpected command {other:?}"),
     }
 }

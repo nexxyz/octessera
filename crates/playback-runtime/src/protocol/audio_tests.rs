@@ -1,5 +1,6 @@
 use super::*;
 use crate::DspRuntimeConfig;
+use realtime_engine::synth::VoiceParam;
 use serde_json::json;
 use std::collections::BTreeMap;
 
@@ -81,16 +82,16 @@ fn every_runtime_audio_command_round_trips_through_json() {
             pan_pos: Some(12),
             volume_pct: Some(66.0),
         },
-        RuntimeAudioCommand::SetSynthParam {
+        RuntimeAudioCommand::SetVoiceParam {
             instrument_slot: 3,
             generation: 1,
-            path: "synth.filter.cutoffHz".into(),
+            param: VoiceParam::from_path("synth.filter.cutoffHz").unwrap(),
             value: 440.0,
         },
-        RuntimeAudioCommand::SetSampleBankParam {
+        RuntimeAudioCommand::SetVoiceParam {
             instrument_slot: 4,
             generation: 1,
-            path: "sample.tuneSemis".into(),
+            param: VoiceParam::from_path("sample.tuneSemis").unwrap(),
             value: 2.0,
         },
         RuntimeAudioCommand::SetFxBusParam {

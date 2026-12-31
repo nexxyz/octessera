@@ -3,8 +3,8 @@ use realtime_engine::synth::{
     FreezeParams, FxParamId, GlideUnisonParamId, MomentaryFxParams, OctaveSweepParams,
     PitchShiftParams, PluckParamId, PreparedMomentaryFxUpdate, ReverseParams, SampleBankParamId,
     StutterParams, SyncedLen, SynthParamId, TapeStopParams, TranceGateParams, VibratoParamId,
-    VoiceStealingMode, WashParams, WorkerWarningThreshold, BUS_COUNT, BUS_SLOTS_PER_BUS,
-    GLOBAL_FX_SLOT_COUNT, INSTRUMENT_SLOT_COUNT,
+    VoiceParam, VoiceStealingMode, WashParams, WorkerWarningThreshold, BUS_COUNT,
+    BUS_SLOTS_PER_BUS, GLOBAL_FX_SLOT_COUNT, INSTRUMENT_SLOT_COUNT,
 };
 
 pub(super) const MASTER_CELL: usize = 0;
@@ -46,13 +46,7 @@ pub(super) enum LatestKey {
     InstrumentPan(usize),
     FxBusVolume(usize),
     FxBusPan(usize),
-    SynthParam(usize, SynthParamId),
-    FmParam(usize, FmParamId),
-    PluckParam(usize, PluckParamId),
-    DrumParam(usize, usize, DrumParamId),
-    SampleBankParam(usize, SampleBankParamId),
-    VibratoParam(usize, VibratoParamId),
-    GlideUnisonParam(usize, GlideUnisonParamId),
+    VoiceParam(usize, VoiceParam),
     FxBusParam(usize, usize, FxParamId),
     GlobalFxParam(usize, FxParamId),
     MomentaryUpdate(usize),
@@ -90,55 +84,39 @@ pub(super) fn key_for_cell(index: usize) -> LatestKey {
         return LatestKey::FxBusPan(index - FX_BUS_PAN_START);
     }
     if index < FM_START {
-        let offset = index - SYNTH_START;
-        return LatestKey::SynthParam(
-            offset / SynthParamId::ALL.len(),
-            SynthParamId::ALL[offset % SynthParamId::ALL.len()],
-        );
+        return voice_key(index - SYNTH_START, &SynthParamId::ALL, VoiceParam::Synth);
     }
     if index < PLUCK_START {
-        let offset = index - FM_START;
-        return LatestKey::FmParam(
-            offset / FmParamId::ALL.len(),
-            FmParamId::ALL[offset % FmParamId::ALL.len()],
-        );
+        return voice_key(index - FM_START, &FmParamId::ALL, VoiceParam::Fm);
     }
     if index < DRUM_START {
-        let offset = index - PLUCK_START;
-        return LatestKey::PluckParam(
-            offset / PluckParamId::ALL.len(),
-            PluckParamId::ALL[offset % PluckParamId::ALL.len()],
-        );
+        return voice_key(index - PLUCK_START, &PluckParamId::ALL, VoiceParam::Pluck);
     }
     if index < SAMPLE_START {
         let offset = index - DRUM_START;
-        let per_slot = 8 * DrumParamId::ALL.len();
-        return LatestKey::DrumParam(
-            offset / per_slot,
-            (offset % per_slot) / DrumParamId::ALL.len(),
-            DrumParamId::ALL[offset % DrumParamId::ALL.len()],
+        let kit_voice = offset / DrumParamId::ALL.len();
+        return LatestKey::VoiceParam(
+            kit_voice / 8,
+            VoiceParam::Drum {
+                voice: (kit_voice % 8) as u8,
+                param: DrumParamId::ALL[offset % DrumParamId::ALL.len()],
+            },
         );
     }
     if index < VIBRATO_START {
         let offset = index - SAMPLE_START;
-        return LatestKey::SampleBankParam(
-            offset / SampleBankParamId::ALL.len(),
-            SampleBankParamId::ALL[offset % SampleBankParamId::ALL.len()],
-        );
+        return voice_key(offset, &SampleBankParamId::ALL, VoiceParam::SampleBank);
     }
     if index < GLIDE_UNISON_START {
-        let offset = index - VIBRATO_START;
-        return LatestKey::VibratoParam(
-            offset / VibratoParamId::ALL.len(),
-            VibratoParamId::ALL[offset % VibratoParamId::ALL.len()],
+        return voice_key(
+            index - VIBRATO_START,
+            &VibratoParamId::ALL,
+            VoiceParam::Vibrato,
         );
     }
     if index < BUS_FX_START {
         let offset = index - GLIDE_UNISON_START;
-        return LatestKey::GlideUnisonParam(
-            offset / GlideUnisonParamId::ALL.len(),
-            GlideUnisonParamId::ALL[offset % GlideUnisonParamId::ALL.len()],
-        );
+        return voice_key(offset, &GlideUnisonParamId::ALL, VoiceParam::GlideUnison);
     }
     if index < GLOBAL_FX_START {
         let offset = index - BUS_FX_START;
@@ -157,6 +135,11 @@ pub(super) fn key_for_cell(index: usize) -> LatestKey {
     )
 }
 
+/// The key of cell `offset` among a voice family's, which has every one of `ids` for each slot.
+fn voice_key<T: Copy>(offset: usize, ids: &[T], family: fn(T) -> VoiceParam) -> LatestKey {
+    LatestKey::VoiceParam(offset / ids.len(), family(ids[offset % ids.len()]))
+}
+
 pub(super) fn cell_for_key(key: LatestKey) -> usize {
     match key {
         LatestKey::MasterVolume => MASTER_CELL,
@@ -166,52 +149,32 @@ pub(super) fn cell_for_key(key: LatestKey) -> usize {
         LatestKey::InstrumentPan(slot) => INSTRUMENT_PAN_START + slot,
         LatestKey::FxBusVolume(bus) => FX_BUS_VOLUME_START + bus,
         LatestKey::FxBusPan(bus) => FX_BUS_PAN_START + bus,
-        LatestKey::SynthParam(slot, param) => synth_cell(slot, param),
-        LatestKey::FmParam(slot, param) => fm_cell(slot, param),
-        LatestKey::PluckParam(slot, param) => pluck_cell(slot, param),
-        LatestKey::DrumParam(slot, voice, param) => drum_cell(slot, voice, param),
-        LatestKey::SampleBankParam(slot, param) => sample_cell(slot, param),
-        LatestKey::VibratoParam(slot, param) => vibrato_cell(slot, param),
-        LatestKey::GlideUnisonParam(slot, param) => glide_unison_cell(slot, param),
+        LatestKey::VoiceParam(slot, param) => voice_cell(slot, param),
         LatestKey::FxBusParam(bus, slot, param) => bus_fx_cell(bus, slot, param),
         LatestKey::GlobalFxParam(slot, param) => global_fx_cell(slot, param),
         LatestKey::MomentaryUpdate(_) => unreachable!(),
     }
 }
 
-pub(super) fn synth_cell(slot: usize, param: SynthParamId) -> usize {
-    SYNTH_START + slot.min(INSTRUMENT_SLOT_COUNT - 1) * SynthParamId::ALL.len() + param as usize
-}
-
-pub(super) fn fm_cell(slot: usize, param: FmParamId) -> usize {
-    FM_START + slot.min(INSTRUMENT_SLOT_COUNT - 1) * FmParamId::ALL.len() + param as usize
-}
-
-pub(super) fn pluck_cell(slot: usize, param: PluckParamId) -> usize {
-    PLUCK_START + slot.min(INSTRUMENT_SLOT_COUNT - 1) * PluckParamId::ALL.len() + param as usize
-}
-
-pub(super) fn drum_cell(slot: usize, voice: usize, param: DrumParamId) -> usize {
-    DRUM_START
-        + slot.min(INSTRUMENT_SLOT_COUNT - 1) * 8 * DrumParamId::ALL.len()
-        + voice.min(7) * DrumParamId::ALL.len()
-        + param as usize
-}
-
-pub(super) fn sample_cell(slot: usize, param: SampleBankParamId) -> usize {
-    SAMPLE_START
-        + slot.min(INSTRUMENT_SLOT_COUNT - 1) * SampleBankParamId::ALL.len()
-        + param as usize
-}
-
-pub(super) fn vibrato_cell(slot: usize, param: VibratoParamId) -> usize {
-    VIBRATO_START + slot.min(INSTRUMENT_SLOT_COUNT - 1) * VibratoParamId::ALL.len() + param as usize
-}
-
-pub(super) fn glide_unison_cell(slot: usize, param: GlideUnisonParamId) -> usize {
-    GLIDE_UNISON_START
-        + slot.min(INSTRUMENT_SLOT_COUNT - 1) * GlideUnisonParamId::ALL.len()
-        + param as usize
+pub(super) fn voice_cell(slot: usize, param: VoiceParam) -> usize {
+    let (start, per_slot, offset) = match param {
+        VoiceParam::Synth(id) => (SYNTH_START, SynthParamId::ALL.len(), id as usize),
+        VoiceParam::Fm(id) => (FM_START, FmParamId::ALL.len(), id as usize),
+        VoiceParam::Pluck(id) => (PLUCK_START, PluckParamId::ALL.len(), id as usize),
+        VoiceParam::Drum { voice, param } => (
+            DRUM_START,
+            8 * DrumParamId::ALL.len(),
+            usize::from(voice.min(7)) * DrumParamId::ALL.len() + param as usize,
+        ),
+        VoiceParam::SampleBank(id) => (SAMPLE_START, SampleBankParamId::ALL.len(), id as usize),
+        VoiceParam::Vibrato(id) => (VIBRATO_START, VibratoParamId::ALL.len(), id as usize),
+        VoiceParam::GlideUnison(id) => (
+            GLIDE_UNISON_START,
+            GlideUnisonParamId::ALL.len(),
+            id as usize,
+        ),
+    };
+    start + slot.min(INSTRUMENT_SLOT_COUNT - 1) * per_slot + offset
 }
 
 pub(super) fn bus_fx_cell(bus: usize, slot: usize, param: FxParamId) -> usize {

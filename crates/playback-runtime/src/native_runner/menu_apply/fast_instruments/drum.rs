@@ -1,5 +1,4 @@
 use super::super::super::{drum_config, NativeRunner};
-use crate::protocol::RuntimeAudioCommand;
 use serde_json::{json, Value};
 use std::sync::Arc;
 
@@ -87,13 +86,7 @@ fn apply_drum_voice_numeric(
     if current.get(param).and_then(Value::as_i64) != Some(i64::from(value)) {
         current.as_object_mut()?.insert(param.into(), json!(value));
         if !runner.rebase_and_recompose_modulation_key(key) {
-            runner.queue_audio_command(RuntimeAudioCommand::SetDrumParam {
-                instrument_slot: slot,
-                voice: voice as u8,
-                generation: 0,
-                path: format!("drum.{param}"),
-                value: value as f32,
-            });
+            runner.queue_voice_param(slot, field, value as f32);
         }
         runner.mark_fast_autosave_dirty();
     }

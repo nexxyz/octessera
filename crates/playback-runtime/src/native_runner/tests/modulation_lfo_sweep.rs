@@ -43,18 +43,12 @@ fn target_value(command: &RuntimeAudioCommand, target: &str) -> Option<f32> {
             volume_pct: Some(volume),
             ..
         } if Some(*instrument_slot) == index && field == "mixer.volume" => Some(*volume),
-        RuntimeAudioCommand::SetSynthParam {
+        RuntimeAudioCommand::SetVoiceParam {
             instrument_slot,
-            path,
+            param,
             value,
             ..
-        }
-        | RuntimeAudioCommand::SetSampleBankParam {
-            instrument_slot,
-            path,
-            value,
-            ..
-        } if Some(*instrument_slot) == index && path == field => Some(*value),
+        } if Some(*instrument_slot) == index && *param == voice_param(field) => Some(*value),
         _ => None,
     }
 }

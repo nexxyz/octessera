@@ -4,11 +4,9 @@ use super::runtime_error::{
 };
 use crate::is_valid_fx_string_param;
 use realtime_engine::synth::{
-    normalize_audio_config, normalize_instrument_slot_config, validate_fm_param_path,
-    validate_fx_type, validate_momentary_fx_type, validate_pluck_param_path,
-    validate_sample_bank_param_path, validate_synth_param_path, DrumParamId, GlideUnisonParamId,
-    VibratoParamId, BUS_COUNT, BUS_SLOTS_PER_BUS, GLOBAL_FX_SLOT_COUNT, INSTRUMENT_SLOT_COUNT,
-    SAMPLE_SLOTS_PER_INSTRUMENT,
+    normalize_audio_config, normalize_instrument_slot_config, validate_fx_type,
+    validate_momentary_fx_type, VoiceParam, BUS_COUNT, BUS_SLOTS_PER_BUS, GLOBAL_FX_SLOT_COUNT,
+    INSTRUMENT_SLOT_COUNT, SAMPLE_SLOTS_PER_INSTRUMENT,
 };
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -32,85 +30,19 @@ pub fn validate_audio_command(command: &RuntimeAudioCommand) -> Result<(), Runti
             }
             normalize_instrument_slot_config(config).map_err(invalid_audio_command)?;
         }
-        RuntimeAudioCommand::SetSynthParam {
+        RuntimeAudioCommand::SetVoiceParam {
             instrument_slot,
-            path,
+            param,
             value,
             ..
         } => {
             validate_instrument_slot(*instrument_slot)?;
-            validate_synth_param_path(path).map_err(invalid_audio_command)?;
-            ensure_finite(*value, "synth parameter")?;
-        }
-        RuntimeAudioCommand::SetFmParam {
-            instrument_slot,
-            path,
-            value,
-            ..
-        } => {
-            validate_instrument_slot(*instrument_slot)?;
-            validate_fm_param_path(path).map_err(invalid_audio_command)?;
-            ensure_finite(*value, "FM parameter")?;
-        }
-        RuntimeAudioCommand::SetPluckParam {
-            instrument_slot,
-            path,
-            value,
-            ..
-        } => {
-            validate_instrument_slot(*instrument_slot)?;
-            validate_pluck_param_path(path).map_err(invalid_audio_command)?;
-            ensure_finite(*value, "Plucked parameter")?;
-        }
-        RuntimeAudioCommand::SetDrumParam {
-            instrument_slot,
-            voice,
-            path,
-            value,
-            ..
-        } => {
-            validate_instrument_slot(*instrument_slot)?;
-            let param = DrumParamId::from_path(path).ok_or_else(|| {
-                invalid_audio_command(format!("unsupported Drum parameter path `{path}`"))
-            })?;
-            if *voice >= 8 || (!param.is_voice_param() && *voice != 0) {
-                return Err(invalid_audio_command(format!("invalid Drum voice {voice}")));
+            if let VoiceParam::Drum { voice, param } = param {
+                if *voice >= 8 || (!param.is_voice_param() && *voice != 0) {
+                    return Err(invalid_audio_command(format!("invalid Drum voice {voice}")));
+                }
             }
-            ensure_finite(*value, "Drum parameter")?;
-        }
-        RuntimeAudioCommand::SetSampleBankParam {
-            instrument_slot,
-            path,
-            value,
-            ..
-        } => {
-            validate_instrument_slot(*instrument_slot)?;
-            validate_sample_bank_param_path(path).map_err(invalid_audio_command)?;
-            ensure_finite(*value, "sample parameter")?;
-        }
-        RuntimeAudioCommand::SetVibratoParam {
-            instrument_slot,
-            path,
-            value,
-            ..
-        } => {
-            validate_instrument_slot(*instrument_slot)?;
-            VibratoParamId::from_path(path).ok_or_else(|| {
-                invalid_audio_command(format!("unsupported Vibrato parameter path `{path}`"))
-            })?;
-            ensure_finite(*value, "Vibrato parameter")?;
-        }
-        RuntimeAudioCommand::SetGlideUnisonParam {
-            instrument_slot,
-            path,
-            value,
-            ..
-        } => {
-            validate_instrument_slot(*instrument_slot)?;
-            GlideUnisonParamId::from_path(path).ok_or_else(|| {
-                invalid_audio_command(format!("unsupported Glide or Unison path `{path}`"))
-            })?;
-            ensure_finite(*value, "Glide or Unison parameter")?;
+            ensure_finite(*value, "voice parameter")?;
         }
         RuntimeAudioCommand::SetFxBusSlot {
             bus_index,

@@ -12,7 +12,7 @@ const FIELDS: [&str; 5] = [
     "maxVoices",
 ];
 
-fn glide_unison_commands(messages: &[RunnerMessage]) -> Vec<(usize, String, f32)> {
+fn glide_unison_commands(messages: &[RunnerMessage]) -> Vec<(usize, VoiceParam, f32)> {
     messages
         .iter()
         .filter_map(|message| match message {
@@ -21,12 +21,12 @@ fn glide_unison_commands(messages: &[RunnerMessage]) -> Vec<(usize, String, f32)
         })
         .flatten()
         .filter_map(|command| match command {
-            RuntimeAudioCommand::SetGlideUnisonParam {
+            RuntimeAudioCommand::SetVoiceParam {
                 instrument_slot,
-                path,
+                param,
                 value,
                 ..
-            } => Some((*instrument_slot, path.clone(), *value)),
+            } => Some((*instrument_slot, *param, *value)),
             _ => None,
         })
         .collect()
@@ -88,7 +88,7 @@ fn device_edits_send_the_engine_each_value_and_save_it() {
             .unwrap_or(f64::from(u8::from(settings.legato)));
         assert_eq!(
             glide_unison_commands(&messages),
-            [(1, field.to_string(), stored as f32)],
+            [(1, voice_param(field), stored as f32)],
             "{field}"
         );
     }
@@ -157,12 +157,12 @@ fn every_row_is_a_binding_target_time_and_detune_numeric_voices_max_voices_and_m
     }
     assert!(matches!(
         instrument_modulation_audio_command(2, "unison.detuneCents", &json!(22.5)),
-        Some(RuntimeAudioCommand::SetGlideUnisonParam { instrument_slot: 2, path, value, .. })
-            if path == "unison.detuneCents" && value == 22.5
+        Some(RuntimeAudioCommand::SetVoiceParam { instrument_slot: 2, param, value, .. })
+            if param == voice_param("unison.detuneCents") && value == 22.5
     ));
     assert!(matches!(
         instrument_modulation_audio_command(2, "glide.mode", &json!("legato")),
-        Some(RuntimeAudioCommand::SetGlideUnisonParam { value, .. }) if value == 1.0
+        Some(RuntimeAudioCommand::SetVoiceParam { value, param: VoiceParam::GlideUnison(_), .. }) if value == 1.0
     ));
 
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
@@ -183,7 +183,7 @@ fn every_row_is_a_binding_target_time_and_detune_numeric_voices_max_voices_and_m
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.recompose_lfo_audio(false).unwrap();
     assert!(
-        matches!(&runner.outbox.drain_audio_commands()[..], [RuntimeAudioCommand::SetGlideUnisonParam { instrument_slot: 0, path, .. }] if path == "glide.timeMs")
+        matches!(&runner.outbox.drain_audio_commands()[..], [RuntimeAudioCommand::SetVoiceParam { instrument_slot: 0, param, .. }] if *param == voice_param("glide.timeMs"))
     );
 }
 

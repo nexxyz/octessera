@@ -108,18 +108,9 @@ pub(super) fn apply_composed_audio_commands(
         };
         if let Endpoint::InstrumentParameter { index, field } = &endpoint {
             if !application.changed_keys.is_empty()
-                && commands.iter().any(|command| {
-                    matches!(
-                        command,
-                        RuntimeAudioCommand::SetSynthParam { .. }
-                            | RuntimeAudioCommand::SetFmParam { .. }
-                            | RuntimeAudioCommand::SetPluckParam { .. }
-                            | RuntimeAudioCommand::SetDrumParam { .. }
-                            | RuntimeAudioCommand::SetSampleBankParam { .. }
-                            | RuntimeAudioCommand::SetVibratoParam { .. }
-                            | RuntimeAudioCommand::SetGlideUnisonParam { .. }
-                    )
-                })
+                && commands
+                    .iter()
+                    .any(|command| matches!(command, RuntimeAudioCommand::SetVoiceParam { .. }))
             {
                 composed_keys.insert(format!("instruments.{index}.{field}"));
             }

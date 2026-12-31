@@ -88,19 +88,11 @@ pub(super) fn assert_modulated_rows_reach_the_engine(
             )
         });
         assert!(!reloads, "{key}: {commands:?}");
-        let sent = commands.iter().any(|command| match command {
-            RuntimeAudioCommand::SetFmParam { path, .. }
-            | RuntimeAudioCommand::SetPluckParam { path, .. }
-            | RuntimeAudioCommand::SetDrumParam { path, .. }
-            | RuntimeAudioCommand::SetSampleBankParam { path, .. } => {
-                path.rsplit('.').next() == field.rsplit('.').next()
-            }
-            _ => false,
+        let sent = commands.iter().any(|command| {
+            matches!(command, RuntimeAudioCommand::SetVoiceParam { param, .. }
+                if *param == voice_param(field))
         });
         assert!(sent, "{key}: {commands:?}");
-        assert!(commands
-            .iter()
-            .all(|command| pi_audio_command_rejection(command).is_none()));
     }
 }
 
@@ -258,16 +250,13 @@ fn modulated_sampler_follows_stay_in_the_runner_and_slot_rows_go_live_to_the_ban
             .any(|command| matches!(command, RuntimeAudioCommand::SetInstrumentSlot { .. }));
         assert!(!reloads, "{key}: {commands:?}");
         let live = commands.iter().any(|command| {
-            matches!(command, RuntimeAudioCommand::SetSampleBankParam { path, .. } if path == *field)
+            matches!(command, RuntimeAudioCommand::SetVoiceParam { param, .. } if VoiceParam::from_path(field) == Some(*param))
         });
         assert_eq!(
             live,
             field.starts_with("sample.slots."),
             "{key}: {commands:?}"
         );
-        assert!(commands
-            .iter()
-            .all(|command| pi_audio_command_rejection(command).is_none()));
     }
     for (field, value) in [
         ("sample.slots.0.startPct", "40"),
@@ -285,7 +274,7 @@ fn modulated_sampler_follows_stay_in_the_runner_and_slot_rows_go_live_to_the_ban
         runner.apply_or_schedule_menu_key(&key).unwrap();
         let commands = runner.outbox.drain_audio_commands();
         assert!(
-            matches!(&commands[..], [RuntimeAudioCommand::SetSampleBankParam { path, .. }] if path == field),
+            matches!(&commands[..], [RuntimeAudioCommand::SetVoiceParam { param, .. }] if *param == voice_param(field)),
             "a menu or Aux turn on {key} goes live too: {commands:?}"
         );
     }
@@ -316,8 +305,8 @@ fn a_live_sample_loop_sends_off_unless_the_note_mode_is_hold() {
     let key = "instruments.0.sample.slots.0.loop";
     let sent = |commands: &[RuntimeAudioCommand]| {
         commands.iter().find_map(|command| match command {
-            RuntimeAudioCommand::SetSampleBankParam { path, value, .. }
-                if path == "sample.slots.0.loop" =>
+            RuntimeAudioCommand::SetVoiceParam { param, value, .. }
+                if *param == voice_param("sample.slots.0.loop") =>
             {
                 Some(*value)
             }
@@ -446,8 +435,8 @@ fn sampler_filter_and_envelope_rows_follow_cc_and_aux_turns_and_reach_the_bank_l
         runner.apply_or_schedule_menu_key(&key).unwrap();
         let commands = runner.outbox.drain_audio_commands();
         assert!(
-            matches!(&commands[..], [RuntimeAudioCommand::SetSampleBankParam { path, value, .. }]
-                if path == field && *value == edited as f32),
+            matches!(&commands[..], [RuntimeAudioCommand::SetVoiceParam { param, value, .. }]
+                if *param == voice_param(field) && *value == edited as f32),
             "a menu edit of {key} goes live too: {commands:?}"
         );
     }

@@ -2,14 +2,14 @@ use super::*;
 
 #[test]
 fn pluck_outbox_scalar_serde_and_replacement_generation() {
-    let param = |value| RuntimeAudioCommand::SetPluckParam {
+    let param = |value| RuntimeAudioCommand::SetVoiceParam {
         instrument_slot: 0,
         generation: 0,
-        path: "pluck.pickPositionPct".into(),
+        param: voice_param("pluck.pickPositionPct"),
         value,
     };
     let value = serde_json::to_value(param(26.0)).unwrap();
-    assert_eq!(value["type"], "set_pluck_param");
+    assert_eq!(value["type"], "set_voice_param");
     assert_eq!(value["instrumentSlot"], 0);
     assert_eq!(
         serde_json::from_value::<RuntimeAudioCommand>(value).unwrap(),
@@ -20,9 +20,10 @@ fn pluck_outbox_scalar_serde_and_replacement_generation() {
     outbox.push_audio_command(param(27.0));
     assert!(matches!(
         &outbox.drain_audio_commands()[..],
-        [RuntimeAudioCommand::SetPluckParam {
+        [RuntimeAudioCommand::SetVoiceParam {
             value: 27.0,
             generation: 0,
+            param: VoiceParam::Pluck(_),
             ..
         }]
     ));
@@ -39,7 +40,11 @@ fn pluck_outbox_scalar_serde_and_replacement_generation() {
     outbox.push_audio_command(param(29.0));
     assert!(matches!(
         &outbox.drain_audio_commands()[..],
-        [RuntimeAudioCommand::SetPluckParam { generation: 1, .. }]
+        [RuntimeAudioCommand::SetVoiceParam {
+            generation: 1,
+            param: VoiceParam::Pluck(_),
+            ..
+        }]
     ));
 }
 
@@ -157,7 +162,10 @@ fn pluck_scalar_paths_and_ranges_match_dsp_typed_ids() {
                 &path,
                 &json!(max)
             ),
-            Some(RuntimeAudioCommand::SetPluckParam { .. })
+            Some(RuntimeAudioCommand::SetVoiceParam {
+                param: VoiceParam::Pluck(_),
+                ..
+            })
         ));
     }
 }

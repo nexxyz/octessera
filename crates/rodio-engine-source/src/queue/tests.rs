@@ -2,7 +2,7 @@ use super::*;
 use crate::queue::{QueueEventClass, MUSICAL_QUEUE_CAPACITY, STRUCTURAL_QUEUE_CAPACITY};
 use realtime_engine::synth::{
     prepare_instruments_config, prepare_momentary_fx_start_with_epoch, InstrumentsConfig,
-    MomentaryFxTarget, SynthParamId, DEFAULT_PAN_POSITIONS,
+    MomentaryFxTarget, SynthParamId, VoiceParam, DEFAULT_PAN_POSITIONS,
 };
 
 fn empty_prepared() -> realtime_engine::synth::PreparedInstrumentsConfig {
@@ -22,10 +22,10 @@ fn latest_controls_replace_without_consuming_fifo_capacity() {
     let (sender, mut receiver) = event_queue();
     for value in 0..10_000 {
         sender
-            .send(EngineEvent::SetSynthParam {
+            .send(EngineEvent::SetVoiceParam {
                 instrument_slot: 0,
                 generation: 0,
-                param: SynthParamId::AmpGainPct,
+                param: VoiceParam::Synth(SynthParamId::AmpGainPct),
                 value: value as f32,
             })
             .unwrap();

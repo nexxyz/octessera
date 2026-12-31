@@ -1,5 +1,6 @@
 use super::*;
 pub(super) use crate::native_runner::algorithm::{DueSteps, LayerClock};
+pub(super) use realtime_engine::synth::VoiceParam;
 use std::collections::BTreeMap;
 
 mod link_edits;
@@ -24,23 +25,9 @@ pub(super) mod arp_fixtures;
 pub(crate) use arp_fixtures::*;
 mod menu_edits;
 
-pub(super) fn pi_audio_command_rejection(command: &RuntimeAudioCommand) -> Option<String> {
-    use realtime_engine::synth::{
-        validate_fm_param_path, validate_pluck_param_path, validate_sample_bank_param_path,
-        validate_synth_param_path, DrumParamId,
-    };
-    match command {
-        RuntimeAudioCommand::SetSynthParam { path, .. } => validate_synth_param_path(path).err(),
-        RuntimeAudioCommand::SetFmParam { path, .. } => validate_fm_param_path(path).err(),
-        RuntimeAudioCommand::SetPluckParam { path, .. } => validate_pluck_param_path(path).err(),
-        RuntimeAudioCommand::SetSampleBankParam { path, .. } => {
-            validate_sample_bank_param_path(path).err()
-        }
-        RuntimeAudioCommand::SetDrumParam { path, .. } => DrumParamId::from_path(path)
-            .is_none()
-            .then(|| format!("unsupported drum parameter path `{path}`")),
-        _ => None,
-    }
+/// The live parameter at `path` (`fm.index`, `drum.voices.2.decayMs`).
+pub(super) fn voice_param(path: &str) -> VoiceParam {
+    VoiceParam::from_path(path).unwrap_or_else(|| panic!("{path} is no live parameter"))
 }
 
 /// Holds Synth `slot`'s key `pitch` on the runner's keyboards, as a press from another source has.

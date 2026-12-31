@@ -3,7 +3,7 @@ use crate::{
     RuntimeAdapterError, RuntimeAudioCommand, RuntimeErrorCode, RuntimeErrorDomain,
     RuntimeErrorFacts, RuntimeMomentaryFxTarget, RuntimeOperation,
 };
-use realtime_engine::synth::{DrumParamId, EngineEvent, FmParamId, PluckParamId};
+use realtime_engine::synth::{DrumParamId, EngineEvent, FmParamId, PluckParamId, VoiceParam};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 
@@ -108,26 +108,25 @@ fn invalid_message(host: &mut RecordingHost, command: RuntimeAudioCommand) -> St
 }
 
 #[test]
-fn string_paths_reach_the_engine_as_native_parameter_ids() {
+fn voice_params_reach_the_engine() {
     let mut host = RecordingHost::default();
     for command in [
-        RuntimeAudioCommand::SetFmParam {
+        RuntimeAudioCommand::SetVoiceParam {
             instrument_slot: 0,
             generation: 42,
-            path: "fm.index".into(),
+            param: VoiceParam::from_path("fm.index").unwrap(),
             value: 51.0,
         },
-        RuntimeAudioCommand::SetPluckParam {
+        RuntimeAudioCommand::SetVoiceParam {
             instrument_slot: 1,
             generation: 42,
-            path: "pluck.decayMs".into(),
+            param: VoiceParam::from_path("pluck.decayMs").unwrap(),
             value: 220.0,
         },
-        RuntimeAudioCommand::SetDrumParam {
+        RuntimeAudioCommand::SetVoiceParam {
             instrument_slot: 3,
-            voice: 2,
             generation: 9,
-            path: "drum.tuneSemis".into(),
+            param: VoiceParam::from_path("drum.voices.2.tuneSemis").unwrap(),
             value: 0.25,
         },
     ] {
@@ -139,29 +138,32 @@ fn string_paths_reach_the_engine_as_native_parameter_ids() {
     };
     assert!(matches!(
         fm,
-        EngineEvent::SetFmParam {
+        EngineEvent::SetVoiceParam {
             instrument_slot: 0,
             generation: 42,
-            param: FmParamId::Index,
+            param: VoiceParam::Fm(FmParamId::Index),
             value,
         } if *value == 51.0
     ));
     assert!(matches!(
         pluck,
-        EngineEvent::SetPluckParam {
+        EngineEvent::SetVoiceParam {
             instrument_slot: 1,
             generation: 42,
-            param: PluckParamId::DecayMs,
+            param: VoiceParam::Pluck(PluckParamId::DecayMs),
             value,
         } if *value == 220.0
     ));
     assert!(matches!(
         drum,
-        EngineEvent::SetDrumParam {
+        EngineEvent::SetVoiceParam {
             instrument_slot: 3,
-            voice: 2,
             generation: 9,
-            param: DrumParamId::TuneSemis,
+            param:
+                VoiceParam::Drum {
+                    voice: 2,
+                    param: DrumParamId::TuneSemis,
+                },
             value,
         } if *value == 0.25
     ));
