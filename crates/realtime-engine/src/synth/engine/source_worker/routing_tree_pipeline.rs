@@ -166,7 +166,6 @@ impl SourceWorkerRuntime {
             base_sample_clock,
         };
         self.expected_stamp = Some(stamp);
-        self.source_load_observations = [None; SOURCE_WORKER_COUNT];
         let Some(mut first) = self.lease_home(0) else {
             self.latch_dispatch_failure(0b11);
             return false;
@@ -279,20 +278,7 @@ impl SourceWorkerRuntime {
         self.completed_mask = 0;
         self.routing_output_stamp = Some(stamp);
         self.routing_output_ready = true;
-        if let [Some(first), Some(second)] = self.source_load_observations {
-            if !self.load.observe_pair_with_max_cost(
-                [first, second],
-                super::super::routing_tree::worker::ROUTING_TREE_MAX_COST_UNITS,
-            ) {
-                self.latch_completion_failure(0b11);
-                self.source_load_observations = [None; SOURCE_WORKER_COUNT];
-                return None;
-            }
-            if let Some(utilization_ppm) = self.load.snapshot().utilization_ppm {
-                engine.observe_worker_utilization(utilization_ppm);
-            }
-        }
-        self.source_load_observations = [None; SOURCE_WORKER_COUNT];
+        engine.observe_worker_utilization(self.load.observe_quantum(self.quantum_busy_ns));
         Some(())
     }
 

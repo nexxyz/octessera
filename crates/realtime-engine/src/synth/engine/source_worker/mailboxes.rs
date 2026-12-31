@@ -1,4 +1,3 @@
-use super::super::source_worker_load::SourceWorkerLoadObservation;
 use super::lease::OwnerLease;
 use super::CompletedEnvelope;
 use super::SourceWorkerHealth;
@@ -28,7 +27,6 @@ impl SourceWorkerRuntime {
                 worker_mask,
             );
             self.in_flight_mask &= !worker_mask;
-            self.source_load_observations = std::array::from_fn(|_| None);
             self.return_owner(completion.owner, false, channel_parity);
             return;
         }
@@ -36,12 +34,7 @@ impl SourceWorkerRuntime {
             .record_completion(completion.stamp.quantum_sequence);
         self.in_flight_mask &= !worker_mask;
         self.completed_mask |= worker_mask;
-        if self.health.status() == SourceWorkerHealth::Healthy {
-            self.source_load_observations[parity] = Some(SourceWorkerLoadObservation {
-                dsp_duration_ns: completion.dsp_duration_ns,
-                active_cost_units: completion.active_cost_units,
-            });
-        }
+        self.quantum_busy_ns[parity] = completion.dsp_duration_ns;
         self.return_owner(completion.owner, true, parity);
     }
 
@@ -58,8 +51,6 @@ impl SourceWorkerRuntime {
             && completion.owner.runtime_generation == self.runtime_generation
             && self.expected_stamp == Some(completion.stamp)
             && completion.render_ok
-            && completion.active_cost_units
-                <= super::super::routing_tree::worker::ROUTING_TREE_MAX_COST_UNITS
     }
 
     pub(super) fn reclaim_available(&mut self, _engine: &mut SynthEngine) {

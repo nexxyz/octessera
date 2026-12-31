@@ -12,7 +12,7 @@ pub(super) fn stage_components(
     context: &RoutingTreeWorkerContext,
     frames: usize,
     tempo: Beat,
-) -> Result<u16, ()> {
+) -> Result<(), ()> {
     let worker = owner.parity as u8;
     let mut buses: [Option<MixStageBus<'_>>; BUS_COUNT] = std::array::from_fn(|_| None);
     for (bus, carrier) in owner
@@ -43,7 +43,7 @@ pub(super) fn stage_components(
         routing.output.source_active[frame] =
             routing.scratch.preview_active[frame] || frame < routing.scratch.source.rendered_prefix;
     }
-    let executed_cost = stage_mix_block(
+    stage_mix_block(
         &MixStageContext {
             worker,
             slot_worker: &context.slot_worker,
@@ -110,7 +110,7 @@ pub(super) fn stage_components(
         .filter_map(|carrier| carrier.as_ref().and_then(|carrier| carrier.owner.as_ref()))
         .map(|chain| chain.active_slot_count)
         .sum();
-    Ok(executed_cost)
+    Ok(())
 }
 
 fn is_sounding(voice: &impl PooledVoice) -> bool {

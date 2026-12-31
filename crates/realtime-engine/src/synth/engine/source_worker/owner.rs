@@ -17,36 +17,8 @@ pub(in crate::synth::engine) struct RoutingTreeWork {
 }
 
 impl RoutingTreeWork {
-    pub(super) fn render(&mut self) -> Result<u16, ()> {
+    pub(super) fn render(&mut self) -> Result<(), ()> {
         super::super::routing_tree::worker::render_owner(&mut self.owner, self.context, self.stamp)
-    }
-
-    pub(super) fn active_cost_units(&self) -> u16 {
-        let (synth_count, sample_count, preview_count) = self
-            .owner
-            .routing_tree
-            .as_ref()
-            .and_then(|routing| {
-                routing.source_bank.as_ref().map(|bank| {
-                    (
-                        bank.synth.iter().filter(|voice| voice.active).count(),
-                        bank.sample.iter().filter(|voice| voice.active).count(),
-                        routing
-                            .preview_sample_voices
-                            .iter()
-                            .filter(|voice| voice.is_some())
-                            .count(),
-                    )
-                })
-            })
-            .unwrap_or((0, 0, 0));
-        let synth_units =
-            synth_count * super::super::source_worker_load::SOURCE_WORKER_SYNTH_COST_UNITS as usize;
-        let sample_units = (sample_count + preview_count)
-            * super::super::source_worker_load::SOURCE_WORKER_SAMPLE_COST_UNITS as usize;
-        synth_units
-            .saturating_add(sample_units)
-            .min(usize::from(u16::MAX)) as u16
     }
 }
 
@@ -57,7 +29,6 @@ pub(in crate::synth::engine) struct CompletedEnvelope {
     pub(super) worker_exited: bool,
     pub(super) transport_failed: bool,
     pub(super) dsp_duration_ns: u64,
-    pub(super) active_cost_units: u16,
 }
 
 pub(in crate::synth::engine) struct WorkerExit {
@@ -70,7 +41,6 @@ impl CompletedEnvelope {
         worker_exited: bool,
         render_ok: bool,
         dsp_duration_ns: u64,
-        active_cost_units: u16,
     ) -> Self {
         Self {
             owner: work.owner,
@@ -79,7 +49,6 @@ impl CompletedEnvelope {
             worker_exited,
             transport_failed: false,
             dsp_duration_ns,
-            active_cost_units,
         }
     }
 }

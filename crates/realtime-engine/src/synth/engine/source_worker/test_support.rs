@@ -1,6 +1,5 @@
 use super::lifecycle::{OwnerEnvelope, SourceWorkerOwnerIdentity};
 use super::*;
-use std::time::Duration;
 
 impl SourceWorkerRuntime {
     pub(crate) fn home_owner_identities_for_test(&self) -> [SourceWorkerOwnerIdentity; 2] {
@@ -56,25 +55,6 @@ impl SourceWorkerRuntime {
             }
         }
         self.return_home_owners_for_test(owners);
-    }
-
-    pub(crate) fn completion_ready_for_test(&self, parity: usize) -> bool {
-        !self.done_rxs[parity].is_empty()
-    }
-
-    pub(crate) fn rewrite_completion_measurement_for_test(
-        &mut self,
-        parity: usize,
-        dsp_duration_ns: u64,
-        active_cost_units: u16,
-    ) -> bool {
-        let receiver = &self.done_rxs[parity];
-        let Ok(mut completion) = receiver.recv_timeout(Duration::from_secs(1)) else {
-            return false;
-        };
-        completion.dsp_duration_ns = dsp_duration_ns;
-        completion.active_cost_units = active_cost_units;
-        self.done_txs[parity].try_send(completion).is_ok()
     }
 
     pub(super) fn take_home_owner_for_test(&self, parity: usize) -> Option<OwnerEnvelope> {

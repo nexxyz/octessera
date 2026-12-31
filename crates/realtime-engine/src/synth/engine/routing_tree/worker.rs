@@ -12,20 +12,9 @@ use super::source_bank::RoutingTreeSourceBank;
 use super::source_renderer::{render_routing_tree_sources, RoutingTreeSourceBlockScratch};
 use crate::synth::dsp_config::BusIdleThreshold;
 use crate::synth::signal_tap::{SignalSet, SignalTap};
-use crate::synth::types::{
-    BUS_COUNT, BUS_SLOTS_PER_BUS, INSTRUMENT_SLOT_COUNT, SAMPLE_VOICE_LANE_CAPACITY,
-    SYNTH_VOICE_LANE_CAPACITY,
-};
+use crate::synth::types::{BUS_COUNT, INSTRUMENT_SLOT_COUNT};
 
 pub(super) const ROUTING_TREE_WORKER_COUNT: usize = 2;
-pub(in crate::synth::engine) const ROUTING_TREE_MAX_COST_UNITS: u16 = (SYNTH_VOICE_LANE_CAPACITY
-    * super::super::source_worker_load::SOURCE_WORKER_SYNTH_COST_UNITS as usize
-    + (SAMPLE_VOICE_LANE_CAPACITY + PREVIEW_AUDITION_SLOTS)
-        * super::super::source_worker_load::SOURCE_WORKER_SAMPLE_COST_UNITS as usize
-    + BUS_COUNT
-        * BUS_SLOTS_PER_BUS
-        * super::super::bus_chain_owner::BUS_CHAIN_SLOT_COST_UNITS as usize)
-    as u16;
 
 pub(super) struct RoutingTreeWorkerScratch {
     pub(super) slot_out: [Vec<f32>; INSTRUMENT_SLOT_COUNT],
@@ -222,7 +211,7 @@ pub(in crate::synth::engine) fn render_owner(
     owner: &mut OwnerEnvelope,
     context: RoutingTreeWorkerContext,
     stamp: WorkStamp,
-) -> Result<u16, ()> {
+) -> Result<(), ()> {
     if owner.parity >= ROUTING_TREE_WORKER_COUNT
         || owner.runtime_generation != stamp.runtime_generation
         || context.bus_count > BUS_COUNT

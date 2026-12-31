@@ -26,7 +26,6 @@ pub(super) fn process(
     #[cfg(not(any(test, feature = "test-support")))]
     let should_panic = false;
     let render_started_at = Instant::now();
-    let source_cost_units = work.active_cost_units();
     let render_result = catch_unwind(AssertUnwindSafe(|| {
         if work.owner.parity != parity {
             return Err(());
@@ -36,11 +35,7 @@ pub(super) fn process(
         }
         work.render()
     }));
-    let (render_ok, bus_cost_units) = match render_result {
-        Ok(Ok(bus_cost_units)) => (true, bus_cost_units),
-        Ok(Err(())) | Err(_) => (false, 0),
-    };
-    let active_cost_units = source_cost_units.saturating_add(bus_cost_units);
+    let render_ok = matches!(render_result, Ok(Ok(())));
     let dsp_duration_ns = render_started_at
         .elapsed()
         .as_nanos()
@@ -50,25 +45,14 @@ pub(super) fn process(
             state,
             send_completion(
                 done_tx,
-                CompletedEnvelope::from_routing_tree_work(
-                    work,
-                    true,
-                    false,
-                    dsp_duration_ns,
-                    active_cost_units,
-                ),
+                CompletedEnvelope::from_routing_tree_work(work, true, false, dsp_duration_ns),
             ),
         ));
     }
     #[cfg(test)]
     super::wait_for_reverse_completion(state, parity);
-    let completion = CompletedEnvelope::from_routing_tree_work(
-        work,
-        false,
-        render_ok,
-        dsp_duration_ns,
-        active_cost_units,
-    );
+    let completion =
+        CompletedEnvelope::from_routing_tree_work(work, false, render_ok, dsp_duration_ns);
     let send_result = send_completion(done_tx, completion);
     #[cfg(test)]
     if send_result.is_none() {

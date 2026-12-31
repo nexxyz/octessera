@@ -5,8 +5,6 @@ use super::source_worker_health::{
     SourceWorkerHealth, SourceWorkerHealthSnapshot, SourceWorkerHealthState,
 };
 use super::source_worker_load::SourceWorkerLoad;
-#[cfg(test)]
-use super::source_worker_load::SourceWorkerLoadSnapshot;
 use super::source_worker_protocol::{RoutingTreeWork, WorkStamp};
 use super::source_worker_retirement::{SourceWorkerCloseState, SourceWorkerRetirement};
 use super::SynthEngine;
@@ -23,8 +21,6 @@ pub(super) const SOURCE_WORKER_COUNT: usize = 2;
 
 pub struct SourceWorkerRuntime {
     work_txs: [Sender<RoutingTreeWork>; SOURCE_WORKER_COUNT],
-    #[cfg(test)]
-    done_txs: [Sender<CompletedEnvelope>; SOURCE_WORKER_COUNT],
     done_rxs: [Receiver<CompletedEnvelope>; SOURCE_WORKER_COUNT],
     home_txs: [Sender<OwnerEnvelope>; SOURCE_WORKER_COUNT],
     home_rxs: [Receiver<OwnerEnvelope>; SOURCE_WORKER_COUNT],
@@ -53,8 +49,7 @@ pub struct SourceWorkerRuntime {
     #[cfg(any(test, feature = "test-support"))]
     routing_tree_probe: Option<Arc<RoutingTreePipelineProbe>>,
     load: SourceWorkerLoad,
-    source_load_observations:
-        [Option<super::source_worker_load::SourceWorkerLoadObservation>; SOURCE_WORKER_COUNT],
+    quantum_busy_ns: [u64; SOURCE_WORKER_COUNT],
     #[cfg(any(test, feature = "test-support"))]
     deadline_override: Option<Duration>,
 }
@@ -71,11 +66,6 @@ impl SourceWorkerRuntime {
 
     pub fn health_snapshot(&self) -> SourceWorkerHealthSnapshot {
         self.health.snapshot()
-    }
-
-    #[cfg(test)]
-    pub(crate) fn load_snapshot(&self) -> SourceWorkerLoadSnapshot {
-        self.load.snapshot()
     }
 
     fn home_is_ready(&self) -> bool {

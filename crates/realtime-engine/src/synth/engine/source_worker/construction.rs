@@ -16,11 +16,6 @@ impl SourceWorkerRuntime {
                 workers[0].work_tx.as_ref()?.clone(),
                 workers[1].work_tx.as_ref()?.clone(),
             ],
-            #[cfg(test)]
-            done_txs: [
-                workers[0].done_tx.as_ref()?.clone(),
-                workers[1].done_tx.as_ref()?.clone(),
-            ],
             done_rxs: workers.each_ref().map(|worker| worker.done_rx.clone()),
             home_txs: lifecycle.home_txs.clone(),
             home_rxs: lifecycle.home_rxs.clone(),
@@ -51,7 +46,7 @@ impl SourceWorkerRuntime {
             #[cfg(any(test, feature = "test-support"))]
             routing_tree_probe: None,
             load: SourceWorkerLoad::new(active_frames, sample_rate),
-            source_load_observations: std::array::from_fn(|_| None),
+            quantum_busy_ns: [0; 2],
             #[cfg(any(test, feature = "test-support"))]
             deadline_override: None,
         })

@@ -15,7 +15,6 @@ fn completion(parity: usize) -> CompletedEnvelope {
         worker_exited: false,
         transport_failed: false,
         dsp_duration_ns: 0,
-        active_cost_units: 0,
     }
 }
 

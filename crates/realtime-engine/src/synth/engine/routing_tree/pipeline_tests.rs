@@ -9,7 +9,6 @@ use super::executor_test_support::{assert_momentary_state_matches, assert_reasso
 use crate::synth::types::{default_synth_config, MixerRoute, DEFAULT_PAN_POSITIONS};
 use crate::synth::{
     RoutingTreePipelineProbe, SourceWorkerRuntime, ROUTING_TREE_WORKER_THREAD_NAMES,
-    SOURCE_WORKER_SYNTH_COST_UNITS,
 };
 use std::sync::Arc;
 use std::thread;

@@ -154,7 +154,6 @@ impl SourceWorkerRuntime {
         self.expected_stamp = None;
         self.in_flight_mask = 0;
         self.completed_mask = 0;
-        self.source_load_observations = [None; SOURCE_WORKER_COUNT];
         self.clear_routing_absolute_deadline();
     }
 }

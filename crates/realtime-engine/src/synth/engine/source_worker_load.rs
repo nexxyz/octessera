@@ -14,23 +14,12 @@ pub const SOURCE_WORKER_MAX_COST_UNITS: u16 = ((super::super::types::SYNTH_VOICE
 
 #[cfg(feature = "routing-tree-executor")]
 mod observation;
+#[cfg(feature = "routing-tree-executor")]
+pub(in crate::synth::engine) use observation::SourceWorkerLoad;
 #[cfg(all(test, feature = "routing-tree-executor"))]
 pub(in crate::synth::engine) use observation::{
     ewma_coefficient_ppm, render_quantum_ns, EWMA_SCALE, EWMA_WINDOW_NS,
 };
-#[cfg(feature = "routing-tree-executor")]
-pub(in crate::synth::engine) use observation::{SourceWorkerLoad, SourceWorkerLoadObservation};
-
-#[cfg(feature = "routing-tree-executor")]
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct SourceWorkerLoadSnapshot {
-    pub quantum_ns: u64,
-    pub ewma_coefficient_ppm: u32,
-    pub busy_ns_ewma: [u64; SOURCE_WORKER_COUNT],
-    pub observed_active_cost_units: [u16; SOURCE_WORKER_COUNT],
-    pub utilization_ppm: Option<u32>,
-    pub observed: [bool; SOURCE_WORKER_COUNT],
-}
 
 #[cfg(all(test, feature = "routing-tree-executor"))]
 mod tests {
@@ -66,25 +55,6 @@ mod tests {
     }
 
     #[test]
-    fn paired_observations_are_applied_in_parity_order() {
-        let mut first = SourceWorkerLoad::new(12000, 48_000);
-        let mut second = SourceWorkerLoad::new(12000, 48_000);
-        let pair = [
-            SourceWorkerLoadObservation {
-                dsp_duration_ns: 100_000,
-                active_cost_units: 10,
-            },
-            SourceWorkerLoadObservation {
-                dsp_duration_ns: 200_000,
-                active_cost_units: 20,
-            },
-        ];
-        assert!(first.observe_pair(pair));
-        assert!(second.observe_pair([pair[0], pair[1]]));
-        assert_eq!(first.snapshot(), second.snapshot());
-    }
-
-    #[test]
     fn coefficient_edges_are_exact_for_supported_quanta_and_rates() {
         let expected = [
             ((32, 44_100), 2_902),
@@ -109,34 +79,7 @@ mod tests {
     #[test]
     fn utilization_uses_the_full_render_quantum_and_max_worker() {
         let mut load = SourceWorkerLoad::new(12000, 48_000);
-        assert!(load.observe_pair([
-            SourceWorkerLoadObservation {
-                dsp_duration_ns: 250_000_000,
-                active_cost_units: 1,
-            },
-            SourceWorkerLoadObservation {
-                dsp_duration_ns: 500_000_000,
-                active_cost_units: 1,
-            },
-        ]));
-        assert_eq!(load.snapshot().utilization_ppm, Some(2_000_000));
-    }
-
-    #[test]
-    fn invalid_paired_observations_are_ignored_atomically() {
-        let mut load = SourceWorkerLoad::new(128, 48_000);
-        let before = load.snapshot();
-        assert!(!load.observe_pair([
-            SourceWorkerLoadObservation {
-                dsp_duration_ns: 100,
-                active_cost_units: SOURCE_WORKER_MAX_COST_UNITS + 1,
-            },
-            SourceWorkerLoadObservation {
-                dsp_duration_ns: 200,
-                active_cost_units: 2,
-            },
-        ]));
-        assert_eq!(load.snapshot(), before);
+        assert_eq!(load.observe_quantum([250_000_000, 500_000_000]), 2_000_000);
     }
 
     #[test]
@@ -144,17 +87,7 @@ mod tests {
         let mut load = SourceWorkerLoad::new(128, 48_000);
         let (_, allocations, deallocations) =
             crate::synth::test_allocator::count_allocations_and_deallocations(|| {
-                assert!(load.observe_pair([
-                    SourceWorkerLoadObservation {
-                        dsp_duration_ns: 100,
-                        active_cost_units: 3,
-                    },
-                    SourceWorkerLoadObservation {
-                        dsp_duration_ns: 200,
-                        active_cost_units: 2,
-                    },
-                ]));
-                let _ = load.snapshot();
+                load.observe_quantum([100, 200]);
             });
         assert_eq!((allocations, deallocations), (0, 0));
     }
