@@ -361,3 +361,40 @@ fn a_waiting_hit_lands_with_an_edited_wheel_lanes_new_value() {
     heard.extend(internal_pulses(&mut runner, 24));
     assert_eq!(on_slot(&heard, 0, FILTER_CUTOFF_CC), Some(30));
 }
+
+/// Two layers' wheels rest together: the channel a MIDI Inst. leaves goes to the filter Send MIDI's
+/// copy of the other slot has once both are at rest.
+#[test]
+fn a_channel_left_as_wheels_rest_together_goes_to_the_filter_that_stays() {
+    let mut runner = wheel_up_on(MIDI_SLOT);
+    runner.instruments[MIDI_SLOT].midi_channel = 1;
+    runner.midi.send_instruments = MidiSendInstruments::All;
+    let other = &mut runner.layers[1].link;
+    other.mod_wheel[LaneKind::FilterCutoff as usize].enabled = true;
+    let x = &mut other.x.filter_cutoff;
+    (x.enabled, x.from, x.to) = (true, 35, 35);
+    for event in [
+        &mut other.activate,
+        &mut other.stable,
+        &mut other.deactivate,
+    ] {
+        event.slot = 0;
+    }
+    runner.refresh_all_layer_links();
+    runner.rebuild_menu();
+    runner.queue_slot_bends();
+    send_note(&mut runner, [0x91, 60, 100]);
+    send(&mut runner, &[0xB1, 1, 10]);
+    runner.rest_wheels(None);
+    let rested = runner.messages_without_snapshot().unwrap();
+    assert_eq!(
+        on_slot(&rested, 0, FILTER_CUTOFF_CC),
+        Some(35),
+        "{rested:?}"
+    );
+    assert_eq!(
+        on_wire(&rested, 0, FILTER_CUTOFF_CC),
+        Some(35),
+        "{rested:?}"
+    );
+}

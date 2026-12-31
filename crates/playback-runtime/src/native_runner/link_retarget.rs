@@ -150,26 +150,27 @@ impl NativeRunner {
                 self.waiting_hits_follow(index, [0, 1, 2].map(|of| changed && of == kind));
             }
         }
-        self.give_back_left_lanes(index, &before, &after);
+        self.give_back_left_lanes(&[(index, before, after)]);
     }
 
-    /// Lanes that moved a filter or bend of layer `index` before and not after let go of it on every
-    /// slot the layer played and in its waiting hits, and the others on the slots it no longer plays.
-    pub(super) fn give_back_left_lanes(
-        &mut self,
-        index: usize,
-        before: &LinkRouting,
-        after: &LinkRouting,
-    ) {
-        let gone = before.lanes_gone(after);
-        self.waiting_hits_follow(index, gone);
-        let left = before.target_slots() & !after.target_slots();
-        let [cutoff, resonance, bend] =
-            [0, 1, 2].map(|kind| match (before.lanes_on[kind], gone[kind]) {
-                (false, _) => 0,
-                (true, true) => before.target_slots(),
-                (true, false) => left,
-            });
+    /// The layers of `changes` went from the first routing to the second, together: lanes that moved a
+    /// filter or bend before and not after let go of it on every slot their layer played and in its
+    /// waiting hits, and the others on the slots it no longer plays.
+    pub(super) fn give_back_left_lanes(&mut self, changes: &[(usize, LinkRouting, LinkRouting)]) {
+        let mut let_go = [0; 3];
+        for (index, before, after) in changes {
+            let gone = before.lanes_gone(after);
+            self.waiting_hits_follow(*index, gone);
+            let left = before.target_slots() & !after.target_slots();
+            for kind in (0..3).filter(|kind| before.lanes_on[*kind]) {
+                let_go[kind] |= if gone[kind] {
+                    before.target_slots()
+                } else {
+                    left
+                };
+            }
+        }
+        let [cutoff, resonance, bend] = let_go;
         self.let_filters_go([cutoff, resonance]);
         for slot in slots_of(bend) {
             if !self.bend_lane_reaches(slot) {

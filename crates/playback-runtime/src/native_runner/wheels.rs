@@ -118,17 +118,17 @@ impl NativeRunner {
     /// The lanes of the wheels at rest: the instruments get their bend and filter back, their
     /// filter as the lanes still moving it play it, if any.
     fn rest_wheel_lanes(&mut self, channel: Option<u8>) {
-        for index in 0..self.layers.len() {
-            let layer = &mut self.layers[index];
+        let mut rested = Vec::new();
+        for (index, layer) in self.layers.iter_mut().enumerate() {
             if channel.is_some_and(|channel| usize::from(channel) != index) || !layer.wheels.moved()
             {
                 continue;
             }
             let before = LinkRouting::of(layer);
             layer.wheels = WheelPositions::default();
-            let after = LinkRouting::of(layer);
-            self.give_back_left_lanes(index, &before, &after);
+            rested.push((index, before, LinkRouting::of(layer)));
         }
+        self.give_back_left_lanes(&rested);
         self.queue_slot_bends();
     }
 }
