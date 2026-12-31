@@ -66,7 +66,7 @@ Data sources the spec relies on:
 | Any Assign + combined modifier + tile | Column stamp | Stamps the current selection on the whole column. Arp Pattern has no column fill; its Shift press sets all eight steps. The Tile Map fills only the action columns. |
 | Back on the root menu | Performance view | With `View on Back` on and no popup, help or assignment mode open, opens the full-screen [performance view](#performance-view). Back closes it onto the same root menu row. |
 | Fn + Back | Back without the view | Goes back as Back does but never opens the performance view, so on the root menu it leaves an open Play page. |
-| Fn + Aux press | Alternate aux binding | Binds the focused bindable value as that aux Turn target, or the focused action as its `!` press target; a System setting or action is refused. |
+| Fn + Aux press | Alternate aux binding | Binds the focused number, choice or on/off menu row, such as an instrument's Auto Label, as that aux Turn target, or the focused action as its `!` press target; a System setting or action is refused. |
 
 ## Control Mapping
 

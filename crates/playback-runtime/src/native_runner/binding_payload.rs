@@ -174,6 +174,7 @@ pub(super) fn supported_aux_turn_key(key: &str) -> bool {
         && !is_system_setting_key(key)
         && (supported_param_binding_key(key)
             || key.starts_with("layers.")
+            || key.starts_with("instruments.")
             || key.starts_with("linkLfos.")
             || key.starts_with("mixer.")
             || key.starts_with("transport.")

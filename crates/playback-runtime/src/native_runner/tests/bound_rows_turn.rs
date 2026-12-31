@@ -1,4 +1,4 @@
-//! A row that Fn and an Aux click take is one the Aux then turns, and a refused one says so.
+//! Fn and an Aux click take every value row that is no System setting, and the Aux then turns it.
 
 use super::in_place_menu_rows::runner_with_instrument;
 use super::*;
@@ -54,10 +54,7 @@ fn turn_every_row(runner: &mut NativeRunner, name: &str, part: &str) -> usize {
             send_input(runner, input).unwrap();
         }
         let toast = runner.display.toast.as_ref().unwrap().message.clone();
-        if !toast.contains("Bound") {
-            assert_eq!(toast, "That setting can't be assigned.", "{name}: {key}");
-            continue;
-        }
+        assert!(toast.contains("Bound"), "{name}: {key}: {toast}");
         taken += 1;
         let before = row_value(runner, &key);
         let mut moved = false;

@@ -379,8 +379,8 @@ Shape
   ends the note. A drain (Stop, a gate, a retarget, a patch load) ends every sound whatever it
   says, except Pause and Play from Stopped, which keep what a held key sounds and send the rest
   plain note-offs: there a One-Shot whose Note
-  Off is `ignore` rings out, internal or MIDI, an Arp turn included. A Send MIDI copy of a hit is a fixed 100 ms note with its own note-off either way. Note
-  Off is not a binding target.
+  Off is `ignore` rings out, internal or MIDI, an Arp turn included. A Send MIDI copy of a hit is a fixed 100 ms note with its own note-off either way. No
+  target picker offers Note Off; Fn + Aux press binds it.
 - On these slots a key is the pitch on one sample pad (sample slot or kit voice): different
   pads never cut each other, not even on one note, and the same pad again strikes its
   key again.
@@ -426,8 +426,9 @@ Instrument menu rows offered as modulation, XY, and Aux targets:
   the engine as live parameters the next hits read, so sounding hits play on without a slot
   reload; outside Note Mode `hold` the engine still plays once whatever Loop says. A mapped Loop
   shows or hides that slot's loop menu rows.
-- No instrument offers its `Pad ...` stamp menu rows (MIDI Drum's Note and Pad Vel included), Sound,
-  Gate Mode, Gate Note or Note Off as targets.
+- No target picker offers an instrument's `Pad ...` stamp menu rows (MIDI Drum's Note and Pad Vel
+  included), Sound, Gate Mode, Gate Note, Note Off, Bend Range or Auto Label. Fn + Aux press binds them
+  all the same, as it does every value menu row outside System.
 - FM Index, Plucked Decay, and a Drum voice's Tone emit typed controls without reinitializing the
   slot.
 
