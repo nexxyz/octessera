@@ -5,9 +5,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::lit_trigger_types;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::state_codec::{
-    number_field, present_array_items, restore_trigger_types,
-};
+use crate::behaviors::native_impl::state_codec::{number_field, tile_numbers};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, offset_tile, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
@@ -34,8 +32,8 @@ pub struct CyclicState {
 
 impl BehaviorWorld for CyclicState {
     fn init(config: Value) -> Result<CyclicState, String> {
-        let (mut state, has_cells) = state_from_config(config);
-        if !has_cells {
+        let mut state = state_from_config(&config);
+        if config.get("cells").is_none() {
             seed_cycle(&mut state);
         }
         state.trigger_types = triggers(&state.cells, &state.cells);
@@ -139,30 +137,19 @@ impl BehaviorWorld for CyclicState {
     }
 }
 
-fn state_from_config(config: Value) -> (CyclicState, bool) {
-    let has_cells = present_array_items(&config, "cells").is_some();
-    let states = number_field(&config, "states", 4, 3, 8) as u8;
-    let state = CyclicState {
-        cells: normalize_cells(
-            present_array_items(&config, "cells").unwrap_or_default(),
-            states,
-        ),
-        ages: normalize_ages(present_array_items(&config, "ages").unwrap_or_default()),
-        trigger_types: restore_trigger_types(None),
+fn state_from_config(config: &Value) -> CyclicState {
+    let states = number_field(config, "states", 4, 3, 8) as u8;
+    CyclicState {
+        cells: tile_numbers(config, "cells", 0, u8::MAX)
+            .into_iter()
+            .map(|cell| cell % states)
+            .collect(),
+        ages: tile_numbers(config, "ages", 0, u8::MAX),
+        trigger_types: Vec::new(),
         states,
-        threshold: number_field(&config, "threshold", 2, 1, 8) as u8,
-        range: number_field(&config, "range", 1, 1, 2) as u8,
-    };
-    (state, has_cells)
-}
-
-fn normalize_cells(cells: &[Value], states: u8) -> Vec<u8> {
-    let mut cells = cells
-        .iter()
-        .map(|cell| (cell.as_u64().unwrap_or(0).min(255) as u8) % states)
-        .collect::<Vec<_>>();
-    cells.resize(TILE_COUNT, 0);
-    cells
+        threshold: number_field(config, "threshold", 2, 1, 8) as u8,
+        range: number_field(config, "range", 1, 1, 2) as u8,
+    }
 }
 
 /// Whether any cell has a neighbor in its next state: a world where none has can never move again,
@@ -173,15 +160,6 @@ fn can_move(state: &CyclicState) -> bool {
         let (x, y) = (index % GRID_WIDTH, index / GRID_WIDTH);
         count_neighbors(&state.cells, x, y, target, state.range) > 0
     })
-}
-
-fn normalize_ages(ages: &[Value]) -> Vec<u8> {
-    let mut ages = ages
-        .iter()
-        .map(|age| age.as_u64().unwrap_or(0).min(u8::MAX.into()) as u8)
-        .collect::<Vec<_>>();
-    ages.resize(TILE_COUNT, 0);
-    ages
 }
 
 /// Scatters every state across the grid: a fresh mix the waves can organize into spirals.

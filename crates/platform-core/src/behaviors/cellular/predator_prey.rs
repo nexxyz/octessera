@@ -3,7 +3,7 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::number_item;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
+use crate::behaviors::native_impl::state_codec::{array_items, capped_field, tile_numbers};
 use crate::behaviors::native_impl::tile_strength::{default_intensities, strength_intensity};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
@@ -181,8 +181,8 @@ impl BehaviorWorld for PredatorPreyState {
 /// most Starve Ticks of energy, every other tile none.
 fn from_config(data: &Value) -> PredatorPreyState {
     let mut s = PredatorPreyState {
-        tiles: norm_tiles(array_items(data, "tiles").unwrap_or_default()),
-        energy: norm_energy(array_items(data, "energy").unwrap_or_default()),
+        tiles: tile_numbers(data, "tiles", EMPTY, PREDATOR),
+        energy: tile_numbers(data, "energy", 0, u8::MAX),
         trigger_types: Vec::new(),
         grass_grow_chance_pct: capped_field(data, "grassGrowChancePct", 45, 100),
         herbivore_reproduce_pct: capped_field(data, "herbivoreReproducePct", 15, 100),
@@ -201,22 +201,6 @@ fn from_config(data: &Value) -> PredatorPreyState {
         starter(&mut s);
     }
     s
-}
-fn norm_tiles(v: &[Value]) -> Vec<u8> {
-    let mut o = v
-        .iter()
-        .map(|v| v.as_u64().unwrap_or(0).min(3) as u8)
-        .collect::<Vec<_>>();
-    o.resize(TILE_COUNT, EMPTY);
-    o
-}
-fn norm_energy(v: &[Value]) -> Vec<u8> {
-    let mut o = v
-        .iter()
-        .map(|v| v.as_u64().unwrap_or(0).min(u8::MAX.into()) as u8)
-        .collect::<Vec<_>>();
-    o.resize(TILE_COUNT, 0);
-    o
 }
 #[cfg(test)]
 mod tests;

@@ -6,7 +6,7 @@ use crate::behavior_random::tile_roll_pct;
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::grid_transitions::{activate_tiles, lit_trigger_types};
-use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
+use crate::behaviors::native_impl::state_codec::{capped_field, tile_numbers};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{cardinal_tiles, grid_index, offset_tile, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
@@ -195,9 +195,9 @@ impl BehaviorWorld for VinesState {
 
 fn from_config(v: &Value) -> VinesState {
     VinesState {
-        tiles: norm(array_items(v, "tiles"), 0, 3),
-        energy: norm(array_items(v, "energy"), 0, 255),
-        ages: norm(array_items(v, "ages"), 0, 255),
+        tiles: tile_numbers(v, "tiles", EMPTY, LEAF),
+        energy: tile_numbers(v, "energy", 0, u8::MAX),
+        ages: tile_numbers(v, "ages", 0, u8::MAX),
         trigger_types: Vec::new(),
         growth_pct: capped_field(v, "growthPct", 55, 100),
         branch_pct: capped_field(v, "branchPct", 18, 100),
@@ -205,16 +205,6 @@ fn from_config(v: &Value) -> VinesState {
         light_bias_pct: capped_field(v, "lightBiasPct", 50, 100),
         tick_counter: 0,
     }
-}
-
-fn norm(v: Option<&[Value]>, d: u8, max: u8) -> Vec<u8> {
-    let mut o = v
-        .unwrap_or_default()
-        .iter()
-        .map(|v| v.as_u64().unwrap_or(u64::from(d)).min(u64::from(max)) as u8)
-        .collect::<Vec<_>>();
-    o.resize(TILE_COUNT, d);
-    o
 }
 
 fn plant_seeds(s: &mut VinesState, forced: &mut Vec<usize>) {

@@ -5,9 +5,9 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{
     action_item, clear_grid_item, number_item, spawn_step_item,
 };
-use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
+use crate::behaviors::native_impl::grid_transitions::trigger_types_from_tiles;
 use crate::behaviors::native_impl::state_codec::{
-    number_field, present_array_items, restore_trigger_values,
+    array_items, number_field, saved_trigger_types, tile_flags,
 };
 use crate::behaviors::{interval_due, BehaviorWorld};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
@@ -202,12 +202,12 @@ fn from_value(data: &Value) -> AntState {
     let has_saved_world = data.get("ants").is_some() || data.get("cells").is_some();
     AntState {
         ants: if has_saved_world {
-            normalize_ants(present_array_items(data, "ants"), max_ants)
+            normalize_ants(array_items(data, "ants"), max_ants)
         } else {
             vec![random_ant()]
         },
-        cells: normalize_cells(present_array_items(data, "cells")),
-        trigger_types: restore_trigger_values(present_array_items(data, "triggerTypes")),
+        cells: tile_flags(data, "cells"),
+        trigger_types: saved_trigger_types(data),
         max_ants,
         auto_spawn_interval: number_field(data, "autoSpawnInterval", 16, 0, 20) as usize,
         spawn_step: number_field(data, "spawnStep", 5, 0, 63) as usize,
@@ -228,16 +228,6 @@ fn normalize_ants(ants: Option<&[Value]>, max_ants: usize) -> Vec<AntAgent> {
         })
         .take(max_ants)
         .collect()
-}
-
-fn normalize_cells(cells: Option<&[Value]>) -> Vec<bool> {
-    let mut cells = cells
-        .unwrap_or_default()
-        .iter()
-        .map(|cell| cell.as_bool().unwrap_or(false))
-        .collect::<Vec<_>>();
-    cells.resize(TILE_COUNT, false);
-    cells
 }
 
 fn coordinate(value: Option<&Value>, size: usize) -> usize {

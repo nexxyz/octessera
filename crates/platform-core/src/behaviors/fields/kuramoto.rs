@@ -4,7 +4,7 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
+use crate::behaviors::native_impl::state_codec::{capped_field, tile_numbers};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{cardinal_tiles, grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
@@ -117,8 +117,8 @@ impl BehaviorWorld for KuramotoState {
 fn state_from_config(config: &Value) -> KuramotoState {
     let frequency_spread = capped_field(config, "frequencySpread", 10, 32);
     let mut state = KuramotoState {
-        phases: normalize_values(array_items(config, "phases").unwrap_or_default(), 0),
-        frequencies: normalize_values(array_items(config, "frequencies").unwrap_or_default(), 4),
+        phases: tile_numbers(config, "phases", 0, u8::MAX),
+        frequencies: tile_numbers(config, "frequencies", 4, u8::MAX),
         trigger_types: Vec::new(),
         coupling_pct: capped_field(config, "couplingPct", 10, 100),
         frequency_spread,
@@ -132,15 +132,6 @@ fn state_from_config(config: &Value) -> KuramotoState {
         seed_frequencies(&mut state, frequency_spread);
     }
     state
-}
-
-fn normalize_values(values: &[Value], default: u8) -> Vec<u8> {
-    let mut normalized = values
-        .iter()
-        .map(|value| value.as_u64().unwrap_or(u64::from(default)).min(255) as u8)
-        .collect::<Vec<_>>();
-    normalized.resize(TILE_COUNT, default);
-    normalized
 }
 
 fn seed_frequencies(state: &mut KuramotoState, spread: u8) {

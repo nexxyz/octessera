@@ -5,7 +5,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::trigger_types_from_tiles;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::state_codec::{array_items, capped_field, field, text_field};
+use crate::behaviors::native_impl::state_codec::{capped_field, field, text_field, tile_numbers};
 use crate::behaviors::native_impl::tile_strength::default_intensities;
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
@@ -52,8 +52,8 @@ pub struct LightningState {
 impl BehaviorWorld for LightningState {
     fn init(config: Value) -> Result<LightningState, String> {
         let mut state = LightningState {
-            tiles: normalize_tiles(array_items(&config, "tiles").unwrap_or_default()),
-            ages: normalize_ages(array_items(&config, "ages").unwrap_or_default()),
+            tiles: tile_numbers(&config, "tiles", EMPTY, TRAIL),
+            ages: tile_numbers(&config, "ages", 0, u8::MAX),
             leaders: field(&config, "leaders")
                 .and_then(|leaders| Vec::<LeaderPos>::deserialize(leaders).ok())
                 .unwrap_or_default(),
@@ -247,22 +247,6 @@ fn fit_leaders(s: &mut LightningState) {
     }
 }
 
-fn normalize_tiles(v: &[Value]) -> Vec<u8> {
-    let mut out = v
-        .iter()
-        .map(|v| v.as_u64().unwrap_or(0).min(u64::from(TRAIL)) as u8)
-        .collect::<Vec<_>>();
-    out.resize(TILE_COUNT, EMPTY);
-    out
-}
-fn normalize_ages(v: &[Value]) -> Vec<u8> {
-    let mut out = v
-        .iter()
-        .map(|v| v.as_u64().unwrap_or(0).min(u8::MAX.into()) as u8)
-        .collect::<Vec<_>>();
-    out.resize(TILE_COUNT, 0);
-    out
-}
 fn normalize_edge(v: Option<&str>) -> String {
     match v {
         Some(edge) if EDGES.contains(&edge) => edge.into(),

@@ -6,7 +6,7 @@ use crate::behavior_random::tile_roll_pct;
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::lit_trigger_types;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::state_codec::{array_items, capped_field, text_field};
+use crate::behaviors::native_impl::state_codec::{capped_field, text_field, tile_numbers};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, offset_tile, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
@@ -155,8 +155,8 @@ impl BehaviorWorld for GravityState {
 
 fn from_config(config: &Value) -> GravityState {
     let mut state = GravityState {
-        tiles: norm_tiles(array_items(config, "tiles").unwrap_or_default()),
-        age: norm_age(array_items(config, "age").unwrap_or_default()),
+        tiles: tile_numbers(config, "tiles", EMPTY, SAND),
+        age: tile_numbers(config, "age", 0, u8::MAX),
         gravity_dir: norm_dir(text_field(config, "gravityDir")),
         tick_counter: 0,
         trigger_types: Vec::new(),
@@ -172,22 +172,6 @@ fn from_config(config: &Value) -> GravityState {
     state
 }
 
-fn norm_tiles(values: &[Value]) -> Vec<u8> {
-    let mut out = values
-        .iter()
-        .map(|v| u8::from(v.as_u64().unwrap_or(0) > 0))
-        .collect::<Vec<_>>();
-    out.resize(TILE_COUNT, EMPTY);
-    out
-}
-fn norm_age(values: &[Value]) -> Vec<u8> {
-    let mut out = values
-        .iter()
-        .map(|v| v.as_u64().unwrap_or(0).min(u8::MAX.into()) as u8)
-        .collect::<Vec<_>>();
-    out.resize(TILE_COUNT, 0);
-    out
-}
 fn norm_dir(value: Option<&str>) -> String {
     match value {
         Some(dir) if DIRS.contains(&dir) => dir.into(),

@@ -7,7 +7,7 @@ use crate::behaviors::native_impl::config_items::{
 };
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
 use crate::behaviors::native_impl::state_codec::{
-    array_items, number_field, restore_trigger_values, text_field,
+    array_items, number_field, saved_trigger_types, text_field,
 };
 use crate::behaviors::{interval_due, BehaviorWorld};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
@@ -78,7 +78,7 @@ impl BehaviorWorld for ShapesState {
             pulse.ox = pulse.ox.min(GRID_WIDTH - 1);
             pulse.oy = pulse.oy.min(GRID_HEIGHT - 1);
         }
-        state.trigger_types = restore_trigger_values(array_items(&data, "triggerTypes"));
+        state.trigger_types = saved_trigger_types(&data);
         Ok(state)
     }
 

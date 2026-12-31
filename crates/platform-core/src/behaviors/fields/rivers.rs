@@ -8,7 +8,7 @@ use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::grid_transitions::{
     activate_tiles, level_trigger_types, PlayedTiles,
 };
-use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
+use crate::behaviors::native_impl::state_codec::{array_items, capped_field, tile_numbers};
 use crate::behaviors::native_impl::tile_strength::lit_levels;
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{cardinal_tiles, grid_index, GRID_HEIGHT, GRID_WIDTH};
@@ -223,10 +223,15 @@ fn lit(water: &[u8]) -> Vec<bool> {
 }
 
 fn from_config(v: &Value) -> RiversState {
+    let no_water = array_items(v, "water").unwrap_or_default().is_empty();
     RiversState {
         height: norm_with_defaults(array_items(v, "height"), default_height()),
-        water: norm(array_items(v, "water"), vec![DAMP; TILE_COUNT]),
-        sediment: norm(array_items(v, "sediment"), vec![0; TILE_COUNT]),
+        water: if no_water {
+            vec![DAMP; TILE_COUNT]
+        } else {
+            tile_numbers(v, "water", 0, u8::MAX)
+        },
+        sediment: tile_numbers(v, "sediment", 0, u8::MAX),
         trigger_types: Vec::new(),
         played: PlayedTiles::default(),
         rain_pct: capped_field(v, "rainPct", 20, 100),
@@ -247,18 +252,6 @@ fn default_height() -> Vec<u8> {
             (68 + y as i32 * 16 + ((x * 17 + y * 11) % 24) as i32).clamp(0, 255) as u8
         })
         .collect()
-}
-fn norm(v: Option<&[Value]>, d: Vec<u8>) -> Vec<u8> {
-    let mut o = v
-        .unwrap_or_default()
-        .iter()
-        .map(|v| v.as_u64().unwrap_or(0).min(255) as u8)
-        .collect::<Vec<_>>();
-    if o.is_empty() {
-        return d;
-    }
-    o.resize(TILE_COUNT, 0);
-    o
 }
 fn norm_with_defaults(v: Option<&[Value]>, defaults: Vec<u8>) -> Vec<u8> {
     let Some(values) = v else {

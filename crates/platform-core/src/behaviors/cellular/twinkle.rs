@@ -6,7 +6,9 @@ use crate::behaviors::native_impl::config_items::{
     action_item, clear_grid_item, naming_item, number_item,
 };
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
-use crate::behaviors::native_impl::state_codec::{array_items, number_field};
+use crate::behaviors::native_impl::state_codec::{
+    array_items, number_field, tile_flags, tile_numbers,
+};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, offset_tile, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
@@ -176,8 +178,8 @@ impl BehaviorWorld for TwinkleState {
 
 fn state_from_value(value: &Value) -> TwinkleState {
     TwinkleState {
-        tiles: normalize_tiles(array_items(value, "tiles")),
-        ages: normalize_ages(array_items(value, "ages")),
+        tiles: tile_flags(value, "tiles"),
+        ages: tile_numbers(value, "ages", 0, u8::MAX),
         trigger_types: vec![TileTriggerType::None; TILE_COUNT],
         density: number_field(value, "density", u64::from(DEFAULT_DENSITY), 1, 5) as u8,
         birth_chance_pct: number_field(
@@ -232,36 +234,6 @@ fn drop_stars_over_density(state: &mut TwinkleState) -> Vec<usize> {
         }
     }
     removed
-}
-
-fn normalize_tiles(values: Option<&[Value]>) -> Vec<bool> {
-    let mut tiles = values
-        .unwrap_or_default()
-        .iter()
-        .map(|value| value.as_bool().unwrap_or(false))
-        .collect::<Vec<_>>();
-    tiles.resize(TILE_COUNT, false);
-    tiles
-}
-
-fn normalize_ages(values: Option<&[Value]>) -> Vec<u8> {
-    let mut ages = values
-        .unwrap_or_default()
-        .iter()
-        .map(|value| {
-            value
-                .as_i64()
-                .map(|value| value.clamp(0, i64::from(u8::MAX)) as u8)
-                .or_else(|| {
-                    value
-                        .as_u64()
-                        .map(|value| value.min(u64::from(u8::MAX)) as u8)
-                })
-                .unwrap_or(0)
-        })
-        .collect::<Vec<_>>();
-    ages.resize(TILE_COUNT, 0);
-    ages
 }
 
 fn manual_press(state: &mut TwinkleState, index: usize) {

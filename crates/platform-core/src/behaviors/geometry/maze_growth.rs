@@ -7,7 +7,7 @@ use crate::behavior_random::tile_roll_pct;
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::lit_trigger_types;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
+use crate::behaviors::native_impl::state_codec::{array_items, capped_field, tile_numbers};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, offset_tile, CARDINAL_OFFSETS, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
@@ -225,9 +225,9 @@ impl BehaviorWorld for MazeGrowthState {
 fn from_config(v: &Value) -> MazeGrowthState {
     let walker_count = capped_field(v, "walkerCount", 2, 8).max(1);
     let mut s = MazeGrowthState {
-        tiles: norm(array_items(v, "tiles"), 0, 3),
-        visited: norm(array_items(v, "visited"), 0, 1),
-        ages: norm(array_items(v, "ages"), 0, 255),
+        tiles: tile_numbers(v, "tiles", 0, WALKER),
+        visited: tile_numbers(v, "visited", 0, 1),
+        ages: tile_numbers(v, "ages", 0, u8::MAX),
         walkers: norm_walkers(array_items(v, "walkers"), walker_count),
         trigger_types: Vec::new(),
         carve_pct: capped_field(v, "carvePct", 100, 100),
@@ -242,15 +242,6 @@ fn from_config(v: &Value) -> MazeGrowthState {
 /// stands on turns to path.
 fn fit_walkers(s: &mut MazeGrowthState) {
     s.walkers = clean_walkers(&s.walkers, &mut s.tiles, usize::from(s.walker_count));
-}
-fn norm(v: Option<&[Value]>, d: u8, max: u8) -> Vec<u8> {
-    let mut o = v
-        .unwrap_or_default()
-        .iter()
-        .map(|v| v.as_u64().unwrap_or(u64::from(d)).min(u64::from(max)) as u8)
-        .collect::<Vec<_>>();
-    o.resize(TILE_COUNT, d);
-    o
 }
 
 fn norm_walkers(v: Option<&[Value]>, count: u8) -> Vec<usize> {

@@ -7,7 +7,7 @@ use crate::behaviors::native_impl::config_items::{
 };
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
 use crate::behaviors::native_impl::state_codec::{
-    array_items, number_field, restore_trigger_values,
+    array_items, number_field, saved_trigger_types, tile_flags,
 };
 use crate::behaviors::native_impl::tile_strength::{default_intensities, strength_intensity};
 use crate::behaviors::{interval_due, BehaviorWorld};
@@ -232,12 +232,6 @@ impl BehaviorWorld for RaindropsState {
 /// drops and rings are left out, ring radii and settings clamped to the menu's reach, and the
 /// unsaved step count starts at 0.
 fn from_value(data: &Value) -> RaindropsState {
-    let mut tiles = array_items(data, "tiles")
-        .unwrap_or_default()
-        .iter()
-        .map(|tile| tile.as_bool().unwrap_or(false))
-        .collect::<Vec<_>>();
-    tiles.resize(TILE_COUNT, false);
     RaindropsState {
         drops: array_items(data, "drops")
             .unwrap_or_default()
@@ -255,8 +249,8 @@ fn from_value(data: &Value) -> RaindropsState {
                 ..ring
             })
             .collect(),
-        tiles,
-        trigger_types: restore_trigger_values(array_items(data, "triggerTypes")),
+        tiles: tile_flags(data, "tiles"),
+        trigger_types: saved_trigger_types(data),
         intensities: default_intensities(),
         auto_drop_interval: number_field(data, "autoDropInterval", 3, 0, 20) as usize,
         splash_radius: number_field(data, "splashRadius", 6, 0, MAX_SPLASH_RADIUS as u64) as usize,

@@ -6,7 +6,7 @@ use crate::behavior_random::tile_hash as hash;
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::activate_tiles;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::state_codec::{array_items, capped_field, field};
+use crate::behaviors::native_impl::state_codec::{capped_field, field, tile_numbers};
 use crate::behaviors::native_impl::tile_strength::{default_intensities, strength_intensity};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, offset_tile, surrounding_tiles, GRID_HEIGHT, GRID_WIDTH};
@@ -233,8 +233,8 @@ impl BehaviorWorld for CracksState {
 
 fn from_config(v: &Value) -> CracksState {
     CracksState {
-        tiles: norm_tiles(array_items(v, "tiles").unwrap_or_default()),
-        stress: norm_u8(array_items(v, "stress").unwrap_or_default()),
+        tiles: tile_numbers(v, "tiles", CLEAR, TIP),
+        stress: tile_numbers(v, "stress", 0, u8::MAX),
         pending_shatter: field(v, "pendingShatter")
             .and_then(Value::as_bool)
             .unwrap_or(false),
@@ -246,23 +246,6 @@ fn from_config(v: &Value) -> CracksState {
         propagation_pct: capped_field(v, "propagationPct", 100, 100),
         shatter_threshold: capped_field(v, "shatterThreshold", 24, 64).max(1),
     }
-}
-
-fn norm_tiles(v: &[Value]) -> Vec<u8> {
-    let mut o = v
-        .iter()
-        .map(|v| v.as_u64().unwrap_or(0).min(3) as u8)
-        .collect::<Vec<_>>();
-    o.resize(TILE_COUNT, CLEAR);
-    o
-}
-fn norm_u8(v: &[Value]) -> Vec<u8> {
-    let mut o = v
-        .iter()
-        .map(|v| v.as_u64().unwrap_or(0).min(255) as u8)
-        .collect::<Vec<_>>();
-    o.resize(TILE_COUNT, 0);
-    o
 }
 
 fn impact(s: &mut CracksState, x: usize, y: usize) -> Vec<usize> {

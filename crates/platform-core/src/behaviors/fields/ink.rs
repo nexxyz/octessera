@@ -9,7 +9,7 @@ use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::grid_transitions::{
     activate_tiles, level_trigger_types, PlayedTiles,
 };
-use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
+use crate::behaviors::native_impl::state_codec::{capped_field, tile_numbers};
 use crate::behaviors::native_impl::tile_strength::lit_levels;
 use crate::behaviors::{interval_due, BehaviorWorld};
 use crate::grid::{cardinal_tiles, grid_index, GRID_HEIGHT, GRID_WIDTH};
@@ -192,7 +192,7 @@ fn lit(ink: &[u8]) -> Vec<bool> {
 
 fn from_config(config: &Value) -> InkState {
     InkState {
-        ink: norm_ink(array_items(config, "ink").unwrap_or_default()),
+        ink: tile_numbers(config, "ink", 0, u8::MAX),
         trigger_types: Vec::new(),
         played: PlayedTiles::default(),
         diffusion_pct: capped_field(config, "diffusionPct", 30, 100),
@@ -202,15 +202,6 @@ fn from_config(config: &Value) -> InkState {
         spawn_step: capped_field(config, "spawnStep", 5, 63),
         tick_counter: 0,
     }
-}
-
-fn norm_ink(values: &[Value]) -> Vec<u8> {
-    let mut values = values
-        .iter()
-        .map(|value| value.as_u64().unwrap_or(0).min(255) as u8)
-        .collect::<Vec<_>>();
-    values.resize(TILE_COUNT, 0);
-    values
 }
 
 fn add_ink(state: &mut InkState, index: usize) {

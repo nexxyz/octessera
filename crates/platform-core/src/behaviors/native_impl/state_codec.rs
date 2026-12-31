@@ -87,20 +87,16 @@ fn reads_as(value: &Value, loaded: &Value) -> bool {
     }
 }
 
-/// Saved trigger types fitted to the grid: missing tiles are `None`, extra ones dropped.
-pub(crate) fn restore_trigger_types(saved: Option<Vec<TileTriggerType>>) -> Vec<TileTriggerType> {
-    let mut triggers = saved.unwrap_or_default();
+/// The saved trigger types fitted to the grid: `None` for a tile whose own is missing or unreadable,
+/// extra ones dropped.
+pub(crate) fn saved_trigger_types(data: &Value) -> Vec<TileTriggerType> {
+    let items = array_items(data, "triggerTypes").unwrap_or_default();
+    let mut triggers: Vec<TileTriggerType> = items
+        .iter()
+        .map(|item| TileTriggerType::deserialize(item).unwrap_or(TileTriggerType::None))
+        .collect();
     triggers.resize(TILE_COUNT, TileTriggerType::None);
     triggers
-}
-
-pub(crate) fn restore_trigger_values(saved: Option<&[Value]>) -> Vec<TileTriggerType> {
-    restore_trigger_types(saved.map(|values| {
-        values
-            .iter()
-            .map(|value| TileTriggerType::deserialize(value).unwrap_or(TileTriggerType::None))
-            .collect()
-    }))
 }
 
 /// The field `key`, or `None` when `data` has no such field or holds null there.
@@ -108,19 +104,35 @@ pub(crate) fn field<'a>(data: &'a Value, key: &str) -> Option<&'a Value> {
     data.get(key).filter(|value| !value.is_null())
 }
 
-/// The items of the array field `key`, or `None` when it is missing, null or not an array, so a
-/// corrupt array reads as no saved array at all; see `present_array_items` for the other rule.
+/// The items of the array field `key`, or `None` when it is missing, null or not an array.
 pub(crate) fn array_items<'a>(data: &'a Value, key: &str) -> Option<&'a [Value]> {
     field(data, key)
         .and_then(Value::as_array)
         .map(Vec::as_slice)
 }
 
-/// The items of the field `key` whenever it is there at all, even null: a corrupt array reads as a
-/// saved empty one, unlike `array_items`, so a behavior that reseeds without a saved array does not.
-pub(crate) fn present_array_items<'a>(data: &'a Value, key: &str) -> Option<&'a [Value]> {
-    data.get(key)
-        .map(|value| value.as_array().map_or(&[][..], Vec::as_slice))
+/// One number per tile from the array field `key`, each capped at `max`; `default` for a tile whose
+/// number is missing, negative or not whole.
+pub(crate) fn tile_numbers(data: &Value, key: &str, default: u8, max: u8) -> Vec<u8> {
+    let items = array_items(data, key).unwrap_or_default();
+    let number = |item: &Value| {
+        item.as_u64()
+            .map_or(default, |number| number.min(u64::from(max)) as u8)
+    };
+    let mut numbers: Vec<u8> = items.iter().map(number).collect();
+    numbers.resize(TILE_COUNT, default);
+    numbers
+}
+
+/// One flag per tile from the array field `key`; false for a tile whose flag is missing or no bool.
+pub(crate) fn tile_flags(data: &Value, key: &str) -> Vec<bool> {
+    let items = array_items(data, key).unwrap_or_default();
+    let mut flags: Vec<bool> = items
+        .iter()
+        .map(|item| item.as_bool().unwrap_or(false))
+        .collect();
+    flags.resize(TILE_COUNT, false);
+    flags
 }
 
 pub(crate) fn text_field<'a>(data: &'a Value, key: &str) -> Option<&'a str> {

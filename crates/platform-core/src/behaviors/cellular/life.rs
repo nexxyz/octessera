@@ -5,9 +5,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{
     action_item, clear_grid_item, number_item, spawn_step_item,
 };
-use crate::behaviors::native_impl::state_codec::{
-    number_field, present_array_items, restore_trigger_values,
-};
+use crate::behaviors::native_impl::state_codec::{number_field, saved_trigger_types, tile_flags};
 use crate::behaviors::{interval_due, BehaviorWorld};
 use crate::grid::{grid_index, offset_tile, GRID_HEIGHT, GRID_WIDTH};
 use rand::seq::SliceRandom;
@@ -263,13 +261,10 @@ fn spawn_glider(
 }
 
 fn from_value(data: &Value) -> LifeState {
-    let cells = present_array_items(data, "cells")
-        .map(normalize_cells)
-        .unwrap_or_else(|| {
-            let mut cells = vec![false; TILE_COUNT];
-            seed_blinker(&mut cells);
-            cells
-        });
+    let mut cells = tile_flags(data, "cells");
+    if data.get("cells").is_none() {
+        seed_blinker(&mut cells);
+    }
     LifeState {
         width: GRID_WIDTH,
         height: GRID_HEIGHT,
@@ -280,17 +275,8 @@ fn from_value(data: &Value) -> LifeState {
         glider_spawn_interval: number_field(data, "gliderSpawnInterval", 0, 0, 20) as usize,
         spawn_step: number_field(data, "spawnStep", 0, 0, 63) as usize,
         tick_counter: 0,
-        trigger_types: restore_trigger_values(present_array_items(data, "triggerTypes")),
+        trigger_types: saved_trigger_types(data),
     }
-}
-
-fn normalize_cells(cells: &[Value]) -> Vec<bool> {
-    let mut cells = cells
-        .iter()
-        .map(|cell| cell.as_bool().unwrap_or(false))
-        .collect::<Vec<_>>();
-    cells.resize(TILE_COUNT, false);
-    cells
 }
 
 fn spawn_random_cells(cells: &mut [bool], count: usize) {

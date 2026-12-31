@@ -1,4 +1,5 @@
 use super::*;
+use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 
 #[test]
 fn empty_config_seeds_deterministic_ant_and_autospawns_are_bounded() {

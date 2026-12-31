@@ -6,7 +6,7 @@ use crate::behaviors::geometry::shapes::random_point_for_dla;
 use crate::behaviors::native_impl::config_items::{action_item, number_item, spawn_step_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
 use crate::behaviors::native_impl::state_codec::{
-    array_items, number_field, restore_trigger_values,
+    array_items, number_field, saved_trigger_types, tile_flags,
 };
 use crate::behaviors::{interval_due, BehaviorWorld};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
@@ -60,12 +60,7 @@ impl BehaviorWorld for DlaState {
     /// A saved state read field by field, its tile lists fitted to the grid: an unreadable
     /// setting takes its default, an unreadable cell or age is empty.
     fn restore(data: Value) -> Result<DlaState, String> {
-        let cells = array_items(&data, "cells")
-            .unwrap_or_default()
-            .iter()
-            .map(|cell| cell.as_bool().unwrap_or(false))
-            .collect();
-        let mut state = from_settings(&data, cells);
+        let mut state = from_settings(&data, tile_flags(&data, "cells"));
         state.ages = array_items(&data, "ages")
             .unwrap_or_default()
             .iter()
@@ -75,7 +70,7 @@ impl BehaviorWorld for DlaState {
             })
             .collect();
         (state.cells, state.ages) = normalized_cells_and_ages(&state);
-        state.trigger_types = restore_trigger_values(array_items(&data, "triggerTypes"));
+        state.trigger_types = saved_trigger_types(&data);
         Ok(state)
     }
 

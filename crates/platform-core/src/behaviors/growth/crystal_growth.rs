@@ -8,7 +8,9 @@ use crate::behaviors::native_impl::config_items::{
 };
 use crate::behaviors::native_impl::grid_transitions::trigger_types_from_tiles;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::state_codec::{array_items, capped_field, field, text_field};
+use crate::behaviors::native_impl::state_codec::{
+    array_items, capped_field, field, text_field, tile_numbers,
+};
 use crate::behaviors::{interval_due, BehaviorWorld};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
@@ -44,7 +46,7 @@ pub struct CrystalGrowthState {
 impl BehaviorWorld for CrystalGrowthState {
     fn init(config: Value) -> Result<CrystalGrowthState, String> {
         let mut state = CrystalGrowthState {
-            cells: normalize_cells(array_items(&config, "cells").unwrap_or_default()),
+            cells: tile_numbers(&config, "cells", EMPTY, MAX_PHASE),
             ages: normalize_ages(array_items(&config, "ages").unwrap_or_default()),
             trigger_types: Vec::new(),
             growth_chance_pct: capped_field(&config, "growthChancePct", 45, 100),
@@ -168,15 +170,6 @@ impl BehaviorWorld for CrystalGrowthState {
     fn stand_at(state: &mut Self, step: usize) {
         state.tick_counter = step as u64;
     }
-}
-
-fn normalize_cells(cells: &[Value]) -> Vec<u8> {
-    let mut cells = cells
-        .iter()
-        .map(|cell| cell.as_u64().unwrap_or(0).min(MAX_PHASE.into()) as u8)
-        .collect::<Vec<_>>();
-    cells.resize(TILE_COUNT, EMPTY);
-    cells
 }
 
 fn normalize_ages(ages: &[Value]) -> Vec<u16> {

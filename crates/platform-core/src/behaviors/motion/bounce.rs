@@ -7,7 +7,7 @@ use crate::behaviors::native_impl::config_items::{
 };
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
 use crate::behaviors::native_impl::state_codec::{
-    array_items, number_field, restore_trigger_values,
+    array_items, number_field, saved_trigger_types, tile_flags,
 };
 use crate::behaviors::native_impl::tile_strength::{
     default_intensities, loudest_on_tile, strength_intensity,
@@ -74,15 +74,9 @@ impl BehaviorWorld for BounceState {
             .iter()
             .filter_map(|ball| Ball::deserialize(ball).ok())
             .collect();
-        let mut tiles = array_items(&data, "tiles")
-            .unwrap_or_default()
-            .iter()
-            .map(|tile| tile.as_bool().unwrap_or(false))
-            .collect::<Vec<_>>();
-        tiles.resize(TILE_COUNT, false);
         Ok(BounceState {
-            tiles,
-            trigger_types: restore_trigger_values(array_items(&data, "triggerTypes")),
+            tiles: tile_flags(&data, "tiles"),
+            trigger_types: saved_trigger_types(&data),
             ..from_settings(&data, balls)
         })
     }

@@ -6,9 +6,7 @@ use crate::behaviors::native_impl::config_items::{
     action_item, clear_grid_item, number_item, spawn_step_item,
 };
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
-use crate::behaviors::native_impl::state_codec::{
-    number_field, present_array_items, restore_trigger_values,
-};
+use crate::behaviors::native_impl::state_codec::{number_field, saved_trigger_types, tile_numbers};
 use crate::behaviors::{interval_due, BehaviorWorld};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
@@ -195,25 +193,15 @@ fn brain_neighbors(cells: &[u8], x: usize, y: usize) -> usize {
 
 fn from_value(data: &Value) -> BrainState {
     BrainState {
-        cells: normalize_cells(present_array_items(data, "cells")),
+        cells: tile_numbers(data, "cells", 0, 2),
         generation: 0,
-        trigger_types: restore_trigger_values(present_array_items(data, "triggerTypes")),
+        trigger_types: saved_trigger_types(data),
         fire_threshold: number_field(data, "fireThreshold", 2, 1, 4) as usize,
         random_seed_cells: number_field(data, "randomSeedCells", 2, 0, 20) as usize,
         seed_interval: number_field(data, "seedInterval", 2, 0, 30) as usize,
         spawn_step: number_field(data, "spawnStep", 0, 0, 63) as usize,
         tick_counter: 0,
     }
-}
-
-fn normalize_cells(cells: Option<&[Value]>) -> Vec<u8> {
-    let mut cells = cells
-        .unwrap_or_default()
-        .iter()
-        .map(|cell| cell.as_u64().unwrap_or(0).min(2) as u8)
-        .collect::<Vec<_>>();
-    cells.resize(TILE_COUNT, 0);
-    cells
 }
 
 /// Plants Count plus Fire Threshold minus 1 firing cells around the resting tile `center`:

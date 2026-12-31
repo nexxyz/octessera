@@ -4,9 +4,7 @@ use crate::behavior::{
 };
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::state_codec::{
-    number_field, present_array_items, restore_trigger_types,
-};
+use crate::behaviors::native_impl::state_codec::{number_field, tile_numbers};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use rand::Rng;
@@ -50,8 +48,8 @@ pub struct ForestFireState {
 
 impl BehaviorWorld for ForestFireState {
     fn init(config: Value) -> Result<ForestFireState, String> {
-        let (mut state, has_cells) = state_from_config(&config);
-        if !has_cells {
+        let mut state = state_from_config(&config);
+        if config.get("cells").is_none() {
             reseed_if_needed(&mut state);
         }
         normalize_current_triggers(&mut state);
@@ -183,32 +181,17 @@ impl BehaviorWorld for ForestFireState {
     }
 }
 
-fn state_from_config(config: &Value) -> (ForestFireState, bool) {
-    let has_cells = present_array_items(config, "cells").is_some();
-    let state = ForestFireState {
-        cells: normalize_cells(present_array_items(config, "cells").unwrap_or_default()),
-        trigger_types: restore_trigger_types(None),
+fn state_from_config(config: &Value) -> ForestFireState {
+    ForestFireState {
+        cells: tile_numbers(config, "cells", EMPTY, BURNING),
+        trigger_types: Vec::new(),
         tree_density_pct: number_field(config, "treeDensityPct", 34, 0, 100) as u8,
         grow_chance_pct: number_field(config, "growChancePct", 5, 0, 100) as u8,
         spread_chance_pct: number_field(config, "spreadChancePct", 60, 0, 100) as u8,
         reseed_threshold_pct: number_field(config, "reseedThresholdPct", 10, 0, 100) as u8,
         lightning_chance_per_thousand: number_field(config, "lightningChancePerThousand", 1, 0, 20)
             as u8,
-    };
-    (state, has_cells)
-}
-
-fn normalize_cells(cells: &[Value]) -> Vec<u8> {
-    let mut cells = cells
-        .iter()
-        .map(|cell| {
-            cell.as_u64()
-                .unwrap_or(u64::from(EMPTY))
-                .min(u64::from(BURNING)) as u8
-        })
-        .collect::<Vec<_>>();
-    cells.resize(TILE_COUNT, EMPTY);
-    cells
+    }
 }
 
 fn burning_neighbors(cells: &[u8], x: usize, y: usize) -> usize {

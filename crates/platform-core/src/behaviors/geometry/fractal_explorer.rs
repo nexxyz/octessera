@@ -6,7 +6,7 @@ use crate::behavior_random::rng;
 use crate::behaviors::native_impl::config_items::{action_item, enum_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::activate_tiles;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::state_codec::{array_items, field, text_field};
+use crate::behaviors::native_impl::state_codec::{array_items, field, text_field, tile_numbers};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
@@ -207,7 +207,7 @@ fn from_config(v: &Value) -> FractalExplorerState {
         julia_cy: vali(field(v, "juliaCy"), 270, -2048, 2048) as i16,
         mode: mode.into(),
         region_index: valu(field(v, "regionIndex"), 0, 0, 7) as u8,
-        classes: norm_classes(array_items(v, "classes").unwrap_or_default()),
+        classes: tile_numbers(v, "classes", 0, 2),
         trigger_types: Vec::new(),
         zoom_rate_pct: valu(field(v, "zoomRatePct"), 8, 0, 100) as u8,
         drift_pct: valu(field(v, "driftPct"), 20, 0, 100) as u8,
@@ -230,14 +230,6 @@ fn valu(v: Option<&Value>, d: u32, min: u32, max: u32) -> u32 {
     v.and_then(|v| v.as_u64())
         .unwrap_or(u64::from(d))
         .clamp(u64::from(min), u64::from(max)) as u32
-}
-fn norm_classes(v: &[Value]) -> Vec<u8> {
-    let mut o = v
-        .iter()
-        .map(|v| v.as_u64().unwrap_or(0).min(2) as u8)
-        .collect::<Vec<_>>();
-    o.resize(TILE_COUNT, 0);
-    o
 }
 fn sample_classes(s: &mut FractalExplorerState) {
     s.classes = sample_view(

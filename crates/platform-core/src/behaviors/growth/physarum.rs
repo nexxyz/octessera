@@ -6,7 +6,7 @@ use crate::behavior_random::tile_hash as hash;
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::activate_tiles;
 use crate::behaviors::native_impl::grid_transitions::{PlayedTiles, TILE_COUNT};
-use crate::behaviors::native_impl::state_codec::{array_items, capped_field, field};
+use crate::behaviors::native_impl::state_codec::{array_items, capped_field, field, tile_numbers};
 use crate::behaviors::particle_world::{
     count_to_grow, occupied_tiles, particle_axis, unplaced, world_tile, UNIT, WORLD_MAX_X,
     WORLD_MAX_Y,
@@ -235,8 +235,8 @@ fn from_config(v: &Value) -> PhysarumState {
         y: particle_axis(array_items(v, "y"), 0, 0, WORLD_MAX_Y, MAX_AGENTS),
         heading: norm_h(array_items(v, "heading")),
         active_count,
-        trail: norm_u8(array_items(v, "trail")),
-        food: norm_food(array_items(v, "food")),
+        trail: tile_numbers(v, "trail", 0, u8::MAX),
+        food: tile_numbers(v, "food", 0, PRESSED_FOOD),
         food_pattern: capped_field(v, "foodPattern", 0, 3),
         trigger_types: Vec::new(),
         played: PlayedTiles::default(),
@@ -263,24 +263,6 @@ fn norm_h(v: Option<&[Value]>) -> Vec<u8> {
         .collect::<Vec<_>>();
     o.resize(MAX_AGENTS, 0);
     o.truncate(MAX_AGENTS);
-    o
-}
-fn norm_u8(v: Option<&[Value]>) -> Vec<u8> {
-    let mut o = v
-        .unwrap_or_default()
-        .iter()
-        .map(|v| v.as_u64().unwrap_or(0).min(255) as u8)
-        .collect::<Vec<_>>();
-    o.resize(TILE_COUNT, 0);
-    o
-}
-fn norm_food(v: Option<&[Value]>) -> Vec<u8> {
-    let mut o = v
-        .unwrap_or_default()
-        .iter()
-        .map(|v| v.as_u64().unwrap_or(0).min(u64::from(PRESSED_FOOD)) as u8)
-        .collect::<Vec<_>>();
-    o.resize(TILE_COUNT, 0);
     o
 }
 

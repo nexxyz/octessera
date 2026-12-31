@@ -13,7 +13,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{
     action_item, bool_item, clear_grid_item, naming_item, number_item,
 };
-use crate::behaviors::native_impl::state_codec::{array_items, number_field};
+use crate::behaviors::native_impl::state_codec::{array_items, number_field, tile_flags};
 use crate::behaviors::{
     BehaviorWorld, KeptAtRestart, LitTile, Pages, PlayStyle, PAGE_X, PAGE_Y, PREPARE,
 };
@@ -347,11 +347,7 @@ impl BehaviorWorld for SequencerState {
         Ok(normalized(SequencerState {
             width: GRID_WIDTH,
             height: GRID_HEIGHT,
-            tiles: array_items(&data, "tiles")
-                .unwrap_or_default()
-                .iter()
-                .map(|tile| tile.as_bool().unwrap_or(false))
-                .collect(),
+            tiles: tile_flags(&data, "tiles"),
             levels: level_items(&data),
             level_rows: LevelRows::read(&data),
             pages_x: page_number("pagesX"),

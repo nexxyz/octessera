@@ -6,7 +6,7 @@ use crate::behavior_random::tile_roll_pct;
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::lit_trigger_types;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
+use crate::behaviors::native_impl::state_codec::{capped_field, tile_numbers};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{cardinal_tiles, grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
@@ -206,24 +206,14 @@ impl BehaviorWorld for CoralState {
 
 fn from_config(v: &Value) -> CoralState {
     CoralState {
-        tiles: norm(array_items(v, "tiles"), 0, 3),
-        ages: norm(array_items(v, "ages"), 0, 255),
+        tiles: tile_numbers(v, "tiles", EMPTY, DEAD),
+        ages: tile_numbers(v, "ages", 0, u8::MAX),
         trigger_types: Vec::new(),
         growth_pct: capped_field(v, "growthPct", 35, 100),
         competition_pct: capped_field(v, "competitionPct", 20, 100),
         breakaway_age: capped_field(v, "breakawayAge", 30, 64).max(1),
         tick_counter: 0,
     }
-}
-
-fn norm(v: Option<&[Value]>, d: u8, max: u8) -> Vec<u8> {
-    let mut o = v
-        .unwrap_or_default()
-        .iter()
-        .map(|v| v.as_u64().unwrap_or(u64::from(d)).min(u64::from(max)) as u8)
-        .collect::<Vec<_>>();
-    o.resize(TILE_COUNT, d);
-    o
 }
 
 fn for_each_cardinal(x: usize, y: usize, mut f: impl FnMut(usize)) {

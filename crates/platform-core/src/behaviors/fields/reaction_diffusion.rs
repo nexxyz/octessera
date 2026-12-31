@@ -9,7 +9,7 @@ use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::grid_transitions::{
     activate_tiles, level_trigger_types, PlayedTiles,
 };
-use crate::behaviors::native_impl::state_codec::{array_items, capped_field};
+use crate::behaviors::native_impl::state_codec::{capped_field, tile_numbers};
 use crate::behaviors::native_impl::tile_strength::lit_levels;
 use crate::behaviors::{interval_due, BehaviorWorld};
 use crate::grid::{cardinal_tiles, grid_index, GRID_HEIGHT, GRID_WIDTH};
@@ -209,8 +209,8 @@ fn lit(b: &[u8]) -> Vec<bool> {
 
 fn from_config(v: &Value) -> ReactionDiffusionState {
     ReactionDiffusionState {
-        a: norm(array_items(v, "a").unwrap_or_default(), 255),
-        b: norm(array_items(v, "b").unwrap_or_default(), 0),
+        a: tile_numbers(v, "a", u8::MAX, u8::MAX),
+        b: tile_numbers(v, "b", 0, u8::MAX),
         trigger_types: Vec::new(),
         played: PlayedTiles::default(),
         feed_pct: capped_field(v, "feedPct", 50, 100),
@@ -230,14 +230,6 @@ fn band(pct: u8, low: f32, middle: f32, high: f32) -> f32 {
         true => low + (middle - low) * f32::from(pct) / 50.0,
         false => middle + (high - middle) * f32::from(pct - 50) / 50.0,
     }
-}
-fn norm(v: &[Value], d: u8) -> Vec<u8> {
-    let mut o = v
-        .iter()
-        .map(|v| v.as_u64().unwrap_or(u64::from(d)).min(255) as u8)
-        .collect::<Vec<_>>();
-    o.resize(TILE_COUNT, d);
-    o
 }
 
 fn splash(s: &mut ReactionDiffusionState, x: usize, y: usize) -> Vec<usize> {

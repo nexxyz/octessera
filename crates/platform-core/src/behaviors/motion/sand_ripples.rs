@@ -6,7 +6,7 @@ use crate::behavior_random::tile_roll_pct;
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::level_trigger_types;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::native_impl::state_codec::{array_items, capped_field, text_field};
+use crate::behaviors::native_impl::state_codec::{capped_field, text_field, tile_numbers};
 use crate::behaviors::native_impl::tile_strength::lit_levels;
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
@@ -203,8 +203,8 @@ impl BehaviorWorld for SandRipplesState {
 }
 fn from_config(v: &Value) -> SandRipplesState {
     SandRipplesState {
-        sand: norm(array_items(v, "sand")),
-        crest: norm(array_items(v, "crest")),
+        sand: tile_numbers(v, "sand", 0, u8::MAX),
+        crest: tile_numbers(v, "crest", 0, u8::MAX),
         wind_dir: wind(text_field(v, "windDir")),
         gust_ticks: 0,
         trigger_types: Vec::new(),
@@ -213,16 +213,6 @@ fn from_config(v: &Value) -> SandRipplesState {
         erosion_pct: capped_field(v, "erosionPct", 25, 100),
         tick_counter: 0,
     }
-}
-
-fn norm(v: Option<&[Value]>) -> Vec<u8> {
-    let mut o = v
-        .unwrap_or_default()
-        .iter()
-        .map(|v| v.as_u64().unwrap_or(0).min(255) as u8)
-        .collect::<Vec<_>>();
-    o.resize(TILE_COUNT, 0);
-    o
 }
 
 fn wind(v: Option<&str>) -> String {
