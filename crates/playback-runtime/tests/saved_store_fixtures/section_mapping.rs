@@ -38,7 +38,7 @@ fn every_released_patch_loads_its_section_restarts_as_mapping() {
                     link["pitch"][format!("{axis}RestartEachSection")] = on;
                 }
             }
-            let key = format!("layers.2.link.pitch.{restart}RestartEachSection");
+            let key = format!("layers.7.link.pitch.{restart}RestartEachSection");
             let repeats = (scan_axis == "rows") == (restart == "x");
             for (pointer, labeled) in TARGETS {
                 let mut patch = patch.clone();
@@ -66,7 +66,7 @@ fn every_released_patch_loads_its_section_restarts_as_mapping() {
                     continue;
                 }
                 let turned = if labeled { &target["key"] } else { target };
-                assert_eq!(*turned, "layers.2.link.scanMapping", "{name} {pointer}");
+                assert_eq!(*turned, "layers.7.link.scanMapping", "{name} {pointer}");
                 if labeled {
                     assert_eq!(target["invert"], true, "{name} {pointer}");
                 }

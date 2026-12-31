@@ -5,6 +5,7 @@ use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+mod converted_presets;
 mod section_mapping;
 
 fn read_json(path: &Path) -> Value {
@@ -146,7 +147,7 @@ fn every_in_repo_config_is_in_the_current_schema() {
 
 /// Every layer of every released patch, saved before Intensity existed, loads with its Link
 /// Intensity at Amount 100 and Offset 0, the Velocity lane on from 0 to 127 and the other lanes
-/// and both Slots off, so its tiles play as loud as they did.
+/// off, so its tiles play as loud as they did.
 #[test]
 fn every_released_patch_loads_with_the_default_intensity() {
     let lane = |enabled, from, to| serde_json::json!({ "enabled": enabled, "from": from, "to": to, "curve": "linear" });
@@ -167,11 +168,6 @@ fn every_released_patch_loads_with_the_default_intensity() {
             assert_eq!(layers.len(), 8, "{name}");
             for layer in layers {
                 assert_eq!(layer["link"]["intensity"], intensity, "{name}");
-                assert_eq!(
-                    layer["paramMods"]["intensity"],
-                    serde_json::json!([null, null]),
-                    "{name}"
-                );
             }
         }
     }
@@ -197,78 +193,6 @@ fn every_released_default_patch_keeps_its_reseed_stars_clicks() {
         );
         assert_eq!(runtime["faders"]["tiles"][0]["action"], reseed, "{name}");
     }
-}
-
-/// A released patch in Stamp mode loads with its stamped notes but without the levels a tile's
-/// intensity replaced in 0.10.0, and every target on the layer's Tile Level or one of its Vel Levels
-/// loads with none.
-#[test]
-fn a_released_patch_loads_its_note_stamps_without_levels() {
-    for key in [
-        "layers.0.link.pitch.velocityLevels.high",
-        "layers.0.link.pitch.tile.level",
-    ] {
-        assert_loads_without_levels(key);
-    }
-}
-
-fn assert_loads_without_levels(key: &str) {
-    let (system, patches) = released_stores().pop().unwrap();
-    let mut patch = read_json(&patches[0]);
-    let runtime = &mut patch["runtimeConfig"];
-    let pitch = &mut runtime["layers"][0]["link"]["pitch"];
-    pitch["mode"] = "stamp".into();
-    pitch["tileStamp"] = serde_json::json!({ "note": 72, "level": "medium" });
-    pitch["velocityLevels"] = serde_json::json!({ "high": 110, "medium": 70, "low": 30 });
-    pitch["noteStamps"][3] = serde_json::json!({ "note": 64, "level": "high" });
-    pitch["noteStamps"][9] = serde_json::json!({ "note": 50, "level": null });
-    let target = serde_json::json!({
-        "invert": false, "key": key, "kind": "number", "label": "High",
-        "max": 127, "min": 1, "step": 1,
-    });
-    runtime["layers"][0]["paramMods"]["intensity"] = serde_json::json!([null, null]);
-    let labeled = [
-        "/midiCcMappings/3/target",
-        "/faders/sliders/0/target",
-        "/faders/sliders/0/shiftTarget",
-        "/linkLfos/0/target",
-        "/xy/x",
-        "/xy/y",
-        "/layers/0/paramMods/x/0",
-        "/layers/0/paramMods/y/1",
-        "/layers/0/paramMods/intensity/0",
-    ];
-    let bare = [
-        "/auxBindings/aux1/turnKey",
-        "/shiftAuxBindings/aux2/turnKey",
-        "/faders/tiles/1/target",
-    ];
-    for pointer in labeled {
-        *runtime.pointer_mut(pointer).unwrap() = target.clone();
-    }
-    for pointer in bare {
-        *runtime.pointer_mut(pointer).unwrap() = key.into();
-    }
-
-    let full = playback_runtime::compose_system_patch_documents(&system, &patch).unwrap();
-    let saved = playback_runtime::split_system_patch_documents(&full)
-        .unwrap()
-        .patch;
-
-    let runtime = &saved["runtimeConfig"];
-    let pitch = &runtime["layers"][0]["link"]["pitch"];
-    assert_eq!(pitch["mode"], "stamp");
-    assert_eq!(pitch["tileStamp"], serde_json::json!({ "note": 72 }));
-    assert_eq!(pitch["noteStamps"][3], serde_json::json!({ "note": 64 }));
-    assert_eq!(pitch["noteStamps"][9], serde_json::json!({ "note": 50 }));
-    for layer in runtime["layers"].as_array().unwrap() {
-        assert!(layer["link"]["pitch"].get("velocityLevels").is_none());
-    }
-    for pointer in labeled.iter().chain(&bare) {
-        assert_eq!(runtime.pointer(pointer), Some(&Value::Null), "{pointer}");
-    }
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.apply_config_payload(full).unwrap();
 }
 
 /// The patch of the previous release, 0.10.0, loads with every value it saved but the ones renamed
