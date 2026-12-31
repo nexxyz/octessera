@@ -132,15 +132,14 @@ fn orange_render_quantum_uses_the_capability_default() {
 
 #[cfg(board_orange)]
 #[test]
-fn orange_multiple_routes_record_samples_once_from_the_selected_owner() {
+fn orange_multiple_routes_record_samples_once_from_jack() {
     let outputs = playback_runtime::AudioOutputSet::from_flags(true, true, true).unwrap();
-    let owner = crate::audio_recording::recording_owner(outputs).unwrap();
     let directory = crate::test_temp_dir::unique_temp_path("octessera-orange-recording-owner");
     let mut recorder = RecorderService::new(directory.clone());
     let tap = recorder.start_audio(1).unwrap();
 
     for sink in super::AudioSink::selected(outputs) {
-        if owner == sink {
+        if sink == super::AudioSink::Jack {
             let mut chunk = tap.new_chunk();
             assert!(chunk.push_frame(0, i16::MAX));
             assert!(chunk.push_frame(i16::MIN, -1));
