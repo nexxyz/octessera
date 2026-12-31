@@ -36,8 +36,9 @@ MISSING = object()
 def set_values_differ(factory, saved, path=""):
     """Where the saved patch disagrees with the factory config. A factory null is skipped: the
     runtime fills the settings of instrument types a slot does not use. A null or missing saved
-    value where the factory has one is a difference."""
-    if factory is None:
+    value where the factory has one is a difference, except in an instrument: a save leaves out the
+    settings of the types its slot does not use."""
+    if factory is None or (saved is MISSING and path.startswith(".instruments[")):
         return []
     if isinstance(factory, dict) and isinstance(saved, dict):
         return [d for k in sorted(set(factory) | set(saved))

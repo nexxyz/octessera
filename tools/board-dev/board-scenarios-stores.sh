@@ -3,7 +3,7 @@
 # ("$store"-*), which the payload's cleanup unmounts and removes, and run in the fuzz sandbox.
 # shellcheck shell=bash disable=SC2024,SC2034,SC2154
 
-reset_menu="$system down*9 enter up*20 down*3 enter up*5"
+reset_menu="$system down*9 enter down*20 up enter up*5"
 confirm="down*3 enter"
 store_step() { settled_step store_state "$@"; }
 main_pid() { systemctl show -p MainPID --value "$service"; }
