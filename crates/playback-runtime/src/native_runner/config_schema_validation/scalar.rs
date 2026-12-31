@@ -43,24 +43,26 @@ fn validate_scalar(key: &str, value: &Value, path: &str) -> Result<(), String> {
         return Err(format!("{path} must be a string or null"));
     }
     if let Some((min, max)) = system_scalar(key).and_then(|scalar| scalar.range) {
-        return unsigned_range(value, path, min as u64, max as u64);
+        return unsigned_value_range(value, path, min as u64, max as u64);
     }
     match key {
         "revision" | "schemaVersion" => unsigned_value(value, path)?,
-        "swingA" | "swingB" => unsigned_range(value, path, 1, 7)?,
+        "swingA" | "swingB" => unsigned_value_range(value, path, 1, 7)?,
         "smoothingMs" => unsigned_value(value, path)?,
         "bpm" => number_value(value, path, 40.0, 240.0)?,
-        "scanSections" => unsigned_range(value, path, 1, 8)?,
-        "retriggerCount" => unsigned_range(value, path, 0, u64::from(MAX_RETRIGGER_COUNT))?,
-        "gainPct" if path.ends_with(".sample.amp.gainPct") => unsigned_range(
+        "scanSections" => unsigned_value_range(value, path, 1, 8)?,
+        "retriggerCount" => unsigned_value_range(value, path, 0, u64::from(MAX_RETRIGGER_COUNT))?,
+        "gainPct" if path.ends_with(".sample.amp.gainPct") => unsigned_value_range(
             value,
             path,
             0,
             u64::from(crate::native_menu::SAMPLE_GAIN_MAX_PCT),
         )?,
-        "depthPct" | "gainPct" | "velocitySensitivityPct" => unsigned_range(value, path, 0, 100)?,
-        "channel" => unsigned_range(value, path, 0, 16)?,
-        "selectedSlot" => unsigned_range(
+        "depthPct" | "gainPct" | "velocitySensitivityPct" => {
+            unsigned_value_range(value, path, 0, 100)?
+        }
+        "channel" => unsigned_value_range(value, path, 0, 16)?,
+        "selectedSlot" => unsigned_value_range(
             value,
             path,
             0,
@@ -79,10 +81,6 @@ fn unsigned_value(value: &Value, path: &str) -> Result<(), String> {
         return Err(format!("{path} must be an unsigned integer"));
     }
     Ok(())
-}
-
-fn unsigned_range(value: &Value, path: &str, min: u64, max: u64) -> Result<(), String> {
-    unsigned_value_range(value, path, min, max)
 }
 
 #[cfg(test)]
