@@ -11,7 +11,7 @@ impl NativeMenuModel {
         }
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     pub(crate) fn turn_key(&mut self, key: &str, delta: i8) -> bool {
         self.turn_key_value(key, delta, None)
     }
