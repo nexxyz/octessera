@@ -336,3 +336,44 @@ test('simulator surfaces a failed runtime dispatch as a status toast error', asy
   assert.equal(status?.error?.message, 'That input did not reach the runtime.');
   assert.equal(status?.error?.recovery, 'retry');
 });
+
+for (const [failure, message, broken] of [
+  [
+    'a runtime that cannot be heard',
+    'Could not listen to the runtime.',
+    'listenRuntimeMessages',
+  ],
+  [
+    'a runtime that refuses the start request',
+    'The runtime did not start.',
+    'dispatchRuntime',
+  ],
+] as const) {
+  test(`${failure} shows a status toast error at start`, async () => {
+    const runtime = createSimulatorRuntime({
+      runner: {
+        ...fakeRunner(() => []),
+        [broken]: async () => {
+          throw new Error('ipc down');
+        },
+      },
+    });
+    let shown = runtime.getSnapshot().runtimeStatus;
+    runtime.subscribe((current) => {
+      shown = current.runtimeStatus;
+    });
+    const originalError = console.error;
+    console.error = () => {};
+    try {
+      runtime.start();
+      await waitTurn();
+    } finally {
+      console.error = originalError;
+    }
+
+    assert.equal(shown?.state, 'error');
+    assert.equal(shown?.error?.message, message);
+    assert.equal(shown?.error?.recovery, 'retry');
+    runtime.stop();
+  });
+}
