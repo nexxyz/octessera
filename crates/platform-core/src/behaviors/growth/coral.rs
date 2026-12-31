@@ -4,8 +4,9 @@ use crate::behavior::{
 };
 use crate::behavior_random::tile_roll_pct;
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
-use crate::behaviors::native_impl::grid_transitions::lit_trigger_types;
-use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
+use crate::behaviors::native_impl::grid_transitions::{
+    activate_tiles, lit_trigger_types, TILE_COUNT,
+};
 use crate::behaviors::native_impl::state_codec::{capped_field, tile_numbers};
 use crate::behaviors::BehaviorWorld;
 use crate::grid::{cardinal_tiles, grid_index, GRID_HEIGHT, GRID_WIDTH};
@@ -17,11 +18,6 @@ const BLEACH_AGE: u8 = 32;
 const A: u8 = 1;
 const B: u8 = 2;
 const DEAD: u8 = 3;
-
-struct ForcedTrigger {
-    index: usize,
-    trigger_type: TileTriggerType,
-}
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CoralState {
@@ -70,14 +66,9 @@ impl BehaviorWorld for CoralState {
                     _ => EMPTY,
                 };
                 state.ages[i] = 0;
-                forced.push(ForcedTrigger {
-                    index: i,
-                    trigger_type: if state.tiles[i] == EMPTY {
-                        TileTriggerType::Deactivate
-                    } else {
-                        TileTriggerType::Activate
-                    },
-                })
+                if state.tiles[i] != EMPTY {
+                    forced.push(i)
+                }
             }
             DeviceInput::BehaviorAction(BehaviorActionInput { action_type })
                 if action_type == "seedCoral" =>
@@ -114,8 +105,7 @@ impl BehaviorWorld for CoralState {
                     continue;
                 }
                 if let Some(c) = best_colony(&prev, x, y) {
-                    let mut kin = 0;
-                    for_each_cardinal(x, y, |n| kin += u32::from(prev[n] == c));
+                    let kin = cardinal_tiles(x, y).filter(|n| prev[*n] == c).count();
                     if kin == 1
                         && tile_roll_pct(state.tick_counter, i, 19)
                             < u32::from(state.competition_pct) * 3 / 4
@@ -124,10 +114,7 @@ impl BehaviorWorld for CoralState {
                     }
                     state.tiles[i] = c;
                     state.ages[i] = 0;
-                    forced.push(ForcedTrigger {
-                        index: i,
-                        trigger_type: TileTriggerType::Activate,
-                    })
+                    forced.push(i)
                 }
             }
         }
@@ -136,7 +123,7 @@ impl BehaviorWorld for CoralState {
                 let i = grid_index(x, y);
                 if prev[i] == A || prev[i] == B {
                     let opp = if prev[i] == A { B } else { A };
-                    if any_cardinal(x, y, |n| prev[n] == opp)
+                    if cardinal_tiles(x, y).any(|n| prev[n] == opp)
                         && tile_roll_pct(state.tick_counter, i, 13)
                             < u32::from(state.competition_pct)
                     {
@@ -216,35 +203,15 @@ fn from_config(v: &Value) -> CoralState {
     }
 }
 
-fn for_each_cardinal(x: usize, y: usize, mut f: impl FnMut(usize)) {
-    cardinal_tiles(x, y).for_each(&mut f);
-}
-fn any_cardinal(x: usize, y: usize, mut f: impl FnMut(usize) -> bool) -> bool {
-    let mut found = false;
-    for_each_cardinal(x, y, |index| {
-        if f(index) {
-            found = true;
-        }
-    });
-    found
-}
 fn best_colony(tiles: &[u8], x: usize, y: usize) -> Option<u8> {
     let mut best = (0, A);
     for c in [A, B] {
-        let mut same = 0;
-        let mut empty = 0;
-        for_each_cardinal(x, y, |i| {
-            if tiles[i] == c {
-                same += 1;
-            }
-            if tiles[i] == EMPTY {
-                empty += 1;
-            }
-        });
+        let count = |tile| cardinal_tiles(x, y).filter(|i| tiles[*i] == tile).count();
+        let same = count(c);
         if same == 0 {
             continue;
         }
-        let score = same * 10 + empty * 3;
+        let score = same * 10 + count(EMPTY) * 3;
         if score > best.0 {
             best = (score, c)
         }
@@ -258,17 +225,14 @@ fn best_colony(tiles: &[u8], x: usize, y: usize) -> Option<u8> {
 fn exposed(tiles: &[u8], i: usize) -> bool {
     let x = i % GRID_WIDTH;
     let y = i / GRID_WIDTH;
-    any_cardinal(x, y, |n| tiles[n] == EMPTY)
+    cardinal_tiles(x, y).any(|n| tiles[n] == EMPTY)
 }
-fn plant_seeds(state: &mut CoralState, forced: &mut Vec<ForcedTrigger>) {
+fn plant_seeds(state: &mut CoralState, forced: &mut Vec<usize>) {
     for (x, y, c) in [(1, 0, A), (2, 0, A), (5, 0, B), (6, 0, B)] {
         let i = grid_index(x, y);
         state.tiles[i] = c;
         state.ages[i] = 0;
-        forced.push(ForcedTrigger {
-            index: i,
-            trigger_type: TileTriggerType::Activate,
-        })
+        forced.push(i)
     }
 }
 fn break_action(s: &mut CoralState) {
@@ -287,11 +251,9 @@ fn break_action(s: &mut CoralState) {
         s.ages[i] = 0
     }
 }
-fn triggers(p: &[u8], n: &[u8], forced: &[ForcedTrigger]) -> Vec<TileTriggerType> {
+fn triggers(p: &[u8], n: &[u8], forced: &[usize]) -> Vec<TileTriggerType> {
     let mut t = lit_trigger_types(p, n, |tile| matches!(tile, A | B));
-    for i in forced {
-        t[i.index] = i.trigger_type;
-    }
+    activate_tiles(&mut t, forced);
     t
 }
 
