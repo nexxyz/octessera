@@ -155,7 +155,7 @@ fn an_unplugged_twin_pick_stays_picked_and_its_twin_stays_unconnected() {
         host.set_test_backend(backend(vec![twin.clone()]));
         host.reconnect_for(NodeChange::AddedOrRemoved);
 
-        assert_eq!(host.midi_output_port, None, "{listed_at_pick:?}");
+        assert_eq!(host.output.port, None, "{listed_at_pick:?}");
         let last = received.try_iter().last();
         let Some(MidiConnectEvent::Result(playback_runtime::RuntimeStoreResult::MidiStatus {
             ok,
@@ -216,7 +216,7 @@ fn a_twin_plugged_in_between_port_lists_is_neither_marked_nor_counted_as_the_mid
     host.reconnect_for(NodeChange::AddedOrRemoved);
     host.set_test_backend(plugged(&[twin]));
     host.reconnect_for(NodeChange::AddedOrRemoved);
-    assert!(!host.midi_input_connected());
+    assert!(!host.input.connected());
     for event in received.try_iter() {
         if let MidiConnectEvent::Result(result) = event {
             board.dispatch(HostMessage::RuntimeResult { result });
@@ -264,10 +264,10 @@ fn a_lone_device_back_after_both_twins_were_unplugged_connects_at_the_twins_old_
     for listed in [vec![twin.clone()], Vec::new()] {
         host.set_test_backend(backend(listed));
         host.reconnect_for(NodeChange::AddedOrRemoved);
-        assert_eq!(host.midi_output_port, None);
+        assert_eq!(host.output.port, None);
     }
     host.set_test_backend(backend(vec![twin.clone()]));
     host.reconnect_for(NodeChange::AddedOrRemoved);
 
-    assert_eq!(host.midi_output_port, Some(format!("name:{twin}")));
+    assert_eq!(host.output.port, Some(format!("name:{twin}")));
 }

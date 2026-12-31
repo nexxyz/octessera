@@ -51,28 +51,37 @@ pub(super) enum MidiConnectEvent {
     Result(RuntimeStoreResult),
 }
 
+/// MIDI Out or Notes In: the port picked for it, the one it is connected to, and what it owes.
+#[derive(Default)]
+pub(super) struct MidiDirection {
+    /// The picked MIDI Gear port, remembered while MIDI To is Computer.
+    pub(super) selected: Option<String>,
+    /// The ID of the port it is connected to.
+    pub(super) port: Option<String>,
+    error: Option<String>,
+    /// How it finds its remembered port among the listed ones.
+    finder: MidiPortFinder,
+    /// The report it still owes for the USB MIDI gadget. Setting MIDI To to Computer owes a pick
+    /// answer, and a connected direction that fails to reconnect owes a lost report. A pick of
+    /// this direction or leaving Computer cancels it.
+    gadget_report: Option<GadgetReport>,
+}
+
+impl MidiDirection {
+    pub(super) fn connected(&self) -> bool {
+        self.port.is_some()
+    }
+}
+
 pub(super) struct MidiConnections {
     events: crate::runtime_handoff::Sender<MidiConnectEvent>,
     midi_in: Option<MidiInputConnection<()>>,
     midi_in_handler: Arc<dyn Fn(Vec<u8>) + Send + Sync>,
-    pub(super) host_midi_output_id: Option<String>,
-    pub(super) host_midi_input_id: Option<String>,
-    midi_output_error: Option<String>,
-    midi_input_error: Option<String>,
-    pub(super) midi_output_connected: bool,
-    /// The ID of the port the output is connected to.
-    pub(super) midi_output_port: Option<String>,
-    /// The ID of the port the input is connected to.
-    midi_input_port: Option<String>,
+    pub(super) output: MidiDirection,
+    pub(super) input: MidiDirection,
     midi_to_computer: bool,
-    /// How the output, then the input, finds its remembered port among the listed ones.
-    port_finders: (MidiPortFinder, MidiPortFinder),
     pub(super) port_watch: PortWatch,
     pub(super) gadget_appear_checks: u8,
-    /// The report each gadget direction, output then input, still owes. Setting MIDI To to Computer
-    /// owes a pick answer, and a connected direction that fails to reconnect owes a lost report.
-    /// A pick of that direction or leaving Computer cancels it.
-    gadget_status_due: (Option<GadgetReport>, Option<GadgetReport>),
     #[cfg(test)]
     test_backend: Option<TestMidiBackend>,
 }
@@ -87,18 +96,11 @@ impl MidiConnections {
             events,
             midi_in: None,
             midi_in_handler,
-            host_midi_output_id: None,
-            host_midi_input_id: None,
-            midi_output_error: None,
-            midi_input_error: None,
-            midi_output_connected: false,
-            midi_output_port: None,
-            midi_input_port: None,
+            output: MidiDirection::default(),
+            input: MidiDirection::default(),
             midi_to_computer,
-            port_finders: (MidiPortFinder::default(), MidiPortFinder::default()),
             port_watch: PortWatch::default(),
             gadget_appear_checks: 0,
-            gadget_status_due: (None, None),
             #[cfg(test)]
             test_backend: None,
         }
@@ -142,10 +144,10 @@ impl MidiConnections {
     ) -> Option<RuntimeStoreResult> {
         let listed = match &request.effect {
             RuntimePlatformEffect::MidiListOutputsRequest => self
-                .list_outputs()
+                .list_ports(MidiPortDirection::Out)
                 .map(|outputs| RuntimeStoreResult::MidiListOutputsResult { outputs }),
             RuntimePlatformEffect::MidiListInputsRequest => self
-                .list_inputs()
+                .list_ports(MidiPortDirection::In)
                 .map(|inputs| RuntimeStoreResult::MidiListInputsResult { inputs }),
             effect => return self.handle_selection(effect),
         };
@@ -158,18 +160,27 @@ impl MidiConnections {
         &mut self,
         effect: &RuntimePlatformEffect,
     ) -> Option<RuntimeStoreResult> {
-        match effect {
-            RuntimePlatformEffect::MidiSelectOutput { id } => {
-                let result = self.select_output(id.clone());
-                self.gadget_status_due.0 = None;
-                Some(self.status_result(result, MidiPortDirection::Out, true))
-            }
-            RuntimePlatformEffect::MidiSelectInput { id } => {
-                let result = self.select_input(id.clone());
-                self.gadget_status_due.1 = None;
-                Some(self.status_result(result, MidiPortDirection::In, true))
-            }
-            _ => None,
+        let (port, id) = match effect {
+            RuntimePlatformEffect::MidiSelectOutput { id } => (MidiPortDirection::Out, id),
+            RuntimePlatformEffect::MidiSelectInput { id } => (MidiPortDirection::In, id),
+            _ => return None,
+        };
+        let result = self.select(port, id.clone());
+        self.direction_mut(port).gadget_report = None;
+        Some(self.status_result(result, port, true))
+    }
+
+    fn direction(&self, port: MidiPortDirection) -> &MidiDirection {
+        match port {
+            MidiPortDirection::Out => &self.output,
+            MidiPortDirection::In => &self.input,
+        }
+    }
+
+    fn direction_mut(&mut self, port: MidiPortDirection) -> &mut MidiDirection {
+        match port {
+            MidiPortDirection::Out => &mut self.output,
+            MidiPortDirection::In => &mut self.input,
         }
     }
 
@@ -182,12 +193,15 @@ impl MidiConnections {
         self.test_backend = Some(backend);
     }
 
-    pub(super) fn list_outputs(&self) -> Result<Vec<MidiPort>, String> {
-        Ok(midi_ports(host_midi_port_names(&self.output_port_names()?)))
+    pub(super) fn list_ports(&self, port: MidiPortDirection) -> Result<Vec<MidiPort>, String> {
+        Ok(midi_ports(host_midi_port_names(&self.port_names(port)?)))
     }
 
-    pub(super) fn list_inputs(&self) -> Result<Vec<MidiPort>, String> {
-        Ok(midi_ports(host_midi_port_names(&self.input_port_names()?)))
+    fn port_names(&self, port: MidiPortDirection) -> Result<Vec<String>, String> {
+        match port {
+            MidiPortDirection::Out => self.output_port_names(),
+            MidiPortDirection::In => self.input_port_names(),
+        }
     }
 
     fn output_port_names(&self) -> Result<Vec<String>, String> {
@@ -211,146 +225,121 @@ impl MidiConnections {
         Ok(midi_port_names(&ports, |port| input.port_name(port)))
     }
 
-    /// Connects MIDI Out to `requested`. A MIDI Gear port found by name under a new ALSA address
-    /// becomes the remembered one, as for MIDI In, so the status names the port the lists show.
-    pub(super) fn select_output(&mut self, requested: Option<String>) -> Result<(), String> {
-        self.host_midi_output_id = requested.clone();
-        self.midi_output_error = None;
-        self.midi_output_connected = false;
-        self.midi_output_port = None;
-        if !self.midi_to_computer && requested.is_none() {
-            self.emit(MidiConnectEvent::Output(None));
-            return Ok(());
-        }
-        let result = self.connect_output(requested.as_deref());
-        self.midi_output_connected = matches!(result, Ok(Some(_)));
-        if matches!(result, Ok(None)) {
-            log_unplugged_port("output", requested.as_deref());
-        }
-        if !self.midi_to_computer && self.midi_output_port.is_some() {
-            self.host_midi_output_id.clone_from(&self.midi_output_port);
-        }
-        match result {
-            Ok(sink) => {
-                self.emit(MidiConnectEvent::Output(sink));
-                Ok(())
-            }
-            Err(error) => {
-                self.emit(MidiConnectEvent::Output(None));
-                self.midi_output_error = Some(error.clone());
-                Err(error)
-            }
+    fn select(&mut self, port: MidiPortDirection, requested: Option<String>) -> Result<(), String> {
+        match port {
+            MidiPortDirection::Out => self.select_output(requested),
+            MidiPortDirection::In => self.select_input(requested),
         }
     }
 
-    /// Connects Notes In to `requested`. A replaced or lost input sends the runtime All Notes Off
-    /// (CC 123) and Reset All Controllers (CC 121) on every channel once its connection is closed,
-    /// so keys it held go up and its wheels rest.
+    pub(super) fn select_output(&mut self, requested: Option<String>) -> Result<(), String> {
+        self.output.port = None;
+        let (connected, sink) = if self.remember_pick(MidiPortDirection::Out, &requested) {
+            match self.connect_output(requested.as_deref()) {
+                Ok(Some((id, sink))) => (Ok(Some(id)), Some(sink)),
+                Ok(None) => (Ok(None), None),
+                Err(error) => (Err(error), None),
+            }
+        } else {
+            (Ok(None), None)
+        };
+        let result = self.note_connected(MidiPortDirection::Out, connected);
+        self.emit(MidiConnectEvent::Output(sink));
+        result
+    }
+
+    /// A replaced or lost input sends the runtime All Notes Off (CC 123) and Reset All Controllers
+    /// (CC 121) on every channel once its connection is closed, so keys it held go up and its
+    /// wheels rest.
     pub(super) fn select_input(&mut self, requested: Option<String>) -> Result<(), String> {
         self.midi_in = None;
-        if self.midi_input_port.take().is_some() {
+        if self.input.port.take().is_some() {
             release_closed_midi_input_keys(&*self.midi_in_handler);
         }
-        self.host_midi_input_id = requested.clone();
-        self.midi_input_error = None;
-        if !self.midi_to_computer && requested.is_none() {
+        if !self.remember_pick(MidiPortDirection::In, &requested) {
             return Ok(());
         }
-        let result = self
-            .take_test_selection_result(requested.as_deref(), "input")
-            .unwrap_or_else(|| self.select_input_native(requested.as_deref()));
-        match &result {
-            Ok(None) => log_unplugged_port("input", requested.as_deref()),
-            Ok(port) => {
-                self.midi_input_port.clone_from(port);
-                if !self.midi_to_computer {
-                    self.host_midi_input_id.clone_from(port);
-                }
-            }
-            Err(error) => self.midi_input_error = Some(error.clone()),
-        }
-        result.map(|_| ())
+        let connected = self.connect_input(requested.as_deref());
+        self.note_connected(MidiPortDirection::In, connected)
     }
 
-    pub(super) fn midi_input_connected(&self) -> bool {
-        self.midi_input_port.is_some()
+    /// Whether there is a port to connect: the USB MIDI gadget's, or the picked one.
+    fn remember_pick(&mut self, port: MidiPortDirection, requested: &Option<String>) -> bool {
+        let direction = self.direction_mut(port);
+        direction.selected.clone_from(requested);
+        direction.error = None;
+        self.midi_to_computer || requested.is_some()
+    }
+
+    /// Keeps what connecting `port` came to. A MIDI Gear port found by name under a new ALSA
+    /// address becomes the remembered one, so the status names the port the lists show.
+    fn note_connected(
+        &mut self,
+        port: MidiPortDirection,
+        connected: Result<Option<String>, String>,
+    ) -> Result<(), String> {
+        let midi_to_computer = self.midi_to_computer;
+        let direction = self.direction_mut(port);
+        match connected {
+            Ok(Some(id)) => {
+                if !midi_to_computer {
+                    direction.selected = Some(id.clone());
+                }
+                direction.port = Some(id);
+            }
+            Ok(None) => log_unplugged_port(port, direction.selected.as_deref()),
+            Err(error) => {
+                direction.error = Some(error.clone());
+                return Err(error);
+            }
+        }
+        Ok(())
     }
 
     /// Whether the input's port belongs to one of the `recreated` device nodes. A port whose
     /// sound card is unknown counts as on them.
     pub(super) fn input_on_nodes(&self, recreated: &[String]) -> bool {
-        self.midi_input_port
+        self.input
+            .port
             .as_deref()
             .is_some_and(|port| super::port_watch::port_on_nodes(port, recreated))
     }
 
-    fn connect_output(&mut self, requested: Option<&str>) -> Result<Option<MidiSink>, String> {
-        #[cfg(test)]
-        if let Some(result) = self.take_test_selection_result(requested, "output") {
-            return result.map(|port| {
-                port.map(|id| {
-                    self.midi_output_port = Some(id);
-                    super::test_backend::test_sink()
-                })
-            });
-        }
-        self.connect_output_native(requested)
-    }
-
-    fn connect_output_native(
+    fn connect_output(
         &mut self,
         requested: Option<&str>,
-    ) -> Result<Option<MidiSink>, String> {
+    ) -> Result<Option<(String, MidiSink)>, String> {
+        #[cfg(test)]
+        if let Some(result) = self.take_test_selection_result(requested, MidiPortDirection::Out) {
+            return result.map(|port| port.map(|id| (id, super::test_backend::test_sink())));
+        }
         let (out, ports) = midi_outputs()?;
         let names = midi_port_names(&ports, |port| out.port_name(port));
-        let ids = midi_port_ids(&names);
-        let Some(id) = resolve_selected_port_id(
-            requested,
-            &names,
-            &ids,
-            self.midi_to_computer,
-            "output",
-            &mut self.port_finders.0,
-        )?
-        else {
+        let Some((index, id)) = self.find_port(MidiPortDirection::Out, requested, &names)? else {
             return Ok(None);
         };
-        let index = ids
-            .iter()
-            .position(|candidate| candidate == &id)
-            .ok_or_else(|| "MIDI output not found".to_string())?;
         let port = ports
             .get(index)
             .ok_or_else(|| "MIDI output disappeared".to_string())?;
         let mut connection = out
             .connect(port, "octessera-pi-out")
             .map_err(|error| error.to_string())?;
-        self.midi_output_port = Some(id);
-        Ok(Some(Box::new(move |bytes| {
-            connection.send(bytes).map_err(|error| error.to_string())
-        })))
+        let sink: MidiSink =
+            Box::new(move |bytes| connection.send(bytes).map_err(|error| error.to_string()));
+        Ok(Some((id, sink)))
     }
 
-    fn select_input_native(&mut self, requested: Option<&str>) -> Result<Option<String>, String> {
+    fn connect_input(&mut self, requested: Option<&str>) -> Result<Option<String>, String> {
+        #[cfg(test)]
+        if let Some(result) = self.take_test_selection_result(requested, MidiPortDirection::In) {
+            return result;
+        }
         let (mut input, ports) = midi_inputs()?;
         input.ignore(midir::Ignore::None);
         let names = midi_port_names(&ports, |port| input.port_name(port));
-        let ids = midi_port_ids(&names);
-        let Some(id) = resolve_selected_port_id(
-            requested,
-            &names,
-            &ids,
-            self.midi_to_computer,
-            "input",
-            &mut self.port_finders.1,
-        )?
-        else {
+        let Some((index, id)) = self.find_port(MidiPortDirection::In, requested, &names)? else {
             return Ok(None);
         };
-        let index = ids
-            .iter()
-            .position(|candidate| candidate == &id)
-            .ok_or_else(|| "MIDI input not found".to_string())?;
         let port = ports
             .get(index)
             .ok_or_else(|| "MIDI input disappeared".to_string())?;
@@ -367,28 +356,54 @@ impl MidiConnections {
         Ok(Some(id))
     }
 
+    /// The listed place and the ID of the port to connect, none while the picked one is unplugged.
+    fn find_port(
+        &mut self,
+        port: MidiPortDirection,
+        requested: Option<&str>,
+        names: &[String],
+    ) -> Result<Option<(usize, String)>, String> {
+        let ids = midi_port_ids(names);
+        let midi_to_computer = self.midi_to_computer;
+        let finder = &mut self.direction_mut(port).finder;
+        let label = direction_label(port);
+        let Some(id) =
+            resolve_selected_port_id(requested, names, &ids, midi_to_computer, label, finder)?
+        else {
+            return Ok(None);
+        };
+        let index = ids
+            .iter()
+            .position(|candidate| candidate == &id)
+            .ok_or_else(|| format!("MIDI {label} not found"))?;
+        Ok(Some((index, id)))
+    }
+
+    #[cfg(test)]
     fn take_test_selection_result(
         &mut self,
         requested: Option<&str>,
-        direction: &str,
+        port: MidiPortDirection,
     ) -> Option<Result<Option<String>, String>> {
-        #[cfg(test)]
-        {
-            let midi_to_computer = self.midi_to_computer;
-            let finder = if direction == "output" {
-                &mut self.port_finders.0
-            } else {
-                &mut self.port_finders.1
-            };
-            self.test_backend.as_mut().map(|backend| {
-                backend.take_selection_result(requested, direction, midi_to_computer, finder)
-            })
-        }
-        #[cfg(not(test))]
-        {
-            let _ = (requested, direction);
-            None
-        }
+        let finder = match port {
+            MidiPortDirection::Out => &mut self.output.finder,
+            MidiPortDirection::In => &mut self.input.finder,
+        };
+        self.test_backend.as_mut().map(|backend| {
+            backend.take_selection_result(
+                requested,
+                direction_label(port),
+                self.midi_to_computer,
+                finder,
+            )
+        })
+    }
+}
+
+fn direction_label(port: MidiPortDirection) -> &'static str {
+    match port {
+        MidiPortDirection::Out => "output",
+        MidiPortDirection::In => "input",
     }
 }
 
@@ -411,8 +426,9 @@ fn midi_input_start_hook() {
     super::place_midi_thread("MIDI input");
 }
 
-fn log_unplugged_port(direction: &str, requested: Option<&str>) {
+fn log_unplugged_port(port: MidiPortDirection, requested: Option<&str>) {
     if let Some(id) = requested {
+        let direction = direction_label(port);
         eprintln!("MIDI {direction} {id} is not plugged in; it connects when it appears");
     }
 }

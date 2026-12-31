@@ -29,7 +29,7 @@ impl MidiConnections {
         match change {
             NodeChange::Recreated(nodes) => {
                 self.gadget_appear_checks = GADGET_APPEAR_CHECKS;
-                let input = !self.midi_input_connected() || self.input_on_nodes(&nodes);
+                let input = !self.input.connected() || self.input_on_nodes(&nodes);
                 self.reconnect(true, input);
             }
             NodeChange::AddedOrRemoved => {
@@ -44,7 +44,7 @@ impl MidiConnections {
             }
             NodeChange::Unchanged if self.gadget_appear_checks > 0 => {
                 self.gadget_appear_checks -= 1;
-                self.reconnect(!self.midi_output_connected, !self.midi_input_connected());
+                self.reconnect(!self.output.connected(), !self.input.connected());
             }
             NodeChange::Unchanged => {}
         }
@@ -56,48 +56,32 @@ impl MidiConnections {
     /// longer listed, even if another listed port now matches the saved one by name; while it is
     /// listed, its finder notes the ports beside it.
     fn port_needs_reconnect(&mut self, port: MidiPortDirection) -> bool {
-        let (connected, id) = match port {
-            MidiPortDirection::Out => (
-                self.midi_output_port.clone(),
-                self.host_midi_output_id.clone(),
-            ),
-            MidiPortDirection::In => (
-                self.midi_input_port.clone(),
-                self.host_midi_input_id.clone(),
-            ),
-        };
-        let names = || match port {
-            MidiPortDirection::Out => self.output_port_names(),
-            MidiPortDirection::In => self.input_port_names(),
-        };
+        let names = || self.port_names(port);
+        let direction = self.direction(port);
         if self.midi_to_computer {
-            let Some(connected) = connected else {
+            let Some(connected) = &direction.port else {
                 return true;
             };
             return !names().is_ok_and(|names| {
                 midi_port_ids(&names)
                     .iter()
                     .zip(&names)
-                    .any(|(id, name)| *id == connected && is_usb_gadget_midi_name(name))
+                    .any(|(id, name)| id == connected && is_usb_gadget_midi_name(name))
             });
         }
-        let Some(id) = id else {
+        let Some(id) = direction.selected.clone() else {
             return false;
         };
-        let Some(connected) = connected else {
+        let Some(connected) = &direction.port else {
             return true;
         };
         let Ok(ids) = names().map(|names| midi_port_ids(&names)) else {
             return true;
         };
-        if !ids.contains(&connected) {
+        if !ids.contains(connected) {
             return true;
         }
-        let finder = match port {
-            MidiPortDirection::Out => &mut self.port_finders.0,
-            MidiPortDirection::In => &mut self.port_finders.1,
-        };
-        finder.find_and_note(&id, &ids);
+        self.direction_mut(port).finder.find_and_note(&id, &ids);
         false
     }
 
@@ -107,32 +91,27 @@ impl MidiConnections {
             self.midi_to_computer = enabled;
             self.gadget_appear_checks = GADGET_APPEAR_CHECKS;
             let report = enabled.then_some(GadgetReport::PickAnswer);
-            self.gadget_status_due = (report, report);
+            self.output.gadget_report = report;
+            self.input.gadget_report = report;
             self.reconnect(true, true);
         }
     }
 
     fn reconnect(&mut self, reconnect_output: bool, reconnect_input: bool) {
-        let was_connected = (self.midi_output_connected, self.midi_input_connected());
-        let output = if reconnect_output {
-            self.select_output(self.host_midi_output_id.clone())
-        } else {
-            Ok(())
+        let mut reconnect = |port: MidiPortDirection, wanted: bool| {
+            let direction = self.direction(port);
+            let was_connected = direction.connected();
+            let selected = direction.selected.clone();
+            wanted.then(|| (port, was_connected, self.select(port, selected)))
         };
-        let input = if reconnect_input {
-            self.select_input(self.host_midi_input_id.clone())
-        } else {
-            Ok(())
-        };
+        let reconnected = [
+            reconnect(MidiPortDirection::Out, reconnect_output),
+            reconnect(MidiPortDirection::In, reconnect_input),
+        ];
+        let reconnected = reconnected.into_iter().flatten();
         if !self.midi_to_computer {
             self.gadget_appear_checks = 0;
-            for (reconnected, result, port) in [
-                (reconnect_output, output, MidiPortDirection::Out),
-                (reconnect_input, input, MidiPortDirection::In),
-            ] {
-                if !reconnected {
-                    continue;
-                }
+            for (port, _, result) in reconnected {
                 if let Err(error) = &result {
                     eprintln!("MIDI {port:?} reconnect failed: {error}");
                 }
@@ -141,23 +120,12 @@ impl MidiConnections {
             }
             return;
         }
-        for (reconnected, result, port, was_connected) in [
-            (
-                reconnect_output,
-                &output,
-                MidiPortDirection::Out,
-                was_connected.0,
-            ),
-            (
-                reconnect_input,
-                &input,
-                MidiPortDirection::In,
-                was_connected.1,
-            ),
-        ] {
-            self.report_gadget_status(reconnected, was_connected, result, port);
+        let mut gadget = Ok(());
+        for (port, was_connected, result) in reconnected {
+            self.report_gadget_status(was_connected, &result, port);
+            gadget = gadget.and(result);
         }
-        match output.and(input) {
+        match gadget {
             Ok(()) => {
                 self.gadget_appear_checks = 0;
                 eprintln!("USB MIDI gadget connected");
@@ -175,19 +143,16 @@ impl MidiConnections {
     /// appear checks run out. It reports nothing if it comes back first.
     fn report_gadget_status(
         &mut self,
-        reconnected: bool,
         was_connected: bool,
         result: &Result<(), String>,
         port: MidiPortDirection,
     ) {
-        let due = match port {
-            MidiPortDirection::Out => &mut self.gadget_status_due.0,
-            MidiPortDirection::In => &mut self.gadget_status_due.1,
-        };
-        if reconnected && was_connected && result.is_err() && due.is_none() {
+        let appear_checks = self.gadget_appear_checks;
+        let due = &mut self.direction_mut(port).gadget_report;
+        if was_connected && result.is_err() && due.is_none() {
             *due = Some(GadgetReport::Lost);
         }
-        if !reconnected || result.is_err() && self.gadget_appear_checks > 0 {
+        if result.is_err() && appear_checks > 0 {
             return;
         }
         let answers_pick = match (due.take(), result) {

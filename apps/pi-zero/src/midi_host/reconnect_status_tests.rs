@@ -332,7 +332,7 @@ fn a_gadget_back_before_its_checks_run_out_reports_nothing() {
     ));
     let checks = u64::from(super::connections::GADGET_APPEAR_CHECKS);
     run_checks(&mut host, start, 6..=checks * 2 + 6);
-    assert!(host.midi_output_connected && host.midi_input_connected());
+    assert!(host.output.connected() && host.input.connected());
     assert!(reports(&received).is_empty());
 }
 

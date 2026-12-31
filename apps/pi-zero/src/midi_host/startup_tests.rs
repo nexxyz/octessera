@@ -58,7 +58,8 @@ fn a_gadget_pick_answers_for_its_own_direction() {
     let (output_names, input_names) = test_gadget_port_names();
     let mut host = connections(true, output_names, input_names, [Ok(()), Ok(())]);
     assert_eq!(
-        host.list_outputs().unwrap(),
+        host.list_ports(playback_runtime::MidiPortDirection::Out)
+            .unwrap(),
         vec![MidiPort {
             id: "name:MIDI Through Port-0".into(),
             name: "MIDI Through Port-0".into(),
@@ -97,14 +98,14 @@ fn an_old_gadget_output_error_does_not_fail_an_input_pick() {
 fn a_remembered_host_port_connects_when_it_is_plugged_in() {
     let mut host = connections(false, Vec::new(), Vec::new(), []);
     assert_eq!(host.select_output(Some("name:Keyboard".into())), Ok(()));
-    assert!(!host.midi_output_connected);
+    assert!(!host.output.connected());
 
     host.set_test_backend(backend(["Keyboard".to_string()], [], [Ok(())]));
     host.port_watch.assume_known(vec![("midiC9D0".into(), 1)]);
     host.reconnect_if_ports_changed(Instant::now());
 
-    assert!(host.midi_output_connected);
-    assert_eq!(host.host_midi_output_id.as_deref(), Some("name:Keyboard"));
+    assert!(host.output.connected());
+    assert_eq!(host.output.selected.as_deref(), Some("name:Keyboard"));
 }
 
 #[test]
@@ -123,14 +124,14 @@ fn another_device_coming_or_going_keeps_connected_host_ports() {
     host.port_watch.assume_known(vec![("midiC9D0".into(), 1)]);
     host.reconnect_if_ports_changed(Instant::now());
 
-    assert!(host.midi_output_connected);
+    assert!(host.output.connected());
     assert_eq!(sent.try_iter().count(), 0);
 
     host.set_test_backend(backend(["Pads".to_string()], [], []));
     host.port_watch.assume_known(vec![("midiC9D0".into(), 1)]);
     host.reconnect_if_ports_changed(Instant::now());
 
-    assert!(!host.midi_output_connected);
+    assert!(!host.output.connected());
 }
 
 #[test]
@@ -172,9 +173,9 @@ fn the_gadget_port_reconnects_after_a_gadget_rebuild() {
     host.port_watch.assume_known(vec![("midiC9D0".into(), 1)]);
     host.reconnect_if_ports_changed(Instant::now());
 
-    assert!(host.midi_output_connected);
-    assert!(host.midi_input_connected());
-    assert!(host.midi_output_connected && host.midi_input_connected());
+    assert!(host.output.connected());
+    assert!(host.input.connected());
+    assert!(host.output.connected() && host.input.connected());
 }
 
 #[test]
@@ -193,29 +194,29 @@ fn the_gadget_port_reconnects_when_it_returns_after_a_teardown() {
     host.set_test_backend(backend(Vec::new(), Vec::new(), []));
     host.port_watch.assume_known(vec![("midiC1D0".into(), 1)]);
     host.reconnect_if_ports_changed(start);
-    assert!(!host.midi_output_connected && !host.midi_input_connected());
+    assert!(!host.output.connected() && !host.input.connected());
 
     host.set_test_backend(backend(output_names, input_names, [Ok(()), Ok(())]));
     host.port_watch.assume_known(vec![("midiC1D0".into(), 1)]);
     host.reconnect_if_ports_changed(start + Duration::from_secs(1));
-    assert!(host.midi_output_connected && host.midi_input_connected());
-    assert!(host.midi_output_connected && host.midi_input_connected());
+    assert!(host.output.connected() && host.input.connected());
+    assert!(host.output.connected() && host.input.connected());
 }
 
 #[test]
 fn a_gadget_port_listed_after_its_device_node_still_connects() {
     let mut host = connections(false, Vec::new(), Vec::new(), []);
     host.set_midi_to_computer(true);
-    assert!(!host.midi_output_connected);
+    assert!(!host.output.connected());
     let start = Instant::now();
     host.port_watch.assume_known(vec![("midiC1D0".into(), 1)]);
     host.reconnect_if_ports_changed(start);
-    assert!(!host.midi_output_connected);
+    assert!(!host.output.connected());
 
     let (output_names, input_names) = test_gadget_port_names();
     host.set_test_backend(backend(output_names, input_names, [Ok(()), Ok(())]));
     host.reconnect_if_ports_changed(start + Duration::from_secs(1));
-    assert!(host.midi_output_connected && host.midi_input_connected());
+    assert!(host.output.connected() && host.input.connected());
 }
 
 #[test]
@@ -232,7 +233,7 @@ fn gadget_retries_reconnect_only_the_missing_input_and_keep_the_output_sink() {
         [Ok(()), Err("input failed".into())],
     ));
     host.reconnect_if_ports_changed(start);
-    assert!(host.midi_output_connected && !host.midi_input_connected());
+    assert!(host.output.connected() && !host.input.connected());
     let outputs_sent = sent.try_iter().count();
 
     host.set_test_backend(backend(
@@ -244,7 +245,7 @@ fn gadget_retries_reconnect_only_the_missing_input_and_keep_the_output_sink() {
     host.set_test_backend(backend(output_names, input_names, [Ok(())]));
     host.reconnect_if_ports_changed(start + Duration::from_secs(2));
 
-    assert!(host.midi_output_connected && host.midi_input_connected());
+    assert!(host.output.connected() && host.input.connected());
     assert!(outputs_sent > 0);
     let events: Vec<_> = sent
         .try_iter()
@@ -275,7 +276,7 @@ fn a_gadget_that_never_appears_stops_being_retried() {
     let (output_names, input_names) = test_gadget_port_names();
     host.set_test_backend(backend(output_names, input_names, [Ok(()), Ok(())]));
     host.reconnect_if_ports_changed(start + Duration::from_secs(60));
-    assert!(!host.midi_output_connected);
+    assert!(!host.output.connected());
 }
 
 #[test]
@@ -298,13 +299,13 @@ fn midi_to_switches_live_between_the_gadget_and_remembered_gear_ports() {
         [Ok(()), Ok(())],
     ));
     host.set_midi_to_computer(true);
-    assert!(host.midi_output_connected && host.midi_input_connected());
-    assert_eq!(host.host_midi_output_id.as_deref(), Some("name:Keyboard"));
+    assert!(host.output.connected() && host.input.connected());
+    assert_eq!(host.output.selected.as_deref(), Some("name:Keyboard"));
 
     host.set_test_backend(backend(output_names, input_names, [Ok(()), Ok(())]));
     host.set_midi_to_computer(false);
-    assert!(host.midi_output_connected && host.midi_input_connected());
-    assert_eq!(host.host_midi_input_id.as_deref(), Some("name:Keyboard"));
+    assert!(host.output.connected() && host.input.connected());
+    assert_eq!(host.input.selected.as_deref(), Some("name:Keyboard"));
 }
 
 #[test]
@@ -367,7 +368,7 @@ fn a_gadget_rebuilt_under_another_card_number_reconnects_its_output() {
     let mut host = connections(true, output_names, input_names.clone(), [Ok(()), Ok(())]);
     assert_eq!(host.select_output(None), Ok(()));
     assert_eq!(host.select_input(None), Ok(()));
-    let before = host.midi_output_port.clone();
+    let before = host.output.port.clone();
 
     let rebuilt = vec![
         "MIDI Through Port-0".to_string(),
@@ -377,8 +378,8 @@ fn a_gadget_rebuilt_under_another_card_number_reconnects_its_output() {
     host.port_watch.assume_known(vec![("midiC9D0".into(), 1)]);
     host.reconnect_if_ports_changed(Instant::now());
 
-    assert!(host.midi_output_connected);
-    assert_ne!(host.midi_output_port, before);
+    assert!(host.output.connected());
+    assert_ne!(host.output.port, before);
 }
 
 #[test]

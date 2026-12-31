@@ -249,12 +249,9 @@ fn unplugged_ports_and_the_gadget_leave_the_saved_ids_alone() {
         host.set_test_backend(backend(&names));
         assert_eq!(host.select_output(saved()), Ok(()));
         assert_eq!(host.select_input(saved()), Ok(()));
-        assert_eq!(host.midi_output_connected, midi_to_computer);
+        assert_eq!(host.output.connected(), midi_to_computer);
         assert_eq!(
-            (
-                host.host_midi_output_id.clone(),
-                host.host_midi_input_id.clone()
-            ),
+            (host.output.selected.clone(), host.input.selected.clone()),
             (saved(), saved())
         );
     }

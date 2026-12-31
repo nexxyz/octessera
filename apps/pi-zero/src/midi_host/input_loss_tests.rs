@@ -36,7 +36,7 @@ fn input_on(port: &str) -> (MidiConnections, Arc<Mutex<Vec<Vec<u8>>>>) {
     );
     host.set_test_backend(backend(&[port], 1));
     assert_eq!(host.select_input(Some(format!("name:{port}"))), Ok(()));
-    assert!(host.midi_input_connected());
+    assert!(host.input.connected());
     (host, received)
 }
 
@@ -58,7 +58,7 @@ fn unplugging_the_notes_in_keyboard_sends_all_notes_off_on_every_channel() {
 
     devices_changed(&mut host, &[], 0);
 
-    assert!(!host.midi_input_connected());
+    assert!(!host.input.connected());
     assert_eq!(*received.lock().unwrap(), input_let_go());
 }
 
@@ -68,7 +68,7 @@ fn another_device_coming_or_going_leaves_the_keyboard_keys_down() {
 
     devices_changed(&mut host, &["Keyboard", "Pads"], 0);
 
-    assert!(host.midi_input_connected());
+    assert!(host.input.connected());
     assert!(received.lock().unwrap().is_empty());
 }
 
@@ -78,7 +78,7 @@ fn a_keyboard_listed_under_a_new_client_number_is_reconnected() {
 
     devices_changed(&mut host, &["Keyboard:Keyboard MIDI 1 24:0"], 1);
 
-    assert!(host.midi_input_connected());
+    assert!(host.input.connected());
     assert_eq!(*received.lock().unwrap(), input_let_go());
 }
 
@@ -100,9 +100,9 @@ fn unplugging_one_of_two_identical_keyboards_lets_its_keys_up_and_leaves_the_oth
 
     devices_changed(&mut host, &["Keyboard:Keyboard MIDI 1 24:0"], 1);
 
-    assert!(!host.midi_input_connected());
+    assert!(!host.input.connected());
     assert_eq!(
-        host.host_midi_input_id.as_deref(),
+        host.input.selected.as_deref(),
         Some("name:Keyboard:Keyboard MIDI 1 20:0")
     );
     assert_eq!(*received.lock().unwrap(), input_let_go());
@@ -115,7 +115,7 @@ fn selecting_another_input_lets_the_keyboard_keys_up() {
 
     assert_eq!(host.select_input(Some("name:Pads".into())), Ok(()));
 
-    assert!(host.midi_input_connected());
+    assert!(host.input.connected());
     assert_eq!(*received.lock().unwrap(), input_let_go());
 }
 
@@ -131,7 +131,7 @@ fn switching_midi_to_the_computer_lets_the_keyboard_keys_up() {
 
     host.set_midi_to_computer(true);
 
-    assert!(host.midi_input_connected());
+    assert!(host.input.connected());
     assert_eq!(*received.lock().unwrap(), input_let_go());
 }
 
@@ -149,7 +149,7 @@ fn selecting_an_input_with_none_connected_sends_nothing() {
     assert_eq!(host.select_input(Some("name:Keyboard".into())), Ok(()));
     devices_changed(&mut host, &["Keyboard"], 1);
 
-    assert!(host.midi_input_connected());
+    assert!(host.input.connected());
     assert!(received.lock().unwrap().is_empty());
 }
 
@@ -210,7 +210,7 @@ fn another_device_replugged_under_its_node_leaves_the_keyboard_keys_down() {
 
     host.reconnect_for(NodeChange::Recreated(vec!["midiC1D0".into()]));
 
-    assert!(host.midi_input_connected());
+    assert!(host.input.connected());
     assert!(received.lock().unwrap().is_empty());
 }
 
@@ -221,7 +221,7 @@ fn the_keyboard_replugged_under_its_node_reconnects_and_lets_its_keys_up() {
 
     host.reconnect_for(NodeChange::Recreated(vec!["midiC2D0".into()]));
 
-    assert!(host.midi_input_connected());
+    assert!(host.input.connected());
     assert_eq!(*received.lock().unwrap(), input_let_go());
 }
 
@@ -244,22 +244,22 @@ fn a_gadget_input_is_reconnected_only_when_the_gadget_node_was_recreated() {
     );
     host.set_test_backend(gadget_backend(2));
     host.set_midi_to_computer(true);
-    assert!(host.midi_input_connected());
+    assert!(host.input.connected());
 
     host.set_test_backend(gadget_backend(1));
     host.reconnect_for(NodeChange::Recreated(vec!["midiC3D0".into()]));
-    assert!(host.midi_output_connected && host.midi_input_connected());
+    assert!(host.output.connected() && host.input.connected());
     assert!(received.lock().unwrap().is_empty());
 
     host.set_test_backend(gadget_backend(2));
     host.reconnect_for(NodeChange::Recreated(vec!["midiC1D0".into()]));
-    assert!(host.midi_output_connected && host.midi_input_connected());
+    assert!(host.output.connected() && host.input.connected());
     assert_eq!(*received.lock().unwrap(), input_let_go());
 
     received.lock().unwrap().clear();
     host.set_test_backend(gadget_backend(0));
     host.reconnect_for(NodeChange::AddedOrRemoved);
-    assert!(host.midi_output_connected && host.midi_input_connected());
+    assert!(host.output.connected() && host.input.connected());
     assert!(received.lock().unwrap().is_empty());
 }
 

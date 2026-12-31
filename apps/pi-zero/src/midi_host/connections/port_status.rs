@@ -14,26 +14,12 @@ impl MidiConnections {
         port: MidiPortDirection,
         answers_pick: bool,
     ) -> RuntimeStoreResult {
-        let (id, connected, error) = match port {
-            MidiPortDirection::Out => (
-                &self.host_midi_output_id,
-                self.midi_output_connected,
-                &self.midi_output_error,
-            ),
-            MidiPortDirection::In => (
-                &self.host_midi_input_id,
-                self.midi_input_connected(),
-                &self.midi_input_error,
-            ),
-        };
+        let direction = self.direction(port);
         midi_port_status(
             port,
-            result.err().or_else(|| error.clone()),
-            id.is_some() && !connected,
-            (
-                self.host_midi_output_id.clone(),
-                self.host_midi_input_id.clone(),
-            ),
+            result.err().or_else(|| direction.error.clone()),
+            direction.selected.is_some() && !direction.connected(),
+            (self.output.selected.clone(), self.input.selected.clone()),
             answers_pick,
         )
     }
