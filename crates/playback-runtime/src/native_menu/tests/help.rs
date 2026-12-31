@@ -36,11 +36,11 @@ pub(crate) fn configure_wifi_uses_a_stable_resolvable_action_help_key() {
     let target = representative_help_menus()
         .into_iter()
         .flat_map(|menu| menu.help_targets())
-        .find(|target| target.key == "action:system_configure_wifi")
+        .find(|target| target.key == "action:system.configureWifi")
         .expect("configure WiFi help target");
     let entry =
         crate::native_help::resolve_native_help_entry(&target).expect("configure WiFi help entry");
-    assert_eq!(entry.key, "action:system_configure_wifi");
+    assert_eq!(entry.key, "action:system.configureWifi");
     let copy = format!("{} {}", entry.line1, entry.line2);
     assert!(copy.contains("full setup portal"));
     assert!(copy.contains("Wi-Fi"));
@@ -431,9 +431,10 @@ pub(crate) fn populated_sample_browser_help_uses_actual_sample_action_keys() {
         .map(|target| target.key)
         .collect::<Vec<_>>();
 
-    assert!(keys.iter().any(|key| key == "action:sample.up"));
-    assert!(keys.iter().any(|key| key == "action:sample.enter"));
-    assert!(keys.iter().any(|key| key == "action:sample.pick"));
+    for action in ["up", "enter", "pick"] {
+        let listed = format!("action:sample.{action}:");
+        assert!(keys.iter().any(|key| key.starts_with(&listed)), "{listed}");
+    }
 }
 
 #[test]

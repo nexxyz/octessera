@@ -367,13 +367,16 @@ fn drum_slot_filter_volume_actions_and_binding_picker_keep_voice_scope() {
 
 #[test]
 fn drum_help_covers_voice_edits_and_actions() {
+    let is_drum_action = |key: &str| {
+        key.starts_with("action:drum.assign:") || key.starts_with("action:drum.preview:")
+    };
     let menu = drum_menu();
     let targets = menu
         .help_targets()
         .into_iter()
         .filter(|target| {
             target.key.contains(".drum.")
-                || target.key.starts_with("action:drum.")
+                || is_drum_action(&target.key)
                 || target.path.contains(" > Drum")
                     && !target.path.contains(" > Drum Preview")
                     && !target.path.contains("Click:")
@@ -394,7 +397,7 @@ fn drum_help_covers_voice_edits_and_actions() {
         assert!(
             entry.key.contains(".drum.")
                 || entry.key.contains(".tile.")
-                || entry.key.starts_with("action:drum.")
+                || is_drum_action(&entry.key)
                 || entry.path.contains("Instrument * > Drum")
                 || entry.key.starts_with("key:instruments.*.velocity")
                 || entry.key == "action:type_defaults",

@@ -117,31 +117,31 @@ fn factory_load_help_has_specific_confirmation_and_selector_copy() {
         (
             "synth",
             "Acid Bass",
-            "action:synth_preset_load:acid_bass",
+            "action:synth.preset:0:acid_bass",
             "key:instruments.*.synth.osc1.waveform",
         ),
         (
             "fm",
             "Soft Keys",
-            "action:fm_preset_load:soft_keys",
+            "action:fm.preset:0:soft_keys",
             "key:instruments.*.fm.ratio",
         ),
         (
             "pluck",
             "Nylon",
-            "action:pluck_preset_load:nylon",
+            "action:pluck.preset:0:nylon",
             "key:instruments.*.pluck.filter.type",
         ),
         (
             "sampler",
             "SDB Kit",
-            "action:sample_kit_load",
+            "action:sample.kit:0:sdbkit",
             "key:instruments.*.sample.selectedSlot",
         ),
         (
             "drum",
             "Heavy",
-            "action:drum_kit_load:heavy",
+            "action:drum.kit:0:heavy",
             "key:instruments.*.drum.voice",
         ),
     ] {
@@ -156,10 +156,11 @@ fn factory_load_help_has_specific_confirmation_and_selector_copy() {
             .expect("factory action target");
         let help =
             crate::native_help::resolve_native_help_entry(action).expect("factory action help");
-        assert_eq!(help.key, help_key);
         if kind == "sampler" {
+            assert_eq!(help.key, "action:sample.kit:*");
             assert!(format!("{} {}", help.line1, help.line2).contains("Cancel"));
         } else {
+            assert_eq!(help.key, help_key.replace(":0:", ":*:"));
             assert_eq!(help.title, label);
         }
         let group_path = action.path.rsplit_once(" > ").unwrap().0;

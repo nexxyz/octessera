@@ -140,7 +140,7 @@ fn no_board_shows_or_saves_audio_out() {
                 .menu
                 .help_targets()
                 .iter()
-                .any(|target| target.key.contains("audio_select_output")
+                .any(|target| target.key.contains("action:audio.output")
                     || target.path.contains("Audio > Audio Out")));
         }
         assert_eq!(runner.config_payload(), before);
