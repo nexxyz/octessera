@@ -29,7 +29,6 @@ fn usb_worker(
     let (opened_tx, opened) = mpsc::channel();
     let (dropped_tx, dropped) = mpsc::channel();
     let worker = spawn_with_opener(
-        crate::audio_route::new_registry(outputs(usb)),
         AudioSink::Usb,
         rodio_engine_source::new_pcm_mirror().producer,
         selected.clone(),

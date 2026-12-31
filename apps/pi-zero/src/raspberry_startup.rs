@@ -115,7 +115,6 @@ fn init_audio(
             {
                 return Err("required Jack audio stream faulted".into());
             }
-            audio.service().ensure_route_readiness()?;
             println!("Audio ready");
             Ok(Some(audio))
         }

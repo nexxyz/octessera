@@ -8,7 +8,7 @@ use rodio_engine_source::{AudioLoadStatusSender, PcmMirrorProducers};
 impl AudioManager {
     pub(super) fn new_with_opener(
         profile: AudioProfile,
-        policy: AudioOpenPolicy,
+        outputs: AudioOutputSet,
         open_jack: impl FnOnce(
             AudioProfile,
             AudioStreamHealth,
@@ -16,10 +16,7 @@ impl AudioManager {
             Option<AudioLoadStatusSender>,
             PcmMirrorProducers,
         ) -> Result<OpenedAudioSink, RouteOpenError>,
-        route_registry: AudioRouteRegistry,
     ) -> Result<Self, String> {
-        let AudioOpenPolicy::Outputs(outputs) = policy;
-        require_jack_output(outputs)?;
         let (prep, control_rx) = playback_runtime::audio_prep::audio_prep_channel();
         let (prep_result_tx, prep_result_rx) = mpsc::channel::<HostMessage>();
         let (load_tx, load_rx) = rodio_engine_source::audio_load_status_channel();
@@ -44,20 +41,12 @@ impl AudioManager {
             Some(load_tx.clone()),
             side_producers.clone().map(Some),
         )
-        .inspect_err(|error| set_status(&route_registry, AudioSink::Jack, error.status()))
         .map_err(|error| error.to_string())?;
-        set_status(
-            &route_registry,
-            AudioSink::Jack,
-            crate::audio_route::AudioRouteStatus::Active,
-        );
         let service = AudioService {
             engine: engine.clone(),
             prep,
             sample_cache: rodio_engine_source::SampleDecodeCache::new(),
             prep_result_rx: Arc::new(Mutex::new(prep_result_rx)),
-            #[cfg(board_not_orange)]
-            route_registry: route_registry.clone(),
             selected_outputs: selected_outputs.clone(),
             recorder,
             mix_taps: mix_taps.clone(),
@@ -73,7 +62,6 @@ impl AudioManager {
         let optional_recovery = [AudioSink::Usb, AudioSink::Hdmi].map(|sink| {
             audio_optional_recovery::spawn(
                 profile,
-                route_registry.clone(),
                 sink,
                 side_producers[mirror_index(sink).expect("side mirror index")].clone(),
                 selected_outputs.clone(),
@@ -82,7 +70,6 @@ impl AudioManager {
         let jack_stream = JackStream::new(jack, engine)?;
         Ok(Self {
             service,
-            route_registry,
             jack_stream,
             load_rx: Some(load_rx),
             _optional_recovery: optional_recovery,

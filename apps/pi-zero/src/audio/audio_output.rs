@@ -1,6 +1,6 @@
 use super::AudioService;
 use crate::audio_engine_owner::AudioEngineOwner;
-use crate::audio_route::{new_registry, set_status, AudioRouteRegistry, SelectedOutputs};
+use crate::audio_route::SelectedOutputs;
 mod audio_sink;
 pub(crate) use audio_sink::AudioSink;
 mod audio_load_status;
@@ -40,15 +40,9 @@ const JACK_AUDIO_REQUIRED_ERROR: &str = "Jack Audio is always on";
 
 pub struct AudioManager {
     service: AudioService,
-    route_registry: AudioRouteRegistry,
     jack_stream: JackStream,
     load_rx: Option<AudioLoadStatusReceiver>,
     _optional_recovery: [audio_optional_recovery::OptionalRecoveryWorker; 2],
-}
-
-#[derive(Clone, Copy)]
-enum AudioOpenPolicy {
-    Outputs(AudioOutputSet),
 }
 
 fn require_jack_output(outputs: AudioOutputSet) -> Result<(), String> {
@@ -82,20 +76,15 @@ impl AudioManager {
         outputs: AudioOutputSet,
     ) -> Result<Self, String> {
         require_jack_output(outputs)?;
-        let route_registry = new_registry(outputs);
-        if let Err(error) = probe_cpal_sink(AudioSink::Jack) {
-            set_status(&route_registry, AudioSink::Jack, error.status());
-            return Err(error.to_string());
-        }
+        probe_cpal_sink(AudioSink::Jack).map_err(|error| error.to_string())?;
         crate::audio_recording::spawn_partial_take_repair([
             recordings_dir(),
             screen_recordings_dir(),
         ]);
         Self::new_with_opener(
             AudioProfile::from_optimization(optimization),
-            AudioOpenPolicy::Outputs(outputs),
+            outputs,
             open_jack_sink,
-            route_registry,
         )
     }
 

@@ -104,9 +104,6 @@ impl PreparedRuntime {
         }) {
             return Err("required Jack audio stream faulted".into());
         }
-        if let Some(audio) = self.adapter.audio_service() {
-            audio.ensure_route_readiness()?;
-        }
         self.candidate_readiness.mark_ready()
     }
 
@@ -213,9 +210,11 @@ mod tests {
     }
 
     #[test]
-    fn pi_candidate_readiness_rechecks_selected_audio_routes() {
+    fn pi_candidate_readiness_rechecks_the_jack_stream() {
         let (audio, _result_tx) = test_service_with_prep_result_sender();
-        let root = crate::test_temp_dir::unique_temp_path("octessera-pi-route-readiness");
+        let health = crate::audio_stream_health::AudioStreamHealth::new("Jack".into());
+        health.log(cpal::StreamError::DeviceNotAvailable);
+        let root = crate::test_temp_dir::unique_temp_path("octessera-pi-jack-readiness");
         let adapter = PiHostAdapter::new(
             Some(audio),
             root.join("store"),
@@ -238,15 +237,15 @@ mod tests {
             adapter,
             candidate_readiness: CandidateReadiness::new(
                 Some(marker.clone()),
-                "pi-route-readiness".into(),
+                "pi-jack-readiness".into(),
             ),
             keyboard: crate::keyboard_capture::KeyboardCapture::spawn(input_tx, false),
-            audio_manager: None,
+            audio_manager: Some(crate::audio::AudioManager::with_test_jack(health)),
         };
 
         let error = prepared.mark_candidate_ready().unwrap_err();
 
-        assert_eq!(error, "selected Jack audio route is not active");
+        assert_eq!(error, "required Jack audio stream faulted");
         assert!(!marker.exists());
         let _ = std::fs::remove_dir_all(root);
     }

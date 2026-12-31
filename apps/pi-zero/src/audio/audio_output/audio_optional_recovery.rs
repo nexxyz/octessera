@@ -1,9 +1,7 @@
 use super::audio_profile::AudioProfile;
 use super::cpal_audio_output::build_cpal_mirror_stream;
 use super::AudioSink;
-use crate::audio_route::{
-    set_status, AudioRouteRegistry, AudioRouteStatus, RouteOpenError, SelectedOutputs,
-};
+use crate::audio_route::{RouteOpenError, SelectedOutputs};
 use crate::audio_stream_health::{AudioStreamHealth, AudioStreamStatus};
 use rodio_engine_source::{PcmMirrorConsumer, PcmMirrorProducer};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -46,13 +44,11 @@ impl Drop for OptionalRecoveryWorker {
 
 pub(super) fn spawn(
     profile: AudioProfile,
-    route_registry: AudioRouteRegistry,
     sink: AudioSink,
     mirror_producer: PcmMirrorProducer,
     selected: Arc<SelectedOutputs>,
 ) -> OptionalRecoveryWorker {
     spawn_with_opener(
-        route_registry,
         sink,
         mirror_producer,
         selected,
@@ -61,7 +57,6 @@ pub(super) fn spawn(
 }
 
 fn spawn_with_opener(
-    route_registry: AudioRouteRegistry,
     sink: AudioSink,
     mirror_producer: PcmMirrorProducer,
     selected: Arc<SelectedOutputs>,
@@ -73,7 +68,6 @@ fn spawn_with_opener(
     let join = std::thread::spawn(move || {
         run(
             &open,
-            &route_registry,
             sink,
             &mirror_producer,
             &worker_selected,
@@ -89,7 +83,6 @@ fn spawn_with_opener(
 
 fn run(
     open: &SideOutputOpener,
-    route_registry: &AudioRouteRegistry,
     sink: AudioSink,
     mirror_producer: &PcmMirrorProducer,
     selected: &SelectedOutputs,
@@ -110,7 +103,6 @@ fn run(
         } else if !parked {
             parked = service(
                 open,
-                route_registry,
                 sink,
                 mirror_producer,
                 &mut managed,
@@ -131,7 +123,6 @@ fn run(
 /// only a new selection should retry.
 fn service(
     open: &SideOutputOpener,
-    route_registry: &AudioRouteRegistry,
     sink: AudioSink,
     mirror_producer: &PcmMirrorProducer,
     managed: &mut Option<ManagedStream>,
@@ -143,20 +134,15 @@ fn service(
     {
         Some(AudioStreamStatus::Healthy) => return false,
         None => {}
-        Some(AudioStreamStatus::Recovering) => {
-            *managed = None;
-            set_status(route_registry, sink, AudioRouteStatus::Waiting);
-        }
+        Some(AudioStreamStatus::Recovering) => *managed = None,
         Some(AudioStreamStatus::Terminal) => {
             *managed = None;
-            set_status(route_registry, sink, AudioRouteStatus::Faulted);
             return true;
         }
     }
     mirror_producer.reactivate();
     match open(mirror_producer.new_consumer()) {
         Ok(stream) => {
-            set_status(route_registry, sink, AudioRouteStatus::Active);
             stream.health.clear_recoverable_fault();
             *managed = Some(stream);
             *reported_error = None;
@@ -164,7 +150,6 @@ fn service(
             false
         }
         Err(error) => {
-            set_status(route_registry, sink, error.status());
             let message = error.to_string();
             if reported_error.as_deref() != Some(message.as_str()) {
                 eprintln!("{sink:?} audio unavailable: {message}");

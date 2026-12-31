@@ -1,9 +1,8 @@
 use super::audio_output_open::{jack_stream_health, OpenedAudioSink};
 use super::audio_profile::AudioProfile;
 use super::jack_stream::JackStream;
-use super::{AudioManager, AudioOpenPolicy, AudioSink};
+use super::AudioManager;
 use crate::audio_engine_owner::AudioEngineOwner;
-use crate::audio_route::AudioRouteStatus;
 use crate::audio_stream_health::{AudioStreamHealth, AudioStreamStatus};
 use realtime_engine::synth::SourceWorkerHealth;
 use rodio_engine_source::event_queue;
@@ -32,7 +31,6 @@ fn worker_terminal_stays_separate_from_a_lost_jack_stream() {
     jack_health.mark_worker_health(SourceWorkerHealth::DeadlineMiss);
     assert!(!jack_stream.detach_if_lost());
 
-    assert_eq!(jack_stream.device_status(), AudioStreamStatus::Healthy);
     assert_eq!(jack_stream.runtime_status(), AudioStreamStatus::Healthy);
     assert_eq!(jack_health.external_status(), AudioStreamStatus::Healthy);
     assert_eq!(jack_health.runtime_status(), AudioStreamStatus::Healthy);
@@ -61,12 +59,12 @@ fn a_lost_jack_stream_lets_go_of_the_engine_once_and_turns_terminal() {
     assert!(!engine.is_attached());
     assert!(!stream.detach_if_lost());
 
-    assert_eq!(stream.device_status(), AudioStreamStatus::Terminal);
+    assert_eq!(health.external_status(), AudioStreamStatus::Terminal);
     assert_eq!(stream.runtime_status(), AudioStreamStatus::Terminal);
 }
 
-/// The board loops' view of a lost Jack stream: the manager lets go of the engine once, marks the
-/// Jack route faulted and reports the terminal status that ends in the fault screen.
+/// The board loops' view of a lost Jack stream: the manager lets go of the engine once and
+/// reports the terminal status that ends in the fault screen.
 #[test]
 fn audio_manager_reports_a_lost_jack_stream_as_terminal() {
     let health = jack_stream_health();
@@ -85,19 +83,14 @@ fn audio_manager_reports_a_lost_jack_stream_as_terminal() {
         manager.required_jack_runtime_status(),
         AudioStreamStatus::Terminal
     );
-    assert_eq!(
-        crate::audio_route::status(&manager.route_registry, AudioSink::Jack),
-        AudioRouteStatus::Faulted
-    );
 }
 
 impl AudioManager {
     /// A Jack-only manager whose Jack stream reports through `health` and opens no hardware.
     pub(crate) fn with_test_jack(health: AudioStreamHealth) -> Self {
-        let outputs = playback_runtime::AudioOutputSet::jack();
         AudioManager::new_with_opener(
             AudioProfile::from_optimization(playback_runtime::AudioOptimization::Latency),
-            AudioOpenPolicy::Outputs(outputs),
+            playback_runtime::AudioOutputSet::jack(),
             move |_, _, _, _, _| {
                 let (engine_tx, engine_rx) = event_queue();
                 Ok(OpenedAudioSink {
@@ -107,7 +100,6 @@ impl AudioManager {
                     _test_engine_rx: Some(Arc::new(Mutex::new(engine_rx))),
                 })
             },
-            crate::audio_route::new_registry(outputs),
         )
         .unwrap()
     }

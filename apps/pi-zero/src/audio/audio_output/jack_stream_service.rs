@@ -1,22 +1,11 @@
-use super::{AudioManager, AudioSink};
-use crate::audio_route::AudioRouteStatus;
+use super::AudioManager;
 use crate::audio_stream_health::AudioStreamStatus;
 
 impl AudioManager {
     /// Lets go of the playing engine once the Jack stream is lost; true on that step, which
     /// silences it.
     pub(crate) fn detach_audio_if_lost(&mut self) -> bool {
-        let detached = self.jack_stream.detach_if_lost();
-        crate::audio_route::set_status(
-            &self.route_registry,
-            AudioSink::Jack,
-            match self.jack_stream.device_status() {
-                AudioStreamStatus::Healthy => AudioRouteStatus::Active,
-                AudioStreamStatus::Recovering => AudioRouteStatus::Waiting,
-                AudioStreamStatus::Terminal => AudioRouteStatus::Faulted,
-            },
-        );
-        detached
+        self.jack_stream.detach_if_lost()
     }
 
     pub(crate) fn report_runtime_terminal_diagnostics(&self) {

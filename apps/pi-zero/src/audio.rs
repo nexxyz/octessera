@@ -1,7 +1,5 @@
 use crate::audio_engine_owner::AudioEngineOwner;
 use crate::audio_route::SelectedOutputs;
-#[cfg(board_not_orange)]
-use crate::audio_route::{readiness as route_readiness, AudioRouteRegistry};
 use media_recording::OledIngress;
 use media_recording::RecordingSession;
 mod audio_defaults;
@@ -12,9 +10,9 @@ pub(crate) use audio_defaults::default_pi_instruments;
 use audio_error::audio_queue_error;
 #[cfg(feature = "profiling")]
 pub(crate) use audio_output::AudioProfile;
+pub(crate) use audio_output::{sequenced_output_delay, AudioManager, MixTapState};
 #[cfg(test)]
-pub(crate) use audio_output::MixTaps;
-pub(crate) use audio_output::{sequenced_output_delay, AudioManager, AudioSink, MixTapState};
+pub(crate) use audio_output::{AudioSink, MixTaps};
 #[cfg(test)]
 use playback_runtime::audio_prep::AudioPrepReceiver;
 use playback_runtime::audio_prep::{AudioPrepHost, AudioPrepQueue};
@@ -36,8 +34,6 @@ pub struct AudioService {
     engine: AudioEngineOwner,
     pub prep: AudioPrepQueue<PathBuf>,
     pub sample_cache: rodio_engine_source::SampleDecodeCache,
-    #[cfg(board_not_orange)]
-    route_registry: AudioRouteRegistry,
     selected_outputs: Arc<SelectedOutputs>,
     prep_result_rx: Arc<Mutex<Receiver<HostMessage>>>,
     recorder: Arc<Mutex<RecordingSession>>,
@@ -82,11 +78,7 @@ impl AudioService {
         output
     }
 
-    #[cfg(board_not_orange)]
-    pub(crate) fn ensure_route_readiness(&self) -> Result<(), String> {
-        route_readiness(self.audio_outputs(), &self.route_registry)
-    }
-
+    #[cfg(any(test, board_orange))]
     pub(crate) fn audio_outputs(&self) -> AudioOutputSet {
         self.selected_outputs.get().0
     }

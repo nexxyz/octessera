@@ -20,8 +20,6 @@ pub(crate) fn test_service_with_prep_result_sender() -> (AudioService, Sender<Ho
         engine: crate::audio_engine_owner::AudioEngineOwner::new(),
         prep,
         sample_cache: rodio_engine_source::SampleDecodeCache::new(),
-        #[cfg(board_not_orange)]
-        route_registry: crate::audio_route::new_registry(AudioOutputSet::jack()),
         selected_outputs: crate::audio_route::SelectedOutputs::new(AudioOutputSet::jack()),
         prep_result_rx: Arc::new(Mutex::new(prep_result_rx)),
         recorder: Arc::new(Mutex::new(crate::audio_recording::recording_session(
@@ -44,8 +42,6 @@ pub(crate) fn test_service_with_prep_worker() -> AudioService {
         engine: crate::audio_engine_owner::AudioEngineOwner::new(),
         prep,
         sample_cache: rodio_engine_source::SampleDecodeCache::new(),
-        #[cfg(board_not_orange)]
-        route_registry: crate::audio_route::new_registry(AudioOutputSet::jack()),
         selected_outputs: crate::audio_route::SelectedOutputs::new(AudioOutputSet::jack()),
         prep_result_rx: Arc::new(Mutex::new(prep_result_rx)),
         recorder: Arc::new(Mutex::new(crate::audio_recording::recording_session(
@@ -113,8 +109,6 @@ pub(crate) fn test_service_with_recorder(
         engine: crate::audio_engine_owner::AudioEngineOwner::attached(event_tx),
         prep,
         sample_cache: rodio_engine_source::SampleDecodeCache::new(),
-        #[cfg(board_not_orange)]
-        route_registry: crate::audio_route::new_registry(AudioOutputSet::jack()),
         selected_outputs: crate::audio_route::SelectedOutputs::new(AudioOutputSet::jack()),
         prep_result_rx: Arc::new(Mutex::new(prep_result_rx)),
         recorder: Arc::new(Mutex::new(recorder)),
@@ -133,23 +127,4 @@ fn restore_preflight_finalizes_active_recording() {
     assert!(service.is_recording().unwrap());
     service.prepare_restore().unwrap();
     assert!(!service.is_recording().unwrap());
-}
-
-#[cfg(board_not_orange)]
-#[test]
-fn raspberry_optional_route_fault_does_not_block_jack_readiness() {
-    let service = test_service_for_sample_prep();
-    service.set_audio_outputs(AudioOutputSet::from_flags(true, true, false).unwrap());
-    crate::audio_route::set_status(
-        &service.route_registry,
-        AudioSink::Jack,
-        crate::audio_route::AudioRouteStatus::Active,
-    );
-    crate::audio_route::set_status(
-        &service.route_registry,
-        AudioSink::Usb,
-        crate::audio_route::AudioRouteStatus::Faulted,
-    );
-
-    assert!(service.ensure_route_readiness().is_ok());
 }

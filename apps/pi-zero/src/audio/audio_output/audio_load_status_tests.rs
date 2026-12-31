@@ -1,7 +1,6 @@
 use super::audio_output_open::OpenedAudioSink;
 use super::audio_profile::AudioProfile;
-use super::{AudioManager, AudioOpenPolicy};
-use crate::audio_route::new_registry;
+use super::AudioManager;
 use crate::audio_stream_health::AudioStreamHealth;
 use crate::host_adapter::PiHostAdapter;
 use playback_runtime::{
@@ -19,9 +18,8 @@ fn orange_jack_status_reaches_the_runtime_snapshot_and_oled() {
     let outputs = playback_runtime::AudioOutputSet::jack();
     let mut manager = AudioManager::new_with_opener(
         AudioProfile::from_optimization(playback_runtime::AudioOptimization::Capacity),
-        AudioOpenPolicy::Outputs(outputs),
+        outputs,
         load_tx_capturing_opener,
-        new_registry(outputs),
     )
     .unwrap();
     let load_tx = OPENED_JACK_LOAD_TX.take();
@@ -81,9 +79,8 @@ fn orange_status_drain_keeps_newest_and_absent_evidence_stays_hidden() {
     let outputs = playback_runtime::AudioOutputSet::jack();
     let mut manager = AudioManager::new_with_opener(
         AudioProfile::from_optimization(playback_runtime::AudioOptimization::Capacity),
-        AudioOpenPolicy::Outputs(outputs),
+        outputs,
         load_tx_capturing_opener,
-        new_registry(outputs),
     )
     .unwrap();
     let load_tx = OPENED_JACK_LOAD_TX.take().unwrap();
@@ -125,9 +122,8 @@ fn orange_latency_jack_clipping_reaches_the_runtime() {
     let outputs = playback_runtime::AudioOutputSet::jack();
     let mut manager = AudioManager::new_with_opener(
         super::direct_cpal_tests::latency_config(),
-        AudioOpenPolicy::Outputs(outputs),
+        outputs,
         load_tx_capturing_opener,
-        new_registry(outputs),
     )
     .unwrap();
     let (mut playback, mut runner, mut host, root) = runtime_with_snapshot(manager.service());

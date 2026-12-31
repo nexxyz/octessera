@@ -35,10 +35,6 @@ impl JackStream {
         true
     }
 
-    pub(super) fn device_status(&self) -> AudioStreamStatus {
-        self.health.external_status()
-    }
-
     pub(super) fn runtime_status(&self) -> AudioStreamStatus {
         self.health.runtime_status()
     }
