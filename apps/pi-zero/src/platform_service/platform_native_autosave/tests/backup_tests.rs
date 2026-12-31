@@ -48,8 +48,8 @@ fn continuous_edits_save_the_default_at_each_first_deadline_and_the_backup_when_
     let mut runner = runner_with_aux_mapping(true, true);
     let mut pending = PendingPiPersistence::default();
     aux_turn(&mut runner, -1);
-    std::thread::sleep(Duration::from_millis(160));
-    let mut now = Instant::now();
+    // Edits carry the real time; the save clock runs an hour ahead, so a stalled host cannot pass it.
+    let mut now = Instant::now() + Duration::from_secs(3600);
     runner.mark_native_backup_issued_at(now - Duration::from_millis(151));
     let initial_intent = runner.persistence_intent_at(now).unwrap();
     assert!(initial_intent.default_eligible());
