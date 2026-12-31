@@ -38,7 +38,14 @@ pub(crate) struct PowerLifecycleFailure {
     pub(crate) action: PowerAction,
     pub(crate) phase: PowerLifecyclePhase,
     pub(crate) message: String,
-    pub(crate) accepted: bool,
+}
+
+impl PowerLifecycleFailure {
+    /// Only a failed recovery save leaves everything running; past it the lifecycle has begun to
+    /// silence the instrument.
+    pub(crate) fn ends_run(&self) -> bool {
+        self.phase != PowerLifecyclePhase::RecoverySave
+    }
 }
 
 impl std::fmt::Display for PowerLifecycleFailure {
@@ -51,27 +58,6 @@ impl std::fmt::Display for PowerLifecycleFailure {
     }
 }
 
-#[derive(Debug, PartialEq, Eq)]
-pub(crate) enum PowerLifecycleResult {
-    Submitted,
-    Failed(PowerLifecycleFailure),
-    Duplicate,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum PowerLifecycleState {
-    Ready,
-    Accepted(PowerAction),
-    SafetyComplete(PowerAction),
-    TerminalAcknowledged(PowerAction),
-    Submitted(PowerAction),
-    Failed {
-        action: PowerAction,
-        phase: PowerLifecyclePhase,
-        accepted: bool,
-    },
-}
-
 pub(crate) trait PowerLifecycleCallbacks {
     fn save_recovery(&mut self) -> Result<(), String>;
     fn panic_external_midi(&mut self) -> Result<(), String>;
@@ -80,80 +66,31 @@ pub(crate) trait PowerLifecycleCallbacks {
     fn submit_power(&mut self, action: PowerAction) -> Result<(), String>;
 }
 
-#[derive(Debug, Default)]
-pub(crate) struct PowerLifecycle {
-    state: Option<PowerLifecycleState>,
-}
-
-impl PowerLifecycle {
-    pub(crate) fn state(&self) -> PowerLifecycleState {
-        self.state.unwrap_or(PowerLifecycleState::Ready)
-    }
-
-    pub(crate) fn blocks_nonterminal(&self) -> bool {
-        matches!(
-            self.state(),
-            PowerLifecycleState::Accepted(_)
-                | PowerLifecycleState::SafetyComplete(_)
-                | PowerLifecycleState::TerminalAcknowledged(_)
-                | PowerLifecycleState::Submitted(_)
-                | PowerLifecycleState::Failed { accepted: true, .. }
-        )
-    }
-
-    pub(crate) fn execute<C: PowerLifecycleCallbacks>(
-        &mut self,
-        action: PowerAction,
-        callbacks: &mut C,
-    ) -> PowerLifecycleResult {
-        if self.blocks_nonterminal() {
-            return PowerLifecycleResult::Duplicate;
-        }
-
-        if let Err(error) = callbacks.save_recovery() {
-            return self.fail(action, PowerLifecyclePhase::RecoverySave, error, false);
-        }
-
-        self.state = Some(PowerLifecycleState::Accepted(action));
-        let panic_error = callbacks.panic_external_midi().err();
-        let silence_error = callbacks.silence_internal_audio().err();
-        if let Some(error) = safety_error(panic_error, silence_error) {
-            return self.fail(action, PowerLifecyclePhase::Safety, error, true);
-        }
-
-        self.state = Some(PowerLifecycleState::SafetyComplete(action));
-        if let Err(error) = callbacks.acknowledge_terminal(action) {
-            return self.fail(action, PowerLifecyclePhase::TerminalAck, error, true);
-        }
-
-        self.state = Some(PowerLifecycleState::TerminalAcknowledged(action));
-        if let Err(error) = callbacks.submit_power(action) {
-            return self.fail(action, PowerLifecyclePhase::PowerSubmit, error, true);
-        }
-
-        self.state = Some(PowerLifecycleState::Submitted(action));
-        PowerLifecycleResult::Submitted
-    }
-
-    fn fail(
-        &mut self,
-        action: PowerAction,
-        phase: PowerLifecyclePhase,
-        message: String,
-        accepted: bool,
-    ) -> PowerLifecycleResult {
-        self.state = Some(PowerLifecycleState::Failed {
-            action,
-            phase,
-            accepted,
-        });
-        PowerLifecycleResult::Failed(PowerLifecycleFailure {
+pub(crate) fn run_power_lifecycle(
+    action: PowerAction,
+    callbacks: &mut impl PowerLifecycleCallbacks,
+) -> Result<(), PowerLifecycleFailure> {
+    let failed = |phase| {
+        move |message| PowerLifecycleFailure {
             action,
             phase,
             message,
-            accepted,
-        })
-    }
+        }
+    };
+    callbacks
+        .save_recovery()
+        .map_err(failed(PowerLifecyclePhase::RecoverySave))?;
+    let panic_error = callbacks.panic_external_midi().err();
+    let silence_error = callbacks.silence_internal_audio().err();
+    safety_error(panic_error, silence_error)
+        .map_or(Ok(()), Err)
+        .map_err(failed(PowerLifecyclePhase::Safety))?;
+    callbacks
+        .acknowledge_terminal(action)
+        .map_err(failed(PowerLifecyclePhase::TerminalAck))?;
+    callbacks
+        .submit_power(action)
+        .map_err(failed(PowerLifecyclePhase::PowerSubmit))
 }
 
 fn safety_error(panic_error: Option<String>, silence_error: Option<String>) -> Option<String> {
@@ -217,11 +154,7 @@ mod tests {
             PowerAction::RestartApp,
         ] {
             let mut callbacks = TraceCallbacks::default();
-            let mut lifecycle = PowerLifecycle::default();
-            assert_eq!(
-                lifecycle.execute(action, &mut callbacks),
-                PowerLifecycleResult::Submitted
-            );
+            assert_eq!(run_power_lifecycle(action, &mut callbacks), Ok(()));
             assert_eq!(
                 callbacks.events,
                 [
@@ -241,18 +174,10 @@ mod tests {
             panic_error: Some("midi"),
             ..TraceCallbacks::default()
         };
-        let mut lifecycle = PowerLifecycle::default();
-        let result = lifecycle.execute(PowerAction::Reboot, &mut callbacks);
-        assert!(matches!(
-            result,
-            PowerLifecycleResult::Failed(PowerLifecycleFailure {
-                phase: PowerLifecyclePhase::Safety,
-                accepted: true,
-                ..
-            })
-        ));
+        let failure = run_power_lifecycle(PowerAction::Reboot, &mut callbacks).unwrap_err();
+        assert_eq!(failure.phase, PowerLifecyclePhase::Safety);
         assert_eq!(callbacks.events, ["save", "midi-panic", "internal-silence"]);
-        assert!(lifecycle.blocks_nonterminal());
+        assert!(failure.ends_run());
     }
 
     #[test]
@@ -288,27 +213,23 @@ mod tests {
             ),
         ] {
             let mut callbacks = callbacks;
-            let mut lifecycle = PowerLifecycle::default();
-            let result = lifecycle.execute(PowerAction::Shutdown, &mut callbacks);
-            assert!(matches!(
-                result,
-                PowerLifecycleResult::Failed(PowerLifecycleFailure { phase: actual, .. }) if actual == phase
-            ));
+            let failure = run_power_lifecycle(PowerAction::Shutdown, &mut callbacks).unwrap_err();
+            assert_eq!(failure.phase, phase);
             match phase {
                 PowerLifecyclePhase::RecoverySave => {
                     assert_eq!(callbacks.events, ["save"]);
-                    assert!(!lifecycle.blocks_nonterminal());
+                    assert!(!failure.ends_run());
                 }
                 PowerLifecyclePhase::Safety => {
                     assert_eq!(callbacks.events, ["save", "midi-panic", "internal-silence"]);
-                    assert!(lifecycle.blocks_nonterminal());
+                    assert!(failure.ends_run());
                 }
                 PowerLifecyclePhase::TerminalAck => {
                     assert_eq!(
                         callbacks.events,
                         ["save", "midi-panic", "internal-silence", "terminal-ack"]
                     );
-                    assert!(lifecycle.blocks_nonterminal());
+                    assert!(failure.ends_run());
                 }
                 PowerLifecyclePhase::PowerSubmit => {
                     assert_eq!(
@@ -321,33 +242,9 @@ mod tests {
                             "power-submit"
                         ]
                     );
-                    assert!(lifecycle.blocks_nonterminal());
+                    assert!(failure.ends_run());
                 }
             }
         }
-    }
-
-    #[test]
-    fn accepted_lifecycle_suppresses_duplicate_requests() {
-        let mut callbacks = TraceCallbacks::default();
-        let mut lifecycle = PowerLifecycle::default();
-        assert_eq!(
-            lifecycle.execute(PowerAction::Reboot, &mut callbacks),
-            PowerLifecycleResult::Submitted
-        );
-        assert_eq!(
-            lifecycle.execute(PowerAction::Shutdown, &mut callbacks),
-            PowerLifecycleResult::Duplicate
-        );
-        assert_eq!(
-            callbacks.events,
-            [
-                "save",
-                "midi-panic",
-                "internal-silence",
-                "terminal-ack",
-                "power-submit"
-            ]
-        );
     }
 }

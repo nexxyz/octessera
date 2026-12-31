@@ -4,7 +4,7 @@
 
 use crate::host_adapter::PiHostAdapter;
 use crate::power_lifecycle::{
-    PowerAction, PowerLifecycle, PowerLifecycleCallbacks, PowerLifecycleResult,
+    run_power_lifecycle, PowerAction, PowerLifecycleCallbacks, PowerLifecycleFailure,
 };
 use crate::render_loop::RenderWorker;
 use crate::runtime_dispatch::{dispatch_runtime_message, process_runtime_output};
@@ -18,7 +18,7 @@ pub(crate) fn run_ordinary_power_lifecycle(
     render_worker: &RenderWorker,
     action: PowerAction,
     submit_power: impl FnMut(PowerAction) -> Result<(), String>,
-) -> PowerLifecycleResult {
+) -> Result<(), PowerLifecycleFailure> {
     let mut callbacks = HostPowerCallbacks {
         playback,
         runner,
@@ -26,23 +26,16 @@ pub(crate) fn run_ordinary_power_lifecycle(
         render_worker,
         submit_power,
     };
-    PowerLifecycle::default().execute(action, &mut callbacks)
+    run_power_lifecycle(action, &mut callbacks)
 }
 
-/// `false` keeps the runtime running: a lifecycle that failed before it was accepted (the
-/// recovery save failed) has silenced nothing.
-pub(crate) fn power_lifecycle_ends_run(result: &PowerLifecycleResult) -> bool {
-    match result {
-        PowerLifecycleResult::Submitted => true,
-        PowerLifecycleResult::Failed(failure) => {
-            eprintln!("pi power lifecycle failed: {failure}");
-            failure.accepted
-        }
-        PowerLifecycleResult::Duplicate => {
-            eprintln!("pi power lifecycle rejected a duplicate request");
-            true
-        }
-    }
+/// `false` keeps the runtime running: the recovery save failed, before anything was silenced.
+pub(crate) fn power_lifecycle_ends_run(result: &Result<(), PowerLifecycleFailure>) -> bool {
+    let Err(failure) = result else {
+        return true;
+    };
+    eprintln!("pi power lifecycle failed: {failure}");
+    failure.ends_run()
 }
 
 pub(crate) const EXIT_SAVE_BARRIER_TIMEOUT: Duration = Duration::from_secs(5);
@@ -177,28 +170,28 @@ impl<F: FnMut(PowerAction) -> Result<(), String>> PowerLifecycleCallbacks
 #[cfg(test)]
 mod tests {
     use super::power_lifecycle_ends_run;
-    use crate::power_lifecycle::{
-        PowerAction, PowerLifecycleFailure, PowerLifecyclePhase, PowerLifecycleResult,
-    };
+    use crate::power_lifecycle::{PowerAction, PowerLifecycleFailure, PowerLifecyclePhase};
 
-    fn failed(accepted: bool) -> PowerLifecycleResult {
-        PowerLifecycleResult::Failed(PowerLifecycleFailure {
+    fn failed(phase: PowerLifecyclePhase) -> Result<(), PowerLifecycleFailure> {
+        Err(PowerLifecycleFailure {
             action: PowerAction::Shutdown,
-            phase: if accepted {
-                PowerLifecyclePhase::PowerSubmit
-            } else {
-                PowerLifecyclePhase::RecoverySave
-            },
+            phase,
             message: "test".into(),
-            accepted,
         })
     }
 
     #[test]
-    fn only_an_unaccepted_failure_keeps_the_runtime_running() {
-        assert!(!power_lifecycle_ends_run(&failed(false)));
-        assert!(power_lifecycle_ends_run(&failed(true)));
-        assert!(power_lifecycle_ends_run(&PowerLifecycleResult::Submitted));
-        assert!(power_lifecycle_ends_run(&PowerLifecycleResult::Duplicate));
+    fn only_a_failed_recovery_save_keeps_the_runtime_running() {
+        assert!(!power_lifecycle_ends_run(&failed(
+            PowerLifecyclePhase::RecoverySave
+        )));
+        for phase in [
+            PowerLifecyclePhase::Safety,
+            PowerLifecyclePhase::TerminalAck,
+            PowerLifecyclePhase::PowerSubmit,
+        ] {
+            assert!(power_lifecycle_ends_run(&failed(phase)));
+        }
+        assert!(power_lifecycle_ends_run(&Ok(())));
     }
 }

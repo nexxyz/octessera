@@ -1,6 +1,6 @@
 use super::*;
 use crate::power_lifecycle::{
-    PowerAction, PowerLifecycle, PowerLifecycleCallbacks, PowerLifecyclePhase, PowerLifecycleResult,
+    run_power_lifecycle, PowerAction, PowerLifecycleCallbacks, PowerLifecyclePhase,
 };
 use std::path::{Path, PathBuf};
 
@@ -57,8 +57,8 @@ fn raspberry_power_finalizes_recording_before_power_submission() {
         recording_active_at_submit: None,
     };
     assert_eq!(
-        PowerLifecycle::default().execute(PowerAction::Reboot, &mut callbacks),
-        PowerLifecycleResult::Submitted
+        run_power_lifecycle(PowerAction::Reboot, &mut callbacks),
+        Ok(())
     );
     assert_eq!(
         callbacks.events,
@@ -96,13 +96,10 @@ fn raspberry_power_combines_recovery_and_recording_failures_without_submission()
         events: Vec::new(),
         recording_active_at_submit: None,
     };
-    let PowerLifecycleResult::Failed(failure) =
-        PowerLifecycle::default().execute(PowerAction::Shutdown, &mut callbacks)
-    else {
-        panic!("combined recovery and recording failure should block power");
-    };
+    let failure = run_power_lifecycle(PowerAction::Shutdown, &mut callbacks)
+        .expect_err("combined recovery and recording failure should block power");
     assert_eq!(failure.phase, PowerLifecyclePhase::RecoverySave);
-    assert!(!failure.accepted);
+    assert!(!failure.ends_run());
     assert!(failure.message.contains("recovery failed"));
     assert!(failure.message.contains("recording stop failed"));
     assert_eq!(callbacks.events, vec!["save"]);

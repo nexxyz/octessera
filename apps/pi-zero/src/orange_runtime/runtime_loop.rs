@@ -83,8 +83,7 @@ pub(crate) fn run_prepared_runtime(
         loop_result.map(|()| board.power_result)
     })();
     match result {
-        Ok(Some(PowerLifecycleResult::Submitted | PowerLifecycleResult::Duplicate)) => Ok(()),
-        Ok(Some(PowerLifecycleResult::Failed(failure))) => Err(failure.to_string()),
+        Ok(Some(power)) => power.map_err(|failure| failure.to_string()),
         Ok(None) => host
             .silence_internal_audio()
             .map_err(|error| error.to_string()),
@@ -106,7 +105,7 @@ struct OrangeBoardLoop<'a> {
     audio_manager: &'a mut AudioManager,
     readiness_gate: &'a mut OrangeStartupReadinessGate,
     candidate_readiness: &'a mut CandidateReadiness,
-    power_result: Option<PowerLifecycleResult>,
+    power_result: Option<Result<(), PowerLifecycleFailure>>,
 }
 
 impl BoardLoop for OrangeBoardLoop<'_> {

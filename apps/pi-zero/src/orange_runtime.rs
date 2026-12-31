@@ -7,7 +7,7 @@ use crate::hardware_runtime_scheduler::HardwareRuntimeScheduler;
 use crate::host_adapter::PiHostAdapter;
 use crate::input::MidiMessage;
 use crate::main_paths::default_store_dir;
-use crate::power_lifecycle::PowerLifecycleResult;
+use crate::power_lifecycle::PowerLifecycleFailure;
 use crate::render::HardwareRenderTargets;
 use crate::render_loop::RenderWorker;
 use crate::seesaw_io::{self, SeesawIo};
