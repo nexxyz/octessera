@@ -109,7 +109,7 @@ fn fm_tone_auto_map_turns_index_without_replacing_any_slot() {
             Some(("instruments.0.fm.amp.gainPct", "Gain")),
         ],
     );
-    assert_overlay(&mut runner, "Aux Map", ["Index", "Ratio", "Cutoff"]);
+    assert_overlay(&mut runner, "FM", ["Index", "Ratio", "Cutoff"]);
     device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
     let commands = turn(&mut runner, "aux1");
     device_input(
@@ -162,7 +162,7 @@ fn plucked_string_auto_map_turns_decay_without_replacing_any_slot() {
             Some(("instruments.0.pluck.amp.gainPct", "Gain")),
         ],
     );
-    assert_overlay(&mut runner, "Aux Map", ["Dec", "Bright", "Pick"]);
+    assert_overlay(&mut runner, "Pluck", ["Dec", "Bright", "Pick"]);
     device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
     let commands = turn(&mut runner, "aux1");
     device_input(
@@ -251,7 +251,7 @@ fn drum_voice_auto_map_follows_selected_voice_and_edits_only_its_tone() {
         Some(("instruments.0.drum.voices.2.attackMs", "Atk")),
     ];
     assert_map(&runner, voice_two);
-    assert_overlay(&mut runner, "Aux Map", ["Tune", "Dec", "Tone"]);
+    assert_overlay(&mut runner, "Drum", ["Tune", "Dec", "Tone"]);
     focus(&mut runner, "instruments.0.drum.voices.2.tonePct");
     assert_map(&runner, voice_two);
     let original = runner.instruments[0].drum_config["voices"][0].clone();
@@ -363,4 +363,33 @@ fn sampler_auto_map_covers_filter_envelopes_and_amp_like_other_instruments() {
             Some(("instruments.0.sample.amp.gainPct", "Gain")),
         ],
     );
+}
+
+#[test]
+fn the_aux_map_names_the_page_of_every_instrument_type_by_one_rule() {
+    for (kind, key, title) in [
+        ("synth", "synth.osc1.level", "Osc 1"),
+        ("synth", "synth.filter.cutoffHz", "Synth Filter"),
+        ("synth", "synth.ampEnv.attackMs", "Amp Env"),
+        ("synth", "synth.amp.gainPct", "Synth"),
+        ("fm", "fm.index", "FM"),
+        ("fm", "fm.indexEnv.attackMs", "Index Env"),
+        ("fm", "fm.filter.cutoffHz", "FM Filter"),
+        ("fm", "fm.filterEnv.attackMs", "Filter Env"),
+        ("pluck", "pluck.brightnessPct", "Pluck"),
+        ("pluck", "pluck.filter.cutoffHz", "Pluck Filter"),
+        ("pluck", "pluck.ampEnv.releaseMs", "Amp Env"),
+        ("drum", "drum.voices.0.tonePct", "Drum"),
+        ("drum", "drum.filter.cutoffHz", "Drum Filter"),
+        ("drum", "drum.filterEnv.attackMs", "Filter Env"),
+        ("sampler", "sample.tuneSemis", "Sample"),
+        ("sampler", "sample.filter.cutoffHz", "Sample Filter"),
+        ("sampler", "sample.filterEnv.attackMs", "Filter Env"),
+    ] {
+        let mut runner = instrument_runner(kind);
+        focus(&mut runner, &format!("instruments.0.{key}"));
+        open_aux_map(&mut runner);
+        let popup = runner.display.help_popup.as_ref().expect("the Aux Map");
+        assert_eq!(popup.lines[0], format!("Auto: {title}"), "{key}");
+    }
 }

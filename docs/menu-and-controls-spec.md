@@ -206,7 +206,9 @@ Aux mappings modal:
   | Normal | 1..3 | Mapping or `-` | Mapping or `-` |
   | Shifted | 1..3 | Mapping or `-` | Mapping or `-` |
 
-- The first line names the auto-map context it shows (`Auto: Synth Filter`, `Auto: Play FX`).
+- The first line names the auto-map context it shows (`Auto: Synth Filter`, `Auto: Play FX`). On an
+  instrument's page that is `Osc 1`, `Osc 2`, `Amp Env`, `Filter Env`, `Index Env` or the type's
+  filter (`FM Filter`), and the type's name (`FM`, `Drum`) on its other pages, for every type.
 - Both banks show the manual binding first, then auto-map. Each encoder takes a `Trn` line and a
   `Clk` line below it, with its cap icon (its pips, with the Shift bar in the Shift bank) once in
   the left gutter, level with the `Trn` line. Each control word is followed on its line by its

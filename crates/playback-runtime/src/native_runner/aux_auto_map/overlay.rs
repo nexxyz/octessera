@@ -32,7 +32,7 @@ impl NativeRunner {
         let path = self.menu.current_focus_path();
         if let Some(key) = selected_key {
             if let Some(label) = aux_overlay_key_context_label(&key) {
-                return label.into();
+                return label;
             }
         }
         if matches!(
@@ -123,42 +123,35 @@ fn overlay_title() -> &'static str {
     "AUX MAP"
 }
 
-fn aux_overlay_key_context_label(key: &str) -> Option<&'static str> {
-    aux_overlay_filter_context(key)
-        .or_else(|| aux_overlay_env_context(key))
-        .or_else(|| aux_overlay_oscillator_context(key))
-        .or_else(|| aux_overlay_fx_context(key))
-        .or_else(|| aux_overlay_behavior_context(key))
+fn aux_overlay_key_context_label(key: &str) -> Option<String> {
+    aux_overlay_instrument_context(key)
+        .or_else(|| aux_overlay_fx_context(key).map(Into::into))
+        .or_else(|| aux_overlay_behavior_context(key).map(Into::into))
 }
 
-fn aux_overlay_filter_context(key: &str) -> Option<&'static str> {
-    if key.contains(".synth.filter.") {
-        Some("Synth Filter")
-    } else if key.contains(".sample.filter.") {
-        Some("Sample Filter")
-    } else {
-        None
-    }
-}
-
-fn aux_overlay_env_context(key: &str) -> Option<&'static str> {
-    if key.contains(".synth.ampEnv.") || key.contains(".sample.ampEnv.") {
-        Some("Amp Env")
-    } else if key.contains(".synth.filterEnv.") || key.contains(".sample.filterEnv.") {
-        Some("Filter Env")
-    } else {
-        None
-    }
-}
-
-fn aux_overlay_oscillator_context(key: &str) -> Option<&'static str> {
-    if key.contains(".synth.osc1.") {
-        Some("Osc 1")
-    } else if key.contains(".synth.osc2.") {
-        Some("Osc 2")
-    } else {
-        None
-    }
+/// An instrument's envelope and oscillator pages by their own names, its filter page with the
+/// type's name before it, and every other page of a type by the type's name alone.
+fn aux_overlay_instrument_context(key: &str) -> Option<String> {
+    let (_, field) = parse_instrument_binding_key(key)?;
+    let (kind, field) = field.split_once('.')?;
+    let kind = match kind {
+        "synth" => "Synth",
+        "fm" => "FM",
+        "pluck" => "Pluck",
+        "drum" => "Drum",
+        "sample" => "Sample",
+        _ => return None,
+    };
+    let page = field.split_once('.').map_or(field, |(page, _)| page);
+    Some(match page {
+        "filter" => format!("{kind} Filter"),
+        "ampEnv" => "Amp Env".into(),
+        "filterEnv" => "Filter Env".into(),
+        "indexEnv" => "Index Env".into(),
+        "osc1" => "Osc 1".into(),
+        "osc2" => "Osc 2".into(),
+        _ => kind.into(),
+    })
 }
 
 fn aux_overlay_fx_context(key: &str) -> Option<&'static str> {
