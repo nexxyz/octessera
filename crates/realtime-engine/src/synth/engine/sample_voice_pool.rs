@@ -18,65 +18,28 @@ impl SampleVoicePool {
         if !self.has_home() {
             return None;
         }
-        let held_count = (0..SAMPLE_VOICE_LANE_CAPACITY)
-            .filter(|lane| self.lane(*lane).is_some_and(|voice| voice.buffer.is_some()))
-            .count();
-        if held_count > SAMPLE_VOICE_RETIREMENT_CAPACITY {
-            debug_assert!(false, "sample voice retirement capacity exceeded");
-            return None;
-        }
         self.reset_lane_ownership();
-        let mut retired = RetiredSampleVoices::default();
-        for lane in 0..SAMPLE_VOICE_LANE_CAPACITY {
-            let has_buffer = self.lane(lane).is_some_and(|voice| voice.buffer.is_some());
-            if has_buffer && retired.is_full() {
-                return None;
-            }
-            let voice = self.lane_mut(lane)?;
-            let mut previous = std::mem::replace(voice, SampleVoice::off());
-            if has_buffer && !retired.push(&mut previous) {
-                *voice = previous;
-                return Some(retired);
-            }
-        }
-        Some(retired)
+        Some(self.retire_voices(|_| true))
     }
 
     pub(super) fn clear_slot(&mut self, slot: usize) -> Option<RetiredSampleVoices> {
         if !self.has_home() || slot >= INSTRUMENT_SLOT_COUNT {
             return None;
         }
-        let held_count = (0..SAMPLE_VOICE_LANE_CAPACITY)
-            .filter(|lane| {
-                self.lane(*lane).is_some_and(|voice| {
-                    voice.instrument_slot as usize == slot && voice.buffer.is_some()
-                })
-            })
-            .count();
-        if held_count > SAMPLE_VOICE_RETIREMENT_CAPACITY {
-            debug_assert!(false, "sample voice retirement capacity exceeded");
-            return None;
-        }
         self.release_slot_lanes(slot);
+        Some(self.retire_voices(|voice| voice.instrument_slot as usize == slot))
+    }
+
+    fn retire_voices(&mut self, ends: impl Fn(&SampleVoice) -> bool) -> RetiredSampleVoices {
+        const { assert!(SAMPLE_VOICE_RETIREMENT_CAPACITY >= SAMPLE_VOICE_LANE_CAPACITY) };
         let mut retired = RetiredSampleVoices::default();
         for lane in 0..SAMPLE_VOICE_LANE_CAPACITY {
-            let belongs_to_slot = self
-                .lane(lane)
-                .is_some_and(|voice| voice.instrument_slot as usize == slot);
-            if !belongs_to_slot {
-                continue;
-            }
-            if retired.is_full() {
-                return None;
-            }
-            let voice = self.lane_mut(lane)?;
-            let mut previous = std::mem::replace(voice, SampleVoice::off());
-            if previous.buffer.is_some() && !retired.push(&mut previous) {
-                *voice = previous;
-                return Some(retired);
+            if let Some(voice) = self.lane_mut(lane).filter(|voice| ends(voice)) {
+                retired.push(voice);
+                *voice = SampleVoice::off();
             }
         }
-        Some(retired)
+        retired
     }
 
     pub(super) fn replace_lane_for_admission(
