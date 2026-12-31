@@ -1,9 +1,7 @@
 use self::lease::OwnerLease;
 use self::lifecycle::{CompletedEnvelope, OwnerEnvelope};
 use super::routing_tree::worker::RoutingTreeOutputBlock;
-use super::source_worker_health::{
-    SourceWorkerHealth, SourceWorkerHealthSnapshot, SourceWorkerHealthState,
-};
+use super::source_worker_health::{SourceWorkerHealth, SourceWorkerHealthState};
 use super::source_worker_load::SourceWorkerLoad;
 use super::source_worker_protocol::{RoutingTreeWork, WorkStamp};
 use super::source_worker_retirement::{SourceWorkerCloseState, SourceWorkerRetirement};
@@ -64,8 +62,8 @@ impl SourceWorkerRuntime {
         SourceWorkerRetirement::new(&self.runtime_close)
     }
 
-    pub fn health_snapshot(&self) -> SourceWorkerHealthSnapshot {
-        self.health.snapshot()
+    pub fn health(&self) -> SourceWorkerHealth {
+        self.health.status()
     }
 
     fn home_is_ready(&self) -> bool {
@@ -87,17 +85,16 @@ impl SourceWorkerRuntime {
         !self.home_txs[parity].is_full()
     }
 
-    fn latch_dispatch_failure(&self, mask: u8) {
-        self.health.latch(SourceWorkerHealth::DispatchFailed, mask);
+    fn latch_dispatch_failure(&self) {
+        self.health.latch(SourceWorkerHealth::DispatchFailed);
     }
 
-    fn latch_completion_failure(&self, mask: u8) {
-        self.health
-            .latch(SourceWorkerHealth::CompletionFailed, mask);
+    fn latch_completion_failure(&self) {
+        self.health.latch(SourceWorkerHealth::CompletionFailed);
     }
 
     fn latch_invalid_block(&self) {
-        self.health.latch(SourceWorkerHealth::InvalidBlock, 0b11);
+        self.health.latch(SourceWorkerHealth::InvalidBlock);
     }
 }
 

@@ -12,7 +12,7 @@ impl SourceWorkerRuntime {
         deadline: Instant,
     ) -> Option<()> {
         if self.expected_stamp.is_none() {
-            self.latch_completion_failure(0b11);
+            self.latch_completion_failure();
             return None;
         }
         while self.in_flight_mask != 0 {
@@ -24,7 +24,7 @@ impl SourceWorkerRuntime {
                     Ok(completion) => self.accept_completion(parity, completion),
                     Err(TryRecvError::Empty) => {}
                     Err(TryRecvError::Disconnected) => {
-                        self.latch_completion_failure(1 << parity);
+                        self.latch_completion_failure();
                         self.in_flight_mask &= !(1 << parity);
                     }
                 }

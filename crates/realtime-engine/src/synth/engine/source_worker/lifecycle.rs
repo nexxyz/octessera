@@ -5,7 +5,7 @@ use super::super::source_worker_protocol::SourceWorkerRetirementError;
 use super::super::source_worker_retirement::{SourceWorkerCloseState, SourceWorkerRetirement};
 pub(in crate::synth::engine) use super::owner::{CompletedEnvelope, OwnerEnvelope, WorkerExit};
 use crossbeam_channel::{Receiver, Sender};
-use owner_routing::{route_completion, route_owner, worker_mask};
+use owner_routing::{route_completion, route_owner};
 #[cfg(any(test, feature = "test-support"))]
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -56,8 +56,7 @@ impl SourceWorkerLifecycle {
             let parity = owner.parity;
             if let Err(error) = self.home_txs[parity].try_send(owner) {
                 seeded = false;
-                self.health
-                    .latch(SourceWorkerHealth::CompletionFailed, 1 << parity);
+                self.health.latch(SourceWorkerHealth::CompletionFailed);
                 if let Some(owner) = route_owner(
                     error.into_inner(),
                     &self.home_txs,
@@ -162,20 +161,16 @@ impl SourceWorkerLifecycle {
                     Ok(exit) => {
                         joined += 1;
                         if let Some(completion) = exit.unsent_completion {
-                            self.health.latch(
-                                if completion.worker_exited {
-                                    SourceWorkerHealth::WorkerExited
-                                } else {
-                                    SourceWorkerHealth::CompletionFailed
-                                },
-                                worker_mask(completion.owner.parity),
-                            );
+                            self.health.latch(if completion.worker_exited {
+                                SourceWorkerHealth::WorkerExited
+                            } else {
+                                SourceWorkerHealth::CompletionFailed
+                            });
                             unsent_completions[parity] = Some(completion);
                         }
                     }
                     Err(_) => {
-                        self.health
-                            .latch(SourceWorkerHealth::WorkerExited, worker_mask(parity));
+                        self.health.latch(SourceWorkerHealth::WorkerExited);
                     }
                 }
             }
@@ -198,14 +193,11 @@ impl SourceWorkerLifecycle {
         for parity in 0..SOURCE_WORKER_COUNT {
             while let Ok(completion) = self.completion_rxs[parity].try_recv() {
                 if completion.worker_exited || completion.transport_failed {
-                    self.health.latch(
-                        if completion.worker_exited {
-                            SourceWorkerHealth::WorkerExited
-                        } else {
-                            SourceWorkerHealth::CompletionFailed
-                        },
-                        worker_mask(completion.owner.parity),
-                    );
+                    self.health.latch(if completion.worker_exited {
+                        SourceWorkerHealth::WorkerExited
+                    } else {
+                        SourceWorkerHealth::CompletionFailed
+                    });
                 }
                 if let Some(owner) = route_completion(
                     completion,

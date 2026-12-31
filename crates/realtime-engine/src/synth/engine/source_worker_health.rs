@@ -1,5 +1,5 @@
 #[cfg(feature = "routing-tree-executor")]
-use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicU8, Ordering};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
@@ -51,133 +51,40 @@ impl SourceWorkerHealth {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct SourceWorkerHealthSnapshot {
-    pub status: SourceWorkerHealth,
-    pub failed_mask: u8,
-    pub last_completion_sequence: u64,
-    pub dispatch_failures: u64,
-    pub completion_failures: u64,
-    pub deadline_misses: u64,
-    pub deadline_recoveries: u64,
-    pub worker_exits: u64,
-    pub invalid_blocks: u64,
-}
-
 #[cfg(feature = "routing-tree-executor")]
-pub(super) struct SourceWorkerHealthState {
-    status: AtomicU8,
-    failed_mask: AtomicU8,
-    last_completion_sequence: AtomicU64,
-    dispatch_failures: AtomicU64,
-    completion_failures: AtomicU64,
-    deadline_misses: AtomicU64,
-    deadline_recoveries: AtomicU64,
-    worker_exits: AtomicU64,
-    invalid_blocks: AtomicU64,
-}
+pub(super) struct SourceWorkerHealthState(AtomicU8);
 
 #[cfg(feature = "routing-tree-executor")]
 impl SourceWorkerHealthState {
     pub(super) fn new(status: SourceWorkerHealth) -> Self {
-        Self {
-            status: AtomicU8::new(status as u8),
-            failed_mask: AtomicU8::new(0),
-            last_completion_sequence: AtomicU64::new(0),
-            dispatch_failures: AtomicU64::new(0),
-            completion_failures: AtomicU64::new(0),
-            deadline_misses: AtomicU64::new(0),
-            deadline_recoveries: AtomicU64::new(0),
-            worker_exits: AtomicU64::new(0),
-            invalid_blocks: AtomicU64::new(0),
-        }
+        Self(AtomicU8::new(status as u8))
     }
 
     pub(super) fn status(&self) -> SourceWorkerHealth {
-        SourceWorkerHealth::from_u8(self.status.load(Ordering::Acquire))
+        SourceWorkerHealth::from_u8(self.0.load(Ordering::Acquire))
     }
 
-    pub(super) fn latch(&self, health: SourceWorkerHealth, failed_mask: u8) {
-        self.failed_mask.fetch_or(failed_mask, Ordering::Relaxed);
-        if !health.is_terminal() && !health.is_recovering() {
-            return;
-        }
-        loop {
-            let current = self.status();
-            if current.is_terminal() || (current.is_recovering() && health.is_recovering()) {
-                return;
-            }
-            if current != SourceWorkerHealth::Healthy && !current.is_recovering() {
-                return;
-            }
-            if self
-                .status
-                .compare_exchange(
-                    current as u8,
-                    health as u8,
-                    Ordering::AcqRel,
-                    Ordering::Acquire,
-                )
-                .is_ok()
-            {
-                match health {
-                    SourceWorkerHealth::DispatchFailed => {
-                        self.dispatch_failures.fetch_add(1, Ordering::Relaxed);
-                    }
-                    SourceWorkerHealth::CompletionFailed => {
-                        self.completion_failures.fetch_add(1, Ordering::Relaxed);
-                    }
-                    SourceWorkerHealth::DeadlineMiss => {
-                        self.deadline_misses.fetch_add(1, Ordering::Relaxed);
-                    }
-                    SourceWorkerHealth::WorkerExited => {
-                        self.worker_exits.fetch_add(1, Ordering::Relaxed);
-                    }
-                    SourceWorkerHealth::InvalidBlock => {
-                        self.invalid_blocks.fetch_add(1, Ordering::Relaxed);
-                    }
-                    SourceWorkerHealth::Disabled | SourceWorkerHealth::Healthy => {}
-                }
-                return;
-            }
-        }
+    /// Keeps the first failure: only a missed deadline can still turn into a terminal one.
+    pub(super) fn latch(&self, health: SourceWorkerHealth) {
+        let _ = self
+            .0
+            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
+                let current = SourceWorkerHealth::from_u8(current);
+                (current == SourceWorkerHealth::Healthy
+                    || (current.is_recovering() && health.is_terminal()))
+                .then_some(health as u8)
+            });
     }
 
     pub(super) fn recover(&self) -> bool {
-        if self
-            .status
+        self.0
             .compare_exchange(
                 SourceWorkerHealth::DeadlineMiss as u8,
                 SourceWorkerHealth::Healthy as u8,
                 Ordering::AcqRel,
                 Ordering::Acquire,
             )
-            .is_err()
-        {
-            return false;
-        }
-        self.failed_mask.store(0, Ordering::Relaxed);
-        self.deadline_recoveries.fetch_add(1, Ordering::Relaxed);
-        true
-    }
-
-    pub(super) fn record_completion(&self, sequence: u64) {
-        self.last_completion_sequence
-            .store(sequence, Ordering::Relaxed);
-    }
-
-    pub(super) fn snapshot(&self) -> SourceWorkerHealthSnapshot {
-        SourceWorkerHealthSnapshot {
-            status: self.status(),
-            failed_mask: self.failed_mask.load(Ordering::Relaxed),
-            last_completion_sequence: self.last_completion_sequence.load(Ordering::Relaxed),
-            dispatch_failures: self.dispatch_failures.load(Ordering::Relaxed),
-            completion_failures: self.completion_failures.load(Ordering::Relaxed),
-            deadline_misses: self.deadline_misses.load(Ordering::Relaxed),
-            deadline_recoveries: self.deadline_recoveries.load(Ordering::Relaxed),
-            worker_exits: self.worker_exits.load(Ordering::Relaxed),
-            invalid_blocks: self.invalid_blocks.load(Ordering::Relaxed),
-        }
+            .is_ok()
     }
 }
 
@@ -188,27 +95,19 @@ mod tests {
     #[test]
     fn deadline_miss_recovers_and_fatal_status_is_immutable() {
         let health = SourceWorkerHealthState::new(SourceWorkerHealth::Healthy);
-        health.latch(SourceWorkerHealth::DeadlineMiss, 0b01);
-        health.latch(SourceWorkerHealth::DeadlineMiss, 0b10);
-        let missed = health.snapshot();
-        assert_eq!(missed.status, SourceWorkerHealth::DeadlineMiss);
-        assert_eq!(missed.failed_mask, 0b11);
-        assert_eq!(missed.deadline_misses, 1);
-        assert_eq!(missed.deadline_recoveries, 0);
+        health.latch(SourceWorkerHealth::DeadlineMiss);
+        health.latch(SourceWorkerHealth::DeadlineMiss);
+        assert_eq!(health.status(), SourceWorkerHealth::DeadlineMiss);
 
         assert!(health.recover());
-        let recovered = health.snapshot();
-        assert_eq!(recovered.status, SourceWorkerHealth::Healthy);
-        assert_eq!(recovered.failed_mask, 0);
-        assert_eq!(recovered.deadline_recoveries, 1);
+        assert_eq!(health.status(), SourceWorkerHealth::Healthy);
         assert!(!health.recover());
 
-        health.latch(SourceWorkerHealth::CompletionFailed, 0b10);
-        health.latch(SourceWorkerHealth::DeadlineMiss, 0b01);
-        let fatal = health.snapshot();
-        assert_eq!(fatal.status, SourceWorkerHealth::CompletionFailed);
-        assert_eq!(fatal.failed_mask, 0b10 | 0b01);
-        assert_eq!(fatal.completion_failures, 1);
+        health.latch(SourceWorkerHealth::DeadlineMiss);
+        health.latch(SourceWorkerHealth::CompletionFailed);
+        health.latch(SourceWorkerHealth::DeadlineMiss);
+        health.latch(SourceWorkerHealth::WorkerExited);
+        assert_eq!(health.status(), SourceWorkerHealth::CompletionFailed);
         assert!(!health.recover());
     }
 }

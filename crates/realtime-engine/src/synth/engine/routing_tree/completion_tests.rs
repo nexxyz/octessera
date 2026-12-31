@@ -191,14 +191,8 @@ fn routing_tree_reverse_completion_preserves_four_bus_output_parity() {
         32,
         "final routing/canonical spread state",
     );
-    assert_eq!(
-        normal_runtime.health_snapshot().status,
-        SourceWorkerHealth::Healthy
-    );
-    assert_eq!(
-        reverse_runtime.health_snapshot().status,
-        SourceWorkerHealth::Healthy
-    );
+    assert_eq!(normal_runtime.health(), SourceWorkerHealth::Healthy);
+    assert_eq!(reverse_runtime.health(), SourceWorkerHealth::Healthy);
     assert_eq!(
         normal_lifecycle
             .shutdown(normal_runtime.retire())

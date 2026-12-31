@@ -60,10 +60,7 @@ fn routing_tree_deadline_is_anchored_at_dispatch_and_not_extended_at_collect() {
     let collect_started = Instant::now();
     assert!(!runtime.collect_wait_for_test(&mut engine));
     assert!(collect_started.elapsed() < Duration::from_millis(20));
-    assert_eq!(
-        runtime.health_snapshot().status,
-        SourceWorkerHealth::DeadlineMiss
-    );
+    assert_eq!(runtime.health(), SourceWorkerHealth::DeadlineMiss);
     assert_eq!(runtime.routing_absolute_deadline_for_test(), None);
 
     runtime.set_pause_for_parity_for_test(0, false);
@@ -110,10 +107,7 @@ fn routing_tree_deadline_clears_after_fatal_collect() {
     assert!(runtime.dispatch_routing_tree_for_test(&engine, 128, engine.sample_clock));
     assert!(runtime.routing_absolute_deadline_for_test().is_some());
     assert!(!runtime.collect_wait_for_test(&mut engine));
-    assert_eq!(
-        runtime.health_snapshot().status,
-        SourceWorkerHealth::WorkerExited
-    );
+    assert_eq!(runtime.health(), SourceWorkerHealth::WorkerExited);
     assert_eq!(runtime.routing_absolute_deadline_for_test(), None);
     shutdown(lifecycle, runtime);
 }

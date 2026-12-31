@@ -55,7 +55,7 @@ impl SourceWorkerRuntime {
                 Some(result)
             }
             Err(()) => {
-                self.latch_completion_failure(0b11);
+                self.latch_completion_failure();
                 None
             }
         }

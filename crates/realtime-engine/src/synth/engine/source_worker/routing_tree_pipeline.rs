@@ -68,7 +68,7 @@ impl SourceWorkerRuntime {
         if self.routing_output_ready {
             let outputs = &self.routing_output_spares;
             let Some(_output_stamp) = self.routing_output_stamp else {
-                self.latch_completion_failure(0b11);
+                self.latch_completion_failure();
                 return SourceWorkerRenderDisposition::Fatal;
             };
             for frame in 0..frames {
@@ -105,7 +105,7 @@ impl SourceWorkerRuntime {
                     Ok(())
                 })
             else {
-                self.latch_completion_failure(0b11);
+                self.latch_completion_failure();
                 return SourceWorkerRenderDisposition::Fatal;
             };
         } else {
@@ -142,11 +142,11 @@ impl SourceWorkerRuntime {
             || !self.home_is_ready()
             || !engine.routing_tree_assignment_is_valid()
         {
-            self.latch_dispatch_failure(0b11);
+            self.latch_dispatch_failure();
             return false;
         }
         let Some(assignment) = engine.routing_tree_assignment() else {
-            self.latch_dispatch_failure(0b11);
+            self.latch_dispatch_failure();
             return false;
         };
         let Some(context) =
@@ -167,12 +167,12 @@ impl SourceWorkerRuntime {
         };
         self.expected_stamp = Some(stamp);
         let Some(mut first) = self.lease_home(0) else {
-            self.latch_dispatch_failure(0b11);
+            self.latch_dispatch_failure();
             return false;
         };
         let Some(mut second) = self.lease_home(1) else {
             first.return_fault();
-            self.latch_dispatch_failure(0b11);
+            self.latch_dispatch_failure();
             return false;
         };
         reassert_routing_tree_bus_assignments(&mut first, &mut second, &context);
@@ -206,7 +206,7 @@ impl SourceWorkerRuntime {
         context: RoutingTreeWorkerContext,
     ) -> bool {
         let Some(owner) = lease.take_owner() else {
-            self.latch_dispatch_failure(1 << lease.parity);
+            self.latch_dispatch_failure();
             return false;
         };
         let work = RoutingTreeWork {
@@ -224,7 +224,7 @@ impl SourceWorkerRuntime {
             | Err(TrySendError::Disconnected(RoutingTreeWork { owner, .. })) => {
                 lease.restore_owner(owner);
                 lease.return_fault();
-                self.latch_dispatch_failure(1 << parity);
+                self.latch_dispatch_failure();
                 false
             }
         }
@@ -236,7 +236,7 @@ impl SourceWorkerRuntime {
         wait: bool,
     ) -> Option<()> {
         let Some(deadline) = self.routing_absolute_deadline.take() else {
-            self.latch_completion_failure(0b11);
+            self.latch_completion_failure();
             return None;
         };
         self.collect_routing_tree_output_with_deadline(engine, wait, deadline)
@@ -252,7 +252,7 @@ impl SourceWorkerRuntime {
         let stamp = self.expected_stamp?;
         self.collect_wave_with_deadline(engine, wait, deadline)?;
         if self.completed_mask != 0b11 || !self.home_is_ready() {
-            self.latch_completion_failure(0b11);
+            self.latch_completion_failure();
             return None;
         }
         let mut first = self.lease_home(0)?;
@@ -262,7 +262,7 @@ impl SourceWorkerRuntime {
         {
             first.return_fault();
             second.return_fault();
-            self.latch_completion_failure(0b11);
+            self.latch_completion_failure();
             return None;
         }
         std::mem::swap(

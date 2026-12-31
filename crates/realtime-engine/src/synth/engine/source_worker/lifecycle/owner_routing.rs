@@ -13,7 +13,7 @@ pub(super) fn route_owner(
     let parity = if owner.parity < SOURCE_WORKER_COUNT {
         owner.parity
     } else {
-        health.latch(SourceWorkerHealth::CompletionFailed, 0b11);
+        health.latch(SourceWorkerHealth::CompletionFailed);
         fallback_parity
     };
     if parity >= SOURCE_WORKER_COUNT {
@@ -28,7 +28,7 @@ pub(super) fn route_owner(
         Ok(()) => None,
         Err(error) => {
             let owner = error.into_inner();
-            health.latch(SourceWorkerHealth::CompletionFailed, worker_mask(parity));
+            health.latch(SourceWorkerHealth::CompletionFailed);
             if home {
                 match fault_txs[parity].try_send(owner) {
                     Ok(()) => None,
@@ -57,12 +57,4 @@ pub(super) fn route_completion(
         home,
         fallback_parity,
     )
-}
-
-pub(super) fn worker_mask(parity: usize) -> u8 {
-    if parity < SOURCE_WORKER_COUNT {
-        1 << parity
-    } else {
-        0b11
-    }
 }

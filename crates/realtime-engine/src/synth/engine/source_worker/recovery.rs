@@ -7,23 +7,17 @@ use std::sync::atomic::Ordering;
 
 impl SourceWorkerRuntime {
     pub(super) fn latch_deadline_or_exit(&self) {
-        let exited_mask =
-            self.worker_exited
-                .iter()
-                .enumerate()
-                .fold(0, |mask, (parity, worker)| {
-                    if self.in_flight_mask & (1 << parity) != 0 && worker.load(Ordering::Acquire) {
-                        mask | (1 << parity)
-                    } else {
-                        mask
-                    }
-                });
-        if exited_mask != 0 {
-            self.health
-                .latch(SourceWorkerHealth::WorkerExited, exited_mask);
+        let exited = self
+            .worker_exited
+            .iter()
+            .enumerate()
+            .any(|(parity, worker)| {
+                self.in_flight_mask & (1 << parity) != 0 && worker.load(Ordering::Acquire)
+            });
+        if exited {
+            self.health.latch(SourceWorkerHealth::WorkerExited);
         } else if self.in_flight_mask != 0 {
-            self.health
-                .latch(SourceWorkerHealth::DeadlineMiss, self.in_flight_mask);
+            self.health.latch(SourceWorkerHealth::DeadlineMiss);
         }
     }
 
@@ -53,15 +47,15 @@ impl SourceWorkerRuntime {
             return SourceWorkerRenderDisposition::Recovering;
         }
         if self.completed_mask != 0b11 || !self.home_is_ready() {
-            self.latch_completion_failure(0b11);
+            self.latch_completion_failure();
             return SourceWorkerRenderDisposition::Fatal;
         }
         let Some(stamp) = self.expected_stamp else {
-            self.latch_completion_failure(0b11);
+            self.latch_completion_failure();
             return SourceWorkerRenderDisposition::Fatal;
         };
         if !self.recover_routing_tree_wave() {
-            self.latch_completion_failure(0b11);
+            self.latch_completion_failure();
             return SourceWorkerRenderDisposition::Fatal;
         }
         engine.sample_clock = engine.sample_clock.saturating_add(stamp.frames as u64);
@@ -84,11 +78,11 @@ impl SourceWorkerRuntime {
                 Ok(completion) => self.accept_recovery_completion(parity, completion),
                 Err(TryRecvError::Empty) => {
                     if self.worker_exited[parity].load(Ordering::Acquire) {
-                        self.latch_recovery_failure(parity, SourceWorkerHealth::WorkerExited);
+                        self.health.latch(SourceWorkerHealth::WorkerExited);
                     }
                 }
                 Err(TryRecvError::Disconnected) => {
-                    self.latch_recovery_failure(parity, SourceWorkerHealth::CompletionFailed);
+                    self.latch_completion_failure();
                 }
             }
         }
@@ -109,19 +103,13 @@ impl SourceWorkerRuntime {
                 SourceWorkerHealth::CompletionFailed
             };
             self.in_flight_mask &= !(1 << channel_parity);
-            self.latch_recovery_failure(channel_parity, health);
+            self.health.latch(health);
             self.return_owner(completion.owner, false, channel_parity);
             return;
         }
-        let sequence = completion.stamp.quantum_sequence;
         self.in_flight_mask &= !(1 << channel_parity);
         self.completed_mask |= 1 << channel_parity;
-        self.health.record_completion(sequence);
         self.return_owner(completion.owner, true, channel_parity);
-    }
-
-    fn latch_recovery_failure(&self, parity: usize, health: SourceWorkerHealth) {
-        self.health.latch(health, 1 << parity);
     }
 
     fn recover_routing_tree_wave(&mut self) -> bool {

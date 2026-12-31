@@ -47,7 +47,7 @@ impl EngineSourceWorkerState {
                 .worker
                 .as_ref()
                 .map_or(SourceWorkerHealth::CompletionFailed, |worker| {
-                    worker.runtime.health_snapshot().status
+                    worker.runtime.health()
                 }),
         }
     }

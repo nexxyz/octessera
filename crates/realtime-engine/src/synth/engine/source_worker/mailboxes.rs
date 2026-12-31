@@ -18,20 +18,15 @@ impl SourceWorkerRuntime {
             || completion.transport_failed
             || !expected
         {
-            self.health.latch(
-                if completion.worker_exited {
-                    SourceWorkerHealth::WorkerExited
-                } else {
-                    SourceWorkerHealth::CompletionFailed
-                },
-                worker_mask,
-            );
+            self.health.latch(if completion.worker_exited {
+                SourceWorkerHealth::WorkerExited
+            } else {
+                SourceWorkerHealth::CompletionFailed
+            });
             self.in_flight_mask &= !worker_mask;
             self.return_owner(completion.owner, false, channel_parity);
             return;
         }
-        self.health
-            .record_completion(completion.stamp.quantum_sequence);
         self.in_flight_mask &= !worker_mask;
         self.completed_mask |= worker_mask;
         self.quantum_busy_ns[parity] = completion.dsp_duration_ns;
@@ -65,7 +60,7 @@ impl SourceWorkerRuntime {
                 Ok(completion) => self.accept_completion(parity, completion),
                 Err(TryRecvError::Empty) => {}
                 Err(TryRecvError::Disconnected) => {
-                    self.latch_completion_failure(1 << parity);
+                    self.latch_completion_failure();
                     self.in_flight_mask &= !(1 << parity);
                 }
             }
@@ -74,8 +69,7 @@ impl SourceWorkerRuntime {
 
     pub(super) fn return_owner(&self, owner: OwnerEnvelope, home: bool, fallback_parity: usize) {
         let Some(mut lease) = self.owner_lease(owner, fallback_parity) else {
-            self.health
-                .latch(SourceWorkerHealth::CompletionFailed, 0b11);
+            self.health.latch(SourceWorkerHealth::CompletionFailed);
             return;
         };
         if home {

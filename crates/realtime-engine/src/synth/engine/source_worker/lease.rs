@@ -27,8 +27,7 @@ impl OwnerLease {
         match self.home_tx.try_send(owner) {
             Ok(()) => {}
             Err(error) => {
-                self.health
-                    .latch(SourceWorkerHealth::CompletionFailed, 1 << self.parity);
+                self.health.latch(SourceWorkerHealth::CompletionFailed);
                 self.return_fault_owner(error.into_inner());
             }
         }
@@ -38,8 +37,7 @@ impl OwnerLease {
         let Some(owner) = self.owner.take() else {
             return;
         };
-        self.health
-            .latch(SourceWorkerHealth::CompletionFailed, 1 << self.parity);
+        self.health.latch(SourceWorkerHealth::CompletionFailed);
         self.return_fault_owner(owner);
     }
 
@@ -47,8 +45,7 @@ impl OwnerLease {
         match self.fault_tx.try_send(owner) {
             Ok(()) => {}
             Err(error) => {
-                self.health
-                    .latch(SourceWorkerHealth::CompletionFailed, 1 << self.parity);
+                self.health.latch(SourceWorkerHealth::CompletionFailed);
                 self.owner = Some(error.into_inner());
             }
         }

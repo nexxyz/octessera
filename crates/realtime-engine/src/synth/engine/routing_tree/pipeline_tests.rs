@@ -184,10 +184,7 @@ fn routing_tree_worker_exit_latches_terminal_health() {
         render_block(&mut engine, &mut runtime),
         SourceWorkerRenderDisposition::Fatal
     );
-    let health = runtime.health_snapshot();
-    assert_eq!(health.status, SourceWorkerHealth::WorkerExited);
-    assert_ne!(health.failed_mask & 1, 0);
-    assert_eq!(health.worker_exits, 1);
+    assert_eq!(runtime.health(), SourceWorkerHealth::WorkerExited);
 
     shutdown(lifecycle, runtime);
 }
@@ -205,10 +202,7 @@ fn routing_tree_completion_disconnect_latches_terminal_health() {
         render_block(&mut engine, &mut runtime),
         SourceWorkerRenderDisposition::Fatal
     );
-    assert_eq!(
-        runtime.health_snapshot().status,
-        SourceWorkerHealth::CompletionFailed
-    );
+    assert_eq!(runtime.health(), SourceWorkerHealth::CompletionFailed);
 
     shutdown(lifecycle, runtime);
 }
@@ -233,7 +227,7 @@ fn routing_tree_reasserts_bus_assignment_before_dispatch() {
         disposition,
         SourceWorkerRenderDisposition::Fresh,
         "{disposition:?} {:?}",
-        runtime.health_snapshot()
+        runtime.health()
     );
     assert!(runtime.collect_wait_for_test(&mut engine));
     assert_eq!(
