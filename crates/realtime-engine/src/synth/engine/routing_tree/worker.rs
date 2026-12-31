@@ -115,11 +115,11 @@ pub(in crate::synth::engine) struct RoutingTreeOwnerData {
 }
 
 impl RoutingTreeOwnerData {
-    pub(super) fn new(source_bank: Box<RoutingTreeSourceBank>, engine: &SynthEngine) -> Self {
+    pub(super) fn new(engine: &SynthEngine) -> Self {
         Self {
             scratch: RoutingTreeWorkerScratch::new(),
             output: RoutingTreeOutputBlock::new(),
-            source_bank: Some(source_bank),
+            source_bank: Some(RoutingTreeSourceBank::empty()),
             preview_sample_voices: std::array::from_fn(|_| None),
             preview_sample_orders: [0; PREVIEW_AUDITION_SLOTS],
             momentary_fx: Vec::with_capacity(super::super::control::MOMENTARY_FX_CAPACITY),
@@ -212,10 +212,7 @@ pub(in crate::synth::engine) fn render_owner(
     context: RoutingTreeWorkerContext,
     stamp: WorkStamp,
 ) -> Result<(), ()> {
-    if owner.parity >= ROUTING_TREE_WORKER_COUNT
-        || owner.runtime_generation != stamp.runtime_generation
-        || context.bus_count > BUS_COUNT
-    {
+    if owner.parity >= ROUTING_TREE_WORKER_COUNT || context.bus_count > BUS_COUNT {
         return Err(());
     }
     for carrier in owner.bus_carriers.iter_mut().flatten() {

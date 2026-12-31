@@ -265,7 +265,8 @@ fn render_routing_tree_note(mut engine: SynthEngine, note: u8, offset: u32) -> V
         assert_eq!(disposition, SourceWorkerRenderDisposition::Fresh);
         rendered.extend_from_slice(&out);
     }
-    let report = lifecycle.shutdown(runtime.retire());
+    drop(runtime);
+    let report = lifecycle.shutdown();
     assert_eq!(report.joined_workers, 2);
     rendered
 }

@@ -13,16 +13,8 @@ impl SourceWorkerRuntime {
         let parity = completion.owner.parity;
         let worker_mask = worker_mask(parity);
         let expected = self.completion_is_valid(channel_parity, &completion);
-        if parity >= SOURCE_WORKER_COUNT
-            || completion.worker_exited
-            || completion.transport_failed
-            || !expected
-        {
-            self.health.latch(if completion.worker_exited {
-                SourceWorkerHealth::WorkerExited
-            } else {
-                SourceWorkerHealth::CompletionFailed
-            });
+        if parity >= SOURCE_WORKER_COUNT || !expected {
+            self.latch_failed_completion(&completion);
             self.in_flight_mask &= !worker_mask;
             self.return_owner(completion.owner, false, channel_parity);
             return;
@@ -31,6 +23,14 @@ impl SourceWorkerRuntime {
         self.completed_mask |= worker_mask;
         self.quantum_busy_ns[parity] = completion.dsp_duration_ns;
         self.return_owner(completion.owner, true, parity);
+    }
+
+    pub(super) fn latch_failed_completion(&self, completion: &CompletedEnvelope) {
+        self.health.latch(if completion.render_ok {
+            SourceWorkerHealth::CompletionFailed
+        } else {
+            SourceWorkerHealth::WorkerExited
+        });
     }
 
     pub(super) fn completion_is_valid(
@@ -43,7 +43,6 @@ impl SourceWorkerRuntime {
         parity < SOURCE_WORKER_COUNT
             && channel_parity == parity
             && self.in_flight_mask & worker_mask != 0
-            && completion.owner.runtime_generation == self.runtime_generation
             && self.expected_stamp == Some(completion.stamp)
             && completion.render_ok
     }

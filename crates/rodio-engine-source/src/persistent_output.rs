@@ -145,6 +145,7 @@ impl Default for PreviousMasterQuantum {
     }
 }
 
+#[derive(Default)]
 pub(super) struct RefillResult {
     pub(super) drained: DrainedControlEvents,
     pub(super) force_status: bool,
@@ -154,11 +155,11 @@ pub(super) struct RefillResult {
 
 #[cfg(feature = "routing-tree-executor")]
 impl EngineSource {
-    #[cfg(feature = "routing-tree-executor")]
-    pub(super) fn refill_routing_tree(&mut self) -> RefillResult {
+    /// `None` when the source has no workers and renders inline.
+    pub(super) fn refill_routing_tree(&mut self) -> Option<RefillResult> {
         let Self {
             engine,
-            worker_state,
+            worker_runtime,
             control_rx,
             retirement,
             owner_generations,
@@ -172,17 +173,7 @@ impl EngineSource {
             timed,
             ..
         } = self;
-        let Some(worker) = worker_state.worker.as_mut() else {
-            buf.resize(*block_frames * OUTPUT_CHANNELS, 0.0);
-            persistent_output.fatal_silence(buf);
-            return RefillResult {
-                drained: DrainedControlEvents::default(),
-                force_status: false,
-                fresh: false,
-                defer_status: false,
-            };
-        };
-        let runtime = &mut worker.runtime;
+        let runtime = worker_runtime.as_mut()?;
         let recovery = runtime.refresh_recovery_disposition(engine);
         debug_assert!((MIN_BLOCK_FRAMES..=MAX_BLOCK_FRAMES).contains(block_frames));
         buf.resize(*block_frames * OUTPUT_CHANNELS, 0.0);
@@ -191,12 +182,7 @@ impl EngineSource {
         match recovery {
             SourceWorkerRenderDisposition::Recovering => {
                 persistent_output.recovery_silence(buf);
-                return RefillResult {
-                    drained: DrainedControlEvents::default(),
-                    force_status: false,
-                    fresh: false,
-                    defer_status: false,
-                };
+                return Some(RefillResult::default());
             }
             SourceWorkerRenderDisposition::Fatal => {
                 let _ = engine.render_interleaved_block_with_source_runtime_ready(
@@ -207,12 +193,7 @@ impl EngineSource {
                     buf,
                 );
                 persistent_output.fatal_silence(buf);
-                return RefillResult {
-                    drained: DrainedControlEvents::default(),
-                    force_status: false,
-                    fresh: false,
-                    defer_status: false,
-                };
+                return Some(RefillResult::default());
             }
             SourceWorkerRenderDisposition::Fresh
             | SourceWorkerRenderDisposition::RecoveredReady => {}
@@ -276,12 +257,12 @@ impl EngineSource {
             }
             SourceWorkerRenderDisposition::Fatal => persistent_output.fatal_silence(buf),
         };
-        RefillResult {
+        Some(RefillResult {
             drained,
             force_status: disposition == SourceWorkerRenderDisposition::NewlyMissed,
             fresh: disposition == SourceWorkerRenderDisposition::Fresh,
             defer_status,
-        }
+        })
     }
 }
 

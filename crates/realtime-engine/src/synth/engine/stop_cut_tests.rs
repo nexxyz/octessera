@@ -334,8 +334,8 @@ fn assert_routing_tree_cut_matches_inline(note_with_cut: bool) {
         }
     }
     assert!(tail > 1.0e-3, "the tails rang at {tail} before the cut");
-    let retirement = runtime.retire();
-    assert_eq!(lifecycle.shutdown(retirement).joined_workers, 2);
+    drop(runtime);
+    assert_eq!(lifecycle.shutdown().joined_workers, 2);
 }
 
 #[cfg(feature = "routing-tree-executor")]

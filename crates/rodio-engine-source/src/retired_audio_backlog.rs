@@ -1,4 +1,4 @@
-use super::{drop_retired_item, EngineEvent, RetiredAudioItem, RETIREMENT_BACKLOG_CAPACITY};
+use super::{EngineEvent, RetiredAudioItem, RETIREMENT_BACKLOG_CAPACITY};
 use crossbeam_channel::{Receiver, Sender, TrySendError};
 use realtime_engine::synth::RetiredAudioState;
 
@@ -34,13 +34,13 @@ impl RetirementStore {
 
     fn retire(&mut self, state: Option<RetiredAudioState>, event: Option<EngineEvent>) {
         let item = RetiredAudioItem {
-            state,
-            event,
+            _state: state,
+            _event: event,
             #[cfg(test)]
-            drop_probe: self
+            _drop_probe: self
                 .drop_probe
                 .clone()
-                .map(|drop_tx| crate::RetiredAudioDropProbe { drop_tx }),
+                .map(crate::RetiredAudioDropProbe::Report),
         };
         self.flush();
         let unsent = if self.disconnected {
@@ -131,18 +131,6 @@ impl RetiredAudioBacklog {
         self.len += 1;
         true
     }
-
-    pub(crate) fn drain(mut self) {
-        while self.len > 0 {
-            let Some(item) = self.items[self.read].take() else {
-                self.len = 0;
-                break;
-            };
-            self.read = (self.read + 1) % RETIREMENT_BACKLOG_CAPACITY;
-            self.len -= 1;
-            drop_retired_item(item);
-        }
-    }
 }
 
 pub(crate) fn prefault_retirement_ring(
@@ -153,16 +141,16 @@ pub(crate) fn prefault_retirement_ring(
     while retired_tx.try_send(full_size_item()).is_ok() {
         written += 1;
     }
-    retired_rx.try_iter().for_each(drop_retired_item);
+    retired_rx.try_iter().for_each(drop);
     written
 }
 
 // Writing full-size items pre-faults retirement storage: mlockall(MCL_ONFAULT) would otherwise fault its pages in the audio callback.
 fn full_size_item() -> RetiredAudioItem {
     RetiredAudioItem {
-        state: Some(RetiredAudioState::default()),
-        event: None,
+        _state: Some(RetiredAudioState::default()),
+        _event: None,
         #[cfg(test)]
-        drop_probe: None,
+        _drop_probe: None,
     }
 }

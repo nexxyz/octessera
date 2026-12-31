@@ -168,7 +168,8 @@ fn routing_tree_workers_clear_the_bus_fx_a_nan_reached() {
     let _in_flight = render(&mut engine);
     let blocks: Vec<Vec<f32>> = (0..BLOCKS).map(|_| render(&mut engine)).collect();
     assert_recovered(&blocks, "routing tree");
-    lifecycle.shutdown(runtime.retire());
+    drop(runtime);
+    lifecycle.shutdown();
 }
 
 /// Two held Play FX whose buffers the NaN reaches: one on the instrument, one on the master.
@@ -259,5 +260,6 @@ fn routing_tree_retires_held_play_fx_a_nan_reached() {
         .sum();
     assert_eq!(worker_retired, 1);
     runtime.return_home_owners_for_test(owners);
-    lifecycle.shutdown(runtime.retire());
+    drop(runtime);
+    lifecycle.shutdown();
 }

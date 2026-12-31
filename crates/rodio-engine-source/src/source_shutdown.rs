@@ -1,7 +1,4 @@
-use super::{
-    source_worker_reaper, EngineSource, RetiredAudioItem, RetirementStore, SourceShutdownEnvelope,
-};
-use crossbeam_channel::Sender;
+use super::{EngineSource, SourceOwnedDropState};
 
 impl Drop for EngineSource {
     fn drop(&mut self) {
@@ -17,40 +14,21 @@ impl EngineSource {
         let Some(shutdown_tx) = self.shutdown_tx.take() else {
             return;
         };
-        let RetirementStore {
-            retired_tx,
-            backlog,
-            ..
-        } = self.retirement.take();
-        let envelope = SourceShutdownEnvelope {
-            backlog,
-            retirement: None,
-            source_state: Some(self.source_owned_drop_state(retired_tx)),
-        };
-        match shutdown_tx.try_send(envelope) {
-            Ok(()) => {}
-            Err(error) => source_worker_reaper::abort_failed_shutdown_handoff(error),
-        }
-    }
-
-    fn source_owned_drop_state(
-        &mut self,
-        retired_tx: Sender<RetiredAudioItem>,
-    ) -> crate::SourceOwnedDropState {
-        crate::SourceOwnedDropState {
-            engine: self.engine.take(),
-            control_rx: self.control_rx.take(),
-            buf: self.buf.take(),
-            left_buf: self.left_buf.take(),
-            right_buf: self.right_buf.take(),
-            load_tx: self.load_tx.take(),
-            retired_tx: Some(retired_tx),
-            mirror_producers: std::mem::take(&mut self.mirror_producers),
-            late_timed_events: self.timed.late_events.take(),
+        let source_state = SourceOwnedDropState {
+            retirement: self.retirement.take(),
             #[cfg(feature = "routing-tree-executor")]
-            worker_runtime: self.worker_state.take_runtime(),
+            worker_runtime: self.worker_runtime.take(),
+            _engine: self.engine.take(),
+            _control_rx: self.control_rx.take(),
+            _buffers: [self.buf.take(), self.left_buf.take(), self.right_buf.take()],
+            _load_tx: self.load_tx.take(),
+            _mirror_producers: std::mem::take(&mut self.mirror_producers),
+            _late_timed_events: self.timed.late_events.take(),
             #[cfg(test)]
-            drop_probe: self.source_owned_drop_probe.take(),
+            _drop_probe: self.source_owned_drop_probe.take(),
+        };
+        if let Err(_unsent) = shutdown_tx.try_send(source_state) {
+            std::process::abort();
         }
     }
 }

@@ -1,4 +1,4 @@
-use realtime_engine::synth::SourceWorkerRetirementError;
+use realtime_engine::synth::SourceWorkerShutdown;
 use rodio_engine_source::{EngineSourceWorkerShutdownError, EngineSourceWorkerShutdownOwner};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -8,12 +8,8 @@ pub(crate) enum AudioStreamRetirementError {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum AudioStreamShutdownError {
-    WorkerStatus {
-        joined_workers: usize,
-        retirement_error: Option<SourceWorkerRetirementError>,
-    },
+    WorkerStatus { joined_workers: usize },
     Retirement(AudioStreamRetirementError),
-    ReaperCompletionUnavailable,
     ReaperThreadPanicked,
 }
 
@@ -23,7 +19,6 @@ pub(crate) type AudioStreamRetirementWaiter =
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub(crate) struct AudioStreamShutdownReport {
     pub(crate) joined_workers: usize,
-    pub(crate) retirement_error: Option<SourceWorkerRetirementError>,
 }
 
 pub(crate) trait AudioStreamShutdownOwner {
@@ -32,25 +27,17 @@ pub(crate) trait AudioStreamShutdownOwner {
 
 impl AudioStreamShutdownOwner for EngineSourceWorkerShutdownOwner {
     fn shutdown(self) -> Result<AudioStreamShutdownReport, AudioStreamShutdownError> {
-        let result =
-            EngineSourceWorkerShutdownOwner::try_shutdown(self).map_err(|error| match error {
-                EngineSourceWorkerShutdownError::ReaperCompletionUnavailable => {
-                    AudioStreamShutdownError::ReaperCompletionUnavailable
-                }
-                EngineSourceWorkerShutdownError::ReaperThreadPanicked => {
-                    AudioStreamShutdownError::ReaperThreadPanicked
-                }
-            })?;
-        if result.joined_workers == 2 && result.retirement_error.is_none() {
-            Ok(AudioStreamShutdownReport {
-                joined_workers: result.joined_workers,
-                retirement_error: result.retirement_error,
-            })
-        } else {
-            Err(AudioStreamShutdownError::WorkerStatus {
-                joined_workers: result.joined_workers,
-                retirement_error: result.retirement_error,
-            })
+        match self.try_shutdown() {
+            Ok(SourceWorkerShutdown {
+                joined_workers: joined_workers @ 2,
+                ..
+            }) => Ok(AudioStreamShutdownReport { joined_workers }),
+            Ok(SourceWorkerShutdown { joined_workers, .. }) => {
+                Err(AudioStreamShutdownError::WorkerStatus { joined_workers })
+            }
+            Err(EngineSourceWorkerShutdownError::ReaperThreadPanicked) => {
+                Err(AudioStreamShutdownError::ReaperThreadPanicked)
+            }
         }
     }
 }
@@ -297,10 +284,7 @@ mod tests {
     #[test]
     fn teardown_returns_invalid_worker_shutdown_status_without_panicking() {
         let events = Arc::new(Mutex::new(Vec::new()));
-        let status = AudioStreamShutdownError::WorkerStatus {
-            joined_workers: 1,
-            retirement_error: None,
-        };
+        let status = AudioStreamShutdownError::WorkerStatus { joined_workers: 1 };
         let lifecycle = AudioStreamLifecycle::new(
             ProbeStream {
                 events: events.clone(),

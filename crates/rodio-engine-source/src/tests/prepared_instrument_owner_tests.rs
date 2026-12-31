@@ -28,7 +28,7 @@ fn instrument_owner_replacement_has_no_callback_memory_activity() {
     let retired = retired_rx
         .try_recv()
         .expect("expected owner retirement")
-        .state
+        ._state
         .expect("expected retired owner state");
     assert_eq!(
         source.engine.profile_snapshot().active_sample_voices,

@@ -125,7 +125,7 @@ fn invalid_global_fx_state_is_retired_without_callback_deallocation() {
         .try_recv()
         .expect("expected the ignored event back");
     assert!(matches!(
-        retired.event,
+        retired._event,
         Some(EngineEvent::SetPreparedGlobalFxSlot {
             slot_index: u8::MAX,
             ..

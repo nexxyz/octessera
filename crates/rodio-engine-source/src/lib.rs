@@ -14,6 +14,7 @@ mod queue_types;
 mod retired_audio_backlog;
 mod sample_decode;
 mod sample_decode_cache;
+#[cfg(feature = "routing-tree-executor")]
 mod source_factory;
 mod source_shutdown;
 mod source_state;
@@ -34,27 +35,22 @@ pub use pcm_mirror::{
 use persistent_output::PreviousMasterQuantum;
 pub use queue::{event_queue, EngineEventReceiver, EngineEventSender, QueueKind, QueueSendError};
 pub use realtime_engine::synth::EngineEvent;
-#[cfg(feature = "routing-tree-executor")]
-use realtime_engine::synth::SynthProfileSnapshot;
 use realtime_engine::synth::{
     master_signal_tap, AutoStartLoads, RetiredAudioState, SignalTap, SourceWorkerHealth,
     SynthEngine, DEFAULT_AUDIO_RENDER_QUANTUM_FRAMES,
 };
 #[cfg(feature = "routing-tree-executor")]
 use realtime_engine::synth::{
-    SourceWorkerLifecycle, SourceWorkerSetupError, SourceWorkerStartHook,
+    SourceWorkerLifecycle, SourceWorkerRuntime, SourceWorkerSetupError, SourceWorkerStartHook,
+    SynthProfileSnapshot,
 };
 use retired_audio_backlog::RetirementStore;
 pub use sample_decode::{decode_sample_file, sample_too_long};
 pub use sample_decode_cache::{SampleDecodeCache, SampleDecodeCacheError};
-use source_state::{
-    drop_retired_item, EngineSlot, SourceOwned, SourceOwnedDropState, SourceRetirementChannels,
-};
 #[cfg(test)]
 use source_state::{RetiredAudioDropProbe, SourceOwnedDropProbe};
-use source_worker::{EngineSourceMode, EngineSourceWorkerState};
+use source_state::{SourceOwned, SourceOwnedDropState};
 pub use source_worker::{EngineSourceWorkerShutdownError, EngineSourceWorkerShutdownOwner};
-use source_worker_reaper::SourceShutdownEnvelope;
 pub use source_worker_reaper::SOURCE_REAPER_THREAD_NAME;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -73,15 +69,16 @@ const RETIREMENT_BACKLOG_CAPACITY: usize = 256;
 const RETIREMENT_CONTROL_BACKLOG_CAPACITY: usize = RETIREMENT_BACKLOG_CAPACITY - 1;
 
 pub(crate) struct RetiredAudioItem {
-    state: Option<RetiredAudioState>,
-    event: Option<EngineEvent>,
+    _state: Option<RetiredAudioState>,
+    _event: Option<EngineEvent>,
     #[cfg(test)]
-    pub(crate) drop_probe: Option<RetiredAudioDropProbe>,
+    pub(crate) _drop_probe: Option<RetiredAudioDropProbe>,
 }
 
 pub struct EngineSource {
-    engine: EngineSlot,
-    worker_state: EngineSourceWorkerState,
+    engine: SourceOwned<Box<SynthEngine>>,
+    #[cfg(feature = "routing-tree-executor")]
+    worker_runtime: Option<SourceWorkerRuntime>,
     control_rx: SourceOwned<EngineEventReceiver>,
     sample_rate: u32,
     block_frames: usize,
@@ -99,7 +96,7 @@ pub struct EngineSource {
     output_clipped: bool,
     telemetry: EngineTelemetry,
     retirement: SourceOwned<RetirementStore>,
-    shutdown_tx: Option<Sender<SourceShutdownEnvelope>>,
+    shutdown_tx: Option<Sender<SourceOwnedDropState>>,
     owner_generations: control_drain::OwnerGenerations,
     #[cfg(test)]
     source_owned_drop_probe: Option<SourceOwnedDropProbe>,
@@ -147,19 +144,27 @@ impl EngineSource {
     }
 
     pub fn lookahead_frames(&self) -> usize {
-        self.worker_state.lookahead_frames()
+        #[cfg(feature = "routing-tree-executor")]
+        if let Some(runtime) = &self.worker_runtime {
+            return runtime.lookahead_frames();
+        }
+        0
     }
 
     pub fn source_worker_health(&self) -> SourceWorkerHealth {
-        self.worker_state.health()
+        #[cfg(feature = "routing-tree-executor")]
+        if let Some(runtime) = &self.worker_runtime {
+            return runtime.health();
+        }
+        SourceWorkerHealth::Disabled
     }
 
     pub fn profile_snapshot(&self) -> realtime_engine::synth::SynthProfileSnapshot {
-        match self.worker_state.mode {
-            EngineSourceMode::Inline => self.engine.profile_snapshot(),
-            #[cfg(feature = "routing-tree-executor")]
-            EngineSourceMode::RoutingTree => self.cached_profile_snapshot,
+        #[cfg(feature = "routing-tree-executor")]
+        if self.worker_runtime.is_some() {
+            return self.cached_profile_snapshot;
         }
+        self.engine.profile_snapshot()
     }
 
     pub fn with_load_status_tx(
@@ -185,26 +190,6 @@ impl EngineSource {
         auto_start_loads: AutoStartLoads,
     ) -> Self {
         let (retired_tx, shutdown_tx) = source_worker_reaper::spawn_inline_reaper();
-        Self::with_retirement_sender(
-            control_rx,
-            sample_rate,
-            block_frames,
-            load_tx,
-            retired_tx,
-            shutdown_tx,
-            auto_start_loads,
-        )
-    }
-
-    fn with_retirement_sender(
-        control_rx: EngineEventReceiver,
-        sample_rate: u32,
-        block_frames: usize,
-        load_tx: Option<AudioLoadStatusSender>,
-        retired_tx: Sender<RetiredAudioItem>,
-        shutdown_tx: Sender<SourceShutdownEnvelope>,
-        auto_start_loads: AutoStartLoads,
-    ) -> Self {
         Self::with_engine(
             control_rx,
             sample_rate,
@@ -214,11 +199,8 @@ impl EngineSource {
                 sample_rate,
                 auto_start_loads,
             )),
-            EngineSourceWorkerState::inline(),
-            SourceRetirementChannels {
-                retired_tx,
-                shutdown_tx,
-            },
+            retired_tx,
+            shutdown_tx,
         )
     }
 
@@ -228,16 +210,13 @@ impl EngineSource {
         block_frames: usize,
         load_tx: Option<AudioLoadStatusSender>,
         engine: Box<SynthEngine>,
-        worker_state: EngineSourceWorkerState,
-        retirement: SourceRetirementChannels,
+        retired_tx: Sender<RetiredAudioItem>,
+        shutdown_tx: Sender<SourceOwnedDropState>,
     ) -> Self {
-        let SourceRetirementChannels {
-            retired_tx,
-            shutdown_tx,
-        } = retirement;
         Self {
-            engine: EngineSlot::new(engine),
-            worker_state,
+            engine: SourceOwned::new(engine),
+            #[cfg(feature = "routing-tree-executor")]
+            worker_runtime: None,
             control_rx: SourceOwned::new(control_rx),
             sample_rate,
             block_frames,

@@ -160,8 +160,8 @@ fn routing_tree_allocation_digest(mode: VoiceStealingMode) -> u64 {
         );
         assert_ne!(disposition, SourceWorkerRenderDisposition::Fatal);
     }
-    let retirement = runtime.retire();
-    assert_eq!(lifecycle.shutdown(retirement).joined_workers, 2);
+    drop(runtime);
+    assert_eq!(lifecycle.shutdown().joined_workers, 2);
     digest
 }
 

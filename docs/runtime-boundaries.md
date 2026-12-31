@@ -301,7 +301,7 @@ The engine has two executors: the inline path (desktop and Latency mode) renders
 
 ### Routing-tree ownership
 
-The routing tree keeps one `OwnerEnvelope` per worker (the logical `BusChainCarrier` positions and routing-tree state, including the routing bank of synth and sample voices the worker renders) in lifecycle-owned capacity-one home mailboxes, work/completion transport, worker local state, or a short callback lease; `SourceWorkerRuntime` owns no DSP bundles or bus carriers at callback boundaries, while `SourceWorkerLifecycle` owns fault mailboxes, completion receivers, joins, and final owner destruction. Stamped work validates runtime, plan, sequence, frame, and sample-clock identity; invalid completions go to fault escrow. Lifecycle-first drop on another thread waits for runtime close; same-thread reverse destruction is prohibited.
+The routing tree keeps one `OwnerEnvelope` per worker (the logical `BusChainCarrier` positions and routing-tree state, including the routing bank of synth and sample voices the worker renders) in lifecycle-owned capacity-one home mailboxes, work/completion transport, worker local state, or a short callback lease; `SourceWorkerRuntime` owns no DSP bundles or bus carriers at callback boundaries, while `SourceWorkerLifecycle` owns fault mailboxes, completion receivers, joins, and final owner destruction. Work carries a stamp of its sequence, frames, and sample clock, and a completion with another stamp goes to fault escrow. The workers end when the runtime is dropped, so drop the runtime before the lifecycle, which joins them; the source reaper does both in that order off the audio thread.
 
 ### Signal tap
 

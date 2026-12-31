@@ -125,5 +125,6 @@ fn routing_tree_dub_throw_on_an_idle_bus_matches_the_inline_render() {
         }
     }
     assert!(echo_peak > 1.0e-3, "echo peak {echo_peak}");
-    lifecycle.shutdown(runtime.retire());
+    drop(runtime);
+    lifecycle.shutdown();
 }

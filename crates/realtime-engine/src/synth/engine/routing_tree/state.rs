@@ -5,11 +5,6 @@ use super::super::SynthEngine;
 use super::source_bank::RoutingTreeSourceBank;
 use super::worker::RoutingTreeOwnerData;
 
-pub(super) fn take_source_bank(engine: &mut SynthEngine) -> Option<Box<RoutingTreeSourceBank>> {
-    let mut bank = RoutingTreeSourceBank::empty();
-    take_into_bank(engine, &mut bank).then_some(bank)
-}
-
 /// Moves the home voices into the empty `bank`; on failure every voice stays home.
 fn take_into_bank(engine: &mut SynthEngine, bank: &mut RoutingTreeSourceBank) -> bool {
     if !engine.synth_voice_pool.take_routing_bank_into(
@@ -33,10 +28,7 @@ fn take_into_bank(engine: &mut SynthEngine, bank: &mut RoutingTreeSourceBank) ->
     true
 }
 
-pub(super) fn install_source_bank(
-    engine: &mut SynthEngine,
-    bank: &mut RoutingTreeSourceBank,
-) -> bool {
+fn install_source_bank(engine: &mut SynthEngine, bank: &mut RoutingTreeSourceBank) -> bool {
     engine.synth_voice_pool.install_routing_bank(
         &mut engine.synth_voice_rings,
         &mut bank.synth,
@@ -100,7 +92,7 @@ pub(in crate::synth::engine) fn move_owner_state_to_engine(
     true
 }
 
-pub(super) fn move_engine_aux_to_owners(
+fn move_engine_aux_to_owners(
     engine: &mut SynthEngine,
     assignment: &super::executor::RoutingTreeAssignment,
     first: &mut RoutingTreeOwnerData,

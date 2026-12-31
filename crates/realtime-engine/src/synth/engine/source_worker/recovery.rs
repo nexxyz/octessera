@@ -3,24 +3,8 @@ use super::super::source_worker_protocol::SourceWorkerRenderDisposition;
 use super::super::SynthEngine;
 use super::{SourceWorkerRuntime, SOURCE_WORKER_COUNT};
 use crossbeam_channel::TryRecvError;
-use std::sync::atomic::Ordering;
 
 impl SourceWorkerRuntime {
-    pub(super) fn latch_deadline_or_exit(&self) {
-        let exited = self
-            .worker_exited
-            .iter()
-            .enumerate()
-            .any(|(parity, worker)| {
-                self.in_flight_mask & (1 << parity) != 0 && worker.load(Ordering::Acquire)
-            });
-        if exited {
-            self.health.latch(SourceWorkerHealth::WorkerExited);
-        } else if self.in_flight_mask != 0 {
-            self.health.latch(SourceWorkerHealth::DeadlineMiss);
-        }
-    }
-
     pub fn refresh_recovery(&mut self, engine: &mut SynthEngine) -> bool {
         matches!(
             self.refresh_recovery_disposition(engine),
@@ -76,11 +60,7 @@ impl SourceWorkerRuntime {
             }
             match self.done_rxs[parity].try_recv() {
                 Ok(completion) => self.accept_recovery_completion(parity, completion),
-                Err(TryRecvError::Empty) => {
-                    if self.worker_exited[parity].load(Ordering::Acquire) {
-                        self.health.latch(SourceWorkerHealth::WorkerExited);
-                    }
-                }
+                Err(TryRecvError::Empty) => {}
                 Err(TryRecvError::Disconnected) => {
                     self.latch_completion_failure();
                 }
@@ -93,17 +73,9 @@ impl SourceWorkerRuntime {
         channel_parity: usize,
         completion: super::CompletedEnvelope,
     ) {
-        let valid = !completion.worker_exited
-            && !completion.transport_failed
-            && self.completion_is_valid(channel_parity, &completion);
-        if !valid {
-            let health = if completion.worker_exited {
-                SourceWorkerHealth::WorkerExited
-            } else {
-                SourceWorkerHealth::CompletionFailed
-            };
+        if !self.completion_is_valid(channel_parity, &completion) {
+            self.latch_failed_completion(&completion);
             self.in_flight_mask &= !(1 << channel_parity);
-            self.health.latch(health);
             self.return_owner(completion.owner, false, channel_parity);
             return;
         }

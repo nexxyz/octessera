@@ -188,13 +188,13 @@ fn a_note_timed_after_a_deadline_recovery_starts_on_its_frame() {
     )
     .unwrap();
     let mut output = SteadyOutput::new();
-    let runtime = &mut source.worker_state.worker.as_mut().unwrap().runtime;
+    let runtime = &mut source.worker_runtime.as_mut().unwrap();
     for parity in 0..2 {
         runtime.set_pause_for_parity_for_test(parity, true);
     }
     runtime.set_deadline_for_test(Duration::ZERO);
     output.render(&mut source, 1);
-    let runtime = &mut source.worker_state.worker.as_mut().unwrap().runtime;
+    let runtime = &mut source.worker_runtime.as_mut().unwrap();
     for parity in 0..2 {
         assert!(runtime.wait_until_paused_for_test(parity, Duration::from_secs(1)));
     }
@@ -203,7 +203,7 @@ fn a_note_timed_after_a_deadline_recovery_starts_on_its_frame() {
         source.source_worker_health(),
         realtime_engine::synth::SourceWorkerHealth::DeadlineMiss
     );
-    let runtime = &mut source.worker_state.worker.as_mut().unwrap().runtime;
+    let runtime = &mut source.worker_runtime.as_mut().unwrap();
     for parity in 0..2 {
         runtime.set_pause_for_parity_for_test(parity, false);
     }

@@ -169,7 +169,8 @@ fn routing_tree_scalar_control_returns_the_same_owner_pair() {
         });
     assert_eq!(feedback, Some(0.7));
     runtime.return_home_owners_for_test(owners);
-    let shutdown = lifecycle.shutdown(runtime.retire());
+    drop(runtime);
+let shutdown = lifecycle.shutdown();
     assert_eq!(shutdown.joined_workers, 2);
 }
 

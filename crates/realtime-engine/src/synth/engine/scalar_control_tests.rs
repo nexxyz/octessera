@@ -212,7 +212,8 @@ fn routing_tree_typed_synth_scalar_control_preserves_owner_pair() {
     assert_eq!(runtime.home_owner_identities_for_test(), initial);
     let owners = runtime.take_home_owners_for_test().expect("owner pair");
     runtime.return_home_owners_for_test(owners);
-    let shutdown = lifecycle.shutdown(runtime.retire());
+    drop(runtime);
+let shutdown = lifecycle.shutdown();
     assert_eq!(shutdown.joined_workers, 2);
 }
 

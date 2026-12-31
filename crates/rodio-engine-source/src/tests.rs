@@ -13,8 +13,8 @@ use std::sync::mpsc;
 use std::time::Instant;
 
 fn poll_shutdown(
-    shutdown_rx: &crossbeam_channel::Receiver<SourceShutdownEnvelope>,
-) -> Option<SourceShutdownEnvelope> {
+    shutdown_rx: &crossbeam_channel::Receiver<SourceOwnedDropState>,
+) -> Option<SourceOwnedDropState> {
     loop {
         match shutdown_rx.try_recv() {
             Ok(envelope) => return Some(envelope),
@@ -32,21 +32,22 @@ impl EngineSource {
         sample_rate: u32,
     ) -> (Self, crossbeam_channel::Receiver<RetiredAudioItem>) {
         let (retired_tx, retired_rx) = bounded(RETIREMENT_QUEUE_CAPACITY);
-        let (shutdown_tx, shutdown_rx) = bounded::<SourceShutdownEnvelope>(1);
+        let (shutdown_tx, shutdown_rx) = bounded::<SourceOwnedDropState>(1);
         std::thread::spawn(move || {
-            if let Some(envelope) = poll_shutdown(&shutdown_rx) {
-                envelope.backlog.drain();
-            }
+            drop(poll_shutdown(&shutdown_rx));
         });
         (
-            Self::with_retirement_sender(
+            Self::with_engine(
                 control_rx,
                 sample_rate,
                 audio_render_quantum_frames(DEFAULT_AUDIO_RENDER_QUANTUM_FRAMES),
                 None,
+                Box::new(SynthEngine::with_auto_start_loads(
+                    sample_rate,
+                    AutoStartLoads::RASPBERRY_LATENCY,
+                )),
                 retired_tx,
                 shutdown_tx,
-                AutoStartLoads::RASPBERRY_LATENCY,
             ),
             retired_rx,
         )
@@ -65,35 +66,24 @@ impl EngineSource {
         runtime.set_deadline_for_test(std::time::Duration::from_secs(1));
         let (retired_tx, retired_rx) = bounded(RETIREMENT_QUEUE_CAPACITY);
         let reaper_retired_rx = retired_rx.clone();
-        let (shutdown_tx, shutdown_rx) = bounded::<SourceShutdownEnvelope>(1);
+        let (shutdown_tx, shutdown_rx) = bounded::<SourceOwnedDropState>(1);
         std::thread::spawn(move || {
-            if let Some(envelope) = poll_shutdown(&shutdown_rx) {
-                while let Ok(item) = reaper_retired_rx.try_recv() {
-                    drop(item);
-                }
-                envelope.backlog.drain();
-                if let Some(retirement) = envelope.retirement {
-                    let _ = lifecycle.shutdown(retirement);
-                } else {
-                    let _ = lifecycle.shutdown_after_runtime_drop();
-                }
-            }
+            let source_state = poll_shutdown(&shutdown_rx);
+            reaper_retired_rx.try_iter().for_each(drop);
+            drop(source_state);
+            lifecycle.shutdown();
         });
-        (
-            Self::with_engine(
-                control_rx,
-                sample_rate,
-                block_frames,
-                None,
-                engine,
-                EngineSourceWorkerState::routing_tree(runtime),
-                SourceRetirementChannels {
-                    retired_tx,
-                    shutdown_tx,
-                },
-            ),
-            retired_rx,
-        )
+        let mut source = Self::with_engine(
+            control_rx,
+            sample_rate,
+            block_frames,
+            None,
+            engine,
+            retired_tx,
+            shutdown_tx,
+        );
+        source.worker_runtime = Some(runtime);
+        (source, retired_rx)
     }
 }
 

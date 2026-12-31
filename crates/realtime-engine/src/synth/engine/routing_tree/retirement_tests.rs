@@ -42,7 +42,8 @@ fn routing_tree_completed_preview_and_momentary_payloads_retire_with_fifo_owners
     assert_eq!(retired_preview, 1);
     assert_eq!(retired_momentary, 1);
     runtime.return_home_owners_for_test(owners);
-    let report = lifecycle.shutdown(runtime.retire());
+    drop(runtime);
+    let report = lifecycle.shutdown();
     assert_eq!(report.joined_workers, 2);
     assert_eq!(report.destroyed_owner_count, 2);
     assert_eq!(Arc::strong_count(&samples), 1);
@@ -83,7 +84,8 @@ fn routing_tree_no_control_preserves_nonempty_sample_preview_refs_and_owners() {
     assert_eq!(engine.profile_snapshot().active_sample_voices, 1);
     assert_eq!(engine.profile_snapshot().active_preview_sample_voices, 1);
     assert!(out.iter().any(|sample| sample.abs() > 0.0));
-    let report = lifecycle.shutdown(runtime.retire());
+    drop(runtime);
+    let report = lifecycle.shutdown();
     assert_eq!(report.joined_workers, 2);
     assert!(Arc::strong_count(&samples) < initial_refs);
 }
@@ -201,7 +203,8 @@ fn routing_tree_finished_second_worker_sample_buffer_goes_to_retirement_at_the_n
         &samples
     ));
     drop(retired);
-    let report = lifecycle.shutdown(runtime.retire());
+    drop(runtime);
+    let report = lifecycle.shutdown();
     assert_eq!(report.joined_workers, 2);
 }
 
@@ -234,6 +237,7 @@ fn routing_tree_finished_sample_buffer_stays_in_its_lane_while_retirement_is_ful
         &samples
     ));
     drop(retired);
-    let report = lifecycle.shutdown(runtime.retire());
+    drop(runtime);
+    let report = lifecycle.shutdown();
     assert_eq!(report.joined_workers, 2);
 }

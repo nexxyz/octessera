@@ -43,7 +43,7 @@ impl SourceWorkerRuntime {
             }
             if Instant::now() >= deadline {
                 if self.health.status() == SourceWorkerHealth::Healthy {
-                    self.latch_deadline_or_exit();
+                    self.health.latch(SourceWorkerHealth::DeadlineMiss);
                 }
                 if self.health.status().is_recovering() {
                     return None;

@@ -193,18 +193,10 @@ fn routing_tree_reverse_completion_preserves_four_bus_output_parity() {
     );
     assert_eq!(normal_runtime.health(), SourceWorkerHealth::Healthy);
     assert_eq!(reverse_runtime.health(), SourceWorkerHealth::Healthy);
-    assert_eq!(
-        normal_lifecycle
-            .shutdown(normal_runtime.retire())
-            .joined_workers,
-        2
-    );
-    assert_eq!(
-        reverse_lifecycle
-            .shutdown(reverse_runtime.retire())
-            .joined_workers,
-        2
-    );
+    drop(normal_runtime);
+    assert_eq!(normal_lifecycle.shutdown().joined_workers, 2);
+    drop(reverse_runtime);
+    assert_eq!(reverse_lifecycle.shutdown().joined_workers, 2);
 }
 
 #[test]
@@ -263,7 +255,8 @@ fn routing_tree_inline_parity_tracks_bus_hold_expiry_inside_quantum() {
         63
     );
     assert_eq!(routed.master_activity_frames, inline.master_activity_frames);
-    lifecycle.shutdown(runtime.retire());
+    drop(runtime);
+    lifecycle.shutdown();
 }
 
 #[test]

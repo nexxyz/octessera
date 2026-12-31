@@ -25,11 +25,9 @@ pub(super) fn persistent_source(
     )
     .unwrap();
     source
-        .worker_state
-        .worker
+        .worker_runtime
         .as_mut()
         .expect("persistent worker")
-        .runtime
         .set_deadline_for_test(Duration::from_secs(1));
     (tx, source, shutdown)
 }

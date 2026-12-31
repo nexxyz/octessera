@@ -4,12 +4,8 @@ use super::routing_tree::worker::RoutingTreeOutputBlock;
 use super::source_worker_health::{SourceWorkerHealth, SourceWorkerHealthState};
 use super::source_worker_load::SourceWorkerLoad;
 use super::source_worker_protocol::{RoutingTreeWork, WorkStamp};
-use super::source_worker_retirement::{SourceWorkerCloseState, SourceWorkerRetirement};
 use super::SynthEngine;
 use crossbeam_channel::{Receiver, Sender};
-#[cfg(any(test, feature = "test-support"))]
-use std::sync::atomic::AtomicU64;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 #[cfg(any(test, feature = "test-support"))]
 use std::time::Duration;
@@ -23,16 +19,9 @@ pub struct SourceWorkerRuntime {
     home_txs: [Sender<OwnerEnvelope>; SOURCE_WORKER_COUNT],
     home_rxs: [Receiver<OwnerEnvelope>; SOURCE_WORKER_COUNT],
     fault_txs: [Sender<OwnerEnvelope>; SOURCE_WORKER_COUNT],
-    worker_exited: [Arc<AtomicBool>; SOURCE_WORKER_COUNT],
     #[cfg(any(test, feature = "test-support"))]
-    jobs_started: [Arc<AtomicU64>; SOURCE_WORKER_COUNT],
-    #[cfg(any(test, feature = "test-support"))]
-    worker_pauses: [Arc<AtomicBool>; SOURCE_WORKER_COUNT],
-    #[cfg(any(test, feature = "test-support"))]
-    worker_pause_entries: [Arc<AtomicBool>; SOURCE_WORKER_COUNT],
-    runtime_close: Arc<SourceWorkerCloseState>,
+    test_controls: [Arc<lifecycle::WorkerTestControls>; SOURCE_WORKER_COUNT],
     health: Arc<SourceWorkerHealthState>,
-    runtime_generation: u64,
     next_sequence: u64,
     expected_stamp: Option<WorkStamp>,
     in_flight_mask: u8,
@@ -57,13 +46,14 @@ impl SourceWorkerRuntime {
         self.lookahead_frames
     }
 
-    pub fn retire(self) -> SourceWorkerRetirement {
-        self.runtime_close.closed.store(true, Ordering::Release);
-        SourceWorkerRetirement::new(&self.runtime_close)
-    }
-
     pub fn health(&self) -> SourceWorkerHealth {
         self.health.status()
+    }
+
+    pub(super) fn seed_home(&self, owners: [OwnerEnvelope; SOURCE_WORKER_COUNT]) {
+        for (home_tx, owner) in self.home_txs.iter().zip(owners) {
+            let _ = home_tx.try_send(owner);
+        }
     }
 
     fn home_is_ready(&self) -> bool {
@@ -95,12 +85,6 @@ impl SourceWorkerRuntime {
 
     fn latch_invalid_block(&self) {
         self.health.latch(SourceWorkerHealth::InvalidBlock);
-    }
-}
-
-impl Drop for SourceWorkerRuntime {
-    fn drop(&mut self) {
-        self.runtime_close.closed.store(true, Ordering::Release);
     }
 }
 
@@ -136,7 +120,6 @@ mod routing_tree_pipeline;
 pub(super) mod carrier_transfer;
 #[cfg(feature = "routing-tree-executor")]
 mod carrier_transfer_bus;
-mod construction;
 #[cfg(feature = "routing-tree-executor")]
 mod lease;
 #[cfg(feature = "routing-tree-executor")]

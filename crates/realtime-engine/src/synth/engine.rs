@@ -135,7 +135,6 @@ mod source_worker;
 mod source_worker_health;
 mod source_worker_load;
 mod source_worker_protocol;
-mod source_worker_retirement;
 #[cfg(test)]
 mod steal_fade_tests;
 #[cfg(test)]
@@ -178,8 +177,7 @@ use retired_state::PREVIEW_AUDITION_SLOTS;
 pub use source_worker::lifecycle::SourceWorkerLifecycle;
 #[cfg(all(any(test, feature = "test-support"), feature = "routing-tree-executor"))]
 pub use source_worker::observer::{
-    install_source_worker_shutdown_probe_for_test, SourceWorkerOwnerIdentity,
-    SourceWorkerShutdownProbeGuard,
+    install_source_worker_shutdown_probe_for_test, SourceWorkerShutdownProbeGuard,
 };
 #[cfg(all(feature = "routing-tree-executor", any(test, feature = "test-support")))]
 pub use source_worker::RoutingTreePipelineProbe;
@@ -193,12 +191,8 @@ pub use source_worker_load::{
 pub use source_worker_protocol::SourceWorkerSetupError;
 pub use source_worker_protocol::ROUTING_TREE_WORKER_THREAD_NAMES;
 pub use source_worker_protocol::{
-    SourceWorkerRenderDisposition, SourceWorkerRetirementError, SourceWorkerShutdown,
-    SourceWorkerStartHook, WorkStamp,
+    SourceWorkerRenderDisposition, SourceWorkerShutdown, SourceWorkerStartHook,
 };
-#[cfg(all(any(test, feature = "test-support"), feature = "routing-tree-executor"))]
-pub use source_worker_retirement::SourceWorkerHoldControl;
-pub use source_worker_retirement::SourceWorkerRetirement;
 
 use block_slot_scratch::BlockSlotScratch;
 use bus_chain_owner::BusChainFrameOutput;

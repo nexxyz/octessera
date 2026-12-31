@@ -194,5 +194,6 @@ fn routing_tree_a_short_hit_on_a_long_bus_delay_still_echoes() {
     });
     assert!(peaks[5] < 1.0e-5, "silent gap before the echo {peaks:?}");
     assert!(peaks[10] > 1.0e-3, "first echo {peaks:?}");
-    lifecycle.shutdown(runtime.retire());
+    drop(runtime);
+    lifecycle.shutdown();
 }

@@ -9,10 +9,9 @@ pub enum SourceWorkerRenderDisposition {
     Fatal,
 }
 
+#[cfg(feature = "routing-tree-executor")]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WorkStamp {
-    pub runtime_generation: u64,
-    pub render_plan_generation: u64,
     pub quantum_sequence: u64,
     pub frames: usize,
     pub base_sample_clock: u64,
@@ -26,20 +25,7 @@ pub type SourceWorkerStartHook = fn(usize) -> Result<(), ()>;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SourceWorkerShutdown {
     pub joined_workers: usize,
-    pub retirement_error: Option<SourceWorkerRetirementError>,
-    #[cfg(all(any(test, feature = "test-support"), feature = "routing-tree-executor"))]
     pub destroyed_owner_count: usize,
-    #[cfg(all(any(test, feature = "test-support"), feature = "routing-tree-executor"))]
-    pub destroyed_owner_identities:
-        [Option<super::source_worker::lifecycle::SourceWorkerOwnerIdentity>; 2],
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SourceWorkerRetirementError {
-    CloseStateUnavailable,
-    CloseStateMismatch,
-    GenerationMismatch { expected: u64, actual: u64 },
-    RuntimeStillOpen,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -54,11 +40,7 @@ pub enum SourceWorkerSetupError {
         max: usize,
     },
     PrewarmFailed,
-    InlineSourceExecutorUnavailable,
-    SourceVoicesUnavailable,
-    WorkerChannelsUnavailable,
     WorkerThreadUnavailable,
     RetirementReaperUnavailable,
-    #[cfg(feature = "routing-tree-executor")]
     RoutingTreeAdmissionUnavailable,
 }

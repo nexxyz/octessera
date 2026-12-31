@@ -16,21 +16,12 @@ impl EngineSource {
         let t0 = Instant::now();
         self.timed.clock.observe(refill_time);
         let had_pending = self.pending_load_status_after_fresh;
-        let result = match self.worker_state.mode {
-            EngineSourceMode::Inline => {
-                self.timed.open_window(0, self.block_frames);
-                let drained = self.drain_control_events();
-                self.refill_inline();
-                RefillResult {
-                    drained,
-                    force_status: false,
-                    fresh: true,
-                    defer_status: false,
-                }
-            }
-            #[cfg(feature = "routing-tree-executor")]
-            EngineSourceMode::RoutingTree => self.refill_routing_tree(),
-        };
+        #[cfg(feature = "routing-tree-executor")]
+        let result = self
+            .refill_routing_tree()
+            .unwrap_or_else(|| self.refill_inline());
+        #[cfg(not(feature = "routing-tree-executor"))]
+        let result = self.refill_inline();
         self.output_clipped |= self.engine.take_output_clipped();
         self.publish_mirrors();
         self.signal_tap
@@ -79,7 +70,9 @@ impl EngineSource {
         }
     }
 
-    fn refill_inline(&mut self) {
+    fn refill_inline(&mut self) -> RefillResult {
+        self.timed.open_window(0, self.block_frames);
+        let drained = self.drain_control_events();
         if self.engine.is_idle() {
             self.engine.skip_idle_block(self.block_frames);
             self.buf.resize(self.block_frames * OUTPUT_CHANNELS, 0.0);
@@ -93,6 +86,11 @@ impl EngineSource {
                 &mut self.right_buf,
                 &mut self.buf,
             );
+        }
+        RefillResult {
+            drained,
+            fresh: true,
+            ..RefillResult::default()
         }
     }
 

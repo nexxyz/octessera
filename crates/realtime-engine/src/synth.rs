@@ -38,14 +38,9 @@ pub use audio_config::{
 pub use dsp_config::{BusIdleThreshold, DspRuntimeConfig, WorkerWarningThreshold};
 #[cfg(all(feature = "routing-tree-executor", any(test, feature = "test-support")))]
 pub use engine::RoutingTreePipelineProbe;
-#[cfg(all(any(test, feature = "test-support"), feature = "routing-tree-executor"))]
-pub use engine::SourceWorkerHoldControl;
 pub use engine::ROUTING_TREE_WORKER_THREAD_NAMES;
 #[cfg(all(any(test, feature = "test-support"), feature = "routing-tree-executor"))]
-pub use engine::{
-    install_source_worker_shutdown_probe_for_test, SourceWorkerOwnerIdentity,
-    SourceWorkerShutdownProbeGuard,
-};
+pub use engine::{install_source_worker_shutdown_probe_for_test, SourceWorkerShutdownProbeGuard};
 pub use engine::{
     prepare_audio_config, prepare_fx_bus_slot, prepare_global_fx_slot,
     prepare_instrument_slot_config, prepare_instruments_config,
@@ -54,10 +49,10 @@ pub use engine::{
     PreparedAudioConfig, PreparedFxBusSlot, PreparedGlobalFxSlot, PreparedInstrumentSlot,
     PreparedInstrumentsConfig, PreparedMomentaryFxStart, PreparedMomentaryFxUpdate,
     RetiredAudioState, ReverseParams, SourceWorkerHealth, SourceWorkerRenderDisposition,
-    SourceWorkerRetirement, SourceWorkerRetirementError, SourceWorkerShutdown,
-    SourceWorkerStartHook, StutterParams, SyncedLen, SynthEngine, TapeStopParams, TranceGateParams,
-    WashParams, WorkStamp, BLOCK_SLOT_SCRATCH_FRAMES, BUS_CHAIN_SLOT_COST_UNITS,
-    SOURCE_WORKER_MAX_COST_UNITS, SOURCE_WORKER_SAMPLE_COST_UNITS, SOURCE_WORKER_SYNTH_COST_UNITS,
+    SourceWorkerShutdown, SourceWorkerStartHook, StutterParams, SyncedLen, SynthEngine,
+    TapeStopParams, TranceGateParams, WashParams, BLOCK_SLOT_SCRATCH_FRAMES,
+    BUS_CHAIN_SLOT_COST_UNITS, SOURCE_WORKER_MAX_COST_UNITS, SOURCE_WORKER_SAMPLE_COST_UNITS,
+    SOURCE_WORKER_SYNTH_COST_UNITS,
 };
 #[cfg(feature = "routing-tree-executor")]
 pub use engine::{SourceWorkerLifecycle, SourceWorkerRuntime, SourceWorkerSetupError};

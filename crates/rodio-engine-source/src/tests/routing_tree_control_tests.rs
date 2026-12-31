@@ -33,9 +33,9 @@ fn routing_tree_owner_without_source_clock_retires_incoming_payload() {
     let item = retired_rx
         .try_recv()
         .expect("expected rejected owner state");
-    assert!(item.event.is_none());
+    assert!(item._event.is_none());
     assert!(!item
-        .state
+        ._state
         .expect("expected rejected owner payload")
         .is_empty());
 }

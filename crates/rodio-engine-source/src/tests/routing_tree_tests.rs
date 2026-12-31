@@ -17,10 +17,7 @@ fn constructor_runs_persistent_quantums() {
         AutoStartLoads::RASPBERRY_LATENCY,
     )
     .expect("routing-tree runtime");
-    assert!(matches!(
-        source.worker_state.mode,
-        EngineSourceMode::RoutingTree
-    ));
+    assert!(source.worker_runtime.is_some());
     assert_eq!(source.lookahead_frames(), 128);
     for _ in 0..(128 * 2 * 3) {
         assert_eq!(source.next(), Some(0.0));
@@ -41,9 +38,8 @@ fn empty_control_steady_state_uses_no_control_gate() {
     )
     .expect("routing-tree runtime");
     assert!(source.retirement.backlog.enqueue(RetiredAudioItem {
-        state: None,
-        event: Some(EngineEvent::MomentaryFxStop { epoch: 0 }),
-        drop_probe: None,
+        _event: Some(EngineEvent::MomentaryFxStop { epoch: 0 }),
+        ..super::retirement_tests::empty_retired_item()
     }));
 
     for _ in 0..(128 * 2 * 3) {

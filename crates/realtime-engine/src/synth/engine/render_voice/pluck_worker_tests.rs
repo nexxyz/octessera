@@ -44,6 +44,6 @@ fn pluck_routing_tree_worker_preserves_ring_and_matches_inline() {
             assert!((a - b).abs() < 1e-5, "routing output differs: {a} vs {b}");
         }
     }
-    let retirement = runtime.retire();
-    assert_eq!(lifecycle.shutdown(retirement).joined_workers, 2);
+    drop(runtime);
+    assert_eq!(lifecycle.shutdown().joined_workers, 2);
 }

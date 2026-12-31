@@ -10,12 +10,7 @@ fn append_block_bits(source: &mut EngineSource, output: &mut Vec<u32>) {
 }
 
 fn runtime(source: &mut EngineSource) -> &mut realtime_engine::synth::SourceWorkerRuntime {
-    &mut source
-        .worker_state
-        .worker
-        .as_mut()
-        .expect("persistent worker")
-        .runtime
+    source.worker_runtime.as_mut().expect("persistent worker")
 }
 
 #[test]

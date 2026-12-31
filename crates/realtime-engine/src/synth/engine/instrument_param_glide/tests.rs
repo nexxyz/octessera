@@ -233,7 +233,8 @@ fn routing_tree_blocks_carry_the_glide_to_the_workers_block_by_block() {
     assert!(close(cutoffs[0], after_one_block), "{cutoffs:?}");
     assert_eq!(cutoffs[3], 4_000.0);
     assert!(runtime.collect_wait_for_test(&mut engine));
-    let shutdown = lifecycle.shutdown(runtime.retire());
+    drop(runtime);
+    let shutdown = lifecycle.shutdown();
     assert_eq!(shutdown.joined_workers, 2);
 }
 
@@ -290,7 +291,8 @@ fn routing_tree_blocks_carry_a_sample_filter_glide_to_the_sounding_voice() {
         })
         .expect("owners at home");
     assert_eq!(cutoff, 1_200.0);
-    let shutdown = lifecycle.shutdown(runtime.retire());
+    drop(runtime);
+    let shutdown = lifecycle.shutdown();
     assert_eq!(shutdown.joined_workers, 2);
 }
 

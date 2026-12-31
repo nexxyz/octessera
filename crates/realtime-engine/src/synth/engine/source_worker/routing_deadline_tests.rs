@@ -11,7 +11,8 @@ fn start_runtime(sample_rate: u32) -> (SynthEngine, SourceWorkerLifecycle, Sourc
 }
 
 fn shutdown(lifecycle: SourceWorkerLifecycle, runtime: SourceWorkerRuntime) {
-    assert_eq!(lifecycle.shutdown(runtime.retire()).joined_workers, 2);
+    drop(runtime);
+    assert_eq!(lifecycle.shutdown().joined_workers, 2);
 }
 
 #[test]

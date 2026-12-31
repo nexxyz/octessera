@@ -129,10 +129,7 @@ mod tests {
         let result = qualify_jack_or_teardown(&scheduler, (), move |_| {
             dropped.store(true, Ordering::Release);
             joined.store(2, Ordering::Release);
-            Ok(AudioStreamShutdownReport {
-                joined_workers: 2,
-                retirement_error: None,
-            })
+            Ok(AudioStreamShutdownReport { joined_workers: 2 })
         });
 
         assert!(

@@ -159,8 +159,6 @@ impl SourceWorkerRuntime {
         self.next_sequence = self.next_sequence.wrapping_add(1);
         let dispatch_started_at = std::time::Instant::now();
         let stamp = super::super::source_worker_protocol::WorkStamp {
-            runtime_generation: self.runtime_generation,
-            render_plan_generation: assignment.plan.generation,
             quantum_sequence: sequence,
             frames,
             base_sample_clock,

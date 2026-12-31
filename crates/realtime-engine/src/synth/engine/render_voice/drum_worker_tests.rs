@@ -56,8 +56,8 @@ fn assert_cut_renders_match(
             assert_eq!(a.to_bits(), b.to_bits(), "block {block}: {a} vs {b}");
         }
     }
-    let retirement = runtime.retire();
-    assert_eq!(lifecycle.shutdown(retirement).joined_workers, 2);
+    drop(runtime);
+    assert_eq!(lifecycle.shutdown().joined_workers, 2);
 }
 
 #[cfg(feature = "routing-tree-executor")]

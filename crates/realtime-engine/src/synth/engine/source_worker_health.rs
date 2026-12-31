@@ -68,7 +68,7 @@ impl SourceWorkerHealthState {
     pub(super) fn latch(&self, health: SourceWorkerHealth) {
         let _ = self
             .0
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |current| {
                 let current = SourceWorkerHealth::from_u8(current);
                 (current == SourceWorkerHealth::Healthy
                     || (current.is_recovering() && health.is_terminal()))

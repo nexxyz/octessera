@@ -141,19 +141,12 @@ fn recovers_routing_tree_with_current_global_controls_and_next_quantum_notes() {
     .expect("routing-tree runtime");
     let probe = Arc::new(RoutingTreePipelineProbe::default());
     source
-        .worker_state
-        .worker
+        .worker_runtime
         .as_mut()
         .expect("routing-tree worker")
-        .runtime
         .set_routing_tree_probe_for_test(Arc::clone(&probe));
     {
-        let runtime = &mut source
-            .worker_state
-            .worker
-            .as_mut()
-            .expect("routing-tree worker")
-            .runtime;
+        let runtime = &mut source.worker_runtime.as_mut().expect("routing-tree worker");
         runtime.set_pause_for_parity_for_test(0, true);
         runtime.set_deadline_for_test(Duration::ZERO);
     }
@@ -161,11 +154,9 @@ fn recovers_routing_tree_with_current_global_controls_and_next_quantum_notes() {
         let _ = source.next().unwrap();
     }
     assert!(source
-        .worker_state
-        .worker
+        .worker_runtime
         .as_ref()
         .expect("routing-tree worker")
-        .runtime
         .wait_until_paused_for_test(0, Duration::from_secs(1)));
     for _ in 0..(128 * 2) {
         let _ = source.next().unwrap();
@@ -193,12 +184,7 @@ fn recovers_routing_tree_with_current_global_controls_and_next_quantum_notes() {
     })
     .unwrap();
     {
-        let runtime = &mut source
-            .worker_state
-            .worker
-            .as_mut()
-            .expect("routing-tree worker")
-            .runtime;
+        let runtime = &mut source.worker_runtime.as_mut().expect("routing-tree worker");
         runtime.set_pause_for_parity_for_test(0, false);
         runtime.set_deadline_for_test(Duration::from_secs(1));
     }

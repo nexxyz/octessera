@@ -6,11 +6,13 @@ use std::time::Duration;
 
 impl SourceWorkerRuntime {
     pub fn set_pause_for_parity_for_test(&self, parity: usize, paused: bool) {
-        self.worker_pauses[parity].store(paused, Ordering::Release);
+        self.test_controls[parity]
+            .pause
+            .store(paused, Ordering::Release);
     }
 
     pub fn wait_until_paused_for_test(&self, parity: usize, timeout: Duration) -> bool {
-        let entered = &self.worker_pause_entries[parity];
+        let entered = &self.test_controls[parity].pause_entered;
         let deadline = std::time::Instant::now() + timeout;
         while !entered.load(Ordering::Acquire) {
             if std::time::Instant::now() >= deadline {
@@ -22,9 +24,9 @@ impl SourceWorkerRuntime {
     }
 
     pub fn jobs_started_for_test(&self) -> [u64; SOURCE_WORKER_COUNT] {
-        self.jobs_started
+        self.test_controls
             .each_ref()
-            .map(|jobs| jobs.load(Ordering::Relaxed))
+            .map(|controls| controls.jobs_started.load(Ordering::Relaxed))
     }
 
     pub fn set_deadline_for_test(&mut self, deadline: Duration) {

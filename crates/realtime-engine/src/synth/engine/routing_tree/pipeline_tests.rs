@@ -39,8 +39,8 @@ pub(in crate::synth::engine) fn shutdown(
     lifecycle: SourceWorkerLifecycle,
     runtime: SourceWorkerRuntime,
 ) {
-    let retirement = runtime.retire();
-    let report = lifecycle.shutdown(retirement);
+    drop(runtime);
+    let report = lifecycle.shutdown();
     assert_eq!(report.joined_workers, 2);
 }
 

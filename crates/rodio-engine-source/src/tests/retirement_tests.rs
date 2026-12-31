@@ -11,9 +11,9 @@ use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 
 pub(super) fn empty_retired_item() -> RetiredAudioItem {
     RetiredAudioItem {
-        state: None,
-        event: None,
-        drop_probe: None,
+        _state: None,
+        _event: None,
+        _drop_probe: None,
     }
 }
 
@@ -45,6 +45,7 @@ impl EngineSource {
             .filter_map(Option::as_ref)
     }
 
+    #[cfg(feature = "routing-tree-executor")]
     pub(super) fn set_retired_drop_probe(
         &mut self,
         drop_tx: std::sync::mpsc::Sender<std::thread::ThreadId>,
@@ -245,7 +246,7 @@ fn a_panic_leaves_full_retirement_storage_to_the_reaper() {
     let (drop_tx, drop_rx) = std::sync::mpsc::channel();
     source.fill_retirement_storage(RETIREMENT_BACKLOG_CAPACITY - 1);
     source.retirement.backlog.enqueue(RetiredAudioItem {
-        drop_probe: Some(RetiredAudioDropProbe { drop_tx }),
+        _drop_probe: Some(RetiredAudioDropProbe::Report(drop_tx)),
         ..empty_retired_item()
     });
     tx.send(EngineEvent::AllNotesOff).unwrap();
@@ -327,8 +328,8 @@ pub(super) fn receive_retired_state(
     retired_rx: &crossbeam_channel::Receiver<RetiredAudioItem>,
 ) -> RetiredAudioState {
     let item = retired_rx.try_recv().expect("expected a retired state");
-    assert!(item.event.is_none());
-    item.state.expect("expected retired state payload")
+    assert!(item._event.is_none());
+    item._state.expect("expected retired state payload")
 }
 
 #[test]

@@ -128,7 +128,8 @@ fn assert_worker_render_within(
         }
     }
     assert!(peak > 1.0e-3, "{label} rendered silence");
-    lifecycle.shutdown(runtime.retire());
+    drop(runtime);
+    lifecycle.shutdown();
 }
 
 #[test]

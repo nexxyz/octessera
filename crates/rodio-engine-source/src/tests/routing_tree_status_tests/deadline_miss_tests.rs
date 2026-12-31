@@ -67,12 +67,7 @@ fn routing_tree_status_does_not_publish_deferred_evidence_after_fatal() {
 }
 
 fn runtime(source: &mut EngineSource) -> &mut realtime_engine::synth::SourceWorkerRuntime {
-    &mut source
-        .worker_state
-        .worker
-        .as_mut()
-        .expect("routing-tree worker")
-        .runtime
+    source.worker_runtime.as_mut().expect("routing-tree worker")
 }
 
 /// Waits until both workers have answered the quantum they hold.

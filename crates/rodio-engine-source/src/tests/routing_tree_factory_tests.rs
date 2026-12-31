@@ -28,10 +28,7 @@ fn product_routing_constructor_uses_one_quantum_of_lookahead() {
     )
     .expect("routing-tree runtime");
 
-    assert!(matches!(
-        source.worker_state.mode,
-        EngineSourceMode::RoutingTree
-    ));
+    assert!(source.worker_runtime.is_some());
     assert_eq!(source.lookahead_frames(), 128);
     for _ in 0..256 {
         assert_eq!(source.next(), Some(0.0));
@@ -120,7 +117,6 @@ fn product_routing_constructor_owns_worker_cleanup_when_reaper_setup_fails() {
     ));
     let (shutdown, _) = probe_rx.try_recv().expect("routing worker cleanup report");
     assert_eq!(shutdown.joined_workers, 2);
-    assert_eq!(shutdown.retirement_error, None);
 }
 
 #[test]

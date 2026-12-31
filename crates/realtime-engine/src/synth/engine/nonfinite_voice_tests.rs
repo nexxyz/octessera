@@ -187,6 +187,7 @@ fn routing_tree_workers_end_a_voice_with_a_non_finite_filter() {
         let _ = render(&mut engine);
         let (blocks, clipped): (Vec<_>, Vec<_>) = (0..BLOCKS).map(|_| render(&mut engine)).unzip();
         assert_recovered_and_sounding(&blocks, &clipped, &format!("routing tree {poison}"));
-        lifecycle.shutdown(runtime.retire());
+        drop(runtime);
+        lifecycle.shutdown();
     }
 }

@@ -1,12 +1,12 @@
-use crate::source_worker_reaper::SourceShutdownEnvelope;
+use crate::retired_audio_backlog::RetirementStore;
 use crate::{
     AudioLoadStatusSender, EngineEventReceiver, PcmMirrorProducers, RetiredAudioItem, SynthEngine,
 };
-use crossbeam_channel::Sender;
-use realtime_engine::synth::RetiredAudioState;
+use crossbeam_channel::Receiver;
 #[cfg(feature = "routing-tree-executor")]
-use realtime_engine::synth::{SourceWorkerRetirement, SourceWorkerRuntime};
+use realtime_engine::synth::SourceWorkerRuntime;
 
+/// A part of the source that its drop hands to the reaper instead of freeing it.
 pub(crate) struct SourceOwned<T>(Option<T>);
 
 impl<T> SourceOwned<T> {
@@ -33,93 +33,49 @@ impl<T> std::ops::DerefMut for SourceOwned<T> {
     }
 }
 
-pub(crate) struct EngineSlot(Option<Box<SynthEngine>>);
-
-impl EngineSlot {
-    pub(crate) fn new(engine: Box<SynthEngine>) -> Self {
-        Self(Some(engine))
-    }
-
-    pub(crate) fn take(&mut self) -> Box<SynthEngine> {
-        self.0.take().expect("source-owned engine")
-    }
-}
-
-impl std::ops::Deref for EngineSlot {
-    type Target = SynthEngine;
-
-    fn deref(&self) -> &Self::Target {
-        self.0.as_deref().expect("source-owned engine")
-    }
-}
-
-impl std::ops::DerefMut for EngineSlot {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        self.0.as_deref_mut().expect("source-owned engine")
-    }
-}
-
+/// What a dropped source hands to the reaper; most of it only to be freed there.
 pub(crate) struct SourceOwnedDropState {
-    pub(crate) engine: Box<SynthEngine>,
-    pub(crate) control_rx: EngineEventReceiver,
-    pub(crate) buf: Vec<f32>,
-    pub(crate) left_buf: Vec<f32>,
-    pub(crate) right_buf: Vec<f32>,
-    pub(crate) load_tx: Option<AudioLoadStatusSender>,
-    pub(crate) retired_tx: Option<Sender<RetiredAudioItem>>,
-    pub(crate) mirror_producers: PcmMirrorProducers,
-    pub(crate) late_timed_events: std::sync::Arc<crate::LateTimedEvents>,
+    pub(crate) retirement: RetirementStore,
     #[cfg(feature = "routing-tree-executor")]
     pub(crate) worker_runtime: Option<SourceWorkerRuntime>,
+    pub(crate) _engine: Box<SynthEngine>,
+    pub(crate) _control_rx: EngineEventReceiver,
+    pub(crate) _buffers: [Vec<f32>; 3],
+    pub(crate) _load_tx: Option<AudioLoadStatusSender>,
+    pub(crate) _mirror_producers: PcmMirrorProducers,
+    pub(crate) _late_timed_events: std::sync::Arc<crate::LateTimedEvents>,
     #[cfg(test)]
-    pub(crate) drop_probe: Option<SourceOwnedDropProbe>,
-}
-
-impl Drop for SourceOwnedDropState {
-    fn drop(&mut self) {
-        let _ = (
-            &self.engine,
-            &self.control_rx,
-            &self.buf,
-            &self.left_buf,
-            &self.right_buf,
-            &self.load_tx,
-            &self.retired_tx,
-            &self.mirror_producers,
-            &self.late_timed_events,
-            #[cfg(feature = "routing-tree-executor")]
-            &self.worker_runtime,
-            #[cfg(test)]
-            &self.drop_probe,
-        );
-    }
+    pub(crate) _drop_probe: Option<SourceOwnedDropProbe>,
 }
 
 impl SourceOwnedDropState {
-    pub(crate) fn close_retirement_channel(&mut self) {
-        self.retired_tx.take();
+    /// Closes the retirement channel, lets the workers end, frees what is still in the channel
+    /// and then the rest.
+    pub(crate) fn free_after(self, retired_rx: Receiver<RetiredAudioItem>) {
+        drop(self.retirement.retired_tx);
+        #[cfg(feature = "routing-tree-executor")]
+        drop(self.worker_runtime);
+        retired_rx.into_iter().for_each(drop);
     }
-
-    #[cfg(feature = "routing-tree-executor")]
-    pub(crate) fn retire_worker_runtime(&mut self) -> Option<SourceWorkerRetirement> {
-        self.worker_runtime.take().map(SourceWorkerRuntime::retire)
-    }
-}
-
-pub(crate) struct SourceRetirementChannels {
-    pub(crate) retired_tx: Sender<RetiredAudioItem>,
-    pub(crate) shutdown_tx: Sender<SourceShutdownEnvelope>,
 }
 
 #[cfg(test)]
-pub(crate) struct RetiredAudioDropProbe {
-    pub(crate) drop_tx: std::sync::mpsc::Sender<std::thread::ThreadId>,
+pub(crate) enum RetiredAudioDropProbe {
+    Report(std::sync::mpsc::Sender<std::thread::ThreadId>),
+    #[cfg(feature = "routing-tree-executor")]
+    Panic,
 }
 
 #[cfg(test)]
 impl Drop for RetiredAudioDropProbe {
     fn drop(&mut self) {
-        let _ = self.drop_tx.send(std::thread::current().id());
+        match self {
+            Self::Report(drop_tx) => {
+                let _ = drop_tx.send(std::thread::current().id());
+            }
+            #[cfg(feature = "routing-tree-executor")]
+            Self::Panic => panic!("retired payload drop panic"),
+        }
     }
 }
 
@@ -133,11 +89,4 @@ impl Drop for SourceOwnedDropProbe {
     fn drop(&mut self) {
         let _ = self.drop_tx.send(std::thread::current().id());
     }
-}
-
-pub(crate) fn drop_retired_item(item: RetiredAudioItem) {
-    drop(item.state);
-    drop(item.event);
-    #[cfg(test)]
-    drop(item.drop_probe);
 }

@@ -109,48 +109,33 @@ fn held_inline_source() -> (
         128,
         None,
         Box::new(SynthEngine::new(TEST_SAMPLE_RATE)),
-        EngineSourceWorkerState::inline(),
-        SourceRetirementChannels {
-            retired_tx,
-            shutdown_tx,
-        },
+        retired_tx,
+        shutdown_tx,
     );
     source.set_retired_drop_probe(drop_tx);
     (tx, source, hold_retired, reaper, drop_rx)
 }
 
-fn held_persistent_source(
-    terminal: bool,
-    panic_before_envelope: bool,
-) -> (
+fn held_persistent_source() -> (
     EngineEventSender,
     EngineSource,
     EngineSourceWorkerShutdownOwner,
     std::sync::Arc<std::sync::atomic::AtomicBool>,
     Receiver<std::thread::ThreadId>,
-    Option<realtime_engine::synth::SourceWorkerHoldControl>,
 ) {
     let mut engine = Box::new(SynthEngine::new(TEST_SAMPLE_RATE));
     prime_engine_pending_render_retirement(&mut engine);
-    let (lifecycle, mut runtime) = if terminal {
-        SourceWorkerLifecycle::start_routing_tree_prewarmed_held_for_test(&mut engine, 128).unwrap()
-    } else {
-        SourceWorkerLifecycle::start_routing_tree_prewarmed(&mut engine, 128).unwrap()
-    };
-    runtime.set_deadline_for_test(if terminal {
-        Duration::ZERO
-    } else {
-        Duration::from_secs(1)
-    });
-    let worker_hold = terminal.then(|| lifecycle.hold_control_for_test());
+    let (lifecycle, mut runtime) =
+        SourceWorkerLifecycle::start_routing_tree_prewarmed(&mut engine, 128).unwrap();
+    runtime.set_deadline_for_test(Duration::from_secs(1));
     let (retired_tx, retired_rx) = bounded(RETIREMENT_QUEUE_CAPACITY);
-    let (shutdown_tx, shutdown_owner, hold_retired) =
-        crate::source_worker_reaper::spawn_persistent_reaper_for_test(
-            lifecycle,
-            retired_rx,
-            panic_before_envelope,
-        )
-        .unwrap_or_else(|failure| panic!("persistent reaper: {:?}", failure.error));
+    let hold = Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let (shutdown_tx, shutdown_owner) = crate::source_worker_reaper::spawn_persistent_reaper(
+        lifecycle,
+        retired_rx,
+        Some(Arc::clone(&hold)),
+    )
+    .unwrap_or_else(|_| panic!("persistent reaper"));
     let (tx, rx) = event_queue();
     let (drop_tx, drop_rx) = mpsc::channel();
     let mut source = EngineSource::with_engine(
@@ -159,21 +144,12 @@ fn held_persistent_source(
         128,
         None,
         engine,
-        EngineSourceWorkerState::routing_tree(runtime),
-        SourceRetirementChannels {
-            retired_tx,
-            shutdown_tx,
-        },
+        retired_tx,
+        shutdown_tx,
     );
+    source.worker_runtime = Some(runtime);
     source.set_retired_drop_probe(drop_tx);
-    (
-        tx,
-        source,
-        shutdown_owner,
-        hold_retired,
-        drop_rx,
-        worker_hold,
-    )
+    (tx, source, shutdown_owner, hold, drop_rx)
 }
 
 fn assert_reaper_drops(
@@ -265,7 +241,6 @@ fn persistent_factory_worker_schedule_failure_joins_workers_without_reaper_or_ow
             assert_eq!(shutdown_thread, construction_thread);
             assert_eq!(shutdown.joined_workers, 2);
             assert_eq!(shutdown.destroyed_owner_count, 0);
-            assert_eq!(shutdown.destroyed_owner_identities, [None, None]);
             assert!(sample_destroyed_on_construction_thread);
             assert_eq!(reaper_spawn_attempts, 0);
         }
@@ -279,7 +254,7 @@ fn inline_backlog_handoff_destroys_all_callback_payloads_on_reaper() {
     assert_eq!(
         source
             .retired_backlog_items()
-            .filter(|item| item.drop_probe.is_some())
+            .filter(|item| item._drop_probe.is_some())
             .count(),
         RETIREMENT_BACKLOG_CAPACITY
     );
@@ -296,8 +271,7 @@ fn inline_backlog_handoff_destroys_all_callback_payloads_on_reaper() {
 
 #[test]
 fn persistent_healthy_backlog_handoff_destroys_all_callback_payloads_on_reaper() {
-    let (tx, mut source, shutdown, hold_retired, drop_rx, _worker_hold) =
-        held_persistent_source(false, false);
+    let (tx, mut source, shutdown, hold_retired, drop_rx) = held_persistent_source();
     fill_retirement_storage_for_reaper(&tx, &mut source);
     let source_thread = std::thread::current().id();
     let (allocation_count, deallocation_count) = allocations_and_deallocations(|| {

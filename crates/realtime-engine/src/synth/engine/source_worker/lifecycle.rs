@@ -1,316 +1,164 @@
-mod owner_routing;
-mod startup;
+use super::super::routing_tree::worker::RoutingTreeOutputBlock;
 use super::super::source_worker_health::{SourceWorkerHealth, SourceWorkerHealthState};
-use super::super::source_worker_protocol::SourceWorkerRetirementError;
-use super::super::source_worker_retirement::{SourceWorkerCloseState, SourceWorkerRetirement};
-pub(in crate::synth::engine) use super::owner::{CompletedEnvelope, OwnerEnvelope, WorkerExit};
-use crossbeam_channel::{Receiver, Sender};
-use owner_routing::{route_completion, route_owner};
-#[cfg(any(test, feature = "test-support"))]
-use std::sync::atomic::AtomicBool;
-use std::sync::atomic::{AtomicU64, Ordering};
+use super::super::source_worker_load::SourceWorkerLoad;
+use super::super::source_worker_protocol::{
+    SourceWorkerSetupError, SourceWorkerShutdown, SourceWorkerStartHook,
+};
+pub(in crate::synth::engine) use super::owner::{CompletedEnvelope, OwnerEnvelope};
+use super::{SourceWorkerRuntime, SOURCE_WORKER_COUNT};
+use crossbeam_channel::{bounded, Receiver, Sender};
 use std::sync::Arc;
-use std::thread;
-use std::time::Duration;
+use std::thread::JoinHandle;
 
-pub(super) mod worker;
-#[cfg(test)]
-use worker::ReverseCompletionState;
-use worker::SourceWorkerSlot;
-pub(super) const SOURCE_WORKER_COUNT: usize = 2;
-pub(super) const SOURCE_WORKER_CHANNEL_CAPACITY: usize = 1;
-pub(super) const SOURCE_WORKER_MAILBOX_CAPACITY: usize = 1;
-
-static NEXT_SOURCE_WORKER_GENERATION: AtomicU64 = AtomicU64::new(1);
-
+mod worker;
 #[cfg(any(test, feature = "test-support"))]
-pub use super::observer::SourceWorkerOwnerIdentity;
+pub(super) use worker::WorkerTestControls;
 
+/// Joins the two worker threads and frees what they own, off the audio thread. The workers end
+/// once the runtime, which sends them their work, is dropped.
 pub struct SourceWorkerLifecycle {
-    pub(super) workers: [SourceWorkerSlot; SOURCE_WORKER_COUNT],
-    pub(super) prewarmed: bool,
-    pub(super) home_txs: [Sender<OwnerEnvelope>; SOURCE_WORKER_COUNT],
-    pub(super) home_rxs: [Receiver<OwnerEnvelope>; SOURCE_WORKER_COUNT],
-    pub(super) fault_txs: [Sender<OwnerEnvelope>; SOURCE_WORKER_COUNT],
-    pub(super) fault_rxs: [Receiver<OwnerEnvelope>; SOURCE_WORKER_COUNT],
-    pub(super) completion_rxs: [Receiver<CompletedEnvelope>; SOURCE_WORKER_COUNT],
-    pub(super) runtime_close: Arc<SourceWorkerCloseState>,
-    pub(super) health: Arc<SourceWorkerHealthState>,
+    joins: [Option<JoinHandle<Option<OwnerEnvelope>>>; SOURCE_WORKER_COUNT],
+    done_rxs: [Receiver<CompletedEnvelope>; SOURCE_WORKER_COUNT],
+    home_rxs: [Receiver<OwnerEnvelope>; SOURCE_WORKER_COUNT],
+    fault_rxs: [Receiver<OwnerEnvelope>; SOURCE_WORKER_COUNT],
     #[cfg(any(test, feature = "test-support"))]
-    pub(super) destroyed_owner_identities: [Option<SourceWorkerOwnerIdentity>; SOURCE_WORKER_COUNT],
-    #[cfg(test)]
-    reverse_completion: Arc<ReverseCompletionState>,
+    test_controls: [Arc<WorkerTestControls>; SOURCE_WORKER_COUNT],
 }
 
 impl SourceWorkerLifecycle {
-    pub(in crate::synth::engine) fn runtime_generation(&self) -> u64 {
-        self.runtime_close.generation
-    }
-
-    pub(in crate::synth::engine) fn seed_home(
-        &mut self,
-        owners: [OwnerEnvelope; SOURCE_WORKER_COUNT],
-    ) -> bool {
-        let mut seeded = true;
-        for owner in owners {
-            let parity = owner.parity;
-            if let Err(error) = self.home_txs[parity].try_send(owner) {
-                seeded = false;
-                self.health.latch(SourceWorkerHealth::CompletionFailed);
-                if let Some(owner) = route_owner(
-                    error.into_inner(),
-                    &self.home_txs,
-                    &self.fault_txs,
-                    &self.health,
-                    true,
-                    parity,
-                ) {
-                    self.finish_owner(owner);
-                }
+    /// Starts both workers and waits until the start hook has scheduled them.
+    pub(in crate::synth::engine) fn start(
+        start_hook: Option<SourceWorkerStartHook>,
+        sample_rate: u32,
+        lookahead_frames: usize,
+    ) -> Result<(Self, SourceWorkerRuntime), SourceWorkerSetupError> {
+        let (work_txs, work_rxs) = mailboxes();
+        let (done_txs, done_rxs) = mailboxes();
+        let (home_txs, home_rxs) = mailboxes();
+        let (fault_txs, fault_rxs) = mailboxes();
+        let (ready_txs, ready_rxs) = mailboxes();
+        #[cfg(any(test, feature = "test-support"))]
+        let test_controls = WorkerTestControls::for_both_workers();
+        let mut lifecycle = Self {
+            joins: [None, None],
+            done_rxs: done_rxs.clone(),
+            home_rxs: home_rxs.clone(),
+            fault_rxs,
+            #[cfg(any(test, feature = "test-support"))]
+            test_controls: test_controls.clone(),
+        };
+        let runtime = SourceWorkerRuntime {
+            work_txs,
+            done_rxs,
+            home_txs,
+            home_rxs,
+            fault_txs,
+            #[cfg(any(test, feature = "test-support"))]
+            test_controls,
+            health: Arc::new(SourceWorkerHealthState::new(SourceWorkerHealth::Healthy)),
+            next_sequence: 0,
+            expected_stamp: None,
+            in_flight_mask: 0,
+            completed_mask: 0,
+            sample_rate,
+            lookahead_frames,
+            routing_output_spares: std::array::from_fn(|_| RoutingTreeOutputBlock::new()),
+            routing_output_stamp: None,
+            routing_output_ready: false,
+            routing_tree_reprime_pending: false,
+            routing_absolute_deadline: None,
+            #[cfg(any(test, feature = "test-support"))]
+            routing_tree_probe: None,
+            load: SourceWorkerLoad::new(lookahead_frames, sample_rate),
+            quantum_busy_ns: [0; SOURCE_WORKER_COUNT],
+            #[cfg(any(test, feature = "test-support"))]
+            deadline_override: None,
+        };
+        let channels = work_rxs.into_iter().zip(done_txs).zip(ready_txs);
+        for (parity, ((work_rx, done_tx), ready_tx)) in channels.enumerate() {
+            lifecycle.joins[parity] = Some(worker::spawn(
+                parity,
+                work_rx,
+                done_tx,
+                ready_tx,
+                start_hook,
+                #[cfg(any(test, feature = "test-support"))]
+                Arc::clone(&lifecycle.test_controls[parity]),
+            )?);
+        }
+        for ready_rx in ready_rxs {
+            if let Err(error) = ready_rx
+                .recv()
+                .unwrap_or(Err(SourceWorkerSetupError::PrewarmFailed))
+            {
+                drop(runtime);
+                lifecycle.shutdown();
+                return Err(error);
             }
         }
-        seeded
+        Ok((lifecycle, runtime))
     }
 
-    pub fn shutdown(
-        self,
-        retirement: SourceWorkerRetirement,
-    ) -> super::super::source_worker_protocol::SourceWorkerShutdown {
-        let retirement_error = self.validate_retirement(&retirement).err();
-        if retirement_error.is_some() {
-            self.runtime_close.closed.store(true, Ordering::Release);
-        }
-        self.shutdown_report(retirement_error)
-    }
-
-    pub fn validate_retirement(
-        &self,
-        retirement: &SourceWorkerRetirement,
-    ) -> Result<(), SourceWorkerRetirementError> {
-        let Some(close) = retirement.close.upgrade() else {
-            return Err(SourceWorkerRetirementError::CloseStateUnavailable);
-        };
-        if !Arc::ptr_eq(&self.runtime_close, &close) {
-            return Err(SourceWorkerRetirementError::CloseStateMismatch);
-        }
-        if retirement.generation != self.runtime_close.generation {
-            return Err(SourceWorkerRetirementError::GenerationMismatch {
-                expected: self.runtime_close.generation,
-                actual: retirement.generation,
-            });
-        }
-        if !close.closed.load(Ordering::Acquire) {
-            return Err(SourceWorkerRetirementError::RuntimeStillOpen);
-        }
-        Ok(())
-    }
-
-    pub fn shutdown_after_runtime_drop(
-        self,
-    ) -> super::super::source_worker_protocol::SourceWorkerShutdown {
-        let retirement_error = if self.runtime_close.closed.load(Ordering::Acquire) {
-            None
-        } else {
-            Some(SourceWorkerRetirementError::RuntimeStillOpen)
-        };
-        self.runtime_close.closed.store(true, Ordering::Release);
-        self.shutdown_report(retirement_error)
-    }
-
-    pub fn shutdown_after_retirement_error(
-        self,
-        error: SourceWorkerRetirementError,
-    ) -> super::super::source_worker_protocol::SourceWorkerShutdown {
-        self.runtime_close.closed.store(true, Ordering::Release);
-        self.shutdown_report(Some(error))
-    }
-
-    fn shutdown_report(
-        mut self,
-        retirement_error: Option<SourceWorkerRetirementError>,
-    ) -> super::super::source_worker_protocol::SourceWorkerShutdown {
-        let joined_workers = self.shutdown_inner();
-        let shutdown = super::super::source_worker_protocol::SourceWorkerShutdown {
-            joined_workers,
-            retirement_error,
-            #[cfg(any(test, feature = "test-support"))]
-            destroyed_owner_count: self.destroyed_owner_identities.iter().flatten().count(),
-            #[cfg(any(test, feature = "test-support"))]
-            destroyed_owner_identities: self.destroyed_owner_identities,
-        };
+    pub fn shutdown(mut self) -> SourceWorkerShutdown {
+        let shutdown = self.join_workers_and_free_owners();
         #[cfg(any(test, feature = "test-support"))]
         super::observer::notify_shutdown_probe(&shutdown);
         shutdown
     }
 
-    pub fn mark_runtime_closed(&self) {
-        self.runtime_close.closed.store(true, Ordering::Release);
-    }
-
-    fn shutdown_inner(&mut self) -> usize {
-        for worker in &mut self.workers {
-            worker.work_tx.take();
-            worker.done_tx.take();
-        }
-        let mut joined = 0;
-        let mut unsent_completions: [Option<CompletedEnvelope>; SOURCE_WORKER_COUNT] =
-            std::array::from_fn(|_| None);
-        for (parity, worker) in self.workers.iter_mut().enumerate() {
-            if let Some(join) = worker.join.take() {
-                match join.join() {
-                    Ok(exit) => {
-                        joined += 1;
-                        if let Some(completion) = exit.unsent_completion {
-                            self.health.latch(if completion.worker_exited {
-                                SourceWorkerHealth::WorkerExited
-                            } else {
-                                SourceWorkerHealth::CompletionFailed
-                            });
-                            unsent_completions[parity] = Some(completion);
-                        }
-                    }
-                    Err(_) => {
-                        self.health.latch(SourceWorkerHealth::WorkerExited);
-                    }
-                }
+    fn join_workers_and_free_owners(&mut self) -> SourceWorkerShutdown {
+        let mut joined_workers = 0;
+        let mut unsent_owners = [None, None];
+        for (join, unsent_owner) in self.joins.iter_mut().zip(&mut unsent_owners) {
+            if let Some(Ok(owner)) = join.take().map(JoinHandle::join) {
+                joined_workers += 1;
+                *unsent_owner = owner;
             }
         }
-        for (parity, completion) in unsent_completions
+        let done = self.done_rxs.iter().flat_map(Receiver::try_iter);
+        let home = self.home_rxs.iter().flat_map(Receiver::try_iter);
+        let fault = self.fault_rxs.iter().flat_map(Receiver::try_iter);
+        let destroyed_owner_count = unsent_owners
             .into_iter()
-            .enumerate()
-            .filter_map(|(parity, completion)| completion.map(|completion| (parity, completion)))
-        {
-            if let Some(owner) = route_completion(
-                completion,
-                &self.home_txs,
-                &self.fault_txs,
-                &self.health,
-                parity,
-            ) {
-                self.finish_owner(owner);
-            }
+            .flatten()
+            .chain(done.map(|completion| completion.owner))
+            .chain(home)
+            .chain(fault)
+            .count();
+        SourceWorkerShutdown {
+            joined_workers,
+            destroyed_owner_count,
         }
-        for parity in 0..SOURCE_WORKER_COUNT {
-            while let Ok(completion) = self.completion_rxs[parity].try_recv() {
-                if completion.worker_exited || completion.transport_failed {
-                    self.health.latch(if completion.worker_exited {
-                        SourceWorkerHealth::WorkerExited
-                    } else {
-                        SourceWorkerHealth::CompletionFailed
-                    });
-                }
-                if let Some(owner) = route_completion(
-                    completion,
-                    &self.home_txs,
-                    &self.fault_txs,
-                    &self.health,
-                    parity,
-                ) {
-                    self.finish_owner(owner);
-                }
-            }
-        }
-        for parity in 0..SOURCE_WORKER_COUNT {
-            while let Ok(owner) = self.home_rxs[parity].try_recv() {
-                self.finish_owner(owner);
-            }
-            while let Ok(owner) = self.fault_rxs[parity].try_recv() {
-                self.finish_owner(owner);
-            }
-        }
-        joined
-    }
-
-    fn finish_owner(&mut self, owner: OwnerEnvelope) {
-        #[cfg(any(test, feature = "test-support"))]
-        let identity = super::observer::owner_identity(&owner);
-        #[cfg(any(test, feature = "test-support"))]
-        if let Some(slot) = self
-            .destroyed_owner_identities
-            .iter_mut()
-            .find(|slot| slot.is_none())
-        {
-            *slot = Some(identity);
-        }
-        drop(owner);
-    }
-
-    #[cfg(any(test, feature = "test-support"))]
-    pub fn hold_control_for_test(
-        &self,
-    ) -> super::super::source_worker_retirement::SourceWorkerHoldControl {
-        super::super::source_worker_retirement::SourceWorkerHoldControl::new(
-            self.workers
-                .each_ref()
-                .map(|worker| Arc::clone(&worker.hold_before_receive)),
-        )
     }
 
     #[cfg(any(test, feature = "test-support"))]
     pub fn set_panic_on_job_for_test(&self, parity: usize) {
-        self.workers[parity]
-            .panic_on_job
-            .store(true, Ordering::Release);
+        self.test_controls[parity].panic_on_next_job();
     }
 
     #[cfg(test)]
     pub(crate) fn set_reverse_completion_for_test(&self, enabled: bool) {
-        self.reverse_completion
-            .parity_one_done
-            .store(false, Ordering::Release);
-        self.reverse_completion
-            .completion_order
-            .lock()
-            .expect("reverse completion observation lock")
-            .clear();
-        self.reverse_completion
-            .enabled
-            .store(enabled, Ordering::Release);
+        self.test_controls[0].reverse_completion.set(enabled);
     }
 
     #[cfg(test)]
     pub(crate) fn take_reverse_completion_order_for_test(&self) -> Vec<usize> {
-        std::mem::take(
-            &mut *self
-                .reverse_completion
-                .completion_order
-                .lock()
-                .expect("reverse completion observation lock"),
-        )
-    }
-
-    #[cfg(any(test, feature = "test-support"))]
-    pub(super) fn worker_pause_controls_for_test(&self) -> [Arc<AtomicBool>; SOURCE_WORKER_COUNT] {
-        self.workers
-            .each_ref()
-            .map(|worker| Arc::clone(&worker.pause))
-    }
-
-    #[cfg(any(test, feature = "test-support"))]
-    pub(super) fn worker_pause_entry_controls_for_test(
-        &self,
-    ) -> [Arc<AtomicBool>; SOURCE_WORKER_COUNT] {
-        self.workers
-            .each_ref()
-            .map(|worker| Arc::clone(&worker.pause_entered))
+        self.test_controls[0].reverse_completion.take_order()
     }
 }
 
 impl Drop for SourceWorkerLifecycle {
     fn drop(&mut self) {
-        while !self.runtime_close.closed.load(Ordering::Acquire) {
-            thread::park_timeout(Duration::from_millis(1));
-        }
-        self.shutdown_inner();
+        self.join_workers_and_free_owners();
     }
 }
 
-#[cfg(test)]
-pub(super) fn owner_for_test(parity: usize) -> OwnerEnvelope {
-    OwnerEnvelope {
-        runtime_generation: 1,
-        parity,
-        bus_carriers: std::array::from_fn(|_| None),
-        routing_tree: None,
-    }
+type Mailboxes<T> = (
+    [Sender<T>; SOURCE_WORKER_COUNT],
+    [Receiver<T>; SOURCE_WORKER_COUNT],
+);
+
+fn mailboxes<T>() -> Mailboxes<T> {
+    let [(first_tx, first_rx), (second_tx, second_rx)] = std::array::from_fn(|_| bounded(1));
+    ([first_tx, second_tx], [first_rx, second_rx])
 }

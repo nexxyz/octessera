@@ -32,54 +32,6 @@ impl RoutingTreeSourceBank {
         })
     }
 
-    pub(super) fn split_for_assignment(
-        &mut self,
-        assignment: &RoutingTreeAssignment,
-    ) -> Option<[Box<Self>; 2]> {
-        for voice in self.synth.iter().filter(|voice| voice.active) {
-            assignment.worker_for_slot(voice.instrument_slot as usize)?;
-        }
-        for voice in self.sample.iter().filter(|voice| voice.active) {
-            assignment.worker_for_slot(voice.instrument_slot as usize)?;
-        }
-        let mut banks = [Self::empty(), Self::empty()];
-        for lane in 0..SYNTH_VOICE_LANE_CAPACITY {
-            if !self.synth[lane].active {
-                continue;
-            }
-            let slot = self.synth[lane].instrument_slot as usize;
-            let worker = assignment
-                .worker_for_slot(slot)
-                .expect("validated instrument worker");
-            let voice = std::mem::replace(&mut self.synth[lane], Voice::off());
-            if banks[worker].synth[lane].active {
-                return None;
-            }
-            banks[worker].synth[lane] = voice;
-            banks[worker].rings[lane] = self.rings[lane].take();
-        }
-        for lane in 0..SYNTH_VOICE_LANE_CAPACITY {
-            if let Some(ring) = self.rings[lane].take() {
-                banks[0].rings[lane] = Some(ring);
-            }
-        }
-        for lane in 0..SAMPLE_VOICE_LANE_CAPACITY {
-            if !self.sample[lane].active {
-                continue;
-            }
-            let slot = self.sample[lane].instrument_slot as usize;
-            let worker = assignment
-                .worker_for_slot(slot)
-                .expect("validated instrument worker");
-            let voice = std::mem::replace(&mut self.sample[lane], SampleVoice::off());
-            if banks[worker].sample[lane].active {
-                return None;
-            }
-            banks[worker].sample[lane] = voice;
-        }
-        Some(banks)
-    }
-
     /// Moves `other`'s voices and rings here. A finished sample voice left in `other` hands its
     /// buffer to `retired`, so the audio thread never drops it and it does not stay pinned there.
     pub(super) fn merge_from(

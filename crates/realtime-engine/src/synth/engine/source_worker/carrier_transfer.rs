@@ -6,12 +6,7 @@ use super::lease::OwnerLease;
 use super::lifecycle::OwnerEnvelope;
 use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
 
-pub(in crate::synth::engine) use super::carrier_transfer_bus::{
-    restore_bus_carriers_to_engine, take_bus_carriers,
-};
-
 struct OwnerReturnData {
-    generation: u64,
     parity: usize,
     routing_tree: Option<super::super::routing_tree::worker::RoutingTreeOwnerData>,
 }
@@ -57,12 +52,7 @@ fn with_both_source_owners_inner<R>(
         first.restore_owner(first_owner);
         return Err(());
     };
-    if !valid_owner_pair(
-        engine,
-        &first_owner,
-        &second_owner,
-        first_owner.runtime_generation,
-    ) {
+    if !valid_owner_pair(engine, &first_owner, &second_owner) {
         first.restore_owner(first_owner);
         second.restore_owner(second_owner);
         return Err(());
@@ -94,13 +84,11 @@ fn with_both_source_owners_inner<R>(
     }
     let OwnerEnvelope {
         parity: first_parity,
-        runtime_generation: first_generation,
         bus_carriers: first_carriers,
         routing_tree: mut first_routing_tree,
     } = first_owner;
     let OwnerEnvelope {
         parity: second_parity,
-        runtime_generation: second_generation,
         bus_carriers: second_carriers,
         routing_tree: mut second_routing_tree,
     } = second_owner;
@@ -136,12 +124,10 @@ fn with_both_source_owners_inner<R>(
         (result, carriers)
     }));
     let first_data = OwnerReturnData {
-        generation: first_generation,
         parity: first_parity,
         routing_tree: first_routing_tree,
     };
     let second_data = OwnerReturnData {
-        generation: second_generation,
         parity: second_parity,
         routing_tree: second_routing_tree,
     };
@@ -163,16 +149,9 @@ fn with_both_source_owners_inner<R>(
     }
 }
 
-fn valid_owner_pair(
-    engine: &SynthEngine,
-    first: &OwnerEnvelope,
-    second: &OwnerEnvelope,
-    runtime_generation: u64,
-) -> bool {
+fn valid_owner_pair(engine: &SynthEngine, first: &OwnerEnvelope, second: &OwnerEnvelope) -> bool {
     first.parity == 0
         && second.parity == 1
-        && first.runtime_generation == runtime_generation
-        && second.runtime_generation == runtime_generation
         && source_voices_away(engine)
         && engine.bus_mix.chains.is_empty()
         && engine.bus_mix.pan_pos.len() <= super::super::super::types::BUS_COUNT
@@ -285,13 +264,11 @@ fn restore_owner_pair(
         }
     }
     first.restore_owner(OwnerEnvelope {
-        runtime_generation: first_data.generation,
         parity: first_data.parity,
         bus_carriers: first_carriers,
         routing_tree: first_data.routing_tree,
     });
     second.restore_owner(OwnerEnvelope {
-        runtime_generation: second_data.generation,
         parity: second_data.parity,
         bus_carriers: second_carriers,
         routing_tree: second_data.routing_tree,
