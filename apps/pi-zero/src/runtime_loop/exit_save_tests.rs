@@ -319,7 +319,7 @@ fn a_lost_audio_stream_writes_the_coalesced_autosave_before_the_loop_fails() {
         mut adapter,
     } = edited_store("octessera-exit-save-lost-stream");
     let (seesaw_tx, _seesaw_rx) = mpsc::channel();
-    let worker = RenderWorker::spawn(HardwareRenderTargets {
+    let worker = RenderWorker::spawn_for_test(HardwareRenderTargets {
         oled: crate::render::test_oled_output::fake_oled_output(),
         seesaw_tx,
         oled_handoff: None,

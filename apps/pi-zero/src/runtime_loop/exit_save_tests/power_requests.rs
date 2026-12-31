@@ -28,7 +28,7 @@ fn press_turn_press(store: &mut EditedStore, key: &str, delta: i32) {
 /// board gets its power command.
 fn run_power(store: &mut EditedStore, action: PowerAction) -> Option<Value> {
     let (seesaw_tx, _seesaw_rx) = mpsc::channel();
-    let worker = RenderWorker::spawn(HardwareRenderTargets {
+    let worker = RenderWorker::spawn_for_test(HardwareRenderTargets {
         oled: crate::render::test_oled_output::fake_oled_output(),
         seesaw_tx,
         oled_handoff: None,
