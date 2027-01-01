@@ -105,7 +105,8 @@ Build
   through the native runtime, and returns focus to the layer's `Beh.` menu row. The selector opens on
   the active behavior's category, and the category on the behavior. Only the affected Build
   layer menu rows refresh; the full menu tree is not rebuilt.
-- Each behavior has a play style that Link reads when the behavior is picked (menu or binding):
+- Each behavior says itself whether its layer starts with a scan line and whether Note Preview may
+  play its presses, and a pick (menu or binding) sets Link from that:
   grid sequencers (sequencer, euclid, polyrhythm, breaks, clave, groove, contour, cadence) set the
   layer to scan columns with Note Preview on; keys, looper and none, and the games pong and
   blockout, play directly with Note Preview off; every other behavior plays directly with Note

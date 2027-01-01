@@ -2247,7 +2247,7 @@ since before the press, so a tile that ends where it started plays no On or Off 
 Looper step's recorded press does; a scanning layer plays only its line. A
 step's or press's modulation lands after its notes, on every layer alike, and one that starts no
 note moves no X/Y or Intensity Slot. Picking a behavior
-sets Scan Mode and Note Preview from its play style; see
+sets Scan Mode and Note Preview as the behavior answers; see
 [Link > Events and scanning](menu-tree/link.md#events-and-scanning).
 On, Hold and Off and every live press carry their tile's intensity, 0..127, as its behavior shows
 it when the event is made (96 where the behavior gives none), so no trigger kind carries an accent

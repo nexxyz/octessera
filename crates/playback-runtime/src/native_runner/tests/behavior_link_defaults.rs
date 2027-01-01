@@ -1,15 +1,16 @@
-//! Picking a behavior sets the layer's Scan Mode and Note Preview from the behavior's play style;
+//! Picking a behavior sets the layer's Scan Mode and Note Preview as the behavior answers;
 //! both stay as edited until the next pick, and a patch load keeps what the patch saved.
 
 use super::*;
-use platform_core::{behavior_catalog, PlayStyle};
+use platform_core::{behavior_catalog, NativeBehavior};
 
-fn expected(style: PlayStyle) -> (ScanMode, bool) {
-    match style {
-        PlayStyle::GridSequencer => (ScanMode::Scanning, true),
-        PlayStyle::Generative => (ScanMode::None, true),
-        PlayStyle::ImmediatePlay | PlayStyle::Game => (ScanMode::None, false),
-    }
+fn expected(behavior: NativeBehavior) -> (ScanMode, bool) {
+    let scan_mode = if behavior.scans_from_start() {
+        ScanMode::Scanning
+    } else {
+        ScanMode::None
+    };
+    (scan_mode, behavior.previews_presses())
 }
 
 fn link_of(runner: &NativeRunner, layer: usize) -> (ScanMode, bool) {
@@ -18,7 +19,7 @@ fn link_of(runner: &NativeRunner, layer: usize) -> (ScanMode, bool) {
 }
 
 #[test]
-fn every_behavior_pick_sets_its_play_styles_scan_mode_and_note_preview() {
+fn every_behavior_pick_sets_its_scan_mode_and_note_preview() {
     for entry in behavior_catalog() {
         let behavior = platform_core::get_native_behavior(entry.id).unwrap();
         let start = if entry.id == "life" { "keys" } else { "life" };
@@ -38,7 +39,7 @@ fn every_behavior_pick_sets_its_play_styles_scan_mode_and_note_preview() {
             );
             assert_eq!(
                 link_of(&runner, layer),
-                expected(behavior.play_style()),
+                expected(behavior),
                 "{} on layer {layer}",
                 entry.id
             );

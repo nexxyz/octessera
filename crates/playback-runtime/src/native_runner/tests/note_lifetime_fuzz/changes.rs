@@ -261,7 +261,7 @@ impl Run {
                 &format!("{prefix}.arp.gatePct"),
                 json!(20 + rng.below(80)),
             ),
-            // A behavior pick takes its play style's Link setup, and back on Keys the grid starts
+            // A behavior pick takes the Link setup it answers, and back on Keys the grid starts
             // dark.
             14 if layer < KEYS_LAYERS => {
                 runner.select_layer_behavior(layer, "sequencer").unwrap();

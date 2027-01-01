@@ -6,7 +6,7 @@ use crate::behavior::{
 use crate::behaviors::native_impl::config_items::{action_item, number_item};
 use crate::behaviors::native_impl::grid_transitions::{trigger_types_from_tiles, TILE_COUNT};
 use crate::behaviors::native_impl::tile_strength::default_intensities;
-use crate::behaviors::{BehaviorWorld, KeptAtRestart, LitTile, PlayStyle};
+use crate::behaviors::{BehaviorWorld, KeptAtRestart, LitTile};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -96,10 +96,6 @@ pub enum LooperEventKind {
 }
 
 impl BehaviorWorld for LooperState {
-    fn play_style() -> PlayStyle {
-        PlayStyle::ImmediatePlay
-    }
-
     fn previews_presses() -> bool {
         false
     }

@@ -15,9 +15,7 @@ use crate::behaviors::native_impl::config_items::{
 };
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::{array_items, number_field, tile_flags};
-use crate::behaviors::{
-    BehaviorWorld, KeptAtRestart, LitTile, Pages, PlayStyle, PAGE_X, PAGE_Y, PREPARE,
-};
+use crate::behaviors::{BehaviorWorld, KeptAtRestart, LitTile, Pages, PAGE_X, PAGE_Y, PREPARE};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use levels::{all_default, fitted, LevelRows, MED, OFF};
 use pages::{next_page, page_after, store_page, turns_to, StoredPage, MAX_PAGES_PER_AXIS};
@@ -89,8 +87,8 @@ fn while_paged(
 }
 
 impl BehaviorWorld for SequencerState {
-    fn play_style() -> PlayStyle {
-        PlayStyle::GridSequencer
+    fn scans_from_start() -> bool {
+        true
     }
 
     fn lit_tile() -> LitTile {

@@ -6,7 +6,7 @@ use crate::behaviors::native_impl::config_items::enum_item;
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
 use crate::behaviors::native_impl::state_codec::field;
 use crate::behaviors::native_impl::tile_strength::default_intensities;
-use crate::behaviors::{BehaviorWorld, LitTile, PlayStyle};
+use crate::behaviors::{BehaviorWorld, LitTile};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -46,10 +46,6 @@ crate::wire_name_enum! {
 }
 
 impl BehaviorWorld for KeysState {
-    fn play_style() -> PlayStyle {
-        PlayStyle::ImmediatePlay
-    }
-
     fn previews_presses() -> bool {
         false
     }

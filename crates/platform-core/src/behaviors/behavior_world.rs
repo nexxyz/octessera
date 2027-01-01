@@ -1,5 +1,5 @@
 use super::native_impl::state_codec;
-use super::{KeptAtRestart, LitTile, Pages, PlayStyle};
+use super::{KeptAtRestart, LitTile, Pages};
 use crate::behavior::{
     ActionAnswer, BehaviorConfigItem, BehaviorContext, BehaviorRenderModel, DeviceInput,
     GridInteraction, HeardForm, StepPhase,
@@ -29,9 +29,10 @@ pub(crate) trait BehaviorWorld: Sized + Serialize {
         state_codec::serialize(state)
     }
 
-    /// How the behavior is usually played; a layer that picks it takes that style's Link setup.
-    fn play_style() -> PlayStyle {
-        PlayStyle::Generative
+    /// Whether a layer that picks this behavior starts with a scan line over it, as a grid sequencer
+    /// is read; any other plays its own changes.
+    fn scans_from_start() -> bool {
+        false
     }
 
     /// Whether a press strikes its tile as far as the world is concerned, which Note Preview may then

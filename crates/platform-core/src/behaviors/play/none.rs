@@ -1,6 +1,6 @@
 use crate::behavior::{BehaviorContext, BehaviorRenderModel, DeviceInput};
 use crate::behaviors::native_impl::grid_transitions::TILE_COUNT;
-use crate::behaviors::{BehaviorWorld, LitTile, PlayStyle};
+use crate::behaviors::{BehaviorWorld, LitTile};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -10,10 +10,6 @@ pub struct NoneState {
 }
 
 impl BehaviorWorld for NoneState {
-    fn play_style() -> PlayStyle {
-        PlayStyle::ImmediatePlay
-    }
-
     fn previews_presses() -> bool {
         false
     }

@@ -14,7 +14,7 @@ use super::{
     ArpMode, NativeLayer, NativeLinkLayer, NativeRunner, ScanAxis, ScanDirection, ScanLanes,
     ScanMapping, ScanMode, TriggerAction, TriggerProbabilityMode,
 };
-use platform_core::{NativeBehavior, PlayStyle};
+use platform_core::NativeBehavior;
 
 /// What of a layer's Link decides where its presses and releases go; cheap to copy before an
 /// edit.
@@ -186,10 +186,9 @@ impl NativeRunner {
         })
     }
 
-    /// A layer that picks `behavior` takes its play style's scan setup and Note Preview: a grid
-    /// sequencer scans with a line moving left to right and previews presses, a generative world
-    /// plays directly and previews them, immediate play and games play directly and leave a press
-    /// to the behavior; Scan Dir starts forward. All stay editable until the next behavior pick;
+    /// A layer that picks `behavior` takes the scan setup and Note Preview the behavior answers: one
+    /// that scans from the start gets a line moving left to right, any other plays directly, and
+    /// Note Preview is on where the behavior lets it play presses; Scan Dir starts forward. All stay editable until the next behavior pick;
     /// a patch load keeps the saved values.
     pub(super) fn apply_behavior_link_defaults(&mut self, index: usize, behavior: NativeBehavior) {
         let Some(layer) = self.layers.get_mut(index) else {
@@ -198,8 +197,7 @@ impl NativeRunner {
         let before = LinkRouting::of(layer);
         layer.waiting_page = None;
         let link = &mut layer.link;
-        let style = behavior.play_style();
-        link.scan_mode = if style == PlayStyle::GridSequencer {
+        link.scan_mode = if behavior.scans_from_start() {
             link.scan_axis = ScanAxis::Columns;
             ScanMode::Scanning
         } else {

@@ -195,7 +195,7 @@ impl Run {
             ] {
                 self.press(at, WANDERER, input);
             }
-            if self.wanderer_plays_a_game() {
+            if !self.wanderer_previews_presses() {
                 let pulses = self.runner.step_pulses_for_layer(WANDERER);
                 for offset in 0..pulses {
                     self.pulse(&format!("{at}b{x}.{offset}"));
@@ -211,10 +211,10 @@ impl Run {
         bent
     }
 
-    /// Whether the wanderer is a game, which plays no press live.
-    fn wanderer_plays_a_game(&self) -> bool {
+    /// Whether the wanderer plays a press live; a game does not.
+    fn wanderer_previews_presses(&self) -> bool {
         let behavior = self.runner.layers[WANDERER].engine.behavior();
-        behavior.play_style() == platform_core::PlayStyle::Game
+        behavior.previews_presses()
     }
 
     /// The wanderer's On row, which plays a tap, on `slot`, as the menu points it.

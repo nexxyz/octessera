@@ -18,7 +18,7 @@ Link
 │   │   ├── Mapping: [continue | repeat]          ← while Sections is above 1; default continue
 │   │   └── Lanes: [poly | mono]                  default poly
 │   ├── Events (group)
-│   │   ├── Note Preview: [on | off]              default on; a behavior pick sets it from the behavior's play style
+│   │   ├── Note Preview: [on | off]              default on; a behavior pick sets it as the behavior answers
 │   │   ├── Tile On Inst / Tile On                ← activate; also what presses and MIDI keys play
 │   │   ├── Stays Inst / Stays On                 ← stable
 │   │   └── Tile Off Inst / Tile Off              ← deactivate
@@ -191,8 +191,8 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   press only changes the grid, and on a direct layer its next step plays what the press changed,
   so a press that turns a sounding tile off still ends its note. A behavior action (Clear Loop,
   Restart Layer) plays what it changed at the next step either way.
-- Picking a behavior, from the menu or a binding, sets Scan Mode, Scan Dir and Note Preview from
-  the behavior's play style: a grid sequencer (Sequencer, Euclid, Polyrhythm, Breaks, Clave,
+- Picking a behavior, from the menu or a binding, sets Scan Mode, Scan Dir and Note Preview as
+  the behavior itself answers: a grid sequencer (Sequencer, Euclid, Polyrhythm, Breaks, Clave,
   Groove, Contour, Cadence) scans with Scan Axis `columns`, the line moving left to right, Note
   Preview on (only a grid sequencer's pick sets Scan Axis); Keys, Looper and None, and the games
   Pong and Blockout, play directly with Note Preview off;

@@ -4,7 +4,7 @@ use super::pattern_music::{
     pattern_render_model, pattern_save,
 };
 use super::{cellular, fields, games, geometry, growth, listening, motion};
-use super::{play, BehaviorWorld, KeptAtRestart, LitTile, Pages, PatternBehaviorState, PlayStyle};
+use super::{play, BehaviorWorld, KeptAtRestart, LitTile, Pages, PatternBehaviorState};
 use crate::behavior::{
     ActionAnswer, BehaviorConfigItem, BehaviorConfigItemType, BehaviorContext, BehaviorRenderModel,
     DeviceInput, GridInteraction, HeardForm, StepPhase,
@@ -13,13 +13,14 @@ use serde_json::Value;
 
 /// Registers every native behavior once. A world row names the behavior, its saved id, its Build
 /// menu label and category, and the state type that implements `BehaviorWorld`; a pattern row
-/// names a pattern-music behavior and its `PlayStyle`, and shares `PatternBehaviorState`. Row order
+/// names a pattern-music behavior and whether it scans from the start, and shares
+/// `PatternBehaviorState`. Row order
 /// is the registry order of `NativeBehavior::ALL`; the Build menu order lives in `catalog.rs`.
 macro_rules! native_behaviors {
     (
         worlds { $($world:ident($id:literal, $label:literal, $category:literal, $state:ty),)* }
         patterns {
-            $($pattern:ident($p_id:literal, $p_label:literal, $p_category:literal, $style:ident),)*
+            $($pattern:ident($p_id:literal, $p_label:literal, $p_category:literal, $scans:literal),)*
         }
     ) => {
         #[derive(Clone, Debug, PartialEq)]
@@ -64,11 +65,11 @@ macro_rules! native_behaviors {
                 matches!(self, $(NativeBehavior::$pattern)|*)
             }
 
-            /// How the behavior is usually played; see `BehaviorWorld`.
-            pub fn play_style(self) -> PlayStyle {
+            /// Whether a layer that picks it starts with a scan line over it; see `BehaviorWorld`.
+            pub fn scans_from_start(self) -> bool {
                 match self {
-                    $(Self::$world => <$state>::play_style(),)*
-                    $(Self::$pattern => PlayStyle::$style,)*
+                    $(Self::$world => <$state>::scans_from_start(),)*
+                    $(Self::$pattern => $scans,)*
                 }
             }
 
@@ -347,20 +348,20 @@ native_behaviors! {
         Waveform("waveform", "waveform", "listening", listening::ListeningState<listening::Waveform>),
     }
     patterns {
-        Weave("weave", "weave", "play", Generative),
-        Polyrhythm("polyrhythm", "polyrhythm", "rhythm", GridSequencer),
-        Breaks("breaks", "breaks", "rhythm", GridSequencer),
-        Fills("fills", "fills", "rhythm", Generative),
-        Clave("clave", "clave", "rhythm", GridSequencer),
-        Groove("groove", "groove", "rhythm", GridSequencer),
-        Euclid("euclid", "euclid", "rhythm", GridSequencer),
-        Ostinato("ostinato", "ostinato", "musical", Generative),
-        Motif("motif", "motif", "musical", Generative),
-        Canon("canon", "canon", "musical", Generative),
-        Chords("chords", "chords", "musical", Generative),
-        Contour("contour", "contour", "musical", GridSequencer),
-        Cadence("cadence", "cadence", "musical", GridSequencer),
-        Phrase("phrase", "phrase", "musical", Generative),
+        Weave("weave", "weave", "play", false),
+        Polyrhythm("polyrhythm", "polyrhythm", "rhythm", true),
+        Breaks("breaks", "breaks", "rhythm", true),
+        Fills("fills", "fills", "rhythm", false),
+        Clave("clave", "clave", "rhythm", true),
+        Groove("groove", "groove", "rhythm", true),
+        Euclid("euclid", "euclid", "rhythm", true),
+        Ostinato("ostinato", "ostinato", "musical", false),
+        Motif("motif", "motif", "musical", false),
+        Canon("canon", "canon", "musical", false),
+        Chords("chords", "chords", "musical", false),
+        Contour("contour", "contour", "musical", true),
+        Cadence("cadence", "cadence", "musical", true),
+        Phrase("phrase", "phrase", "musical", false),
     }
 }
 

@@ -1,17 +1,6 @@
 use super::NativeBehavior;
 use serde_json::Value;
 
-/// How a behavior is usually played: a grid sequencer is read by a line moving across it, a
-/// generative world plays its own changes, and the immediate-play behaviors and games are played
-/// by hand.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum PlayStyle {
-    GridSequencer,
-    Generative,
-    ImmediatePlay,
-    Game,
-}
-
 /// What a behavior says at a step of a tile that was lit and still is, or is again.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum LitTile {

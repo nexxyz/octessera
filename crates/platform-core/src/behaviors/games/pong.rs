@@ -12,7 +12,7 @@ use crate::behaviors::native_impl::state_codec::{
     capped_field, field, number_field, option_field, read_field,
 };
 use crate::behaviors::native_impl::tile_strength::loudest_on_tile;
-use crate::behaviors::{BehaviorWorld, LitTile, PlayStyle};
+use crate::behaviors::{BehaviorWorld, LitTile};
 use crate::grid::{grid_index, GRID_HEIGHT, GRID_WIDTH};
 use crate::palette::{BEHAVIOR_DIM_GREEN, BLACK, WHITE, YELLOW};
 use rand::Rng;
@@ -53,10 +53,6 @@ pub struct PongState {
 }
 
 impl BehaviorWorld for PongState {
-    fn play_style() -> PlayStyle {
-        PlayStyle::Game
-    }
-
     fn previews_presses() -> bool {
         false
     }

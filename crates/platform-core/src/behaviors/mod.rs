@@ -51,8 +51,8 @@ mod tile_intensity_tests;
 #[cfg(test)]
 mod unreadable_fields_tests;
 
+pub use behavior_config::KeptAtRestart;
 pub(crate) use behavior_config::LitTile;
-pub use behavior_config::{KeptAtRestart, PlayStyle};
 use behavior_world::{interval_due, BehaviorWorld};
 pub use catalog::{behavior_catalog, behavior_categories, BehaviorCatalogEntry, BehaviorCategory};
 pub use native_behavior::{
