@@ -1,4 +1,4 @@
-use crate::native_menu::{curved_edit_value, NativeMenuValue};
+use crate::native_menu::{turn_value, NativeMenuValue};
 
 use super::{NativeRunner, Value};
 
@@ -73,30 +73,18 @@ pub(super) fn parse_generated_value(value: &str) -> Value {
 
 /// An off-menu row's value one detent on, as its row would turn, and whether that changed it.
 pub(super) fn turned_value(
-    value: NativeMenuValue,
+    mut value: NativeMenuValue,
     delta: i8,
     coarse: bool,
 ) -> Option<(String, bool)> {
-    match value {
-        NativeMenuValue::Enum { options, selected } => {
-            let next = turn_index(selected, options.len(), delta)?;
-            Some((options.get(next)?.clone(), next != selected))
-        }
-        NativeMenuValue::Number {
-            value,
-            min,
-            max,
-            step,
-            curve,
-        } => {
-            let next = curved_edit_value(value, (min, max, step), curve, delta, coarse);
-            Some((next.to_string(), next != value))
-        }
-        NativeMenuValue::Bool { value } => Some(((delta > 0).to_string(), (delta > 0) != value)),
-        _ => None,
-    }
-}
-
-fn turn_index(selected: usize, len: usize, delta: i8) -> Option<usize> {
-    (len > 0).then(|| (selected as i32 + i32::from(delta)).clamp(0, len as i32 - 1) as usize)
+    let before = value.clone();
+    turn_value(&mut value, delta, Some(coarse));
+    let changed = value != before;
+    let turned = match value {
+        NativeMenuValue::Enum { options, selected } => options.get(selected)?.clone(),
+        NativeMenuValue::Number { value, .. } => value.to_string(),
+        NativeMenuValue::Bool { value } => value.to_string(),
+        _ => return None,
+    };
+    Some((turned, changed))
 }

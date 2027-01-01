@@ -67,9 +67,10 @@ mod voice;
 
 pub(crate) use bindings::XY_GLIDE_MAX_MS;
 pub(crate) use format::{is_link_instrument_key, item_gauge};
+pub(crate) use model_edit::turn_value;
 #[cfg(test)]
 pub(crate) use numeric_edit::numeric_edit_value;
-pub(crate) use numeric_edit::{curve_fraction, curve_value, curved_edit_value};
+pub(crate) use numeric_edit::{curve_fraction, curve_value};
 pub(crate) use system::HOME_VISUALS;
 pub(crate) use system_io::MIDI_TO_COMPUTER;
 pub(crate) use voice::{

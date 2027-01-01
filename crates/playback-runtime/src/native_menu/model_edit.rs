@@ -36,7 +36,7 @@ impl NativeMenuModel {
 
 /// Turns a setting's value by `delta` detents, a number along its curve when `coarse` says which
 /// steps to take and by its plain step without; `false` for a group or an action.
-pub(super) fn turn_value(value: &mut NativeMenuValue, delta: i8, coarse: Option<bool>) -> bool {
+pub(crate) fn turn_value(value: &mut NativeMenuValue, delta: i8, coarse: Option<bool>) -> bool {
     match value {
         NativeMenuValue::Enum { options, selected } => {
             let max = options.len().saturating_sub(1);
