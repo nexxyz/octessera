@@ -135,7 +135,10 @@ lock_release=$root/lock-release
 flock "$root/lifecycle.lock" sh -c "printf ready > \"\$1\"; while [ -e \"\$1\" ] && [ ! -e \"\$2\" ]; do sleep 0.01; done" \
     sh "$lock_ready" "$lock_release" &
 lock_holder=$!
-while [ ! -e "$lock_ready" ]; do sleep 0.01; done
+while [ ! -e "$lock_ready" ]; do
+    kill -0 "$lock_holder"
+    sleep 0.01
+done
 assert_failed run_storage_action "$root" storage-start "$COMBINED_CONFIG"
 test ! -e "$root/storage.state"
 : > "$lock_release"

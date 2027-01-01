@@ -82,12 +82,16 @@ EOF
 chmod 0755 "$fake"
 pid_file="$work/fake.pid"
 hang_guard_seconds=60
-grep -qF "'sleep 3; kill" "$script"
+watchdog_seconds="$(sed -n "s/.*sh -c 'sleep \([0-9][0-9]*\); kill .*/\1/p" "$script")"
+[[ "$watchdog_seconds" =~ ^[1-5]$ ]] || {
+    echo "The init-premount watchdog must wait one whole number of seconds from 1 to 5, found '$watchdog_seconds'." >&2
+    exit 1
+}
 make_fixture() {
     sed \
         -e "s|/usr/local/bin/octessera-pi|$fake|g" \
         -e "s|/dev/kmsg|$work/kmsg|g" \
-        -e "s|sleep 3; |$2; |" \
+        -e "s|sh -c 'sleep [0-9]*; |sh -c '$2; |" \
         "$script" > "$1"
 }
 fixture="$work/init-premount"
@@ -99,7 +103,8 @@ make_fixture "$idle_watchdog_fixture" ": > $watchdog_started; sleep 600"
 run_case() {
     mode="$1"
     rm -f "$child_file" "$pid_file"
-    FAKE_MODE="$mode" FAKE_CHILD_FILE="$child_file" FAKE_PID_FILE="$pid_file" sh "$fixture"
+    FAKE_MODE="$mode" FAKE_CHILD_FILE="$child_file" FAKE_PID_FILE="$pid_file" \
+        timeout --kill-after=2 "$hang_guard_seconds" sh "$fixture"
 }
 
 wait_for_fixture() {

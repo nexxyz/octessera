@@ -36,7 +36,8 @@ sed \
     -e "s|/dev/kmsg|$work/kmsg|" \
     "$premount_script" > "$script"
 grep -qF "$helper boot-static" "$script" || { echo "The init-premount helper invocation changed; update this test." >&2; exit 1; }
-grep -qF "$initramfs_shell -c \"sleep 5; " "$script" || { echo "The init-premount watchdog invocation changed; update this test." >&2; exit 1; }
+watchdog_seconds="$(sed -n 's/.* -c "sleep \([0-9][0-9]*\); kill .*/\1/p' "$script")"
+[[ "$watchdog_seconds" =~ ^[1-5]$ ]] || { echo "The init-premount watchdog must wait one whole number of seconds from 1 to 5, found '$watchdog_seconds'." >&2; exit 1; }
 
 run_premount() {
     local helper_seconds="$1"
@@ -47,7 +48,7 @@ run_premount() {
     local helper_pid
 
     rm -f "$work/helper.pid" "$work/helper.finished"
-    sed "s|sleep 5; |$watchdog_wait; |" "$script" > "$work/premount-case"
+    sed "s| -c \"sleep [0-9]*; | -c \"$watchdog_wait; |" "$script" > "$work/premount-case"
     set +e
     OCTESSERA_TEST_HELPER_PID="$work/helper.pid" OCTESSERA_TEST_HELPER_SECONDS="$helper_seconds" \
         OCTESSERA_TEST_HELPER_FINISHED="$work/helper.finished" \
