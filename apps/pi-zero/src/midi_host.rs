@@ -22,8 +22,8 @@ pub(crate) trait RuntimeOutputSink: HostAdapter {
 
 /// Realtime bytes, keyboard notes and All Notes Off are handled as they arrive, so a lost
 /// port's All Notes Off lets its keys up before the next port's first key; other Control
-/// Changes keep only the latest value per channel and controller until the next note or All
-/// Notes Off, which they precede as they arrived, or the end of the drain, so a knob sweep cannot
+/// Changes keep only the latest value per channel and controller, and each time the pedal went
+/// down or up, until the next note or All Notes Off, which they precede as they arrived, or the end of the drain, so a knob sweep cannot
 /// crowd clock pulses out of the tick.
 pub(crate) fn drain_midi_messages<A: HostAdapter + RuntimeOutputSink>(
     midi_rx: &crate::runtime_handoff::Receiver<MidiMessage>,

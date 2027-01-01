@@ -1,5 +1,6 @@
-//! Incoming MIDI Control Change messages, kept as the latest value per channel and controller
-//! until the host drains them into runner messages once per runtime tick.
+//! Incoming MIDI Control Change messages, kept as the latest value per channel and controller,
+//! for the pedal each time it went down or up, until the host drains them into runner messages
+//! once per runtime tick.
 
 use crate::protocol::HostMessage;
 
