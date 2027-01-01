@@ -40,7 +40,11 @@ fn runtime(root: &Path) -> (PlaybackRuntime, NativeRunner, PiHostAdapter, AudioK
         playback_runtime::AudioOutputSet::jack(),
         UsbDataRole::Gadget,
     );
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let mut runner = NativeRunner::new(NativeRunnerConfig {
+        host_saves_patches: true,
+        ..NativeRunnerConfig::default()
+    })
+    .unwrap();
     runner.apply_config_payload(payload).unwrap();
     runner.skip_startup_splash();
     let mut playback = PlaybackRuntime::new(RuntimeConfig {

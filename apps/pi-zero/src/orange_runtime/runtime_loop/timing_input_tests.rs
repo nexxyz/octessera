@@ -99,7 +99,11 @@ fn runtime_fixture(aux1_bound: bool) -> RuntimeFixture {
         serde_json::to_vec(&documents.patch).unwrap(),
     )
     .unwrap();
-    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let mut runner = NativeRunner::new(NativeRunnerConfig {
+        host_saves_patches: true,
+        ..NativeRunnerConfig::default()
+    })
+    .unwrap();
     runner.apply_config_payload(payload).unwrap();
     runner.skip_startup_splash();
     let mut playback = PlaybackRuntime::new(RuntimeConfig::default());
