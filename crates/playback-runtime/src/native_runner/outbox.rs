@@ -81,6 +81,8 @@ impl NativeRunnerOutbox {
         }
     }
 
+    /// Only a command that replaces part of the sound makes a new generation, newer than every one
+    /// it replaces; a value goes out under the generation of what it plays on.
     fn stamp_audio_command(&mut self, mut command: RuntimeAudioCommand) -> RuntimeAudioCommand {
         let owner = SoundOwner::of(&command);
         let replaced = SoundOwner::replaced_by(&command);
@@ -95,13 +97,14 @@ impl NativeRunnerOutbox {
                 } else {
                     *generation
                 };
-                self.full_audio_generation = self.full_audio_generation.max(requested);
+                let replaced = self.owner_generations.values().copied();
+                let replaced = replaced.fold(self.full_audio_generation, u64::max);
+                self.full_audio_generation = requested.max(replaced.saturating_add(1));
                 self.owner_generations.clear();
                 *generation = self.full_audio_generation;
             }
             RuntimeAudioCommand::SetDspConfig { generation, .. }
             | RuntimeAudioCommand::SetMasterVolume { generation, .. } => {
-                self.full_audio_generation = self.full_audio_generation.max(*generation);
                 *generation = self.full_audio_generation;
             }
             RuntimeAudioCommand::SetInstrumentSlot { generation, .. }
@@ -115,7 +118,7 @@ impl NativeRunnerOutbox {
             | RuntimeAudioCommand::SetFxBusParam { generation, .. }
             | RuntimeAudioCommand::SetGlobalFxParam { generation, .. } => {
                 if let Some(owner) = owner {
-                    *generation = self.scalar_generation(owner, *generation);
+                    *generation = self.owner_generation(owner);
                 }
             }
             RuntimeAudioCommand::MomentaryFxStart { id, epoch, .. } => {
@@ -142,15 +145,6 @@ impl NativeRunnerOutbox {
             .get(&owner)
             .copied()
             .unwrap_or(self.full_audio_generation)
-    }
-
-    /// A value plays on whatever its owner is now, so it goes out under the owner's generation.
-    fn scalar_generation(&mut self, owner: SoundOwner, requested: u64) -> u64 {
-        let current = self.owner_generation(owner);
-        if requested > current {
-            self.owner_generations.insert(owner, requested);
-        }
-        current.max(requested)
     }
 
     /// A structural change is newer than everything sent before to each of the `owners` it

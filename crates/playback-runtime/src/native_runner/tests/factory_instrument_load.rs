@@ -96,7 +96,7 @@ fn factory_load_confirm_replaces_one_slot_only_and_schedules_autosave() {
         let confirmed = confirm_current_dialog(&mut runner);
         let commands = audio(&confirmed);
         assert!(
-            matches!(commands.as_slice(), [RuntimeAudioCommand::SetInstrumentSlot { instrument_slot: 2, generation: 1, config }] if config["type"] == kind && config["mixer"]["volume"] == 37),
+            matches!(commands.as_slice(), [RuntimeAudioCommand::SetInstrumentSlot { instrument_slot: 2, generation: 2, config }] if config["type"] == kind && config["mixer"]["volume"] == 37),
             "{key}: {commands:?}"
         );
         let current = &runner.instruments[2];

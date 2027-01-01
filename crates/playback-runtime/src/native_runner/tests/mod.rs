@@ -228,6 +228,7 @@ mod numeric_row_bindings;
 mod offered_binding_targets;
 mod one_shot_gate;
 mod one_shot_ratchet_spacing;
+mod patch_load_edits;
 mod patch_load_silence;
 mod pattern_press_edits;
 mod pending_count_round_trip;

@@ -87,7 +87,7 @@ pub(crate) fn sample_browser_opens_lists_and_picks_sample() {
                 command,
                 RuntimeAudioCommand::SetInstrumentSlot {
                     instrument_slot: 0,
-                    generation: 1,
+                    generation: 2,
                     config
                 } if config["type"] == "sampler" && config["sample"].is_object()
             ))

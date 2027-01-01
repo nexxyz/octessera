@@ -15,12 +15,12 @@ fn synth(generation: u64, param: SynthParamId, value: f32) -> RuntimeAudioComman
 fn coalesces_ten_thousand_updates_per_scalar_key() {
     let mut outbox = NativeRunnerOutbox::default();
     for value in 0..10_000 {
-        outbox.push_audio_command(synth(1, SynthParamId::FilterCutoffHz, value as f32));
+        outbox.push_audio_command(synth(0, SynthParamId::FilterCutoffHz, value as f32));
     }
     assert_eq!(outbox.audio_commands.len(), 1);
     assert_eq!(
         outbox.audio_commands[0],
-        synth(1, SynthParamId::FilterCutoffHz, 9_999.0)
+        synth(0, SynthParamId::FilterCutoffHz, 9_999.0)
     );
 }
 

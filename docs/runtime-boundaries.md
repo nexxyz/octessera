@@ -255,7 +255,7 @@ Each section hands the next one a finished answer and knows nothing further down
 
 ### Generations and epochs
 
-The runtime stamps complete audio configs, instrument owners, FX-slot owners, and safe scalar controls with narrow generations; a complete config establishes generation `G`, immediate child controls use `G`, and the first child replacement advances that owner to `G+1`. Momentary start/update/stop uses a separate instance epoch. These stamps prevent stale controls from crossing asynchronous preparation or owner replacement without introducing a general transaction layer.
+The runtime stamps complete audio configs, instrument owners, FX-slot owners, and safe scalar controls with narrow generations; a complete config establishes generation `G`, newer than every owner's before it, immediate child controls use `G`, and the first child replacement advances that owner to `G+1`. Momentary start/update/stop uses a separate instance epoch. These stamps prevent stale controls from crossing asynchronous preparation or owner replacement without introducing a general transaction layer.
 
 ### OLED frames
 
