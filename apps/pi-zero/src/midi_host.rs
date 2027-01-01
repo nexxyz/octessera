@@ -42,7 +42,7 @@ pub(crate) fn drain_midi_messages<A: HostAdapter + RuntimeOutputSink>(
         };
         match message {
             MidiMessage::Realtime { bytes, received_at } => {
-                realtime += 1;
+                realtime += usize::from(bytes.iter().any(|byte| *byte >= 0xF8));
                 let output = playback.handle_midi_realtime_bytes_music_first_with_output(
                     &bytes,
                     Some(received_at),

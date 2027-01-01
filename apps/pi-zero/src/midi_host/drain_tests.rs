@@ -93,6 +93,24 @@ fn control_changes_do_not_spend_the_realtime_budget_and_coalesce_per_drain() {
 }
 
 #[test]
+fn polyphonic_pressure_does_not_spend_the_realtime_budget() {
+    let (tx, rx) = crate::runtime_handoff::channel::<MidiMessage>();
+    for value in 0..40 {
+        tx.send(midi_input_message(&[0xA0, 60, value])).unwrap();
+    }
+    for bytes in [&[0xF8][..], &[0x90, 60, 100]] {
+        tx.send(midi_input_message(bytes)).unwrap();
+    }
+    let mut playback = PlaybackRuntime::new(RuntimeConfig::default());
+    let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    let mut host = TestHost::default();
+
+    drain_midi_messages(&rx, &mut playback, &mut runner, &mut host);
+
+    assert!(rx.try_recv().is_err(), "the clock and the key were reached");
+}
+
+#[test]
 fn keyboard_notes_dispatch_one_by_one_as_they_arrive() {
     let (tx, rx) = crate::runtime_handoff::channel::<MidiMessage>();
     for bytes in [[0x90, 60, 100], [0x90, 64, 90], [0x80, 60, 0]] {
