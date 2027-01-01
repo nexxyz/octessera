@@ -4,7 +4,7 @@
 use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
 use crate::interpretation::{InterpretationProfile, TileTriggerIntent};
 use crate::interpretation_scan::{compute_degree, mapping_tile};
-use crate::layer_tiles::{InputTiles, LiveTile, TileChange};
+use crate::layer_tiles::{InputTiles, TileChange, TilePress};
 use crate::mapping::{
     map_intents_to_musical_events, nearest_tile_for_note, plays_tile, MappingConfig,
 };
@@ -188,7 +188,7 @@ impl LayerLink {
     /// The `live` tiles as intents: a key down `Activate`, up `Deactivate`.
     fn live_tile_intents(
         &self,
-        live: impl IntoIterator<Item = LiveTile>,
+        live: impl IntoIterator<Item = TilePress>,
     ) -> Vec<TileTriggerIntent> {
         live.into_iter()
             .filter(|tile| tile.x < GRID_WIDTH && tile.y < GRID_HEIGHT)

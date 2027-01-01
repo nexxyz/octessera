@@ -23,8 +23,8 @@ pub(crate) struct TileChange {
     pub after: BehaviorRenderModel,
 }
 
-/// A tile that plays at once, `down`, or goes up again, at its intensity.
-pub(crate) struct LiveTile {
+/// A tile struck, `down`, or let go again, at its intensity.
+pub(crate) struct TilePress {
     pub x: usize,
     pub y: usize,
     pub down: bool,
@@ -35,10 +35,10 @@ pub(crate) struct LiveTile {
 pub(crate) struct InputTiles {
     pub change: TileChange,
     /// The tiles the behavior plays at once; see `BehaviorContext::play_tile`.
-    pub live: Vec<LiveTile>,
+    pub live: Vec<TilePress>,
     /// The tile a press strikes that Note Preview may play at once, or that is let go again; see
     /// `BehaviorWorld::previews_presses`. None for a press on a page that does not play.
-    pub previewed: Option<LiveTile>,
+    pub previewed: Option<TilePress>,
     /// The tiles whose last note the input ends; see `BehaviorContext::end_tile`.
-    pub ended: Vec<LiveTile>,
+    pub ended: Vec<TilePress>,
 }

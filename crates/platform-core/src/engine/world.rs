@@ -4,7 +4,7 @@
 use crate::behavior::{BehaviorContext, BehaviorRenderModel, DeviceInput, HeardForm, StepPhase};
 use crate::behavior_random::{LayerRandom, RandomSeed};
 use crate::behaviors::{step_events, NativeBehavior, NativeBehaviorState};
-use crate::layer_tiles::{InputTiles, LiveTile, StepTiles, TileChange};
+use crate::layer_tiles::{InputTiles, TilePress, StepTiles, TileChange};
 use crate::step_cycle::same_step;
 use crate::GRID_WIDTH;
 use serde_json::Value;
@@ -109,7 +109,7 @@ impl LayerWorld {
         self.state = self.random.scope(|| state.on_input(input, &mut context));
         let after = self.model();
         let seen_plays = self.plays_the_page_seen();
-        let live_tile = |(x, y, down)| LiveTile {
+        let live_tile = |(x, y, down)| TilePress {
             x,
             y,
             down,
@@ -120,7 +120,7 @@ impl LayerWorld {
             previewed: grid_tile
                 .filter(|(_, _, down)| behavior.previews_presses() && (seen_plays || !down))
                 .map(live_tile)
-                .map(|tile| LiveTile {
+                .map(|tile| TilePress {
                     intensity: press_intensity.unwrap_or(tile.intensity),
                     ..tile
                 }),
