@@ -408,3 +408,19 @@ fn a_channel_left_as_wheels_rest_together_goes_to_the_filter_that_stays() {
         "{rested:?}"
     );
 }
+
+/// A wheel that moves without moving the filter sends it no second time.
+#[test]
+fn a_wheel_that_leaves_the_filter_where_it_is_sends_nothing() {
+    for slot in [0, MIDI_SLOT] {
+        let mut runner = wheel_up_on(slot);
+        let heard = |messages: &[RunnerMessage]| match slot {
+            MIDI_SLOT => on_wire(messages, MIDI_OUT_CHANNEL, FILTER_CUTOFF_CC),
+            _ => on_slot(messages, slot as u8, FILTER_CUTOFF_CC),
+        };
+        let again = send(&mut runner, &[0xB0, 1, 100]);
+        assert_eq!(heard(&again), None, "slot {slot}: {again:?}");
+        let moved = send(&mut runner, &[0xB0, 1, 101]);
+        assert_eq!(heard(&moved), Some(101));
+    }
+}

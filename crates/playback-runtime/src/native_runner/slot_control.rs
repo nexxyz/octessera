@@ -46,7 +46,7 @@ enum FilterPlace {
 
 /// A filter value sent to a slot, and where; nowhere on an Off slot, which plays it once it is an
 /// instrument again.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct SentFilter {
     place: Option<FilterPlace>,
     value: u8,
@@ -84,6 +84,16 @@ impl SlotFilters {
             Some(FilterPlace::Midi(channel)) => out.midi.push(cc(channel, FILTER_CCS[kind], value)),
             None => {}
         }
+    }
+
+    /// Whether `control`'s slot was last sent just that, where it plays now.
+    fn stands_at(&self, control: SlotControl, instruments: &[NativeInstrumentSlot]) -> bool {
+        let (ControlValue::Cutoff(value) | ControlValue::Resonance(value)) = control.value else {
+            return false;
+        };
+        let slot = usize::from(control.slot);
+        let place = instruments.get(slot).and_then(filter_place);
+        self.0[slot][control.value.kind()] == Some(SentFilter { place, value })
     }
 
     /// The MIDI channel, controller and value of every filter gear hears: a MIDI Inst.'s or MIDI
@@ -133,7 +143,10 @@ impl NativeRunner {
             let wanted = kinds.get(value.kind()) == Some(&true);
             for slot in slots_of(slots).filter(|_| wanted) {
                 let slot = slot as u8;
-                self.send_filter(SlotControl { slot, value });
+                let control = SlotControl { slot, value };
+                if !self.slot_filters.stands_at(control, &self.instruments) {
+                    self.send_filter(control);
+                }
             }
         }
     }
