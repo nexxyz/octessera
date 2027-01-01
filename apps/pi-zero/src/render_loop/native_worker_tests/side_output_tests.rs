@@ -67,6 +67,7 @@ fn blocked_worker_publishes_beat_onset_then_expiry_without_blocking_scene_submit
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.apply_config_payload(payload).unwrap();
     runner.skip_startup_splash();
+    runner.test_set_display_time(std::time::Instant::now());
     let mut playback = PlaybackRuntime::new(RuntimeConfig::default());
     let mut host = RecordingHost::default();
     playback
@@ -114,7 +115,6 @@ fn blocked_worker_publishes_beat_onset_then_expiry_without_blocking_scene_submit
         .recv_timeout(TEST_HANG_GUARD)
         .expect("render gate entered");
 
-    std::thread::sleep(Duration::from_millis(20));
     let pulse_before = playback.last_status().unwrap().current_ppqn_pulse;
     for _ in 0..4 {
         let continued = playback
@@ -136,7 +136,7 @@ fn blocked_worker_publishes_beat_onset_then_expiry_without_blocking_scene_submit
         .recv_timeout(TEST_HANG_GUARD)
         .expect("onset scene ack");
 
-    std::thread::sleep(Duration::from_millis(220));
+    runner.test_advance_display_time(Duration::from_millis(220));
     let expiry_messages = runner
         .send_music_first(HostMessage::TransportPulseStep {
             pulses: 0,

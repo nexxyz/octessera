@@ -132,6 +132,7 @@ fn playing_runner() -> (PlaybackRuntime, NativeRunner, TestHost) {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.apply_config_payload(payload).unwrap();
     runner.skip_startup_splash();
+    runner.test_set_display_time(Instant::now());
     let mut playback = PlaybackRuntime::new(RuntimeConfig::default());
     let mut host = TestHost;
     playback
@@ -236,20 +237,22 @@ fn queued_scene_does_not_recapture_generation_and_newer_expiry_stays_eligible() 
             .display_snapshot_due(start + SNAPSHOT_TICK, &runner, &playback)
             .continuous
     );
-    let scheduler_now = Instant::now();
+    let scheduler_now = start + PLAYBACK_TICK;
     scheduler.record_runtime_advance_complete(scheduler_now, &playback, None);
     assert!(!scheduler
         .sleep_duration(scheduler_now, &playback, &runner)
         .is_zero());
 
-    std::thread::sleep(Duration::from_millis(105));
+    let display_moves = Duration::from_millis(105);
+    runner.test_advance_display_time(display_moves);
+    let moved_at = first_capture + display_moves;
     let newer_generation = runner.pending_display_scene_generation().unwrap();
     assert!(newer_generation > initial_generation);
-    let expiry_due = scheduler.display_snapshot_due(Instant::now(), &runner, &playback);
+    let expiry_due = scheduler.display_snapshot_due(moved_at, &runner, &playback);
     assert!(expiry_due.any());
     let newer_capture = pump
         .submit(
-            Instant::now(),
+            moved_at,
             expiry_due,
             &playback,
             &mut runner,
