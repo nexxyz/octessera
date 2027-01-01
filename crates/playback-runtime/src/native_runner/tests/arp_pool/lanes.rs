@@ -204,3 +204,36 @@ fn a_held_notes_in_keys_turns_follow_transpose_and_vel_scale() {
         (Some(&(62, 80)), Some(&(65, 80)), Some(&(65, 40)))
     );
 }
+
+/// Play Transpose moves the copies Octaves adds under keys already held: one that would rise above
+/// note 127 goes, and is back once it fits again.
+#[test]
+fn held_keys_octave_copies_follow_transpose_at_the_top() {
+    let mut runner = arp_keys(ArpMode::Up, "1/8");
+    runner.instruments[0].kind = InstrumentType::Synth;
+    let link = &mut runner.layers[0].link;
+    (link.lowest_note, link.starting_note, link.highest_note) = (80, 84, 91);
+    link.arp.octave_spread = 3;
+    runner.refresh_all_layer_links();
+    press(&mut runner, 1);
+    let pass = |runner: &mut NativeRunner| {
+        let heard = struck(runner, 12 * 8);
+        let mut notes = heard.iter().map(|(note, _)| *note).collect::<Vec<_>>();
+        notes.sort_unstable();
+        notes.dedup();
+        notes
+    };
+    let plain = pass(&mut runner);
+    let lowest = plain[0];
+    assert!((81..=91).contains(&lowest), "{plain:?}");
+    let copies = |shift: u8, count: u8| {
+        (0..count)
+            .map(|o| lowest + shift + 12 * o)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(plain, copies(0, 4));
+    transpose_to(&mut runner, 7);
+    assert_eq!(pass(&mut runner), copies(11, 3));
+    transpose_to(&mut runner, 1);
+    assert_eq!(pass(&mut runner), copies(0, 4));
+}

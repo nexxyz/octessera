@@ -324,6 +324,8 @@ impl NativeRunner {
             return;
         }
         pool.clock(arp, turn_after(arp, due, now, bpm));
+        let transpose_offset = self.play_transpose_offset_for_layer(layer_index);
+        self.link_arp.pools[layer_index][slot].transpose_to(transpose_offset, arp);
         let played = if arp.mode == ArpMode::Custom {
             Turn::Custom(self.custom_arp_turn(layer_index, slot, &arp.pattern))
         } else {
@@ -336,7 +338,6 @@ impl NativeRunner {
         };
         let turn = turn_length(arp, due, swing, bpm);
         let length_ms = (turn.as_secs_f64() * 1000.0 * f64::from(arp.gate_pct) / 100.0) as u32;
-        let transpose_offset = self.play_transpose_offset_for_layer(layer_index);
         let lanes = self.layers[layer_index].lanes();
         let by_tile = self.layers[layer_index].keeps_played_tile();
         let mut played_tile = None;

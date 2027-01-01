@@ -130,6 +130,23 @@ impl ArpPool {
         }
     }
 
+    /// Every key plays `transpose` off its note from now on, as its turns do, so the copies that fit
+    /// under note 127 are those of now; the pattern goes on from its place.
+    pub(super) fn transpose_to(&mut self, transpose: i8, arp: &NativeLinkArp) {
+        let stands = |key: &PoolKey| key.press.key.transpose == transpose;
+        if self.keys.iter().chain(&self.covered).all(stands) {
+            return;
+        }
+        let pass = self.pass_notes(arp);
+        for key in self.all_keys_mut() {
+            key.press.key.transpose = transpose;
+        }
+        self.changed = true;
+        if let Some(pass) = pass {
+            self.follow(pass, arp);
+        }
+    }
+
     pub(super) fn put_back(&mut self, pattern: Pattern) {
         self.built = Some(pattern);
     }
