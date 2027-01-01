@@ -222,3 +222,44 @@ fn whatever_the_device_sends_shows_it_is_there() {
         }
     }
 }
+
+/// What Octessera itself sent and hears back says nothing about the device.
+#[test]
+fn an_echo_does_not_show_the_device_is_there() {
+    use std::time::{Duration, Instant};
+    for control in [true, false] {
+        let start = Instant::now();
+        let (mut runner, mut runtime, mut host) = sensed_key(start);
+        runtime.set_config(crate::RuntimeConfig {
+            midi_out_enabled: true,
+            midi_echo_guard: true,
+            ..runtime.config().clone()
+        });
+        host.clock = Some(start + Duration::from_millis(200));
+        if !control {
+            let play = HostMessage::DeviceInput {
+                input: json!({ "type": "button_s", "pressed": true }),
+                request_snapshot: None,
+            };
+            runtime
+                .dispatch_host_message(play, &mut runner, &mut host)
+                .unwrap();
+            assert!(host.midi_messages.contains(&vec![0xFA]));
+        }
+        if control {
+            runtime.panic(&mut host).unwrap();
+            let all_notes_off = crate::MidiControlChange::parse(&[0xB0, 123, 0]).unwrap();
+            runtime
+                .dispatch_host_message(all_notes_off.into(), &mut runner, &mut host)
+                .unwrap();
+        } else {
+            runtime
+                .handle_midi_realtime_bytes_with_output(&[0xFA], None, &mut runner, &mut host)
+                .unwrap();
+        }
+        assert_eq!(runner.keyboard_keys(), [(0, 60)], "taken for an echo");
+        host.clock = Some(start + Duration::from_millis(301));
+        runtime.advance(1, &mut runner, &mut host).unwrap();
+        assert!(runner.keyboard_keys().is_empty(), "control: {control}");
+    }
+}

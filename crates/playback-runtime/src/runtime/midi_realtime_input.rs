@@ -48,27 +48,31 @@ impl PlaybackRuntime {
             at,
             apart: Duration::ZERO,
         });
-        if self.active_sensing_at.is_some() || bytes.contains(&0xFE) {
-            self.active_sensing_at = Some(received_at.unwrap_or_else(|| host.now()));
-        }
+        let heard_at = received_at.unwrap_or_else(|| host.now());
         let mut clock_pulses = 0_u32;
         for byte in bytes {
             let message = match *byte {
                 0xF8 => {
+                    self.midi_in_is_there(heard_at);
                     clock_pulses = clock_pulses.saturating_add(1);
                     continue;
                 }
                 0xFA => HostMessage::MidiRealtimeStart,
                 0xFB => HostMessage::MidiRealtimeContinue,
                 0xFC => HostMessage::MidiRealtimeStop,
-                _ => continue,
+                0xFE => {
+                    self.active_sensing_at = Some(heard_at);
+                    continue;
+                }
+                _ => {
+                    self.midi_in_is_there(heard_at);
+                    continue;
+                }
             };
-            if self
-                .sent_midi_notes
-                .is_transport_echo(*byte, received_at.unwrap_or_else(|| host.now()))
-            {
+            if self.sent_midi_notes.is_transport_echo(*byte, heard_at) {
                 continue;
             }
+            self.midi_in_is_there(heard_at);
             if clock_pulses > 0 {
                 output.merge(self.dispatch(
                     RuntimeDispatchInput::HostMessage(HostMessage::MidiRealtimeClock {
@@ -98,6 +102,14 @@ impl PlaybackRuntime {
             )?);
         }
         Ok(output)
+    }
+
+    /// MIDI In sent something other than what Octessera just sent, which shows a device that sends
+    /// Active Sensing is still there.
+    pub(super) fn midi_in_is_there(&mut self, now: Instant) {
+        if let Some(sensed_at) = &mut self.active_sensing_at {
+            *sensed_at = now;
+        }
     }
 
     /// Once MIDI In has sent Active Sensing, its silence for longer than the timeout lets its
