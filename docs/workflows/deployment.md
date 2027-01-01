@@ -139,8 +139,6 @@ from arm's length.
 
 ## Related procedures
 
-- Orange input routing on a running board:
-  [Orange Pi UART0 input routing](../../hardware/docs/orange-pi-input-routing.md).
 - A new shipped default patch goes onto both boards and the desktop store
   together: [Factory default rollout](../development-workflows.md#factory-default-rollout).
 - Image builds and their checks: [Image construction](image-construction.md).

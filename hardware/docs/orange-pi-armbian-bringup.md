@@ -34,7 +34,7 @@ Raspberry BCM numbering.
 
 The Orange event boundary reverses all four literal board A/B directions; the
 Raspberry path stays `rppal`-based. The SW3 switch line is UART0 TX until the
-[input-routing overlay](orange-pi-input-routing.md) disables UART0; without it,
+[input-routing overlay](orange-pi-production-reference.md#input-routing) disables UART0; without it,
 startup shows `HARDWARE FAULT` naming the encoders and the key signal. Switch
 debounce is 45 ms.
 

@@ -15,9 +15,8 @@ workshop behind it.
     addresses and the `J1` cable.
   - [Manual hardware test suite](docs/manual-hardware-test-suite.md):
     Raspberry bench bring-up without the OLED.
-  - [Orange Pi Armbian bring-up](docs/orange-pi-armbian-bringup.md), the
-    [Orange production reference](docs/orange-pi-production-reference.md) and
-    [Orange UART0 input routing](docs/orange-pi-input-routing.md).
+  - [Orange Pi Armbian bring-up](docs/orange-pi-armbian-bringup.md) and the
+    [Orange production reference](docs/orange-pi-production-reference.md).
   - [Branding assets](docs/branding-assets.md): logo sources and where they end
     up.
 

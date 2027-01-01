@@ -46,7 +46,7 @@ CPU fences, lives only in `userpatches/overlay`; the Raspberry update ZIP takes
 the same overlay files from the manifest.
 
 The Orange image also merges the
-[UART0 input-routing overlay](../../hardware/docs/orange-pi-input-routing.md)
+[UART0 input-routing overlay](../../hardware/docs/orange-pi-production-reference.md#input-routing)
 into the boot-selected H618 DTB, so there is no serial console on `ttyS0`.
 
 ## Smoke checks on the built image

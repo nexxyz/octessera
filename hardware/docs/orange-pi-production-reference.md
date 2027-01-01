@@ -191,8 +191,23 @@ PCM5102A codec node/link.
 
 ### Input routing
 
-The UART0 input-routing overlay has its own page:
-[Orange Pi UART0 input routing](orange-pi-input-routing.md).
+The image frees the UART0 pins for input: SW3's encoder switch (PH0, physical
+pin 8) and the shared Seesaw INT line (PH1, physical pin 10).
+
+- Source: `userpatches/overlay/usr/local/share/octessera/device-tree/octessera-h618-input-routing.dts`.
+- Installed source: `/usr/local/share/octessera/device-tree/octessera-h618-input-routing.dts`.
+- Installed DTBO: `/boot/overlay-user/octessera-h618-input-routing.dtbo`.
+
+It is a separate overlay, not combined with the SPI or AHUB overlays. Against
+the boot-selected `sun50i-h618-orangepi-zero2w.dtb`, the image build checks
+that the merge disables UART0, selects the PH0/PH1 `gpio_in` pull-up group and
+clears `/chosen/stdout-path`. It also removes the exact `console=ttyS0`
+boot-argument tokens and masks `serial-getty@ttyS0.service`, so there is no
+serial console. Do not enable the overlay on another board or kernel.
+
+Without the overlay the running kernel does not get SW3's click line or the
+Seesaw INT line, and the runtime enters hardware fault mode naming `Encoders`
+and `Key signal`.
 
 ## Samples and musical defaults
 

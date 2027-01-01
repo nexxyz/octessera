@@ -140,9 +140,8 @@ $OrangeTarget = "octessera@<ORANGE_HOST>"
 ./tools/board-dev/with-board-ssh.ps1 ssh -Board opi -Target $OrangeTarget "id -un; hostname"
 ```
 
-For input-routing changes, use the [Orange input-routing reference](../../hardware/docs/orange-pi-input-routing.md)
-and its `provision-input-routing.ps1` wrapper. The [deployment workflow](../../docs/workflows/deployment.md)
-covers Raspberry deployment, Orange development deployment, and Orange input routing.
+The [deployment workflow](../../docs/workflows/deployment.md) covers Raspberry
+deployment and Orange development deployment.
 
 ## Cross-build and stage
 

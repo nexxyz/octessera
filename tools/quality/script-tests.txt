@@ -45,7 +45,6 @@ board_profile_powershell both    powershell -NoProfile -ExecutionPolicy Bypass -
 board_profile_powershell both    powershell -NoProfile -ExecutionPolicy Bypass -Command '& ./tools/pi/test-provision-pi.ps1; exit $LASTEXITCODE'
 board_profile_powershell both    powershell -NoProfile -ExecutionPolicy Bypass -Command '& ./tools/orange-pi/test-build-opi-cross.ps1; exit $LASTEXITCODE'
 board_profile_powershell both    powershell -NoProfile -ExecutionPolicy Bypass -Command '& ./tools/orange-pi/test-deploy-opi-fast.ps1; exit $LASTEXITCODE'
-board_profile_powershell both    powershell -NoProfile -ExecutionPolicy Bypass -Command '& ./tools/orange-pi/test-provision-input-routing.ps1; exit $LASTEXITCODE'
 
 - - tools/armbian-image/validate-image-tests.sh tools/armbian-image/validate.sh
 - - tools/armbian-image/test-armbian-usb-quirks-boot-rewrite.sh tools/armbian-image/validate-image-tests.sh

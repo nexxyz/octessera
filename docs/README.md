@@ -61,9 +61,8 @@ Cargo workspace members, with their workspace dependencies:
 - [Flash and first boot](../userdocs/hardware/flash-and-first-boot.md): image
   selection, flashing, network setup, and first power-on.
 - [Orange production image and runtime reference](../hardware/docs/orange-pi-production-reference.md):
-  Orange image, service, storage, audio, USB, and updater contracts.
-- [Orange Pi input routing](../hardware/docs/orange-pi-input-routing.md): the
-  board-specific UART and encoder-routing overlay.
+  Orange image, service, storage, audio, USB, input routing, and updater
+  contracts.
 
 ## Development, build, and deployment
 
