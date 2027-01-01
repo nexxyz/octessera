@@ -76,11 +76,10 @@ impl RuntimeOutputSink for TestHost {
 fn control_changes_do_not_spend_the_realtime_budget_and_coalesce_per_drain() {
     let (tx, rx) = crate::runtime_handoff::channel::<MidiMessage>();
     for value in 0..40 {
-        tx.send(midi_input_message(&[0xB0, 74, value]).unwrap())
-            .unwrap();
+        tx.send(midi_input_message(&[0xB0, 74, value])).unwrap();
     }
     for _ in 0..=MIDI_REALTIME_BUDGET {
-        tx.send(midi_input_message(&[0xF8]).unwrap()).unwrap();
+        tx.send(midi_input_message(&[0xF8])).unwrap();
     }
     let mut playback = PlaybackRuntime::new(RuntimeConfig::default());
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
@@ -97,7 +96,7 @@ fn control_changes_do_not_spend_the_realtime_budget_and_coalesce_per_drain() {
 fn keyboard_notes_dispatch_one_by_one_as_they_arrive() {
     let (tx, rx) = crate::runtime_handoff::channel::<MidiMessage>();
     for bytes in [[0x90, 60, 100], [0x90, 64, 90], [0x80, 60, 0]] {
-        tx.send(midi_input_message(&bytes).unwrap()).unwrap();
+        tx.send(midi_input_message(&bytes)).unwrap();
     }
     let mut playback = PlaybackRuntime::new(RuntimeConfig::default());
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
@@ -120,7 +119,7 @@ fn all_sound_and_notes_off_dispatch_as_they_arrive() {
         [0xB0, 123, 0],
         [0xB0, 126, 0],
     ] {
-        tx.send(midi_input_message(&bytes).unwrap()).unwrap();
+        tx.send(midi_input_message(&bytes)).unwrap();
     }
     let mut playback = PlaybackRuntime::new(RuntimeConfig::default());
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
@@ -143,7 +142,7 @@ fn control_changes_run_before_the_key_that_followed_them() {
         [0xB0, 74, 30],
         [0xB0, 74, 40],
     ] {
-        tx.send(midi_input_message(&bytes).unwrap()).unwrap();
+        tx.send(midi_input_message(&bytes)).unwrap();
     }
     let mut playback = PlaybackRuntime::new(RuntimeConfig::default());
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();

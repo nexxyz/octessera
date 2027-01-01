@@ -33,6 +33,13 @@ impl PlaybackRuntime {
             }
         }
         if let RuntimeDispatchInput::HostMessage(message) = &input {
+            let from_midi_in = matches!(
+                message,
+                HostMessage::MidiNote { .. } | HostMessage::MidiControlChange { .. }
+            );
+            if from_midi_in && self.active_sensing_at.is_some() {
+                self.active_sensing_at = Some(host.now());
+            }
             if self.is_midi_in_echo(message, host.now()) {
                 return Ok(RuntimeIngest::default());
             }

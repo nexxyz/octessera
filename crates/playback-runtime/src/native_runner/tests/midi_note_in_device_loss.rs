@@ -176,3 +176,49 @@ fn picking_another_midi_in_forgets_the_old_ones_active_sensing() {
 
     assert_eq!(runner.keyboard_keys(), [(0, 60)]);
 }
+
+/// Any message says the device is there: one that leaves Active Sensing out while it sends something
+/// else keeps its keys, until it has sent nothing for more than 300 ms.
+#[test]
+fn whatever_the_device_sends_shows_it_is_there() {
+    use std::time::{Duration, Instant};
+    for bytes in [
+        &[0xD0, 90][..],
+        &[0xE0, 0, 90],
+        &[0xB0, 74, 20],
+        &[0x90, 64, 90],
+        &[0xA0, 60, 90],
+        &[0xF8],
+    ] {
+        let start = Instant::now();
+        let (mut runner, mut runtime, mut host) = sensed_key(start);
+        let at = |ms| start + Duration::from_millis(ms);
+        host.clock = Some(at(200));
+        let message = crate::MidiControlChange::parse(bytes)
+            .map(HostMessage::from)
+            .or_else(|| crate::MidiNote::parse(bytes).map(HostMessage::from));
+        match message {
+            Some(message) => {
+                runtime
+                    .dispatch_host_message(message, &mut runner, &mut host)
+                    .unwrap();
+            }
+            None => {
+                runtime
+                    .handle_midi_realtime_bytes_with_output(
+                        bytes,
+                        Some(at(200)),
+                        &mut runner,
+                        &mut host,
+                    )
+                    .unwrap();
+            }
+        }
+        for (ms, held) in [(500, true), (501, false)] {
+            host.clock = Some(at(ms));
+            runtime.advance(1, &mut runner, &mut host).unwrap();
+            let down = runner.keyboard_keys().contains(&(0, 60));
+            assert_eq!(down, held, "{bytes:02X?} at {ms} ms");
+        }
+    }
+}

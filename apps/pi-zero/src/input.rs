@@ -95,21 +95,16 @@ pub fn neokey_message(key: u8, pressed: bool) -> Option<HostMessage> {
     })
 }
 
-/// Clock, Start, Continue, Stop, Active Sensing, Control Change, pitch bend, pressure and notes pass; everything else
-/// stays out.
-pub fn midi_input_message(bytes: &[u8]) -> Option<MidiMessage> {
-    if bytes
-        .iter()
-        .any(|byte| matches!(*byte, 0xF8 | 0xFA | 0xFB | 0xFC | 0xFE))
-    {
-        return Some(MidiMessage::Realtime {
-            bytes: bytes.to_vec(),
-            received_at: Instant::now(),
-        });
-    }
+/// Notes, Control Change, pitch bend and channel pressure as what they say; everything else, clock
+/// and Active Sensing among it, as its bytes, since any message shows the device is there.
+pub fn midi_input_message(bytes: &[u8]) -> MidiMessage {
     playback_runtime::MidiControlChange::parse(bytes)
         .map(MidiMessage::ControlChange)
         .or_else(|| playback_runtime::MidiNote::parse(bytes).map(MidiMessage::Note))
+        .unwrap_or_else(|| MidiMessage::Realtime {
+            bytes: bytes.to_vec(),
+            received_at: Instant::now(),
+        })
 }
 
 pub(crate) type MidiInputHandler = Arc<dyn Fn(Vec<u8>) + Send + Sync>;
@@ -121,9 +116,7 @@ pub(crate) fn midi_input_channel() -> (
 ) {
     let (midi_tx, midi_rx) = crate::runtime_handoff::channel::<MidiMessage>();
     let midi_handler = Arc::new(move |bytes: Vec<u8>| {
-        if let Some(message) = midi_input_message(&bytes) {
-            let _ = midi_tx.send(message);
-        }
+        let _ = midi_tx.send(midi_input_message(&bytes));
     });
     (midi_handler, midi_rx)
 }
@@ -169,33 +162,28 @@ mod tests {
     }
 
     #[test]
-    fn the_midi_filter_passes_realtime_control_changes_and_notes() {
-        assert!(midi_input_message(&[0xF0, 0x7E, 0xF7]).is_none());
-        assert!(
-            midi_input_message(&[0xA0, 60, 64]).is_none(),
-            "poly pressure"
-        );
+    fn midi_input_is_notes_control_changes_or_bytes() {
         for bytes in [&[0xE0, 0, 64][..], &[0xD3, 90]] {
             assert!(matches!(
                 midi_input_message(bytes),
-                Some(MidiMessage::ControlChange(_))
+                MidiMessage::ControlChange(_)
             ));
         }
-        let Some(MidiMessage::Note(note)) = midi_input_message(&[0x91, 60, 100]) else {
+        let MidiMessage::Note(note) = midi_input_message(&[0x91, 60, 100]) else {
             panic!("a Note On passes the filter");
         };
         assert_eq!((note.channel, note.note, note.velocity), (1, 60, 100));
-        let Some(MidiMessage::Note(note)) = midi_input_message(&[0x80, 60, 30]) else {
+        let MidiMessage::Note(note) = midi_input_message(&[0x80, 60, 30]) else {
             panic!("a Note Off passes the filter");
         };
         assert_eq!((note.channel, note.note, note.velocity), (0, 60, 0));
-        for byte in [0xF8, 0xFE] {
+        for bytes in [&[0xF8][..], &[0xFE], &[0xA0, 60, 64], &[0xF0, 0x7E, 0xF7]] {
             assert!(matches!(
-                midi_input_message(&[byte]),
-                Some(MidiMessage::Realtime { .. })
+                midi_input_message(bytes),
+                MidiMessage::Realtime { .. }
             ));
         }
-        let Some(MidiMessage::ControlChange(change)) = midi_input_message(&[0xB2, 74, 99]) else {
+        let MidiMessage::ControlChange(change) = midi_input_message(&[0xB2, 74, 99]) else {
             panic!("a Control Change passes the filter");
         };
         assert_eq!(

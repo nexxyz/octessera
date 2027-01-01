@@ -648,7 +648,7 @@ change; only the distance per detent does.
 - Picking another MIDI In (or Disconnect) lets every held Notes In key up at once and the wheels
   rest, as its key-up will never come; an unplugged MIDI In does the same through the host's All
   Notes Off and Reset All Controllers below.
-- Active Sensing (`0xFE`): once MIDI In has sent it, more than 300 ms without it lets every held
+- Active Sensing (`0xFE`): once MIDI In has sent it, more than 300 ms without any message lets every held
   Notes In key up and the wheels rest, as All Notes Off and Reset All Controllers on all 16
   channels would (MIDI 1.0's timeout for a lost cable or device). A device that never sends it is never timed out, and picking another MIDI In (or
   none) forgets the old one's. That release is Octessera's own, so the echo guard never drops it.

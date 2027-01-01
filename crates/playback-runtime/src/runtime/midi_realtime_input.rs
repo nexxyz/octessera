@@ -5,8 +5,8 @@ use crate::midi_port_status::keyboard_gone;
 use crate::protocol::{ClockArrival, HostMessage};
 use std::time::{Duration, Instant};
 
-/// A device that sends Active Sensing sends it at least every 300 ms; a longer silence means the
-/// cable or the device is gone (MIDI 1.0).
+/// A device that sends Active Sensing sends it or something else at least every 300 ms; a longer
+/// silence means the cable or the device is gone (MIDI 1.0).
 const ACTIVE_SENSING_TIMEOUT: Duration = Duration::from_millis(300);
 
 impl PlaybackRuntime {
@@ -48,6 +48,9 @@ impl PlaybackRuntime {
             at,
             apart: Duration::ZERO,
         });
+        if self.active_sensing_at.is_some() || bytes.contains(&0xFE) {
+            self.active_sensing_at = Some(received_at.unwrap_or_else(|| host.now()));
+        }
         let mut clock_pulses = 0_u32;
         for byte in bytes {
             let message = match *byte {
@@ -58,10 +61,6 @@ impl PlaybackRuntime {
                 0xFA => HostMessage::MidiRealtimeStart,
                 0xFB => HostMessage::MidiRealtimeContinue,
                 0xFC => HostMessage::MidiRealtimeStop,
-                0xFE => {
-                    self.active_sensing_at = Some(received_at.unwrap_or_else(|| host.now()));
-                    continue;
-                }
                 _ => continue,
             };
             if self

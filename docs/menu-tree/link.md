@@ -544,7 +544,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   slots hear every channel); their targets keep the values the slots set, like after unbinding
   them, and other channels' slots keep holding.
 - Hosts pass Control Change (`0xB0`-`0xBF`) next to clock, Start, Continue, Stop, Active Sensing
-  and notes; other messages stay out. A drain handles clock and transport bytes as they come and applies only the
+  and notes; other messages do nothing but show that the device is there. A drain handles clock and transport bytes as they come and applies only the
   latest value per channel and CC number, but CCs that arrived before a note (or All Notes Off)
   are applied before it, so a knob turned just before a key shapes that key.
 
