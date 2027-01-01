@@ -23,7 +23,10 @@ Connect once by hand to record the host key in `known_hosts`. Compare the
 fingerprint SSH shows with the one the board's local console prints for
 `sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256`. A reflashed
 board has a new host key, so remove the old entry first with
-`ssh-keygen -R <ORANGE_HOST>`.
+`ssh-keygen -R <ORANGE_HOST>`. For the local console, set
+`System > Display > HDMI Video > Mode` to `Terminal`, plug a keyboard into the
+USB-C host port, and log in on the HDMI screen as `octessera` with the device
+password.
 
 ```powershell
 ssh -i "$env:USERPROFILE\.ssh\octessera_orange_pi_ed25519" -o IdentitiesOnly=yes octessera@<ORANGE_HOST> "id -un; hostname"
