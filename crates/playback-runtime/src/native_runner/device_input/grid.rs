@@ -152,26 +152,27 @@ impl NativeRunner {
         let mut messages = Vec::new();
         for layer in 0..LAYER_COUNT {
             if self.tile_holders.finger_up(layer, tile) {
-                let released = self.let_tile_go(layer, tile)?;
-                messages.extend(self.input_event_messages(released));
+                self.let_tile_go(layer, tile)?;
+                messages.extend(self.input_event_messages(RoutedMusicalEvents::default()));
             }
         }
         Ok(messages)
     }
 
-    /// Lets `tile` of `layer` go, as nothing holds it any more: its live key ends, then the
-    /// behavior gets the release, and what that plays comes back.
+    /// Lets `tile` of `layer` go, as nothing holds it any more: the behavior gets the release, and
+    /// what it says of that goes out with the next messages.
     pub(in crate::native_runner) fn let_tile_go(
         &mut self,
         layer: usize,
         tile: usize,
-    ) -> Result<RoutedMusicalEvents, String> {
+    ) -> Result<(), String> {
         let (x, y) = (tile % GRID_WIDTH, tile / GRID_WIDTH);
-        self.let_up_live_tile(layer, x, y);
         self.mark_fast_autosave_dirty();
         let release = DeviceInput::GridRelease { x, y };
         let result = self.layer_engine_input_result(layer, release, None)?;
-        self.input_result_events(layer, result)
+        let released = self.input_result_events(layer, result)?;
+        self.pending_note_offs.extend(released);
+        Ok(())
     }
 
     /// Remembers that the active layer's engine took the press of tile `x`, `y`.

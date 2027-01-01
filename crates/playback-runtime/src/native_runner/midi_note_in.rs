@@ -126,8 +126,7 @@ impl NativeRunner {
 
     /// Lets `tile` of `layer` go; what that plays goes out with the next messages.
     fn let_tile_go_silently(&mut self, layer: usize, tile: usize) -> Result<(), String> {
-        let released = self.let_tile_go(layer, tile)?;
-        self.pending_note_offs.extend(released);
+        self.let_tile_go(layer, tile)?;
         self.show_keyed_tiles(layer);
         Ok(())
     }

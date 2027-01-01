@@ -1,8 +1,8 @@
 //! The live avenue: a tile a behavior plays at once puts a key down on its layer's Tile On
-//! instrument while Tile On plays a note, and the tile played up or let go lets it up, whatever
-//! holds the tile, a finger, a MIDI keyboard's key or its pedal. A live key plays the layer's Arp,
-//! and the Retrig of the Delay Stamp on its tile, as key expression while it is down; it skips
-//! Trigger Prob and the stamp's Delay, a closed trigger gate included, so it never waits. Its
+//! instrument while Tile On plays a note, and the tile played up, as the behavior says when it is
+//! let go, lets it up. A live key plays the layer's Arp, and the Retrig of the Delay Stamp on its
+//! tile, as key expression while it is down; it skips Trigger Prob and the stamp's Delay, a closed
+//! trigger gate included, so it never waits. Its
 //! Retrig splits the rest of the layer's step after the press into even hits, while the transport
 //! plays; with the Arp on each hit keeps the key in its pool for the Arp Gate of the time to the
 //! next one. Its release drops the copies still to come and lets the key go from its Arp pool. It
@@ -74,9 +74,24 @@ impl NativeLinkLayer {
 }
 
 impl NativeRunner {
-    /// Plays `layer_index`'s live tiles in order: an `Activate` puts its tile's key down, its
-    /// Retrig splitting `span`, the rest of the step; a `Deactivate` lets it up. Also returns the events the presses started a note with,
-    /// as their mapping made them, for runtime modulation.
+    /// Lets up the keys of the `tiles` that go up on `layer_index`.
+    pub(super) fn let_up_live_tiles(
+        &mut self,
+        layer_index: usize,
+        tiles: &[TileTriggerIntent],
+    ) -> RoutedMusicalEvents {
+        let mut out = RoutedMusicalEvents::default();
+        for intent in tiles {
+            if intent.kind != TileTriggerKind::Activate {
+                out.extend(self.let_up_live_key(layer_index, LiveTile::at(intent.x, intent.y)));
+            }
+        }
+        out
+    }
+
+    /// Puts down the keys of the `tiles` that go down on `layer_index`, in order, the Retrig of each
+    /// splitting `span`, the rest of the step. Also returns the events the presses started a note
+    /// with, as their mapping made them, for runtime modulation.
     pub(super) fn play_live_tiles(
         &mut self,
         layer_index: usize,
@@ -86,9 +101,9 @@ impl NativeRunner {
         let mut out = RoutedMusicalEvents::default();
         let mut started = Vec::new();
         for intent in tiles {
-            let tile = LiveTile::at(intent.x, intent.y);
-            out.extend(self.let_up_live_key(layer_index, tile));
             if intent.kind == TileTriggerKind::Activate {
+                let tile = LiveTile::at(intent.x, intent.y);
+                out.extend(self.let_up_live_key(layer_index, tile));
                 let engine = &self.layers[layer_index].engine;
                 let intent = engine.with_mapping_tile(intent.clone());
                 let (down, starts) = self.put_live_tile_down(layer_index, tile, &intent, span);
@@ -97,14 +112,6 @@ impl NativeRunner {
             }
         }
         (out, started)
-    }
-
-    /// Lets up the live key tile `x`, `y` holds on `layer_index`, as the tile is let go; its
-    /// release goes out with the next messages.
-    pub(super) fn let_up_live_tile(&mut self, layer_index: usize, x: usize, y: usize) {
-        let mut released = self.let_up_live_key(layer_index, LiveTile::at(x, y));
-        self.sound_keys(&mut released);
-        self.pending_note_offs.extend(released);
     }
 
     /// Forgets `layer_index`'s live keys and every other layer's on a slot in the `slots` bit

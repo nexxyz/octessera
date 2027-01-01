@@ -347,8 +347,10 @@ impl NativeRunner {
         layer_index: usize,
         result: platform_core::NativeInputResult,
     ) -> Result<RoutedMusicalEvents, String> {
+        // A tile let go leaves its Arp before that plays the turns due.
+        let mut events = self.let_up_live_tiles(layer_index, &result.live_tiles);
         // The drain's releases end what sounds and leave the pools to the keys it moved, as at a step.
-        let mut events = self.take_layer_drain(layer_index);
+        events.extend(self.take_layer_drain(layer_index));
         events.extend(self.play_through_arp(layer_index, Vec::new(), self.arp_now()));
         events.extend(self.end_waiting_link_offs(layer_index, result.waiting_offs)?);
         let span = self.layer_rest_of_step(layer_index);

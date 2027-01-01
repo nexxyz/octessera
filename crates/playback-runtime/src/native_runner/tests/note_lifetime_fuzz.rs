@@ -270,8 +270,7 @@ impl Run {
                 if !runner.tile_holders.finger_up(layer, tile) {
                     return;
                 }
-                let released = runner.let_tile_go(layer, tile).unwrap();
-                runner.pending_note_offs.extend(released);
+                runner.let_tile_go(layer, tile).unwrap();
                 let messages = runner.messages_with_snapshot().unwrap();
                 self.watch_births(drains, shared);
                 self.hear(at, &messages);

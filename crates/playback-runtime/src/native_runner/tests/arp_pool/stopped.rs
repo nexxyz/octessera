@@ -76,6 +76,19 @@ fn stopped_or_paused_held_keys_arpeggiate_at_the_clock_tempo() {
     }
 }
 
+/// A key let go as its turn comes due leaves the Arp first, so that turn does not play it.
+#[test]
+fn a_key_let_go_as_its_turn_comes_due_plays_it_no_more() {
+    let start = Instant::now();
+    let mut runner = stopped_keyboard(start);
+    let step = sixteenth(&runner);
+    assert_eq!(down(&mut runner, 64), [64]);
+    runner.display.transients.set_test_now(start + step);
+    let released = send_note(&mut runner, [0x80, 64, 0]);
+    assert!(musical_note_ons(&released).is_empty());
+    assert!(tick(&mut runner).is_empty());
+}
+
 /// A BPM turn while stopped reaches the turn already waiting: the rest of its Speed plays at the
 /// new tempo, as a playing pool's turn does, and the turn after it a whole Speed later.
 #[test]

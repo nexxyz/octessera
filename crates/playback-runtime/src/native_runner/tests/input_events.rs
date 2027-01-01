@@ -247,6 +247,7 @@ pub(crate) fn a_sequencer_press_plays_only_with_note_preview_on() {
         ..NativeRunnerConfig::default()
     })
     .unwrap();
+    runner.instruments[0].note_behavior = NoteBehavior::Hold;
     let previewed = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
     assert!(previewed
         .iter()
@@ -259,6 +260,14 @@ pub(crate) fn a_sequencer_press_plays_only_with_note_preview_on() {
     assert!(!messages
         .iter()
         .any(|message| matches!(message, RunnerMessage::MusicalEvents { .. })));
+
+    assert!(!runner.held_keys.held(0).is_empty());
+    let release = json!({ "type": "grid_release", "x": 2, "y": 3 });
+    device_input(&mut runner, release);
+    assert!(
+        runner.held_keys.held(0).is_empty(),
+        "a previewed note ends with its tile, though Note Preview is off by then"
+    );
 }
 
 #[test]
