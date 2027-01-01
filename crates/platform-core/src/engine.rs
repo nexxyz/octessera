@@ -232,6 +232,10 @@ impl NativeLayerEngine {
         self.link.interpretation_profile()
     }
 
+    /// Takes a new reading of the tiles. Turning Scan on or off drops the input changes Link still had
+    /// to play, so Build forgets the tiles from before them: a behavior that pairs its own events
+    /// counts on Link joining those changes (`PlayedTiles::pair`). The one Link edit that reaches
+    /// Build.
     pub fn set_interpretation_profile(&mut self, interpretation_profile: InterpretationProfile) {
         if self.link.scans() != interpretation_profile.scans() {
             self.world.forget_inputs();

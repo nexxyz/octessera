@@ -74,8 +74,10 @@ impl PlayedTiles {
 
     /// Pairs a step's `triggers`, which led from the lit tiles `start` to `next`. A tile inputs
     /// changed since `before_inputs` keeps its trigger, as its change from there is what counts: one
-    /// lit throughout stays on or not. On any other tile an Activate of one that is on turns Stable
-    /// and a Deactivate of one that is not turns None.
+    /// lit throughout stays on or not. It counts on Link to join that change with the step's event, so
+    /// where Link drops the change, on a Scan switch, `before_inputs` must be forgotten too, or a tile
+    /// would count as on whose Tile On nobody said. On any other tile an Activate of one that is on
+    /// turns Stable and a Deactivate of one that is not turns None.
     pub(crate) fn pair(
         &mut self,
         triggers: &mut [TileTriggerType],

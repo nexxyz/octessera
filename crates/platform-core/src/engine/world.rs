@@ -4,7 +4,7 @@
 use crate::behavior::{BehaviorContext, BehaviorRenderModel, DeviceInput, HeardForm, StepPhase};
 use crate::behavior_random::{LayerRandom, RandomSeed};
 use crate::behaviors::{step_events, NativeBehavior, NativeBehaviorState};
-use crate::layer_tiles::{InputTiles, TilePress, StepTiles, TileChange};
+use crate::layer_tiles::{InputTiles, StepTiles, TileChange, TilePress};
 use crate::step_cycle::same_step;
 use crate::GRID_WIDTH;
 use serde_json::Value;
@@ -198,6 +198,8 @@ impl LayerWorld {
     }
 
     /// What inputs changed since the last step is nothing for the next one to say.
+    /// A tile dark here that an input lights again before that step still counts as on for a behavior
+    /// that had struck it (`PlayedTiles`).
     pub(super) fn forget_inputs(&mut self) {
         self.before_inputs = None;
     }
