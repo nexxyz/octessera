@@ -31,7 +31,15 @@ pub(super) fn band() -> Band {
         ("sequencer", pages((1, 1), 0), scan(true, 12, Forward, 1), 6),
         ("sequencer", pages((2, 2), 3), scan(true, 8, Forward, 1), 12),
         ("looper", World::Loop { len: 5, at: 0 }, off, 12),
-        ("euclid", World::Pattern { count: 0 }, off, 8),
+        (
+            "euclid",
+            World::Pattern {
+                number: 43,
+                count: 0,
+            },
+            off,
+            8,
+        ),
         ("raindrops", World::Interval { len: 7, count: 0 }, off, 6),
         ("sequencer", pages((3, 1), 4), off, 12),
         ("none", World::Still, off, 12),
@@ -77,6 +85,7 @@ pub(super) fn world_state(world: &World) -> (Value, Option<Value>) {
             (config, Some(state))
         }
         World::Interval { len, .. } => (json!({ "autoDropInterval": len }), None),
+        World::Pattern { number, .. } => (json!({ "pattern": number }), None),
         _ => (Value::Null, None),
     }
 }
@@ -98,7 +107,10 @@ pub(super) fn world_of(runner: &NativeRunner, layer: usize) -> World {
             len: state.auto_drop_interval as u64,
             count: 0,
         },
-        State::Pattern(_) => World::Pattern { count: 0 },
+        State::Pattern(state) => World::Pattern {
+            number: state.seed.into(),
+            count: 0,
+        },
         State::Keys(_) => World::Keys,
         State::Volumes(_) | State::Waveform(_) => World::Heard { changes: 0 },
         _ => World::Still,

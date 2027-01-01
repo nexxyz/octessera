@@ -12,6 +12,8 @@ pub(super) enum World {
         at: u64,
     },
     Pattern {
+        /// Which layout it plays, its Pattern row.
+        number: u64,
         count: u64,
     },
     Interval {
@@ -109,7 +111,7 @@ impl World {
         match self {
             Self::Still | Self::Keys => {}
             Self::Loop { len, at } => *at = (*at + 1) % *len,
-            Self::Pattern { count } | Self::Interval { count, .. } => *count += 1,
+            Self::Pattern { count, .. } | Self::Interval { count, .. } => *count += 1,
             Self::Heard { changes } => *changes += 1,
             Self::Pages(pages) => pages.step(),
         }
@@ -120,7 +122,7 @@ impl World {
         match self {
             Self::Still | Self::Keys => {}
             Self::Loop { len, at } => *at = step % *len,
-            Self::Pattern { count } | Self::Interval { count, .. } => *count = step,
+            Self::Pattern { count, .. } | Self::Interval { count, .. } => *count = step,
             Self::Heard { changes } => *changes += 1,
             Self::Pages(pages) => pages.stand(step),
         }
@@ -178,7 +180,8 @@ impl World {
                 let several = pages.size != (1, 1);
                 pages.seen = pages.seen.filter(|_| several).map(|seen| pages.fit(seen));
             }
-            (Self::Pattern { .. }, "cycleLength" | "pattern") => {}
+            (Self::Pattern { number, .. }, "pattern") => *number = value as u64,
+            (Self::Pattern { .. }, "cycleLength") => {}
             (world, _) => panic!("{world:?} has no {key}"),
         }
     }

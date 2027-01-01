@@ -165,8 +165,9 @@ fn check_count(index: usize, state: &Played, layer: &Layer) -> Result<(), String
             let there = [state.length_steps as u64, state.step_index as u64];
             same!(index, "loop length and step", there, [len, at]);
         }
-        (Played::Pattern(state), World::Pattern { count }) => {
-            same!(index, "pattern step", state.phase, count);
+        (Played::Pattern(state), World::Pattern { number, count }) => {
+            let there = [u64::from(state.seed), state.phase];
+            same!(index, "pattern and step", there, [number, count]);
         }
         (Played::Raindrops(state), World::Interval { len, count }) => {
             let there = state.tick_counter as u64 % len.max(1);

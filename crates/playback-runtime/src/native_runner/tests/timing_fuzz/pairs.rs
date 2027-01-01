@@ -208,7 +208,13 @@ fn every_pair_of_actions_within_a_bar_while_a_picked_page_waits() {
 fn every_pair_of_actions_within_a_bar_on_paused_patterns() {
     let mut band = sequencers(true);
     for (behavior, world, ..) in &mut band {
-        (*behavior, *world) = ("euclid", World::Pattern { count: 0 });
+        (*behavior, *world) = (
+            "euclid",
+            World::Pattern {
+                number: 43,
+                count: 0,
+            },
+        );
     }
     let pause = |layer| Act::Launch(layer, PauseLayer, By::Tile);
     every_choice(Some(pause), None, band, LaunchAt::Step);

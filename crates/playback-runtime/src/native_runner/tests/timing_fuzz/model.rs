@@ -116,7 +116,10 @@ impl Model {
     fn set(&mut self, index: usize, key: &str, value: usize) {
         let layer = &mut self.layers[index];
         let World::Pages(pages) = &mut layer.world else {
+            let before = layer.world;
             layer.world.set(key, value);
+            // Another Pattern starts the world over, which ends its notes, but not those a scan line plays.
+            layer.fresh |= key == "pattern" && layer.world != before && !layer.scan.on;
             return;
         };
         match key {
