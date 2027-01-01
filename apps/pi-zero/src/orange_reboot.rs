@@ -38,7 +38,7 @@ pub(crate) enum OrangePowerRequestOutcome {
 pub(crate) fn request_reboot() -> OrangePowerRequestOutcome {
     #[cfg(unix)]
     {
-        request_action_at(Path::new(REBOOT_SOCKET), REBOOT_REQUEST)
+        request_action_at(Path::new(REBOOT_SOCKET), REBOOT_REQUEST, TIMEOUT)
     }
     #[cfg(not(unix))]
     {
@@ -49,7 +49,7 @@ pub(crate) fn request_reboot() -> OrangePowerRequestOutcome {
 pub(crate) fn request_shutdown() -> OrangePowerRequestOutcome {
     #[cfg(unix)]
     {
-        request_action_at(Path::new(REBOOT_SOCKET), POWEROFF_REQUEST)
+        request_action_at(Path::new(REBOOT_SOCKET), POWEROFF_REQUEST, TIMEOUT)
     }
     #[cfg(not(unix))]
     {
@@ -61,7 +61,11 @@ pub(crate) fn request_shutdown() -> OrangePowerRequestOutcome {
 pub(crate) fn request_usb_gadget() -> OrangePowerRequestOutcome {
     #[cfg(unix)]
     {
-        request_action_at(Path::new(REBOOT_SOCKET), USB_GADGET_REQUEST)
+        request_action_at(
+            Path::new(REBOOT_SOCKET),
+            USB_GADGET_REQUEST,
+            USB_GADGET_TIMEOUT,
+        )
     }
     #[cfg(not(unix))]
     {
@@ -70,15 +74,10 @@ pub(crate) fn request_usb_gadget() -> OrangePowerRequestOutcome {
 }
 
 #[cfg(unix)]
-fn request_action_at(path: &Path, request: &[u8]) -> OrangePowerRequestOutcome {
+fn request_action_at(path: &Path, request: &[u8], timeout: Duration) -> OrangePowerRequestOutcome {
     let mut stream = match UnixStream::connect(path) {
         Ok(stream) => stream,
         Err(_) => return OrangePowerRequestOutcome::NotSubmitted,
-    };
-    let timeout = if request == USB_GADGET_REQUEST {
-        USB_GADGET_TIMEOUT
-    } else {
-        TIMEOUT
     };
     if stream
         .set_read_timeout(Some(timeout))
@@ -118,6 +117,7 @@ fn request_action_at(path: &Path, request: &[u8]) -> OrangePowerRequestOutcome {
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;
+    use crate::test_hang_guard::TEST_HANG_GUARD;
     use std::os::unix::net::UnixListener;
     use std::thread;
 
@@ -145,7 +145,7 @@ mod tests {
         let path = socket_path("reboot-accepted");
         let join = serve(&path, REBOOT_REQUEST, ACCEPTED);
         assert_eq!(
-            request_action_at(&path, REBOOT_REQUEST),
+            request_action_at(&path, REBOOT_REQUEST, TEST_HANG_GUARD),
             OrangePowerRequestOutcome::Accepted
         );
         join.join().unwrap();
@@ -157,7 +157,7 @@ mod tests {
         let path = socket_path("poweroff-accepted");
         let join = serve(&path, POWEROFF_REQUEST, ACCEPTED);
         assert_eq!(
-            request_action_at(&path, POWEROFF_REQUEST),
+            request_action_at(&path, POWEROFF_REQUEST, TEST_HANG_GUARD),
             OrangePowerRequestOutcome::Accepted
         );
         join.join().unwrap();
@@ -169,7 +169,7 @@ mod tests {
         let path = socket_path("usb-gadget-accepted");
         let join = serve(&path, USB_GADGET_REQUEST, ACCEPTED);
         assert_eq!(
-            request_action_at(&path, USB_GADGET_REQUEST),
+            request_action_at(&path, USB_GADGET_REQUEST, TEST_HANG_GUARD),
             OrangePowerRequestOutcome::Accepted
         );
         join.join().unwrap();
@@ -181,7 +181,7 @@ mod tests {
         let path = socket_path("rejected");
         let join = serve(&path, REBOOT_REQUEST, REJECTED);
         assert_eq!(
-            request_action_at(&path, REBOOT_REQUEST),
+            request_action_at(&path, REBOOT_REQUEST, TEST_HANG_GUARD),
             OrangePowerRequestOutcome::Rejected
         );
         join.join().unwrap();
@@ -193,7 +193,7 @@ mod tests {
         let path = socket_path("malformed");
         let join = serve(&path, POWEROFF_REQUEST, b"accepted\nextra");
         assert_eq!(
-            request_action_at(&path, POWEROFF_REQUEST),
+            request_action_at(&path, POWEROFF_REQUEST, TEST_HANG_GUARD),
             OrangePowerRequestOutcome::Indeterminate
         );
         join.join().unwrap();
@@ -203,7 +203,7 @@ mod tests {
         let response = Box::leak(vec![b'x'; MAX_RESPONSE_BYTES + 1].into_boxed_slice());
         let join = serve(&path, REBOOT_REQUEST, response);
         assert_eq!(
-            request_action_at(&path, REBOOT_REQUEST),
+            request_action_at(&path, REBOOT_REQUEST, TEST_HANG_GUARD),
             OrangePowerRequestOutcome::Indeterminate
         );
         join.join().unwrap();
@@ -211,15 +211,11 @@ mod tests {
 
         let path = socket_path("timeout");
         let listener = UnixListener::bind(&path).unwrap();
-        let join = thread::spawn(move || {
-            let (_stream, _) = listener.accept().unwrap();
-            thread::sleep(TIMEOUT + Duration::from_millis(50));
-        });
         assert_eq!(
-            request_action_at(&path, POWEROFF_REQUEST),
+            request_action_at(&path, POWEROFF_REQUEST, Duration::from_millis(50)),
             OrangePowerRequestOutcome::Indeterminate
         );
-        join.join().unwrap();
+        drop(listener);
         let _ = std::fs::remove_file(path);
     }
 
@@ -229,6 +225,7 @@ mod tests {
             request_action_at(
                 Path::new("/tmp/octessera-missing-reboot.sock"),
                 REBOOT_REQUEST,
+                TEST_HANG_GUARD,
             ),
             OrangePowerRequestOutcome::NotSubmitted
         );

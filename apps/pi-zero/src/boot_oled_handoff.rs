@@ -6,8 +6,10 @@ pub(crate) const HANDOFF_ENV: &str = "OCTESSERA_OLED_BOOT_HANDOFF";
 pub(crate) const HANDOFF_ROOT: &str = "/run/octessera-boot";
 #[cfg(unix)]
 pub(crate) const HANDOFF_SCHEMA: u8 = 1;
-#[cfg(unix)]
+#[cfg(all(unix, not(test)))]
 pub(crate) const NATIVE_LOCK_TIMEOUT: Duration = Duration::from_secs(2);
+#[cfg(all(unix, test))]
+pub(crate) const NATIVE_LOCK_TIMEOUT: Duration = crate::test_hang_guard::TEST_HANG_GUARD;
 
 #[cfg(unix)]
 const LOCK_NAME: &str = "oled.lock";

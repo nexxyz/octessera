@@ -1,6 +1,5 @@
 use super::*;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
-use std::time::Duration;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum SchedulingSyscall {
@@ -77,7 +76,7 @@ impl SchedulingBlock {
         while !state.entered {
             let (next, result) = self
                 .changed
-                .wait_timeout(state, Duration::from_secs(1))
+                .wait_timeout(state, crate::test_hang_guard::TEST_HANG_GUARD)
                 .unwrap();
             assert!(!result.timed_out(), "scheduling syscall did not block");
             state = next;

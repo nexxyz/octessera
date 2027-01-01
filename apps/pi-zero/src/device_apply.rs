@@ -224,11 +224,11 @@ mod tests {
     #[test]
     fn a_hung_helper_is_killed_at_the_timeout() {
         let mut command = std::process::Command::new("sleep");
-        command.arg("5");
+        command.arg("600");
         let started = std::time::Instant::now();
         let error = run_bounded(command, std::time::Duration::from_millis(100)).unwrap_err();
         assert!(error.starts_with("timed out"), "{error}");
-        assert!(started.elapsed() < std::time::Duration::from_secs(2));
+        assert!(started.elapsed() < crate::test_hang_guard::TEST_HANG_GUARD);
     }
 
     #[test]
