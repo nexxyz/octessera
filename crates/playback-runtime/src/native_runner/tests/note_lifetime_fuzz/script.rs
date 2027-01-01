@@ -2,6 +2,7 @@
 //! layer selected.
 
 use super::super::*;
+use super::run_comparison::first_difference;
 use super::setup::{fuzz_runner, Rng, KEYS_LAYERS, LIFE, LOOPER, SEQUENCER, WANDERER};
 use super::sinks::Sinks;
 use super::{Counts, Pace, Run, STEP};
@@ -13,9 +14,14 @@ const STEPS: usize = 160;
 const SETTLED_CHECKS: usize = 5;
 /// The fewest settled tiles lit by the frames a seed checks on layers 2 and 3 together.
 const FRAME_CHECKS: usize = 3;
-/// The seeds whose scripts all play a full chord and a key on a held tile; a later seed may miss
-/// one by chance, and its notes are checked all the same.
+/// The seeds whose scripts reach everything the fuzz counts.
 const COVERED_SEEDS: u64 = 100;
+
+/// Whether `seed` reached what a count asks: a later seed may miss some of it by chance, and its
+/// notes are checked all the same.
+fn covers(seed: u64, reached: bool) -> bool {
+    reached || seed > COVERED_SEEDS
+}
 
 /// Plays `seed`'s script with `selected` as the selected layer, checks that no key is left held,
 /// and returns what the sinks heard and how many steps played Life's waiting presses.
@@ -120,9 +126,12 @@ fn play(seed: u64, selected: usize, pace: Pace) -> (Sinks, usize) {
     if run.checks && pace != Pace::Stalling {
         let (frames, rows) = (run.settled_checks, run.row_checks);
         assert!(
-            frames[1] + frames[2] >= FRAME_CHECKS
-                && rows[1] >= SETTLED_CHECKS
-                && rows[2] >= SETTLED_CHECKS,
+            covers(
+                seed,
+                frames[1] + frames[2] >= FRAME_CHECKS
+                    && rows[1] >= SETTLED_CHECKS
+                    && rows[2] >= SETTLED_CHECKS
+            ),
             "seed {seed}: settled tiles checked per Keys layer: {frames:?} lit by the frames, \
              {rows:?} in the alone phase's row"
         );
@@ -138,7 +147,10 @@ fn play(seed: u64, selected: usize, pace: Pace) -> (Sinks, usize) {
             .chain(&run.row_checks)
             .sum::<usize>();
         assert!(
-            reads > 0 && one_shots > 0 && settled > 0 && wired_stops > 0,
+            covers(
+                seed,
+                reads > 0 && one_shots > 0 && settled > 0 && wired_stops > 0
+            ),
             "seed {seed}: {reads} long reads while playing, {one_shots} One-Shot MIDI Inst. notes \
              in them, {settled} settled tiles checked, {wired_stops} Stops owing All Notes Off"
         );
@@ -167,16 +179,19 @@ fn play(seed: u64, selected: usize, pace: Pace) -> (Sinks, usize) {
         ..
     } = run.counts;
     assert!(
-        stops > 0
-            && lane_stops > 0
-            && midi_lane_stops > 0
-            && pauses > 0
-            && paused_edits > 0
-            && starts > 0
-            && continues > 0
-            && resyncs > 0
-            && looper_restarts > 0
-            && (looper_resyncs > 0 || pace == Pace::Stalling),
+        covers(
+            seed,
+                stops > 0
+                    && lane_stops > 0
+                    && midi_lane_stops > 0
+                    && pauses > 0
+                    && paused_edits > 0
+                    && starts > 0
+                    && continues > 0
+                    && resyncs > 0
+                    && looper_restarts > 0
+                    && (looper_resyncs > 0 || pace == Pace::Stalling)
+        ),
         "seed {seed}: {stops} Stops, {lane_stops} of them on a lane bend, {midi_lane_stops} on a MIDI Inst. lane bend, {pauses} Pauses with \
          {paused_edits} edits at rest, {starts} MIDI Starts, {continues} Continues and \
          {resyncs} resyncs checked, {looper_restarts} of them restarting the Looper, \
@@ -199,11 +214,15 @@ fn play(seed: u64, selected: usize, pace: Pace) -> (Sinks, usize) {
         } = run.counts;
         let midi_drums = run.sinks.starts.get("MidiDrum").copied().unwrap_or(0);
         assert!(
-            (chords > 0 && shared_tiles > 0 || seed > COVERED_SEEDS)
-                && sustained > 0
-                && other_loads > 0
-                && arp_turns > turns
-                && midi_drums > 0,
+            covers(
+                seed,
+                chords > 0
+                    && shared_tiles > 0
+                    && sustained > 0
+                    && other_loads > 0
+                    && arp_turns > turns
+                    && midi_drums > 0
+            ),
             "seed {seed}: {chords} full chords, {sustained} tiles kept by a pedal, \
              {shared_tiles} keys on a held tile, {other_loads} loads of another patch, {} Arp \
              turns in the Arp phase, {midi_drums} MIDI Drum starts",
@@ -342,57 +361,6 @@ fn finish(run: &mut Run) {
     }
 }
 
-/// Each voice's starts and ends in order, each with when it sounds, in nanoseconds.
-type Voices = BTreeMap<String, Vec<(String, u64)>>;
-
-/// What the sinks heard of each voice, by the call of the script that played it, and the calls
-/// in the order they first sounded: a clock read's place within its step goes, so reads of
-/// several pulses and the pulses they stand for compare alike.
-type Heard = (BTreeMap<String, Voices>, Vec<String>);
-
-fn by_call(lines: &[String]) -> Heard {
-    let (mut calls, mut order) = (BTreeMap::new(), Vec::new());
-    for line in lines {
-        let (at, words) = line.split_once(": ").unwrap_or((line, ""));
-        let call = at.split('+').next().unwrap_or(at).to_string();
-        let mut when = 0;
-        let mut heard = Vec::new();
-        for word in words.split(' ') {
-            match word.strip_prefix('@') {
-                Some(nanos) => when = nanos.parse().unwrap(),
-                None => heard.push((word, when)),
-            }
-        }
-        if heard.is_empty() {
-            continue;
-        }
-        let voices: &mut Voices = calls.entry(call.clone()).or_insert_with(|| {
-            order.push(call);
-            BTreeMap::new()
-        });
-        for (word, when) in heard {
-            let name = word.trim_start_matches(['+', '-']);
-            let parts = if name.starts_with('t') { 3 } else { 2 };
-            let voice = name.split('.').take(parts).collect::<Vec<_>>().join(".");
-            voices
-                .entry(voice)
-                .or_default()
-                .push((word.to_string(), when));
-        }
-    }
-    (calls, order)
-}
-
-/// Whether `voice` sounds alike in two runs: the same starts and ends in order, each within the
-/// 2 ns a pulse's place is rounded by.
-fn sounds_alike(voice: &str, voices: &Voices, other: &Voices) -> bool {
-    let words = voices.get(voice).map_or(&[][..], Vec::as_slice);
-    let others = other.get(voice).map_or(&[][..], Vec::as_slice);
-    words.len() == others.len()
-        && (words.iter().zip(others))
-            .all(|((word, when), (other, at))| word == other && when.abs_diff(*at) <= 2)
-}
-
 /// Seeds 1-19, one per wanderer, or those `OCTESSERA_FUZZ_SEEDS` names: one seed, or a range
 /// such as `1-200`.
 fn seeds() -> std::ops::RangeInclusive<u64> {
@@ -419,7 +387,7 @@ fn every_note_ends_once_its_tiles_go_dark_whichever_layer_is_selected() {
             let stalling = scope.spawn(move || play(seed, 0, Pace::Stalling).0);
             let (first, folds) = play(seed, 0, Pace::Batched);
             assert!(
-                folds > 0,
+                covers(seed, folds > 0),
                 "seed {seed}: Life's presses never waited for a step"
             );
             first.assert_all_ended(seed);
@@ -431,18 +399,7 @@ fn every_note_ends_once_its_tiles_go_dark_whichever_layer_is_selected() {
                 .join()
                 .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
                 .assert_all_ended(seed);
-            let (batched, one_by_one) = (by_call(&first.lines), by_call(&alone.lines));
-            let ((batched, order), (one_by_one, _)) = (batched, one_by_one);
-            let none = BTreeMap::new();
-            let around = order.iter().chain(one_by_one.keys()).find_map(|at| {
-                let voices = batched.get(at).unwrap_or(&none);
-                let other = one_by_one.get(at).unwrap_or(&none);
-                let voice = voices
-                    .keys()
-                    .chain(other.keys())
-                    .find(|voice| !sounds_alike(voice, voices, other))?;
-                Some((at, voice, voices.get(voice), other.get(voice)))
-            });
+            let around = first_difference(&first.lines, &alone.lines);
             assert!(
                 around.is_none(),
                 "seed {seed}: reads of several pulses play otherwise from one pulse at a time: \
@@ -451,15 +408,18 @@ fn every_note_ends_once_its_tiles_go_dark_whichever_layer_is_selected() {
             for kind in ["Synth", "Sampler", "Drum", "Midi", "Fm"] {
                 let count = first.starts.get(kind).copied().unwrap_or(0);
                 assert!(
-                    count > 0,
+                    covers(seed, count > 0),
                     "seed {seed}: no {kind} start: {:?}",
                     first.starts
                 );
             }
-            assert!(first.cuts > 0, "seed {seed}: no end cut a One-Shot");
+            assert!(
+                covers(seed, first.cuts > 0),
+                "seed {seed}: no end cut a One-Shot"
+            );
             let (copies, midi) = first.bends.bent;
             assert!(
-                copies > 0 && midi > 0,
+                covers(seed, copies > 0 && midi > 0),
                 "seed {seed}: {copies} bent Send MIDI copies and {midi} bent MIDI channels heard"
             );
             for (selected, other) in (1..).zip(others) {

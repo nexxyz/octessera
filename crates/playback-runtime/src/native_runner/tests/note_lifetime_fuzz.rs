@@ -68,6 +68,7 @@ mod menu_edits;
 mod page_turns;
 mod pools;
 mod rewinds;
+mod run_comparison;
 mod schedule;
 mod script;
 mod settled;
