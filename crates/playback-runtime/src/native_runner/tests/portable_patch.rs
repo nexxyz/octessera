@@ -202,7 +202,7 @@ pub(crate) fn v2_portable_patch_unknown_fields_are_rejected() {
     for unknown in [unknown_runtime, unknown_lfo, unknown_build] {
         assert_eq!(
             prepare_patch_payload(unknown, &runner.config_payload()).unwrap_err(),
-            "patch has settings this version doesn't know: saved by a newer Octessera, or damaged"
+            "patch has settings this version doesn't know: saved by a newer Octessera or by one before 0.9.7, or damaged"
         );
     }
 
@@ -257,7 +257,7 @@ fn v2_portable_fm_patch_rejects_unknown_nested_field_against_legacy_current() {
     let legacy_current = without_fm(runner.config_payload());
     assert_eq!(
         prepare_patch_payload(patch, &legacy_current).unwrap_err(),
-        "patch has settings this version doesn't know: saved by a newer Octessera, or damaged"
+        "patch has settings this version doesn't know: saved by a newer Octessera or by one before 0.9.7, or damaged"
     );
 }
 

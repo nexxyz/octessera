@@ -33,7 +33,7 @@ pub(crate) fn sampler_assignments_use_explicit_portable_schema() {
         .unwrap_err();
     assert_eq!(
         error,
-        "patch has settings this version doesn't know: saved by a newer Octessera, or damaged"
+        "patch has settings this version doesn't know: saved by a newer Octessera or by one before 0.9.7, or damaged"
     );
 }
 

@@ -155,7 +155,7 @@ fn compose_system_patch_documents_structure(
     let canonical_patch = portable_patch_projection(patch)?;
     if canonical_patch != *patch {
         return Err(
-            "patch has settings this version doesn't know: saved by a newer Octessera, or damaged"
+            "patch has settings this version doesn't know: saved by a newer Octessera or by one before 0.9.7, or damaged"
                 .into(),
         );
     }

@@ -127,7 +127,7 @@ fn v2_drum_assignments_restore_against_empty_or_untuned_current_and_reject_unkno
         json!(true);
     assert_eq!(
         prepare_patch_payload(unknown, &legacy).unwrap_err(),
-        "patch has settings this version doesn't know: saved by a newer Octessera, or damaged"
+        "patch has settings this version doesn't know: saved by a newer Octessera or by one before 0.9.7, or damaged"
     );
     for assignments in [json!({}), json!([3])] {
         let mut malformed = patch.clone();
