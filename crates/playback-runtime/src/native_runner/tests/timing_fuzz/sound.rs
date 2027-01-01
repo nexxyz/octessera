@@ -1,6 +1,10 @@
 //! What sounded in an act against what the docs say: every strike of every layer, each at its own time and
 //! from its own event. Each event of a layer plays another instrument, and the layers that share one
 //! play other notes on it, so a strike says which layer played which event of which tile.
+//!
+//! Only on a layer that scans is each strike held against what the docs say. One that does not scan plays
+//! what its behavior says of its tiles, which this model does not know: there the check is that it sounds
+//! only on its steps, strikes no note twice at once, and ends its notes where the docs say.
 
 use super::check::same;
 use super::line::{lane_notes, tiles, SPAN};

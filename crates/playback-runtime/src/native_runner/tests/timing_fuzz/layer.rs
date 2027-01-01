@@ -139,6 +139,7 @@ impl Layer {
     /// Restart Layer in Build: a fresh world, in time, or while stopped both parts at the top.
     pub(super) fn restart(&mut self, runs: bool, place: u64) {
         if runs {
+            self.fresh |= !self.scan.on;
             self.go_in_time(BEHAVIOR, place);
             self.go_in_time(LINE, place);
         } else {
@@ -214,6 +215,8 @@ impl Layer {
                 own.start_over(place);
                 match part {
                     BEHAVIOR => {
+                        // Under a scan line, which plays on, the notes go on too.
+                        self.fresh |= plays;
                         self.world.start();
                         self.changes += 1;
                     }
