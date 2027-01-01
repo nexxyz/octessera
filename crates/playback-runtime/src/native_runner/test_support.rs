@@ -1,4 +1,5 @@
 use super::{NativeOledMode, NativeRunner, Value};
+use crate::protocol::RunnerMessage;
 use std::time::{Duration, Instant};
 
 impl NativeRunner {
@@ -78,6 +79,13 @@ impl NativeRunner {
     pub fn test_advance_display_time(&mut self, elapsed: Duration) {
         let now = self.display.transients.now() + elapsed;
         self.display.transients.set_test_now(now);
+    }
+
+    /// Taps the Tempo page's Tap tile again, `gap` after the last tap.
+    pub fn test_tap_tempo_after(&mut self, gap: Duration) -> Result<Vec<RunnerMessage>, String> {
+        let last = self.play_live.tempo_taps.last().ok_or("no tap yet")?;
+        self.handle_play_tempo_press_at(0, 7, *last + gap);
+        self.messages_with_snapshot()
     }
 
     pub fn test_set_oled_off(&mut self) {

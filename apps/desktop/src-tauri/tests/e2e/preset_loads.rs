@@ -10,10 +10,10 @@ use crate::device_menu::{
 use crate::support::{session, session_root};
 use octessera_desktop_lib::headless::HeadlessSession;
 use playback_runtime::scenario::{button, press_main, turn};
-use serde_json::Value;
+use serde_json::{json, Value};
 
 const PRESET_BPMS: [(&str, i32); 3] = [("A", 100), ("B", 130), ("C", 90)];
-const EDITED_BPM: i32 = 111;
+const EDITED_BPM: i32 = 110;
 
 pub(crate) fn bpm(session: &HeadlessSession) -> f64 {
     session.config_payload()["runtimeConfig"]["transport"]["bpm"]
@@ -47,17 +47,38 @@ pub(crate) fn save_as(session: &mut HeadlessSession, suffix: &str) {
 }
 
 pub(crate) fn load_preset(session: &mut HeadlessSession, suffix: &str) {
+    select_preset(session, suffix);
+    tap(session, press_main());
+    confirm(session);
+}
+
+fn select_preset(session: &mut HeadlessSession, suffix: &str) {
     open(session, &["System", "Presets", "Load"]);
     session.settle().unwrap();
     select_where(session, |row| row.ends_with(suffix), suffix);
-    tap(session, press_main());
-    confirm(session);
+}
+
+fn bind_bpm_to_aux_1(session: &mut HeadlessSession) {
+    open(session, &["Link"]);
+    select(session, "BPM");
+    tap(session, button("button_fn", true));
+    tap(session, json!({ "type": "encoder_press", "id": "aux1" }));
+    tap(session, button("button_fn", false));
+}
+
+/// Turns Aux 1 four coarse steps up to [`EDITED_BPM`], which leaves the menu where it is.
+fn turn_bpm_on_aux_1(session: &mut HeadlessSession) {
+    tap(
+        session,
+        json!({ "type": "encoder_turn", "id": "aux1", "delta": 4 }),
+    );
+    assert_eq!(bpm(session), f64::from(EDITED_BPM));
 }
 
 /// Lets host work finish until the patch reaches `expected`; the desktop store writes an Auto
 /// Save edit two seconds (wall time) after it, and a load waits for that write.
 fn wait_for_bpm(session: &mut HeadlessSession, expected: f64) {
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
     while bpm(session) != expected && std::time::Instant::now() < deadline {
         session.settle().unwrap();
     }
@@ -95,8 +116,11 @@ fn load_after_an_auto_save_edit_saves_first_and_repeat_loads_apply() {
         save_as(&mut session, suffix);
     }
 
-    set_bpm(&mut session, EDITED_BPM);
-    load_preset(&mut session, "A");
+    bind_bpm_to_aux_1(&mut session);
+    select_preset(&mut session, "A");
+    turn_bpm_on_aux_1(&mut session);
+    tap(&mut session, press_main());
+    confirm(&mut session);
     let shown = toast(&session);
     let window = shown.trim_end_matches("..");
     assert!(

@@ -2,7 +2,8 @@
 //!
 //! It wires the same runtime, runner, host adapter, sample preparation and engine as the app, but
 //! pulls audio from the engine itself and advances the runtime clock by exactly the audio it
-//! rendered, so musical timing is sample-exact and repeatable.
+//! rendered, so musical timing is sample-exact and repeatable. Toasts, dimming and the screen sleep
+//! run on that clock too.
 mod logging_adapter;
 mod midi;
 mod scenario_player;
@@ -133,6 +134,7 @@ impl HeadlessSession {
             platform_batches_answered: 0,
             _store_lock: store_lock,
         };
+        session.runner.test_set_display_time(session.adapter.now);
         let output = session.playback.dispatch_runner_messages(
             vec![RunnerMessage::PlatformEffects {
                 effects: vec![
@@ -243,6 +245,21 @@ impl HeadlessSession {
         Ok(())
     }
 
+    /// Lets `gap` pass on the display clock, no audio rendered, and taps the Tempo page's Tap tile
+    /// exactly that long after the last tap.
+    pub fn tap_tempo_after(&mut self, gap: Duration) -> Result<(), String> {
+        self.runner.test_advance_display_time(gap);
+        let messages = self.runner.test_tap_tempo_after(gap)?;
+        let output = self.playback.dispatch_runner_messages(
+            messages,
+            &mut self.runner,
+            &mut self.adapter,
+        )?;
+        self.absorb(output)?;
+        self.poll_services()?;
+        Ok(())
+    }
+
     /// Waits until the audio worker has prepared everything it was handed, the platform service
     /// has answered every job, their answers are delivered, a stopped recording has been written
     /// and the runner's own short timers (a Factory load, an autosave) have fired, so audio and
@@ -289,6 +306,7 @@ impl HeadlessSession {
         }
         let elapsed = Duration::from_secs_f64(elapsed);
         self.adapter.now += elapsed;
+        self.runner.test_advance_display_time(elapsed);
         let output = self.playback.advance_duration_with_output(
             elapsed,
             &mut self.runner,

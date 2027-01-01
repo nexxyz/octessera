@@ -97,16 +97,12 @@ fn opening(session: &mut HeadlessSession) -> PlayedScenario {
     session.play_scenario(&take.build(), 0.5, 4.0).unwrap()
 }
 
-/// Two taps on the Tempo page's Tap tile, 0.6 s apart in wall time (taps time the player's
-/// hand), with the transport held still between them.
+/// Two taps on the Tempo page's Tap tile, 0.6 s apart, with the transport held still between
+/// them.
 fn tap_tempo(session: &mut HeadlessSession) -> f64 {
-    for tap in 0..2 {
-        if tap > 0 {
-            std::thread::sleep(Duration::from_millis(600));
-        }
-        session.input(grid(0, 7, true)).unwrap();
-        session.input(grid(0, 7, false)).unwrap();
-    }
+    session.input(grid(0, 7, true)).unwrap();
+    session.input(grid(0, 7, false)).unwrap();
+    session.tap_tempo_after(Duration::from_millis(600)).unwrap();
     session.config_payload()["runtimeConfig"]["transport"]["bpm"]
         .as_f64()
         .unwrap()
@@ -193,10 +189,7 @@ fn performance_across_both_banks_saves_and_restarts_clean() {
     let origin = opening.start_pulse;
     let tap_pulse = first.transport_pulse();
     let tapped = tap_tempo(&mut first);
-    assert!(
-        (60.0..=100.0).contains(&tapped),
-        "two taps 0.6 s apart set {tapped} BPM"
-    );
+    assert_eq!(tapped, 100.0, "two taps 0.6 s apart");
     let since_origin = tap_pulse - origin;
     let align = (BAR - since_origin % BAR) % BAR;
     let bar = |k: u64| align + k * BAR;
