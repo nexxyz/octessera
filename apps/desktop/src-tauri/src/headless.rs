@@ -245,9 +245,10 @@ impl HeadlessSession {
         Ok(())
     }
 
-    /// Lets `gap` pass on the display clock, no audio rendered, and taps the Tempo page's Tap tile
+    /// Lets `gap` pass on the session's clock, no audio rendered, and taps the Tempo page's Tap tile
     /// exactly that long after the last tap.
     pub fn tap_tempo_after(&mut self, gap: Duration) -> Result<(), String> {
+        self.adapter.now += gap;
         self.runner.test_advance_display_time(gap);
         let messages = self.runner.test_tap_tempo_after(gap)?;
         let output = self.playback.dispatch_runner_messages(

@@ -77,9 +77,10 @@ fn sounding_notes(engine: &mut EngineEventReceiver, count: usize) -> Vec<u8> {
 
 /// Waits for the first snapshot the worker emits that `wanted` accepts.
 fn next_snapshot(batches: &Receiver<Vec<Value>>, wanted: impl Fn(&Value) -> bool) -> Value {
+    let deadline = Instant::now() + TEST_HANG_GUARD;
     loop {
         let messages = batches
-            .recv_timeout(TEST_HANG_GUARD)
+            .recv_timeout(deadline.saturating_duration_since(Instant::now()))
             .expect("the worker emitted no wanted snapshot");
         if let Some(snapshot) = messages
             .into_iter()
