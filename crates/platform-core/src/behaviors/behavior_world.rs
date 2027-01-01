@@ -34,6 +34,12 @@ pub(crate) trait BehaviorWorld: Sized + Serialize {
         PlayStyle::Generative
     }
 
+    /// Whether a press strikes its tile as far as the world is concerned, which Note Preview may then
+    /// play at once; not for one that says itself what a press plays, with `play_tile` or not at all.
+    fn previews_presses() -> bool {
+        true
+    }
+
     /// What it says at a step of a tile lit before and now. A tile going on or off it reports by its
     /// render model's trigger types, or by the change alone where it sets none.
     fn lit_tile() -> LitTile {

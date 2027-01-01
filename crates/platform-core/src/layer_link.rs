@@ -1,11 +1,10 @@
 //! A layer's Link: how the tiles Build gives out are read and mapped to notes. It gets them as
 //! `layer_tiles`, never the world or the behavior they come from.
 
-use crate::behavior::BehaviorRenderModel;
 use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
 use crate::interpretation::{InterpretationProfile, TileTriggerIntent};
 use crate::interpretation_scan::{compute_degree, mapping_tile};
-use crate::layer_tiles::{InputTiles, TileChange};
+use crate::layer_tiles::{InputTiles, LiveTile, TileChange};
 use crate::mapping::{
     map_intents_to_musical_events, nearest_tile_for_note, plays_tile, MappingConfig,
 };
@@ -116,27 +115,20 @@ impl LayerLink {
         self.unplayed_before.is_some()
     }
 
-    /// Plays at once what the behavior plays live and, with Note Preview on, the tile pressed or let
-    /// go that it does not play itself, at the press's intensity where it has one; the other changes
-    /// wait for the next step.
+    /// Plays at once what the behavior plays live and, with Note Preview on, the tile a press strikes;
+    /// the other changes wait for the next step. Any tile let go goes up, as its press may have
+    /// played before Note Preview was turned off.
     pub(crate) fn play_input(&mut self, input: InputTiles) -> NativeInputResult {
         let InputTiles {
             change,
             live,
+            previewed,
             ended,
-            left_unplayed,
-            press_intensity,
         } = input;
-        let mut live_tiles = self.live_tile_intents(&live, &change.after);
-        if self.interpretation_profile.event.enabled {
-            let mut previewed = self.live_tile_intents(left_unplayed.as_slice(), &change.after);
-            for tile in &mut previewed {
-                tile.intensity = press_intensity.unwrap_or(tile.intensity);
-            }
-            live_tiles.append(&mut previewed);
-        }
-        let ended: Vec<_> = ended.into_iter().map(|(x, y)| (x, y, false)).collect();
-        let ended = self.live_tile_intents(&ended, &change.after);
+        let previews = self.interpretation_profile.event.enabled;
+        let previewed = previewed.filter(|tile| previews || !tile.down);
+        let live_tiles = self.live_tile_intents(live.into_iter().chain(previewed));
+        let ended = self.live_tile_intents(ended);
         let (live_tiles, waiting_offs) = self.play_change(&change, live_tiles, &ended);
         NativeInputResult {
             live_tiles,
@@ -193,25 +185,29 @@ impl LayerLink {
         (live_tiles, waiting_offs)
     }
 
-    /// The `live` tiles, as (x, y, down), as intents at their intensity in `model`: a key down
-    /// `Activate`, up `Deactivate`.
-    pub(crate) fn live_tile_intents(
+    /// The `live` tiles as intents: a key down `Activate`, up `Deactivate`.
+    fn live_tile_intents(
         &self,
-        live: &[(usize, usize, bool)],
-        model: &BehaviorRenderModel,
+        live: impl IntoIterator<Item = LiveTile>,
     ) -> Vec<TileTriggerIntent> {
-        live.iter()
-            .filter(|(x, y, _)| *x < GRID_WIDTH && *y < GRID_HEIGHT)
-            .map(|&(x, y, down)| TileTriggerIntent {
-                x,
-                y,
-                kind: if down {
+        live.into_iter()
+            .filter(|tile| tile.x < GRID_WIDTH && tile.y < GRID_HEIGHT)
+            .map(|tile| TileTriggerIntent {
+                x: tile.x,
+                y: tile.y,
+                kind: if tile.down {
                     TileTriggerKind::Activate
                 } else {
                     TileTriggerKind::Deactivate
                 },
-                degree: compute_degree(GRID_WIDTH, GRID_HEIGHT, x, y, &self.interpretation_profile),
-                intensity: model.tile_intensity(x, y),
+                degree: compute_degree(
+                    GRID_WIDTH,
+                    GRID_HEIGHT,
+                    tile.x,
+                    tile.y,
+                    &self.interpretation_profile,
+                ),
+                intensity: tile.intensity,
             })
             .collect()
     }

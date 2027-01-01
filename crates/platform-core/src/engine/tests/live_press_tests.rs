@@ -37,6 +37,7 @@ fn a_press_without_note_preview_plays_at_the_next_step() {
                 .on_input_result(DeviceInput::GridRelease { x: 2, y: 1 }, None)
                 .live_tiles,
         );
+        live_tiles.retain(|tile| tile.kind == TileTriggerKind::Activate);
         live_tiles
     };
     assert!(press(&mut engine).is_empty());
@@ -70,21 +71,38 @@ fn a_press_without_note_preview_plays_at_the_next_step() {
 
 /// Keys at immediate quantize and the Looper play every press live, key down at the press and up
 /// at its release, whatever Note Preview says; Keys at step quantize waits for the step, and a
-/// game never plays a press live.
+/// game never plays a press live. Note Preview lets a world's press play, and its release goes up
+/// without it too, as the press may have played before it was turned off.
 #[test]
 fn keys_and_the_looper_play_their_presses_live_and_a_game_never() {
-    for (behavior, config, preview, live) in [
-        (NativeBehavior::Keys, Value::Null, false, true),
+    use TileTriggerKind::{Activate, Deactivate};
+    for (behavior, config, preview, expected) in [
+        (
+            NativeBehavior::Keys,
+            Value::Null,
+            false,
+            vec![Activate, Deactivate],
+        ),
         (
             NativeBehavior::Keys,
             serde_json::json!({ "quantize": "step" }),
             true,
-            false,
+            vec![],
         ),
-        (NativeBehavior::Looper, Value::Null, false, true),
-        (NativeBehavior::Life, Value::Null, true, true),
-        (NativeBehavior::Life, Value::Null, false, false),
-        (NativeBehavior::Pong, Value::Null, true, false),
+        (
+            NativeBehavior::Looper,
+            Value::Null,
+            false,
+            vec![Activate, Deactivate],
+        ),
+        (
+            NativeBehavior::Life,
+            Value::Null,
+            true,
+            vec![Activate, Deactivate],
+        ),
+        (NativeBehavior::Life, Value::Null, false, vec![Deactivate]),
+        (NativeBehavior::Pong, Value::Null, true, vec![]),
     ] {
         let mut engine = NativeLayerEngine::new(NativeLayerEngineConfig {
             behavior,
@@ -110,14 +128,7 @@ fn keys_and_the_looper_play_their_presses_live_and_a_game_never() {
                     .map(|tile| (tile.x, tile.y, tile.kind)),
             );
         }
-        let expected = if live {
-            vec![
-                (3, 2, TileTriggerKind::Activate),
-                (3, 2, TileTriggerKind::Deactivate),
-            ]
-        } else {
-            Vec::new()
-        };
+        let expected: Vec<_> = expected.into_iter().map(|kind| (3, 2, kind)).collect();
         assert_eq!(played, expected, "{behavior:?}, Note Preview {preview}");
     }
 }

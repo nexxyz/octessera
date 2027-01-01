@@ -111,9 +111,9 @@ impl NativeLayerEngine {
         self.on_input_result(input, None).model
     }
 
-    /// Runs `input` on the behavior. A press or release it plays live comes back as a live tile;
-    /// with Note Preview on, so does every press and release of the grid on a behavior that does not
-    /// play its presses itself, but for a press on a page that does not play. Every other change
+    /// Runs `input` on the behavior. A press or release it plays live comes back as a live tile; so
+    /// does a press with Note Preview on, on a behavior that lets it play one, but for a press on a
+    /// page that does not play, and each release there. Every other change
     /// waits for the next step, which plays it on a layer that does not scan. `press_intensity` is
     /// how hard a press was played, None for a finger's; see `BehaviorContext`.
     pub fn on_input_result(

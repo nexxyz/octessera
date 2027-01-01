@@ -50,6 +50,10 @@ impl BehaviorWorld for KeysState {
         PlayStyle::ImmediatePlay
     }
 
+    fn previews_presses() -> bool {
+        false
+    }
+
     fn lit_tile() -> LitTile {
         LitTile::Silent
     }

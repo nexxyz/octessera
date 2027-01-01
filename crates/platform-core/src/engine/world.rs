@@ -4,7 +4,7 @@
 use crate::behavior::{BehaviorContext, BehaviorRenderModel, DeviceInput, HeardForm, StepPhase};
 use crate::behavior_random::{LayerRandom, RandomSeed};
 use crate::behaviors::{step_events, NativeBehavior, NativeBehaviorState};
-use crate::layer_tiles::{InputTiles, StepTiles, TileChange};
+use crate::layer_tiles::{InputTiles, LiveTile, StepTiles, TileChange};
 use crate::step_cycle::same_step;
 use crate::GRID_WIDTH;
 use serde_json::Value;
@@ -109,14 +109,27 @@ impl LayerWorld {
         self.state = self.random.scope(|| state.on_input(input, &mut context));
         let after = self.model();
         let seen_plays = self.plays_the_page_seen();
+        let live_tile = |(x, y, down)| LiveTile {
+            x,
+            y,
+            down,
+            intensity: after.tile_intensity(x, y),
+        };
         InputTiles {
+            live: context.live_tiles.into_iter().map(live_tile).collect(),
+            previewed: grid_tile
+                .filter(|(_, _, down)| behavior.previews_presses() && (seen_plays || !down))
+                .map(live_tile)
+                .map(|tile| LiveTile {
+                    intensity: press_intensity.unwrap_or(tile.intensity),
+                    ..tile
+                }),
+            ended: context
+                .ended_tiles
+                .into_iter()
+                .map(|(x, y)| live_tile((x, y, false)))
+                .collect(),
             change: TileChange { before, after },
-            live: context.live_tiles,
-            ended: context.ended_tiles,
-            left_unplayed: grid_tile.filter(|(_, _, down)| {
-                !behavior.play_style().plays_its_presses() && (seen_plays || !down)
-            }),
-            press_intensity,
         }
     }
 

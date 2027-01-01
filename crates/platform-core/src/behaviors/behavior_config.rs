@@ -12,13 +12,6 @@ pub enum PlayStyle {
     Game,
 }
 
-impl PlayStyle {
-    /// Whether the behavior itself says what a press plays.
-    pub fn plays_its_presses(self) -> bool {
-        matches!(self, Self::ImmediatePlay | Self::Game)
-    }
-}
-
 /// What a behavior says at a step of a tile that was lit and still is, or is again.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum LitTile {

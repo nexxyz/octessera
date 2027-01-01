@@ -72,6 +72,14 @@ macro_rules! native_behaviors {
                 }
             }
 
+            /// Whether Note Preview may play its presses; see `BehaviorWorld`.
+            pub fn previews_presses(self) -> bool {
+                match self {
+                    $(Self::$world => <$state>::previews_presses(),)*
+                    _ => true,
+                }
+            }
+
             pub(crate) fn lit_tile(self) -> LitTile {
                 match self {
                     $(Self::$world => <$state>::lit_tile(),)*

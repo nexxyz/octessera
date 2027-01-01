@@ -70,6 +70,10 @@ impl BehaviorWorld for BlockoutState {
         PlayStyle::Game
     }
 
+    fn previews_presses() -> bool {
+        false
+    }
+
     fn lit_tile() -> LitTile {
         LitTile::Silent
     }
