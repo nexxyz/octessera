@@ -139,10 +139,22 @@ fn native_worker_save_result_produces_the_receipt() {
     scenes.study_cutoffs.set_targets(targets);
     let mut timing = TimingInput::for_test(AutoAuxSequence::new(Instant::now()), original);
     let deadline = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
+    // A plateau's time only runs while the screen shows it, however slow the worker is.
+    let mut held = Duration::ZERO;
+    let mut last_pass = Instant::now();
     loop {
         scenes.poll(&mut runner);
+        let pass = Instant::now();
+        let plateau = matches!(
+            timing.sequence.phase,
+            Phase::PlateauOne { .. } | Phase::PlateauTwo { .. }
+        );
+        if plateau && runner.display_scene_pending() {
+            held += pass - last_pass;
+        }
+        last_pass = pass;
         let completed = timing
-            .tick(Instant::now(), &mut playback, &mut runner, &mut adapter)
+            .tick(pass - held, &mut playback, &mut runner, &mut adapter)
             .unwrap();
         crate::runtime_dispatch::handle_deferred_host_work(
             &mut playback,
@@ -230,7 +242,7 @@ fn final_save_the_host_finishes_before_the_sequence_looks_still_completes_the_st
         delta: -1,
     };
     assert!(!timing
-        .tick(Instant::now(), &mut playback, &mut runner, &mut adapter)
+        .tick(rapid_started, &mut playback, &mut runner, &mut adapter)
         .unwrap());
     assert_eq!(timing.sequence.rapid_turns, 1);
 
