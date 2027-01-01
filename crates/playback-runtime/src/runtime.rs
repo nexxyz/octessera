@@ -44,6 +44,7 @@ mod system_store_aux_tests;
 #[cfg(test)]
 mod system_store_tests;
 
+pub(crate) use midi_cc_input::SUSTAIN_PEDAL;
 pub use midi_cc_input::{MidiControlChange, MidiControlChangeBatch, CHANNEL_PRESSURE, PITCH_BEND};
 pub use midi_note_input::MidiNote;
 pub use music_first::NativeStoreRequest;

@@ -159,7 +159,7 @@ impl NativeRunner {
         if change.lets_keys_up() {
             return self.send_all_notes_off(change.channel);
         }
-        if change.controller == super::midi_note_in::SUSTAIN_PEDAL {
+        if change.controller == crate::runtime::SUSTAIN_PEDAL {
             self.move_sustain_pedal(&change)?;
         }
         if let Some(learn) = self.midi_cc_learn.take() {

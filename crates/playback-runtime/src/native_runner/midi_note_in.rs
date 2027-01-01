@@ -13,8 +13,6 @@ use crate::protocol::RunnerMessage;
 use crate::runtime::{MidiControlChange, MidiNote};
 use platform_core::DeviceInput;
 
-pub(super) const SUSTAIN_PEDAL: u8 = 64;
-
 impl NativeRunner {
     /// A note `PlaybackRuntime` recognized as the echo of one it sent never reaches here.
     pub(super) fn send_midi_note(&mut self, note: MidiNote) -> Result<Vec<RunnerMessage>, String> {

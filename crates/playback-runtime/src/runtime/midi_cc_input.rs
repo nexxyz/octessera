@@ -16,6 +16,7 @@ pub struct MidiControlChange {
     pub detail: u8,
 }
 
+pub(crate) const SUSTAIN_PEDAL: u8 = 64;
 pub const PITCH_BEND: u8 = 128;
 pub const CHANNEL_PRESSURE: u8 = 129;
 
@@ -58,19 +59,23 @@ impl MidiControlChange {
     }
 }
 
-/// A knob sweep between two ticks becomes one message per channel and controller.
+/// A knob sweep between two ticks becomes one message per channel and controller, a pedal one for
+/// each time it went down or up.
 #[derive(Debug, Default)]
 pub struct MidiControlChangeBatch(Vec<MidiControlChange>);
 
 impl MidiControlChangeBatch {
     pub fn push(&mut self, change: MidiControlChange) {
+        let pedal_moves = |held: &MidiControlChange| {
+            change.controller == SUSTAIN_PEDAL && (held.value >= 64) != (change.value >= 64)
+        };
         match self
             .0
             .iter_mut()
-            .find(|held| held.channel == change.channel && held.controller == change.controller)
+            .rfind(|held| held.channel == change.channel && held.controller == change.controller)
         {
-            Some(held) => *held = change,
-            None => self.0.push(change),
+            Some(held) if !pedal_moves(held) => *held = change,
+            _ => self.0.push(change),
         }
     }
 }
@@ -164,6 +169,17 @@ mod tests {
                 },
             ]
         );
+    }
+
+    /// The pedal let up and down again between two ticks lets its tiles go, so both reach the runner.
+    #[test]
+    fn a_batch_keeps_each_turn_of_the_pedal() {
+        let mut batch = MidiControlChangeBatch::default();
+        for value in [127, 90, 0, 10, 127] {
+            batch.push(MidiControlChange::parse(&[0xB0, 64, value]).unwrap());
+        }
+        let values = batch.into_iter().map(|change| change.value);
+        assert_eq!(values.collect::<Vec<_>>(), [90, 10, 127]);
     }
 
     #[test]
