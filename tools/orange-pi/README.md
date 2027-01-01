@@ -1,132 +1,41 @@
 # Orange Pi tools
 
-Workstation tools for the Orange Pi Zero 2W: SSH bootstrap, the SSH/SCP
+Workstation tools for the Orange Pi Zero 2W: SSH access, the SSH/SCP
 wrapper, cross-builds, development deployment, performance studies, and the
 USB gadget composer. Every example takes the board target explicitly; nothing
 here guesses which board you meant.
 
-## SSH bootstrap
+## SSH access
 
-The bootstrap sets up one key for an Armbian Orange Pi. It creates only the
-dedicated `octessera` deployment account and its SSH key authorization, and
-leaves global `sshd` configuration, passwords, firewall rules, and default
-users alone.
-
-### 1. Generate the key on Windows
-
-Run this from the repository root in PowerShell. The key is created only when
-`$env:USERPROFILE\.ssh\octessera_orange_pi_ed25519` is absent. The script never
-prints the private key. Supplying a host appends a labelled stanza to
-`$env:USERPROFILE\.ssh\config`; an existing different stanza is an error, not
-an overwrite.
+Flash the [production image](../../userdocs/hardware/flash-and-first-boot.md),
+then set up SSH in its setup portal. The tools here log in as `octessera` with
+one dedicated key. Create it on Windows if you do not have it yet, with the
+passphrase you keep in `OCTESSERA_PI_PASSPHRASE`:
 
 ```powershell
-.\tools\orange-pi\bootstrap-ssh.ps1 -HostName "<ORANGE_HOST>" -UserName octessera
+ssh-keygen -t ed25519 -f "$env:USERPROFILE\.ssh\octessera_orange_pi_ed25519"
 ```
 
-To preview without creating or changing anything:
+In the portal, choose **SSH key** under **Advanced** and paste the contents of
+the `.pub` file.
+
+Connect once by hand to record the host key in `known_hosts`. Compare the
+fingerprint SSH shows with the one the board's local console prints for
+`sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256`. A reflashed
+board has a new host key, so remove the old entry first with
+`ssh-keygen -R <ORANGE_HOST>`.
 
 ```powershell
-.\tools\orange-pi\bootstrap-ssh.ps1 -HostName "<ORANGE_HOST>" -UserName octessera -WhatIf
+ssh -i "$env:USERPROFILE\.ssh\octessera_orange_pi_ed25519" -o IdentitiesOnly=yes octessera@<ORANGE_HOST> "id -un; hostname"
 ```
 
-Copy the public-key line and the exact next command printed by the script.
-Copy `bootstrap-armbian-ssh.sh` to the Orange Pi first; for example, place it
-in the current directory as `./bootstrap-armbian-ssh.sh` using the board's
-local terminal, a console transfer, or another trusted path.
-
-Record the deployment-key fingerprint on Windows:
+Deploys and timing smokes also need passwordless sudo, which production images
+leave off. Run this once in your own terminal and enter the device password you
+set in the portal:
 
 ```powershell
-ssh-keygen -lf "$env:USERPROFILE\.ssh\octessera_orange_pi_ed25519.pub" -E sha256
+./tools/board-dev/enable-dev-sudo.ps1 -Board opi -Target "octessera@<ORANGE_HOST>"
 ```
-
-### 2. Run on the Orange Pi terminal
-
-Run this on the Armbian board, not on Windows. Replace the quoted key with the
-single line printed in step 1:
-
-```sh
-sudo bash ./bootstrap-armbian-ssh.sh 'ssh-ed25519 AAAA... octessera-orange-pi'
-```
-
-The script is idempotent. It preserves existing `authorized_keys` entries and
-refuses unexpected existing `octessera` homes, groups, or sudoers rules. It
-requires exactly one `ssh-ed25519` public-key argument. Passwordless sudo is
-not enabled unless explicitly requested:
-
-```sh
-sudo bash ./bootstrap-armbian-ssh.sh --allow-deploy-sudo 'ssh-ed25519 AAAA... octessera-orange-pi'
-```
-
-That opt-in grants `octessera` passwordless sudo for all commands and writes
-`/etc/sudoers.d/octessera-deploy`; the script validates the rule with
-`visudo`. Without the flag, the standard sudo policy is unchanged.
-
-### 3. Verify fingerprints, then connect
-
-Before accepting a host key, compare the board's host-key fingerprint with the
-fingerprint shown by Windows. On the Orange Pi's local terminal:
-
-```sh
-sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256
-```
-
-On Windows, replace `<ORANGE_PI_HOST>` with the user-supplied IP or hostname:
-
-```powershell
-ssh-keyscan -t ed25519 <ORANGE_PI_HOST> | ssh-keygen -lf - -E sha256
-```
-
-Only continue when those fingerprints match. Then test the dedicated key
-(replace the host with the same user-supplied value):
-
-```powershell
-ssh -i "$env:USERPROFILE\.ssh\octessera_orange_pi_ed25519" -o IdentitiesOnly=yes octessera@<ORANGE_PI_HOST> "id -un; hostname; test -r ~/.ssh/authorized_keys"
-```
-
-If the local script added its stanza, the shorter equivalent is:
-
-```powershell
-ssh octessera-orange-pi "id -un; hostname; test -r ~/.ssh/authorized_keys"
-```
-
-Review the host key before answering the first SSH authenticity prompt. Do not
-use `StrictHostKeyChecking=accept-new` as a substitute for comparing the
-fingerprint.
-
-### Removal and revocation
-
-To revoke this key but keep the deployment account, remove its exact public
-key line from `/home/octessera/.ssh/authorized_keys` on the Orange Pi and then
-remove the local key files if no longer needed:
-
-```sh
-sudoedit /home/octessera/.ssh/authorized_keys
-```
-
-```powershell
-Remove-Item "$env:USERPROFILE\.ssh\octessera_orange_pi_ed25519", "$env:USERPROFILE\.ssh\octessera_orange_pi_ed25519.pub"
-```
-
-To remove the account and its home after revoking the key:
-
-```sh
-sudo userdel --remove octessera
-sudo groupdel octessera
-```
-
-If passwordless deploy sudo was enabled, remove only the drop-in after checking
-that it is the rule created for this account:
-
-```sh
-sudo rm -- /etc/sudoers.d/octessera-deploy
-sudo visudo -c
-```
-
-Remove the labelled `OCTESSERA ORANGE PI` stanza from the Windows SSH config
-manually. Do not commit private keys, public keys, fingerprints tied to a
-specific board, hostnames, IP addresses, or generated SSH config to Git.
 
 ## Target and transport
 
@@ -171,7 +80,7 @@ $OrangeTarget = "octessera@<ORANGE_HOST>"
 ```
 
 Redeploying replaces the running development build. The `octessera` account
-needs passwordless sudo (`bootstrap-armbian-ssh.sh --allow-deploy-sudo`). What
+needs passwordless sudo (see [SSH access](#ssh-access)). What
 the deploy changes on the board is described in the
 [deployment workflow](../../docs/workflows/deployment.md#how-a-development-deploy-works-both-boards).
 An active service is not proof of clean audio, so keep listening and control

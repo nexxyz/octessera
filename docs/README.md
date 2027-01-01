@@ -78,7 +78,7 @@ Cargo workspace members, with their workspace dependencies:
   configuration.
 - [Board deployment](workflows/deployment.md): Raspberry and Orange
   development deployment and the rules for changing a board.
-- [Orange Pi tools](../tools/orange-pi/README.md): Orange SSH bootstrap,
+- [Orange Pi tools](../tools/orange-pi/README.md): Orange SSH access,
   cross-builds, and study tools.
 - [Image construction](workflows/image-construction.md) and
   [release assembly](workflows/release-assembly.md): building board images
