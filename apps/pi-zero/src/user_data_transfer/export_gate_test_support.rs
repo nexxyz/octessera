@@ -14,6 +14,10 @@ pub(super) fn input(service: &UserDataTransferService, json: &str) -> bool {
 
 pub(super) fn open(name: &str) -> (UserDataTransferService, std::path::PathBuf, String) {
     let (service, root) = restore_service_without_loop(name);
+    service.inner.transport_stop_ms.store(
+        crate::test_hang_guard::TEST_HANG_GUARD.as_millis() as u64,
+        Ordering::Relaxed,
+    );
     let request = playback_runtime::RuntimePlatformRequest::new(
         playback_runtime::RuntimePlatformEffect::UserDataTransferOpen,
         "export-gate".into(),

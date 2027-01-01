@@ -21,6 +21,23 @@ pub(super) fn stop_service(service: &UserDataTransferService) {
     service.test_press(&serde_json::json!({"type": "encoder_press", "id": "main"}));
 }
 
+/// Runs `close` while the test holds an upload's staging, so a close that waited for the upload
+/// never returns.
+fn close_while_the_upload_is_held(
+    service: &UserDataTransferService,
+    close: fn(&UserDataTransferService),
+) {
+    let (closed_tx, closed) = std::sync::mpsc::channel();
+    let service = service.clone();
+    thread::spawn(move || {
+        close(&service);
+        let _ = closed_tx.send(());
+    });
+    closed
+        .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
+        .expect("closing waited for the upload");
+}
+
 fn transfer_entries(store: &Path) -> Vec<String> {
     fs::read_dir(store)
         .unwrap()
@@ -81,7 +98,7 @@ fn closing_during_an_upload_never_arms_a_restore() {
         thread::spawn(move || restore_request(&service, "POST", "/restore", &code, &archive))
     };
     wait_for_received_upload(&store, length);
-    stop_service(&service);
+    close_while_the_upload_is_held(&service, stop_service);
     drop(store_guard);
     let (status, body) = uploader.join().unwrap();
 
@@ -108,7 +125,10 @@ fn reopening_while_an_upload_still_finishes_reports_still_closing() {
         thread::spawn(move || restore_request(&service, "POST", "/restore", &code, &archive))
     };
     wait_for_received_upload(&store, length);
-    stop_service(&service);
+    close_while_the_upload_is_held(&service, |service| {
+        service.close(&close_request());
+        service.close(&close_request());
+    });
 
     assert_eq!(
         service.start(),

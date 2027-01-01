@@ -27,10 +27,7 @@ fn stop_value(stop: TransportStop) -> u8 {
 }
 
 pub(super) const EXPORT_CONFIRM_LIFETIME: Duration = Duration::from_secs(60);
-#[cfg(not(test))]
 pub(super) const TRANSPORT_STOP_WAIT: Duration = Duration::from_secs(3);
-#[cfg(test)]
-pub(super) const TRANSPORT_STOP_WAIT: Duration = crate::test_hang_guard::TEST_HANG_GUARD;
 pub(super) const FRESH_TRANSPORT_WAIT: Duration = Duration::from_millis(250);
 
 /// Where an HTTP export stands. An export runs with playback stopped: while the transport plays
@@ -273,6 +270,10 @@ impl UserDataTransferService {
     /// service.
     #[cfg(test)]
     pub(super) fn test_acknowledge_stops(&self) {
+        self.inner.transport_stop_ms.store(
+            crate::test_hang_guard::TEST_HANG_GUARD.as_millis() as u64,
+            Ordering::Relaxed,
+        );
         let inner = Arc::downgrade(&self.inner);
         thread::spawn(move || {
             while let Some(inner) = inner.upgrade() {

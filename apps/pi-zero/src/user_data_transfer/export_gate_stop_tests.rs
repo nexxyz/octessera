@@ -115,7 +115,7 @@ fn a_restore_releases_the_hold_before_it_publishes_that_it_finished() {
     let hold = service.playback_hold_flag();
 
     assert!(!input(&service, MAIN));
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     loop {
         let finished = {
             let state = service.inner.state.lock().unwrap();
