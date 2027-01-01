@@ -326,3 +326,18 @@ fn a_scan_line_reads_on_over_a_page_turn() {
         }
     }
 }
+
+/// Only a scan line counts its steps: a layer without one leaves the line where it stood.
+#[test]
+fn only_a_layer_that_scans_moves_its_line() {
+    for (case, mut engine) in counting_layers() {
+        let scans = engine.interpretation_profile().scans();
+        engine.start_line_at(3);
+        engine.tick();
+        assert_eq!(
+            engine.interpretation_tick(),
+            3 + usize::from(scans),
+            "{case}"
+        );
+    }
+}

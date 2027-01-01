@@ -48,6 +48,7 @@ impl LayerLink {
             .collect::<Vec<_>>();
         let mut mapped = map_intents_to_musical_events(&intents, &self.mapping_config);
         if scanning {
+            self.start_line_at(self.tick.saturating_add(1));
             self.tile_notes.forget_dark(&now.tiles);
             self.tile_notes
                 .note_played(&mut mapped, &self.mapping_config, false);
@@ -57,7 +58,6 @@ impl LayerLink {
                 .note_played(&mut mapped, &self.mapping_config, true);
         }
         self.tile_notes.note_unstamped_offs(&mapped.unstamped_offs);
-        self.start_line_at(self.tick.saturating_add(1));
         NativeTickResult {
             events: mapped.events,
             mapped_intents: mapped.intents,

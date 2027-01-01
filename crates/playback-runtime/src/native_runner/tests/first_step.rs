@@ -140,7 +140,10 @@ fn every_behavior_steps_first_on_the_downbeat_and_on_a_restarts_bar() {
             runner.layers[0].link.scan_mode = scan_mode;
             runner.layers[0].link.scan_unit = "1/8".into();
             runner.refresh_all_layer_links();
-            let steps = |runner: &NativeRunner| runner.layers[0].engine.interpretation_tick();
+            let steps = |runner: &NativeRunner| match scan_mode {
+                ScanMode::Scanning => runner.layers[0].engine.interpretation_tick() as u64,
+                ScanMode::None => runner.transport.layer_clocks[0].behavior.ticks,
+            };
             let case = format!("{}, {scan_mode:?}", behavior.id());
             press_play(&mut runner);
             assert_eq!(steps(&runner), 1, "{case}");
