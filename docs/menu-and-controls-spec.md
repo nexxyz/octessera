@@ -2365,7 +2365,8 @@ Keys (instruments in either Note Mode):
   instruments the layer's note-on menu rows played before the change, empty its Arp
   pools, drop its queued presses and forget its live keys, mono lanes and scan line. A drain from an edit lands at once; a drain
   that an X/Y binding makes from a step or press, on its own layer or another, lands at the
-  drained layer's next step or event, so the notes of the step or press that moved the setting
+  drained layer's next step or event (on the next clock pulse if that layer is paused but still has
+  notes sounding), so the notes of the step or press that moved the setting
   end too. A Scan Dir change moves only the scan line and is no drain. A behavior pick also sets Scan Dir forward. Panic, a patch load (the patch that
   already plays included) and Stop release every key, drop every queued note and forget every
   live key, so a finger still down ends nothing when it lets go; Pause, Play from Stopped, an

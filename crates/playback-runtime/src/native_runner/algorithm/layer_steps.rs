@@ -90,10 +90,15 @@ impl NativeRunner {
     }
 
     /// A drain a step's modulation left for a layer whose notes stand still, as where it switched the
-    /// scan off under a paused behavior, has no step to wait for: it lands as the pulse starts.
+    /// scan off under a paused behavior, has no step to wait for: it lands as the pulse starts while
+    /// the layer still plays something. On a silent layer it waits until the layer goes on, so moving
+    /// that layer's settings does not keep cutting what others play on its instruments.
     fn land_drains_of_paused_notes(&mut self, layer_ticks: &mut [LayerTicks]) {
         for (index, ticks) in layer_ticks.iter_mut().enumerate() {
-            if self.layers[index].pending_drain.is_some() && self.notes_are_paused(index) {
+            if self.layers[index].pending_drain.is_some()
+                && self.notes_are_paused(index)
+                && self.still_plays(index)
+            {
                 ticks.push(LayerTick {
                     offset: 0,
                     round: 0,
@@ -102,6 +107,14 @@ impl NativeRunner {
                 });
             }
         }
+    }
+
+    /// Whether layer `index` has a key sounding, in its Arp or waiting in its queue.
+    fn still_plays(&mut self, index: usize) -> bool {
+        let mut pools = self.link_arp.pools[index].iter_mut();
+        self.held_keys.plays_for(index)
+            || !self.delayed_link_events[index].is_empty()
+            || pools.any(|pool| pool.all_keys_mut().next().is_some())
     }
 
     /// Lands what every layer has waiting by the end of the clock pulse, in `landing`.

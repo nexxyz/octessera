@@ -297,6 +297,12 @@ impl HeldKeys {
         }
     }
 
+    /// Whether `layer` plays one of the keys.
+    pub(in crate::native_runner) fn plays_for(&self, layer: usize) -> bool {
+        let mut keys = self.keys.iter().flatten().flatten();
+        keys.any(|key| key.player.layer() == Some(layer))
+    }
+
     /// Releases every key the slots in the `slots` bit mask hold.
     pub(in crate::native_runner) fn release_slots(
         &mut self,

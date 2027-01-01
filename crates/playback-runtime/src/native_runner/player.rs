@@ -65,7 +65,6 @@ impl Player {
         }
     }
 
-    #[cfg(test)]
     pub(super) fn layer(self) -> Option<usize> {
         self.layer.map(usize::from)
     }

@@ -269,3 +269,31 @@ fn a_quantized_press_let_go_during_a_pause_does_not_play_after_it() {
         assert!(held_on(&runner, PATTERN).is_empty(), "{case}: hangs");
     }
 }
+
+/// A note moves a paused layer's Scan Axis: that layer lets go of what it left sounding, and the
+/// layer that played the note, on the same instrument, sounds on.
+#[test]
+fn a_setting_moved_on_a_paused_layer_cuts_no_other_layers_notes() {
+    let heard = [false, true].map(|moved| {
+        let mut runner = band();
+        share_instrument(&mut runner, WORLD, SCAN);
+        press_play(&mut runner);
+        run_to(&mut runner, 10);
+        tap_and_land(&mut runner, PauseLayer, WORLD);
+        if moved {
+            let mut axis = number_binding("layers.1.link.scanAxis", "Scan Axis", 0, 1, 1);
+            axis.kind = "enum".into();
+            axis.options = vec!["columns".into(), "rows".into()];
+            runner.layers[SCAN].param_mods.slots_mut(ModulationAxis::X)[0] = Some(axis);
+        }
+        let pulses = (0..200).map(|_| {
+            internal_pulses(&mut runner, 1);
+            (held_on(&runner, SCAN), runner.layers[WORLD].link.scan_axis)
+        });
+        pulses.unzip::<_, _, Vec<_>, Vec<_>>()
+    });
+    let [(plain, still), (sounding, axes)] = heard;
+    assert!(still.iter().all(|axis| *axis == still[0]));
+    assert!(axes.contains(&ScanAxis::Rows) && axes.contains(&ScanAxis::Columns));
+    assert_eq!(sounding, plain);
+}
