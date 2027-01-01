@@ -8,6 +8,7 @@ use crate::audio_prep_service::spawn_desktop_audio_control;
 use crate::desktop_platform_service::spawn_desktop_platform_service;
 use crate::host_adapter::{DesktopHostAudioState, DesktopPlaybackHostAdapter};
 use crate::recording::DesktopRecording;
+use crate::test_hang_guard::TEST_HANG_GUARD;
 use playback_runtime::scenario::{button, grid, ScenarioBuilder, SetupStep};
 use playback_runtime::{HostMessage, SyncSource};
 use rodio_engine_source::{event_queue, EngineEvent, EngineEventReceiver};
@@ -61,7 +62,7 @@ fn arp_down_inputs(config: Value) -> Vec<Value> {
 
 /// The first `count` note-ons the engine receives.
 fn sounding_notes(engine: &mut EngineEventReceiver, count: usize) -> Vec<u8> {
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + TEST_HANG_GUARD;
     let mut turns = Vec::new();
     while turns.len() < count && Instant::now() < deadline {
         match engine.try_recv() {
@@ -78,7 +79,7 @@ fn sounding_notes(engine: &mut EngineEventReceiver, count: usize) -> Vec<u8> {
 fn next_snapshot(batches: &Receiver<Vec<Value>>, wanted: impl Fn(&Value) -> bool) -> Value {
     loop {
         let messages = batches
-            .recv_timeout(Duration::from_secs(10))
+            .recv_timeout(TEST_HANG_GUARD)
             .expect("the worker emitted no wanted snapshot");
         if let Some(snapshot) = messages
             .into_iter()
@@ -112,6 +113,18 @@ struct RunningWorker {
 impl RunningWorker {
     /// Starts the worker over a store that holds `config`.
     fn start(config: &Value) -> Self {
+        Self::start_prepared(config, |_| {})
+    }
+
+    /// [`Self::start`] with the splash skipped and toasts that never expire.
+    fn start_with_display_held(config: &Value) -> Self {
+        Self::start_prepared(config, |worker| {
+            worker.runner.skip_startup_splash();
+            worker.runner.test_set_display_time(Instant::now());
+        })
+    }
+
+    fn start_prepared(config: &Value, prepare: fn(&mut RuntimeWorker)) -> Self {
         let root = std::env::temp_dir().join(format!(
             "octessera-worker-loop-{}-{}",
             std::process::id(),
@@ -146,15 +159,16 @@ impl RunningWorker {
         let (commands, command_rx) = mpsc::channel();
         let platform_service_result_rx = platform_service.result_rx;
         let thread = std::thread::spawn(move || {
-            RuntimeWorker::new(
+            let mut worker = RuntimeWorker::new(
                 Arc::new(ChannelEmitter(batch_tx)),
                 audio_failure_rx,
                 output_report_rx,
                 audio_prep_result_rx,
                 adapter,
                 platform_service_result_rx,
-            )
-            .run(command_rx);
+            );
+            prepare(&mut worker);
+            worker.run(command_rx);
         });
         Self {
             root,
@@ -228,7 +242,7 @@ fn a_dispatch_sends_its_output_as_a_batch_and_the_ui_start_brings_the_frame_on_s
         ))
         .unwrap();
 
-    assert_eq!(replied.recv_timeout(Duration::from_secs(10)), Ok(Ok(())));
+    assert_eq!(replied.recv_timeout(TEST_HANG_GUARD), Ok(Ok(())));
     let batches: Vec<_> = worker.batches.try_iter().collect();
     let shown = batches.iter().any(|batch| {
         let position = |kind: &str| batch.iter().position(|message| message["type"] == kind);
@@ -270,7 +284,7 @@ fn quitting_right_after_a_tile_press_saves_the_press() {
 #[test]
 fn a_shutdown_with_a_take_that_cannot_finish_shows_the_popup_in_silence() {
     let config = playback_runtime::desktop_default_config();
-    let mut worker = RunningWorker::start(&config);
+    let mut worker = RunningWorker::start_with_display_held(&config);
     next_snapshot(&worker.batches, |snapshot| {
         snapshot["display"]["splash"] == ""
     });
@@ -324,10 +338,7 @@ fn a_shutdown_with_a_take_that_cannot_finish_shows_the_popup_in_silence() {
     commands
         .send(WorkerCommand::Dispatch(input, reply))
         .unwrap();
-    answer
-        .recv_timeout(Duration::from_secs(5))
-        .unwrap()
-        .unwrap();
+    answer.recv_timeout(TEST_HANG_GUARD).unwrap().unwrap();
     std::thread::sleep(Duration::from_millis(500));
     while let Ok(event) = worker.engine.try_recv() {
         assert!(!matches!(event, EngineEvent::NoteOn { .. }));

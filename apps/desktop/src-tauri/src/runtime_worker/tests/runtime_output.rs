@@ -108,6 +108,7 @@ fn the_answer_to_the_ui_start_carries_the_oled_frame_already_sent() {
     let mut playback = PlaybackRuntime::new(RuntimeConfig::default());
     let mut host = WorkerTestHost::default();
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
+    runner.test_set_display_time(std::time::Instant::now());
     let step = HostMessage::TransportPulseStep {
         pulses: 0,
         source: SyncSource::Internal,
