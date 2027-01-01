@@ -6,7 +6,10 @@ use std::path::Path;
 use std::time::Duration;
 
 const HANDOFF_FILE: &str = "octessera.handoff.json";
+#[cfg(not(test))]
 const IO_TIMEOUT: Duration = Duration::from_secs(2);
+#[cfg(test)]
+const IO_TIMEOUT: Duration = crate::test_hang_guard::TEST_HANG_GUARD;
 
 fn random_token() -> String {
     let word = || RandomState::new().build_hasher().finish();

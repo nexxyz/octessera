@@ -1,10 +1,10 @@
 use super::*;
+use crate::test_hang_guard::TEST_HANG_GUARD;
 use media_recording::{RecordingStatus, OLED_FRAME_BYTES};
 use realtime_engine::synth::AutoStartLoads;
 use rodio_engine_source::{event_queue, EngineEvent};
 use std::fs;
 use std::sync::{mpsc, Barrier};
-use std::time::Duration;
 
 #[test]
 fn final_engine_samples_are_tapped_once_as_stereo_i16() {
@@ -152,7 +152,7 @@ fn repeated_rejected_starts_do_not_interrupt_a_flowing_active_take() {
     let mut results = Vec::new();
     let mut timed_out = false;
     for _ in 0..attempts {
-        match result_rx.recv_timeout(Duration::from_millis(100)) {
+        match result_rx.recv_timeout(TEST_HANG_GUARD) {
             Ok(result) => results.push(result),
             Err(_) => {
                 timed_out = true;

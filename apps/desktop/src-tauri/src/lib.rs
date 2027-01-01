@@ -15,6 +15,8 @@ mod runtime_worker;
 mod samples;
 mod startup_failure;
 mod store_startup;
+#[cfg(test)]
+mod test_hang_guard;
 mod types;
 
 use audio_prep_service::spawn_desktop_audio_control;

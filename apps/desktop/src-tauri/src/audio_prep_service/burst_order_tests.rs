@@ -74,7 +74,7 @@ fn delivered<R>(
     sent: &Mutex<Vec<EngineEvent>>,
     sample_lengths: [usize; 2],
 ) -> Vec<String> {
-    let hung_at = std::time::Instant::now() + std::time::Duration::from_secs(60);
+    let hung_at = std::time::Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     while !queue.is_drained() {
         assert!(
             std::time::Instant::now() < hung_at,

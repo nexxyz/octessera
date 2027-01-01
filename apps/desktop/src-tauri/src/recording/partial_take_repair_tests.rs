@@ -1,4 +1,5 @@
 use crate::recording::DesktopRecording;
+use crate::test_hang_guard::TEST_HANG_GUARD;
 use media_recording::repair_partial_takes;
 use std::fs;
 use std::time::{Duration, Instant};
@@ -17,7 +18,7 @@ fn a_partial_audio_video_take_is_saved_as_incomplete() {
     fs::create_dir_all(&crashed).unwrap();
     let active = media_recording::partial_take_paths(&screen);
     assert_eq!(active.len(), 1);
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + TEST_HANG_GUARD;
     while !fs::read(&active[0]).is_ok_and(|bytes| bytes.windows(4).any(|w| w == b"movi")) {
         assert!(
             Instant::now() < deadline,

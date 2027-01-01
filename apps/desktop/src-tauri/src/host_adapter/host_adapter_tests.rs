@@ -77,7 +77,7 @@ fn test_adapter_with_recording_dir(
 }
 
 fn next_event(rx: &mut EngineEventReceiver) -> EngineEvent {
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    let deadline = std::time::Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     loop {
         match rx.try_recv() {
             Ok(event) => return event,

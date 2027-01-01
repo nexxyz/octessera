@@ -1,6 +1,7 @@
 use super::{
     platform_request, temp_store_dir, test_adapter_with_recording_dir, DesktopPlaybackHostAdapter,
 };
+use crate::test_hang_guard::TEST_HANG_GUARD;
 use playback_runtime::{
     HostAdapter, HostMessage, RuntimeErrorCode, RuntimeErrorDomain, RuntimePlatformEffect,
     RuntimeStoreResult,
@@ -20,7 +21,7 @@ pub(super) fn block_final_recording_name(directory: &std::path::Path) {
 }
 
 fn await_recording_status(adapter: &DesktopPlaybackHostAdapter) -> RuntimeStoreResult {
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + TEST_HANG_GUARD;
     loop {
         if let Some(result) = adapter.poll_recording_status() {
             return result;

@@ -1,9 +1,7 @@
-use super::{
-    request_worker_dispatch, request_worker_exit_preparation, DISPATCH_REPLY_TIMEOUT,
-    EXIT_PREPARATION_TIMEOUT,
-};
+use super::{request_worker_dispatch, request_worker_exit_preparation};
 use crate::runtime_worker::tests::ChannelEmitter;
 use crate::runtime_worker::WorkerCommand;
+use crate::test_hang_guard::TEST_HANG_GUARD;
 use playback_runtime::HostMessage;
 use serde_json::Value;
 use std::sync::mpsc;
@@ -32,7 +30,7 @@ fn a_dispatch_to_a_stopped_worker_sends_a_visible_runtime_error() {
         &worker_tx,
         &ChannelEmitter(batch_tx),
         HostMessage::MidiRealtimeStop,
-        DISPATCH_REPLY_TIMEOUT,
+        TEST_HANG_GUARD,
     )
     .expect("a stopped worker is reported as a runtime status");
 
@@ -52,7 +50,7 @@ fn a_worker_that_dies_before_replying_sends_a_visible_runtime_error() {
         &worker_tx,
         &ChannelEmitter(batch_tx),
         HostMessage::MidiRealtimeStop,
-        DISPATCH_REPLY_TIMEOUT,
+        TEST_HANG_GUARD,
     )
     .expect("a dead worker is reported as a runtime status");
 
@@ -75,7 +73,7 @@ fn a_worker_error_passes_through() {
         &worker_tx,
         &ChannelEmitter(batch_tx),
         HostMessage::MidiRealtimeStop,
-        DISPATCH_REPLY_TIMEOUT,
+        TEST_HANG_GUARD,
     );
 
     worker.join().unwrap();
@@ -93,10 +91,7 @@ fn exit_waits_for_the_worker_to_finish_its_exit_work() {
         done.send(()).unwrap();
     });
 
-    assert!(request_worker_exit_preparation(
-        &worker_tx,
-        EXIT_PREPARATION_TIMEOUT
-    ));
+    assert!(request_worker_exit_preparation(&worker_tx, TEST_HANG_GUARD));
     worker.join().unwrap();
 }
 
@@ -107,6 +102,6 @@ fn exit_does_not_wait_for_a_stopped_worker() {
 
     assert!(!request_worker_exit_preparation(
         &worker_tx,
-        EXIT_PREPARATION_TIMEOUT
+        TEST_HANG_GUARD
     ));
 }

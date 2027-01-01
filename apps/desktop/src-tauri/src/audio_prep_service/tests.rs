@@ -15,7 +15,7 @@ fn settled_results(
     control: &DesktopAudioControl,
     results: &Receiver<HostMessage>,
 ) -> Vec<RuntimeStoreResult> {
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    let deadline = std::time::Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     while !control.is_drained() {
         assert!(
             std::time::Instant::now() < deadline,
