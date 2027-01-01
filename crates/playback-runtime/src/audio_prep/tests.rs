@@ -2,7 +2,7 @@ use super::results::{audio_prep_failure, audio_prep_success, AudioPrepError};
 use super::worker::AudioPrepWorker;
 use super::*;
 use crate::{RuntimeErrorCode, RuntimeErrorDomain, RuntimeOperation, RuntimeStoreResult};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 mod owner_preview_tests;
 
@@ -92,7 +92,7 @@ fn running_worker(host: &FakeHost) -> (AudioPrepQueue<()>, Receiver<HostMessage>
 }
 
 fn wait_drained(queue: &AudioPrepQueue<()>) {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     while !queue.is_drained() {
         assert!(Instant::now() < deadline, "audio prep worker never drained");
         std::thread::yield_now();

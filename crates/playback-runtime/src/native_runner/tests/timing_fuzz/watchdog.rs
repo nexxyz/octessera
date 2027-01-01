@@ -3,12 +3,13 @@
 //! script that led there.
 
 use super::act::Act;
+use crate::test_hang_guard::TEST_HANG_GUARD;
 use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 
 const LOOK: Duration = Duration::from_millis(100);
 /// Looks without the call returning; a machine that sleeps looks no more either.
-const LOOKS: u32 = 30;
+const LOOKS: u32 = (TEST_HANG_GUARD.as_millis() / LOOK.as_millis()) as u32;
 
 #[derive(Default)]
 struct Watched {
@@ -21,9 +22,10 @@ pub(super) struct Watchdog(Arc<Mutex<Watched>>);
 
 impl Watchdog {
     pub(super) fn new(case: String) -> Self {
+        let test = std::thread::current().name().unwrap_or_default().to_owned();
         let watched = Arc::new(Mutex::new(Watched::default()));
         let seen = Arc::downgrade(&watched);
-        std::thread::spawn(move || watch(&seen, &case));
+        std::thread::spawn(move || watch(&seen, &format!("{test}: {case}")));
         Self(watched)
     }
 

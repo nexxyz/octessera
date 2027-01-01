@@ -44,7 +44,7 @@ fn dropping_the_worker_does_not_wait_for_its_lock_and_the_worker_still_stops() {
     drop(handle);
     drop(held);
 
-    let deadline = Instant::now() + STOP_CHECK * 5;
+    let deadline = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     while Arc::strong_count(&shared) > 1 {
         assert!(Instant::now() < deadline, "the worker did not stop");
         std::thread::sleep(Duration::from_millis(5));

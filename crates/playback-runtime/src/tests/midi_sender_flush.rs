@@ -81,7 +81,9 @@ fn sender_host() -> (SenderHost, Receiver<Vec<u8>>) {
 fn wire_until_marker(rx: &Receiver<Vec<u8>>) -> Vec<Vec<u8>> {
     let mut wire = Vec::new();
     loop {
-        let bytes = rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        let bytes = rx
+            .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
+            .unwrap();
         if bytes == MARKER {
             return wire;
         }
@@ -389,7 +391,9 @@ fn an_echoed_midi_start_neither_rewinds_nor_sends_start_again() {
 /// Waits for Octessera's Start on the wire, as a device that echoes it receives it.
 fn wire_until_start(rx: &Receiver<Vec<u8>>) -> Vec<u8> {
     loop {
-        let bytes = rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        let bytes = rx
+            .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
+            .unwrap();
         if bytes == [0xFA] {
             return bytes;
         }

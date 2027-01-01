@@ -19,7 +19,9 @@ fn channel_sender() -> (TimedMidiSender, Receiver<Vec<u8>>) {
 fn received_until_marker(rx: &Receiver<Vec<u8>>) -> Vec<Vec<u8>> {
     let mut received = Vec::new();
     loop {
-        let bytes = rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        let bytes = rx
+            .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
+            .unwrap();
         if bytes == MARKER {
             return received;
         }
@@ -85,7 +87,9 @@ fn a_port_switch_sends_waiting_note_offs_to_the_old_port_first() {
 
         let mut received = Vec::new();
         loop {
-            let (name, bytes) = rx.recv_timeout(Duration::from_secs(5)).unwrap();
+            let (name, bytes) = rx
+                .recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD)
+                .unwrap();
             if bytes == MARKER {
                 break;
             }

@@ -82,4 +82,6 @@ pub use user_data_bundle::{
 };
 
 #[cfg(test)]
+mod test_hang_guard;
+#[cfg(test)]
 mod tests;
