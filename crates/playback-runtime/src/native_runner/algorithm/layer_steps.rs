@@ -27,6 +27,7 @@ impl NativeRunner {
         for index in 0..layer_ticks.len() {
             self.start_arp_clocks(index);
         }
+        self.land_drains_of_paused_notes(layer_ticks);
         crate::pulse_stage_profile::lap(PulseStage::Arp);
         let mut modulation_updates = Vec::new();
         let internal = self.transport.sync_source != SyncSource::External;
@@ -85,6 +86,21 @@ impl NativeRunner {
         }
         crate::pulse_stage_profile::lap(PulseStage::Arp);
         Ok(())
+    }
+
+    /// A drain a step's modulation left for a layer whose notes stand still, as where it switched the
+    /// scan off under a paused behavior, has no step to wait for: it lands as the pulse starts.
+    fn land_drains_of_paused_notes(&mut self, layer_ticks: &mut [LayerTicks]) {
+        for (index, ticks) in layer_ticks.iter_mut().enumerate() {
+            if self.layers[index].pending_drain.is_some() && self.notes_are_paused(index) {
+                ticks.push(LayerTick {
+                    offset: 0,
+                    round: 0,
+                    phase: TickPhase::Drain,
+                    events: self.take_pending_layer_drain(index),
+                });
+            }
+        }
     }
 
     /// Lands what every layer has waiting by the end of the clock pulse, in `landing`.

@@ -411,3 +411,21 @@ fn a_launch_restart_at_once_ends_the_note_of_a_single_step() {
         );
     }
 }
+
+/// A note switches its own layer's scan off while the behavior is paused: no step of the layer
+/// comes any more, and its notes end all the same.
+#[test]
+fn a_scan_a_note_switches_off_under_a_paused_behavior_ends_its_notes() {
+    let mut runner = playing();
+    run_to(&mut runner, 20);
+    tap_and_land(&mut runner, PauseBehavior, SCAN);
+    let mut off = number_binding("layers.0.link.scanMode", "Scan Mode", 0, 1, 1);
+    off.kind = "enum".into();
+    off.options = vec!["none".into()];
+    runner.layers[SCAN].param_mods.slots_mut(ModulationAxis::X)[0] = Some(off);
+    let now = runner.transport.current_ppqn_pulse;
+    run_to(&mut runner, now + 24);
+    assert_eq!(runner.layers[SCAN].link.scan_mode, ScanMode::None);
+    assert!(paused(&runner, SCAN));
+    assert_eq!(held_on(&runner, SCAN), Vec::<u8>::new());
+}
