@@ -60,15 +60,17 @@ fn routing_tree_deadline_is_anchored_at_dispatch_and_not_extended_at_collect() {
     thread::sleep(Duration::from_millis(80));
     runtime.set_deadline_for_test(TEST_HANG_GUARD);
     let collect_started = Instant::now();
-    assert!(!runtime.collect_wait_for_test(&mut engine));
+    let collected = runtime.collect_wait_for_test(&mut engine);
+    let waited = collect_started.elapsed();
+    runtime.set_pause_for_parity_for_test(0, false);
+    assert!(!collected);
     assert!(
-        collect_started.elapsed() < TEST_HANG_GUARD,
+        waited < TEST_HANG_GUARD,
         "the collect waited by a deadline of its own"
     );
     assert_eq!(runtime.health(), SourceWorkerHealth::DeadlineMiss);
     assert_eq!(runtime.routing_absolute_deadline_for_test(), None);
 
-    runtime.set_pause_for_parity_for_test(0, false);
     shutdown(lifecycle, runtime);
 }
 
