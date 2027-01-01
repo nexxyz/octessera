@@ -1,5 +1,5 @@
 use super::{adapter, worker};
-use crate::hardware_runtime_scheduler::HardwareRuntimeScheduler;
+use crate::hardware_runtime_scheduler::{HardwareRuntimeScheduler, SNAPSHOT_TICK};
 use crate::host_adapter::PiHostAdapter;
 use crate::render_loop::RenderWorker;
 use crate::runtime_loop::{maybe_advance_runtime, BoardLoop, LoopState};
@@ -145,6 +145,7 @@ fn a_long_layer_toast_scrolls_on_the_oled_while_stopped() {
         );
     }
 
+    runner.test_set_display_time(Instant::now());
     for input in [
         serde_json::json!({"type": "button_fn", "pressed": true}),
         serde_json::json!({"type": "grid_press", "x": 0, "y": 1}),
@@ -167,7 +168,14 @@ fn a_long_layer_toast_scrolls_on_the_oled_while_stopped() {
     let mut scroll_captures = 0;
     let mut scrolled_windows = std::collections::HashSet::new();
     let mut captures = state.native_scenes.capture_count;
+    let hung_at = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
+    let mut stepped_at = Instant::now();
     while scroll_captures < 4 && !shown_toast(&playback).is_empty() {
+        assert!(Instant::now() < hung_at, "the toast neither moved nor went");
+        if state.native_scenes.generation.is_none() && stepped_at.elapsed() >= SNAPSHOT_TICK {
+            stepped_at = Instant::now();
+            runner.test_advance_display_time(SNAPSHOT_TICK);
+        }
         advance(
             &mut state,
             &mut playback,
