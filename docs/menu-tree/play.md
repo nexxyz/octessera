@@ -605,7 +605,8 @@ which [Step Rate](link.md#events-and-scanning) moves, and while the layer scans 
 - Both formats capture only the final internal stereo output; external MIDI instruments are not
   recorded.
 - Toasts: `Recording started`; `Recording is already running` for a duplicate start; `Last take
-  is saving` for a start while the last take's file is still being written, which starts nothing; `Recording
+  is saving` for a start while the last take's file is still being written, which starts nothing (a
+  file that never finishes, as on a stuck card, keeps Rec refused until a restart); `Recording
   saved` or `Recording incomplete` on manual Stop; `Max time: saved` on a clean max-duration finish;
   `Max size: cut short` when an Audio+Video take reaches the 3.5 GB file cap and is cut there;
   `No recording to stop` when `Stop` runs with no take going. These results show as toasts only: the
