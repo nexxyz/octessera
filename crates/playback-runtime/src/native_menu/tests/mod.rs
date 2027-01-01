@@ -23,6 +23,7 @@ mod play;
 mod pluck;
 mod root;
 mod row_width;
+mod sample_rows;
 mod sampler_bindings;
 mod timing;
 mod voice;
