@@ -35,6 +35,7 @@ fn numeric_bars_carry_fill_or_marker_style_on_every_bar_row() {
     let payload: Value = crate::pi_default_config();
     runner.apply_config_payload(payload).unwrap();
     runner.skip_startup_splash();
+    runner.test_set_display_time(Instant::now());
     for (key, fraction, style) in [
         ("masterVolume", 0.73, Value::Null),
         ("mixer.buses.0.pan", 0.5, json!("marker")),
@@ -58,6 +59,7 @@ fn typed_oled_preserves_menu_scroll_and_separate_runtime_error_metadata() {
     use crate::oled_frame::{OledPresentationMetrics, OledRuntimeErrorMetadata, OledScrollInput};
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.skip_startup_splash();
+    runner.test_set_display_time(Instant::now());
     let _ = runner.menu.press();
     runner.menu.select_label("L8: life");
     let metrics = OledPresentationMetrics::default();
@@ -184,6 +186,7 @@ fn audio_bearing_scene_captures_fast_aux_value_without_revision_change() {
     let payload: Value = crate::pi_default_config();
     runner.apply_config_payload(payload).unwrap();
     runner.skip_startup_splash();
+    runner.test_set_display_time(Instant::now());
     for pressed in [true, false] {
         runner
             .send(HostMessage::DeviceInput {
@@ -283,6 +286,7 @@ fn scene_keeps_display_priority_hdmi_modes_and_sleep_snapshot_shape() {
     let payload: Value = crate::pi_default_config();
     runner.apply_config_payload(payload).unwrap();
     runner.skip_startup_splash();
+    runner.test_set_display_time(Instant::now());
     let model = runner.active_engine().model();
     assert!(model.tiles.iter().any(|alive| *alive));
     assert!(model.tiles.iter().any(|alive| !*alive));
@@ -426,6 +430,7 @@ fn scene_capture_and_conversion_walltime_diagnostic() {
 fn a_failing_save_mark_matches_on_the_board_and_the_desktop() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.skip_startup_splash();
+    runner.test_set_display_time(Instant::now());
     runner
         .display
         .shown_save_failures
