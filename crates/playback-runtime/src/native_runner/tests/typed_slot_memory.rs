@@ -64,7 +64,10 @@ fn an_instrument_switch_remembers_each_type_and_counts_the_bindings_it_leaves() 
 #[test]
 fn a_patch_saves_unused_instrument_types_as_their_differences_and_loads_them_back() {
     let mut runner = bound_synth();
-    Arc::make_mut(&mut runner.instruments[0].fm_config)["index"] = json!(12);
+    let slot = &mut runner.instruments[0];
+    Arc::make_mut(&mut slot.fm_config)["index"] = json!(12);
+    Arc::make_mut(&mut slot.pluck_config)["amp"]["gainPct"] = json!(41);
+    slot.midi_drum.settings.gate.ms = 500;
     let patch = runner
         .capture_config_snapshot()
         .into_local_patch_payload()
@@ -75,7 +78,9 @@ fn a_patch_saves_unused_instrument_types_as_their_differences_and_loads_them_bac
         runner.instruments[0].synth_config.as_ref().clone()
     );
     assert_eq!(instrument["fm"], json!({ "index": 12 }));
-    for unused in ["pluck", "drum", "midi", "midiDrum"] {
+    assert_eq!(instrument["pluck"], json!({ "amp": { "gainPct": 41 } }));
+    assert_eq!(instrument["midiDrum"], json!({ "gateMs": 500 }));
+    for unused in ["drum", "midi"] {
         assert!(instrument.get(unused).is_none(), "{unused}");
     }
     assert!(instrument["sample"].get("slots").is_none());
