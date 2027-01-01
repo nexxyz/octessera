@@ -3,6 +3,7 @@ use realtime_engine::synth::{
     default_synth_config, prepare_audio_config, InstrumentSlotConfig, InstrumentsConfig,
     SampleBankConfig, SampleBuffer, DEFAULT_PAN_POSITIONS,
 };
+use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
 
@@ -16,7 +17,7 @@ pub(super) fn persistent_source(
     EngineSourceWorkerShutdownOwner,
 ) {
     let (tx, rx) = event_queue();
-    let (mut source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
+    let (source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
         rx,
         RATE,
         block_frames,
@@ -24,11 +25,6 @@ pub(super) fn persistent_source(
         AutoStartLoads::RASPBERRY_LATENCY,
     )
     .unwrap();
-    source
-        .worker_runtime
-        .as_mut()
-        .expect("persistent worker")
-        .set_deadline_for_test(Duration::from_secs(1));
     (tx, source, shutdown)
 }
 
@@ -183,8 +179,19 @@ fn persistent_idle_refill_stays_silent_through_worker_path() {
 #[test]
 fn source_drop_retires_workers_and_shutdown_owner_joins_off_callback() {
     let (_tx, source, shutdown) = persistent_source(128);
-    let owner_thread = thread::spawn(move || shutdown.shutdown().joined_workers);
-    thread::sleep(Duration::from_millis(5));
+    let (waiting_tx, waiting_rx) = mpsc::channel();
+    let owner_thread = thread::spawn(move || {
+        waiting_tx.send(()).unwrap();
+        shutdown.shutdown().joined_workers
+    });
+    waiting_rx.recv().unwrap();
+    let (freed_tx, freed_rx) = mpsc::channel();
+    let retired = source.retirement.retired_tx.try_send(RetiredAudioItem {
+        _drop_probe: Some(RetiredAudioDropProbe::Report(freed_tx)),
+        ..super::retirement_tests::empty_retired_item()
+    });
+    assert!(retired.is_ok());
+    assert!(freed_rx.recv_timeout(TEST_HANG_GUARD).is_ok());
     assert!(!owner_thread.is_finished());
     drop(source);
     assert_eq!(owner_thread.join().unwrap(), 2);
@@ -194,7 +201,7 @@ fn source_drop_retires_workers_and_shutdown_owner_joins_off_callback() {
 fn shutdown_owner_drop_returns_without_waiting_for_source_on_another_thread() {
     let (_tx, source, shutdown) = persistent_source(128);
     let owner_thread = thread::spawn(move || drop(shutdown));
-    let deadline = std::time::Instant::now() + Duration::from_secs(2);
+    let deadline = std::time::Instant::now() + TEST_HANG_GUARD;
     while !owner_thread.is_finished() && std::time::Instant::now() < deadline {
         thread::sleep(Duration::from_millis(1));
     }

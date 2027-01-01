@@ -157,7 +157,7 @@ fn recovers_routing_tree_with_current_global_controls_and_next_quantum_notes() {
         .worker_runtime
         .as_ref()
         .expect("routing-tree worker")
-        .wait_until_paused_for_test(0, Duration::from_secs(1)));
+        .wait_until_paused_for_test(0, TEST_HANG_GUARD));
     for _ in 0..(128 * 2) {
         let _ = source.next().unwrap();
     }
@@ -186,9 +186,9 @@ fn recovers_routing_tree_with_current_global_controls_and_next_quantum_notes() {
     {
         let runtime = &mut source.worker_runtime.as_mut().expect("routing-tree worker");
         runtime.set_pause_for_parity_for_test(0, false);
-        runtime.set_deadline_for_test(Duration::from_secs(1));
+        runtime.set_deadline_for_test(TEST_HANG_GUARD);
     }
-    let deadline = std::time::Instant::now() + Duration::from_secs(1);
+    let deadline = std::time::Instant::now() + TEST_HANG_GUARD;
     let mut samples = Vec::new();
     while probe.last_coordinator_base_sample_clock() != 256 {
         for _ in 0..(128 * 2) {

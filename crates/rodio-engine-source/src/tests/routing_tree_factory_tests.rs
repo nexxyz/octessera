@@ -6,7 +6,6 @@ use realtime_engine::synth::{
 };
 use std::sync::mpsc;
 use std::thread;
-use std::time::Duration;
 
 fn successful_start_hook(_: usize) -> Result<(), ()> {
     Ok(())
@@ -141,24 +140,6 @@ fn product_routing_hook_failure_joins_workers_without_returning_a_source() {
     assert_eq!(shutdown_thread, thread::current().id());
     assert_eq!(shutdown.joined_workers, 2);
     assert_eq!(shutdown.destroyed_owner_count, 0);
-}
-
-#[test]
-fn product_routing_source_retirement_waits_off_the_source_callback() {
-    let (_tx, rx) = event_queue();
-    let (source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
-        rx,
-        44_100,
-        128,
-        None,
-        AutoStartLoads::RASPBERRY_LATENCY,
-    )
-    .unwrap();
-    let shutdown_thread = thread::spawn(move || shutdown.shutdown().joined_workers);
-    thread::sleep(Duration::from_millis(5));
-    assert!(!shutdown_thread.is_finished());
-    drop(source);
-    assert_eq!(shutdown_thread.join().unwrap(), 2);
 }
 
 #[test]

@@ -4,7 +4,6 @@ use realtime_engine::synth::{
     SampleBankConfig, SampleBuffer, SourceWorkerHealth, DEFAULT_PAN_POSITIONS,
 };
 use std::sync::Arc;
-use std::time::Duration;
 
 const RATE: u32 = 44_100;
 const BLOCK_FRAMES: usize = 128;
@@ -73,7 +72,7 @@ fn persistent_source() -> (
     EngineSourceWorkerShutdownOwner,
 ) {
     let (tx, rx) = event_queue();
-    let (mut source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
+    let (source, shutdown) = EngineSource::with_routing_tree_persistent_workers(
         rx,
         RATE,
         BLOCK_FRAMES,
@@ -81,11 +80,6 @@ fn persistent_source() -> (
         AutoStartLoads::RASPBERRY_LATENCY,
     )
     .unwrap();
-    source
-        .worker_runtime
-        .as_mut()
-        .expect("persistent worker")
-        .set_deadline_for_test(Duration::from_secs(1));
     (tx, source, shutdown)
 }
 

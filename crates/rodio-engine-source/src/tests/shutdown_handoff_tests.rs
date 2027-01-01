@@ -8,7 +8,6 @@ use realtime_engine::synth::{
 use std::sync::mpsc::{self, Receiver};
 use std::sync::Arc;
 use std::thread::{self, JoinHandle};
-use std::time::Duration;
 
 const RETIREMENT_FILL_COUNT: usize =
     RETIREMENT_QUEUE_CAPACITY + RETIREMENT_CONTROL_BACKLOG_CAPACITY;
@@ -127,7 +126,7 @@ fn held_persistent_source() -> (
     prime_engine_pending_render_retirement(&mut engine);
     let (lifecycle, mut runtime) =
         SourceWorkerLifecycle::start_routing_tree_prewarmed(&mut engine, 128).unwrap();
-    runtime.set_deadline_for_test(Duration::from_secs(1));
+    runtime.set_deadline_for_test(TEST_HANG_GUARD);
     let (retired_tx, retired_rx) = bounded(RETIREMENT_QUEUE_CAPACITY);
     let hold = Arc::new(std::sync::atomic::AtomicBool::new(true));
     let (shutdown_tx, shutdown_owner) = crate::source_worker_reaper::spawn_persistent_reaper(

@@ -72,7 +72,7 @@ fn runtime(source: &mut EngineSource) -> &mut realtime_engine::synth::SourceWork
 
 /// Waits until both workers have answered the quantum they hold.
 fn wait_for_worker_completions(source: &mut EngineSource) {
-    let completion_deadline = Instant::now() + Duration::from_secs(1);
+    let completion_deadline = Instant::now() + TEST_HANG_GUARD;
     while !runtime(source)
         .completion_states_for_test()
         .iter()
@@ -92,16 +92,15 @@ fn force_deadline_miss(source: &mut EngineSource) {
         let runtime = runtime(source);
         runtime.set_pause_for_parity_for_test(0, true);
         runtime.set_pause_for_parity_for_test(1, true);
-        runtime.set_deadline_for_test(Duration::from_secs(1));
+        runtime.set_deadline_for_test(Duration::ZERO);
     }
     block(source);
     for parity in 0..2 {
         assert!(
-            runtime(source).wait_until_paused_for_test(parity, Duration::from_secs(1)),
+            runtime(source).wait_until_paused_for_test(parity, TEST_HANG_GUARD),
             "routing worker {parity} did not take the dispatched quantum"
         );
     }
-    runtime(source).set_deadline_for_test(Duration::ZERO);
     block(source);
     assert_eq!(
         source.source_worker_health(),
@@ -114,7 +113,7 @@ fn recover_routing_source(source: &mut EngineSource) {
         let runtime = runtime(source);
         runtime.set_pause_for_parity_for_test(0, false);
         runtime.set_pause_for_parity_for_test(1, false);
-        runtime.set_deadline_for_test(Duration::from_secs(1));
+        runtime.set_deadline_for_test(TEST_HANG_GUARD);
     }
     wait_for_worker_completions(source);
     for _ in 0..RECOVERY_BLOCKS {

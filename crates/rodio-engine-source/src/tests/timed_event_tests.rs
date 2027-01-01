@@ -196,7 +196,7 @@ fn a_note_timed_after_a_deadline_recovery_starts_on_its_frame() {
     output.render(&mut source, 1);
     let runtime = &mut source.worker_runtime.as_mut().unwrap();
     for parity in 0..2 {
-        assert!(runtime.wait_until_paused_for_test(parity, Duration::from_secs(1)));
+        assert!(runtime.wait_until_paused_for_test(parity, TEST_HANG_GUARD));
     }
     output.render(&mut source, 1);
     assert_eq!(
@@ -207,8 +207,8 @@ fn a_note_timed_after_a_deadline_recovery_starts_on_its_frame() {
     for parity in 0..2 {
         runtime.set_pause_for_parity_for_test(parity, false);
     }
-    runtime.set_deadline_for_test(Duration::from_secs(1));
-    let waited = std::time::Instant::now() + Duration::from_secs(1);
+    runtime.set_deadline_for_test(TEST_HANG_GUARD);
+    let waited = std::time::Instant::now() + TEST_HANG_GUARD;
     while runtime.completion_states_for_test() != [true, true] {
         assert!(std::time::Instant::now() < waited);
         std::thread::yield_now();

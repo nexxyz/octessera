@@ -21,6 +21,8 @@ mod source_state;
 mod source_worker;
 mod source_worker_reaper;
 mod telemetry;
+#[cfg(test)]
+mod test_hang_guard;
 mod timed_events;
 
 use audio_quantum::audio_render_quantum_frames;

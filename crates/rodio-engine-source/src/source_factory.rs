@@ -104,7 +104,7 @@ impl EngineSource {
         #[cfg(test)]
         let runtime = {
             let mut runtime = runtime;
-            runtime.set_deadline_for_test(Duration::from_secs(1));
+            runtime.set_deadline_for_test(crate::test_hang_guard::TEST_HANG_GUARD);
             runtime
         };
         source.worker_runtime = Some(runtime);

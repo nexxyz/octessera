@@ -11,6 +11,8 @@ use serde_json::json;
 use std::collections::BTreeMap;
 use std::sync::mpsc;
 use std::time::Instant;
+#[cfg(feature = "routing-tree-executor")]
+use test_hang_guard::TEST_HANG_GUARD;
 
 fn poll_shutdown(
     shutdown_rx: &crossbeam_channel::Receiver<SourceOwnedDropState>,
@@ -63,7 +65,7 @@ impl EngineSource {
         let (lifecycle, mut runtime) =
             SourceWorkerLifecycle::start_routing_tree_prewarmed(&mut engine, block_frames)
                 .expect("routing-tree runtime");
-        runtime.set_deadline_for_test(std::time::Duration::from_secs(1));
+        runtime.set_deadline_for_test(TEST_HANG_GUARD);
         let (retired_tx, retired_rx) = bounded(RETIREMENT_QUEUE_CAPACITY);
         let reaper_retired_rx = retired_rx.clone();
         let (shutdown_tx, shutdown_rx) = bounded::<SourceOwnedDropState>(1);
