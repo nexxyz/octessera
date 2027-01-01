@@ -73,21 +73,21 @@ Everything else comes along.
 
 ### Presets from before 0.9.7
 
-Versions after 0.10.0 can't open a preset, a saved copy or settings that were
-last saved before 0.9.7. It's the save that counts, not the instrument: a board
-that runs 0.10.0 today can still hold a preset from back then. So do this
-**before you update**, while you're on 0.10.0:
+Versions after 0.10.0 refuse a preset that was last saved before 0.9.7. It stays
+on the card, untouched. To bring one along, do this on 0.10.0, **before you
+update**:
 
-1. Switch `System > Saves > Auto Save` off for now. Otherwise every preset you
-   load replaces the patch you start with.
-2. Save the patch you start with, before you load anything else: `System > Saves
-   > Save Default`.
-3. Load each old preset you care about and choose `System > Presets > Save`.
-   That writes it in the new form.
-4. Save your settings: `System > Saves > Save System`.
+1. Save what you're playing if you want to keep it, as loading drops unsaved
+   changes. Then switch `System > Saves > Auto Save` off, so your startup patch
+   stays yours.
+2. Load the preset and choose `System > Presets > Save`.
+3. When you're done, choose `System > Saves > Load Default` to get your own patch
+   back. Then switch Auto Save on again, if you use it.
 
-Already updated? Nothing is lost, the old files stay as they are. Use
-**Rollback** to get back to 0.10.0, save them there, and go forward again.
+If your startup patch or settings are that old, the board shows
+[`CAN'T START`](troubleshooting.md#cant-start-my-saved-settings-wont-load) after the
+update. Don't press anything: after a minute or two it goes back to the old version by
+itself.
 
 ## When you need a fresh image instead
 

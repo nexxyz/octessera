@@ -416,7 +416,10 @@ a break. The Orange Pi doesn't do that one.
 
 ### `CAN'T START`: my saved settings won't load
 
-The instrument can't read one of its saved files.
+The instrument can't read one of its saved files. Right after an update, your
+patch or settings may just be too old (last saved before 0.9.7): don't press
+anything, and after a minute or two the board goes back to the old version by
+itself. Otherwise:
 
 1. The screen picks a choice for you: **Last backup** if a recent backup of your
    patch still loads, otherwise **Restore factory**. Turn a knob to change it.
@@ -471,8 +474,9 @@ playing hasn't changed.
 
 - **After a rollback:** **Rollback** again takes you forward to the version that
   can open it.
-- **A preset last saved before 0.9.7:** it needs one more save on 0.10.0. [Here's
-  how](updates.md#presets-from-before-097).
+- **A preset last saved before 0.9.7:** this version refuses it and leaves it
+  as it is. It needs a save on 0.10.0, [before you
+  update](updates.md#presets-from-before-097).
 - **Damaged file:** [restore it from your
   backup](data-backup-restore.md#restore-onto-a-board). If other presets load,
   only this one is affected.
