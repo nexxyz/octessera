@@ -155,6 +155,8 @@ impl NativeRunner {
             if runner.steps_are_running() {
                 runner.count_layer_in_time(layer_index);
             } else {
+                // The line forgets what it read, and with it the notes a single step left sounding.
+                runner.drain_layer_for_pause(layer_index);
                 runner.transport.layer_clocks[layer_index].rewind();
                 runner.layers[layer_index].engine.reset_transport_phase();
             }

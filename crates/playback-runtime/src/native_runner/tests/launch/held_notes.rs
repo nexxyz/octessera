@@ -371,3 +371,21 @@ fn a_retrig_between_two_hits_keeps_its_key_in_the_arp() {
         }
     }
 }
+
+/// One step by hand of the layer in view.
+fn step_by_hand(runner: &mut NativeRunner) {
+    held(runner, "button_fn", |runner| {
+        turn_main(runner, 1);
+    });
+}
+
+/// Stopped, Restart Layer in the menu puts the line at its top, which forgets what it read last, so
+/// the note a single step left sounding ends with it.
+#[test]
+fn restart_layer_while_stopped_ends_the_note_of_a_single_step() {
+    let mut runner = band();
+    step_by_hand(&mut runner);
+    assert_eq!(held_on(&runner, SCAN).len(), 1);
+    runner.restart_layer(SCAN).unwrap();
+    assert_eq!(held_on(&runner, SCAN), Vec::<u8>::new());
+}
