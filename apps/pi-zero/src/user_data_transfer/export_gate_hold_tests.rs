@@ -103,13 +103,13 @@ fn the_hold_is_set_before_the_transport_state_is_read() {
     let (service, root, code) = open("export-gate-order");
     let hold = service.playback_hold_flag();
     // The fresh-state wait must end on the publication below, not on a clock a loaded host can outrun.
-    service
-        .inner
-        .fresh_transport_ms
-        .store(30_000, Ordering::Relaxed);
+    service.inner.fresh_transport_ms.store(
+        crate::test_hang_guard::TEST_HANG_GUARD.as_millis() as u64,
+        Ordering::Relaxed,
+    );
     let asker = service.clone();
     let request = thread::spawn(move || export_response(&asker, &code));
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     while !hold.load(Ordering::Acquire) {
         assert!(Instant::now() < deadline, "the export never took the hold");
         thread::sleep(Duration::from_millis(1));
@@ -117,7 +117,7 @@ fn the_hold_is_set_before_the_transport_state_is_read() {
 
     // A Play the runner took just before the hold, published only now. The export may not have
     // started waiting yet, so publish until it asks.
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     loop {
         service.observe_transport_playing(true);
         let asked = phase_shown(&service, &RuntimeUserDataTransferPhase::ConfirmExport);

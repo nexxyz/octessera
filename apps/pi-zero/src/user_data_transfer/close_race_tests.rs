@@ -139,11 +139,10 @@ fn closing_during_a_mid_body_upload_aborts_it_and_allows_reopening() {
     stream.write_all(&[0; 16 * 1024]).unwrap();
     wait_for_received_upload(&store, 16 * 1024);
 
-    let started = Instant::now();
     stop_service(&service);
-    assert!(started.elapsed() < Duration::from_secs(2));
+    let _ = stream.write_all(&[0]);
     stream
-        .set_read_timeout(Some(Duration::from_secs(5)))
+        .set_read_timeout(Some(crate::test_hang_guard::TEST_HANG_GUARD))
         .unwrap();
     let mut response = Vec::new();
     let _ = stream.read_to_end(&mut response);

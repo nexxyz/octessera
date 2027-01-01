@@ -84,7 +84,7 @@ pub(super) fn restore_request(
     stream.write_all(body).unwrap();
     stream.shutdown(Shutdown::Write).unwrap();
     stream
-        .set_read_timeout(Some(Duration::from_secs(10)))
+        .set_read_timeout(Some(crate::test_hang_guard::TEST_HANG_GUARD))
         .unwrap();
     let mut response = Vec::new();
     stream.read_to_end(&mut response).unwrap();

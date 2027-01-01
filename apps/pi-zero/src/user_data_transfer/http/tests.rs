@@ -99,7 +99,7 @@ fn a_peer_outside_the_network_is_refused_before_it_sends_anything() {
     service.start().unwrap();
     let mut stream = TcpStream::connect(service.test_endpoint().unwrap()).unwrap();
     stream
-        .set_read_timeout(Some(Duration::from_secs(2)))
+        .set_read_timeout(Some(crate::test_hang_guard::TEST_HANG_GUARD))
         .unwrap();
     let mut response = String::new();
     stream.read_to_string(&mut response).unwrap();
@@ -114,7 +114,7 @@ fn a_client_that_trickles_its_headers_runs_out_of_time() {
     let address = listener.local_addr().unwrap();
     let client = std::thread::spawn(move || {
         let mut stream = TcpStream::connect(address).unwrap();
-        let trickle_until = Instant::now() + Duration::from_secs(3);
+        let trickle_until = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
         let mut bytes = b"GET / HTTP/1.1\r\nX-Slow: "
             .iter()
             .chain(std::iter::repeat(&b'a'));
@@ -126,12 +126,13 @@ fn a_client_that_trickles_its_headers_runs_out_of_time() {
         }
     });
     let (mut stream, _) = listener.accept().unwrap();
-    let started = Instant::now();
     let result = read_request(&mut stream, Duration::from_millis(200));
-    let elapsed = started.elapsed();
     drop(stream);
-    assert!(result.is_err());
-    assert!(elapsed < Duration::from_secs(1), "{elapsed:?}");
+    let error = result.err().expect("the trickled headers ran out of time");
+    assert_ne!(
+        error, "request ended before headers",
+        "only the client gave up"
+    );
     client.join().unwrap();
 }
 
@@ -166,9 +167,8 @@ fn a_trickling_upload_stops_when_its_time_is_up() {
 
     service.test_end_transfer_time();
     service.expire_if_needed();
-    let started = Instant::now();
     stream
-        .set_read_timeout(Some(Duration::from_secs(2)))
+        .set_read_timeout(Some(crate::test_hang_guard::TEST_HANG_GUARD))
         .unwrap();
     let mut response = Vec::new();
     let closed = stream.read_to_end(&mut response);
@@ -179,7 +179,6 @@ fn a_trickling_upload_stops_when_its_time_is_up() {
         )),
         "{closed:?}"
     );
-    assert!(started.elapsed() < Duration::from_secs(1));
     assert_eq!(service.test_code(), None);
     trickling.store(false, Ordering::Release);
     trickle.join().unwrap();

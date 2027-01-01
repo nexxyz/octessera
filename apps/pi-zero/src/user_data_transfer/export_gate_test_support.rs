@@ -83,7 +83,7 @@ pub(super) fn wait_for_phase(
     service: &UserDataTransferService,
     phase: RuntimeUserDataTransferPhase,
 ) {
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     while Instant::now() < deadline {
         if phase_shown(service, &phase) {
             return;
@@ -98,7 +98,7 @@ pub(super) fn start_export(service: &UserDataTransferService, code: &str) -> Tcp
     let endpoint = service.test_endpoint().unwrap();
     let mut stream = TcpStream::connect(endpoint).unwrap();
     stream
-        .set_read_timeout(Some(Duration::from_secs(10)))
+        .set_read_timeout(Some(crate::test_hang_guard::TEST_HANG_GUARD))
         .unwrap();
     write!(
         stream,

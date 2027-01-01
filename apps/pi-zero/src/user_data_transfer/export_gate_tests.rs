@@ -83,7 +83,7 @@ fn a_client_that_hangs_up_during_the_question_drops_it_without_stopping_playback
 
     drop(stream);
 
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
     while hold.load(Ordering::Acquire) {
         assert!(Instant::now() < deadline, "the question stayed up");
         thread::sleep(Duration::from_millis(10));

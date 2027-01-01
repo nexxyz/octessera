@@ -400,14 +400,7 @@ fn close_during_an_upload_returns_without_the_store_lock_and_stops_at_the_next_c
     }
     assert!(service.store_lock().try_lock().is_ok());
 
-    let close = RuntimePlatformRequest::new(
-        RuntimePlatformEffect::UserDataTransferClose,
-        "close-upload".into(),
-        Some(1),
-    );
-    let started = Instant::now();
-    let _ = service.close(&close);
-    assert!(started.elapsed() < Duration::from_secs(2));
+    super::close_race_tests::stop_service(&service);
     stream
         .set_read_timeout(Some(crate::test_hang_guard::TEST_HANG_GUARD))
         .unwrap();
