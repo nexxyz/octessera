@@ -245,20 +245,18 @@ impl HeadlessSession {
 
     /// Waits until the audio worker has prepared everything it was handed, the platform service
     /// has answered every job, their answers are delivered, a stopped recording has been written
-    /// and the runner's own short timers (a Factory load, an autosave) have had 250 ms to fire, so
-    /// audio and files that depend on them are ready before the clock moves on. Fails when they
-    /// are still busy after 20 s.
+    /// and the runner's own short timers (a Factory load, an autosave) have fired, so audio and
+    /// files that depend on them are ready before the clock moves on. Fails when they are still
+    /// busy after 20 s.
     pub fn settle(&mut self) -> Result<(), String> {
-        let mut quiet_since = Instant::now();
         let deadline = Instant::now() + Duration::from_secs(20);
         loop {
             let prep_drained = self.adapter.inner.audio_prep_drained();
-            if self.poll_services()? {
-                quiet_since = Instant::now();
-            }
-            if prep_drained
+            let quiet = !self.poll_services()?;
+            if quiet
+                && prep_drained
                 && self.platform_batches_answered == self.adapter.inner.platform_jobs_admitted()
-                && quiet_since.elapsed() >= Duration::from_millis(250)
+                && !self.runner.deferred_work_pending()
                 && !self.adapter.inner.recording_stop_pending()
             {
                 return Ok(());
