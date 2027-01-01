@@ -46,6 +46,12 @@ They stay safely on the card, but the older version may not be able to load them
 The same goes for saved copies (Recovery Copy or Bak). Don't worry if one refuses:
 go forward again and it plays as before.
 
+## Coming from 0.10.0 or older
+
+If you put a knob or another control on **Scan Unit**: it used to change the speed
+of the whole scanning layer, and now it only changes the scan line's. Put **Step
+Rate** on a control too if you want both.
+
 ## Coming from a version before 0.10.0
 
 Since 0.10.0 every tile has its own
