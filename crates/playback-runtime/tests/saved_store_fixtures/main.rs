@@ -73,8 +73,9 @@ fn every_released_store_loads() {
 /// the load took; its text and everything else in the snapshot stay.
 fn without_toast_animation(mut messages: Vec<RunnerMessage>) -> Vec<RunnerMessage> {
     for message in &mut messages {
-        if let RunnerMessage::Snapshot { snapshot, .. } = message {
+        if let RunnerMessage::Snapshot { snapshot, oled } = message {
             snapshot.as_object_mut().unwrap().remove("oledAnimation");
+            oled.as_mut().unwrap().animation = Default::default();
         }
     }
     messages
