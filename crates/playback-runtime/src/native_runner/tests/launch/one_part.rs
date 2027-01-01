@@ -286,3 +286,18 @@ fn a_held_key_stays_lit_for_the_scan_line() {
         assert!(!lit(&runner), "{action:?} let go");
     }
 }
+
+/// A single step on a layer that does not scan moves its behavior alone: the line a scan switched on
+/// later has is where the song puts it.
+#[test]
+fn a_single_step_moves_no_line_of_a_layer_that_does_not_scan() {
+    let mut runner = playing();
+    run_to(&mut runner, 40);
+    play_key(&mut runner);
+    runner.select_active_layer(WORLD).unwrap();
+    held(&mut runner, "button_fn", |runner| {
+        turn_main(runner, 1);
+    });
+    scan_mode(&mut runner, WORLD, "scanning");
+    assert!(!runner.launch_is_out_of_time(SyncScan, WORLD));
+}

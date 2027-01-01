@@ -398,7 +398,7 @@ impl NativeRunner {
         }
         let due = DueSteps {
             behavior: !clocks.behavior.paused,
-            line: !clocks.line.paused,
+            line: !clocks.line.paused && self.layer_scans(index),
         };
         let transpose_offset = self.play_transpose_offset_for_layer(index);
         let mut events = self.take_layer_drain(index);

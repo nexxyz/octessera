@@ -216,7 +216,7 @@ pub(crate) fn fn_encoder_single_step_consumes_the_fn_hint() {
 
     assert_eq!(
         runner.transport.layer_clocks[runner.active_layer_index]
-            .line
+            .behavior
             .ticks,
         1
     );

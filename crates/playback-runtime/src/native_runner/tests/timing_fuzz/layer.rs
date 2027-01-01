@@ -316,7 +316,7 @@ impl Layer {
             self.parts[BEHAVIOR].step_by_hand(self.rate);
             self.world.step();
         }
-        if !self.parts[LINE].is_paused() {
+        if self.has(LINE) && !self.parts[LINE].is_paused() {
             self.turned = false;
             self.parts[LINE].step_by_hand(self.scan.unit);
         }
