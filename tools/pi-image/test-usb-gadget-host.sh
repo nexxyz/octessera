@@ -130,13 +130,16 @@ rm -rf "$gadget"
 root=$TEST_ROOT/storage-lock-held
 prepare_storage_root "$root"
 run_setup "$root" "$COMBINED_CONFIG" > "$root/setup-normal.log"
-flock "$root/lifecycle.lock" sleep 6 &
+lock_ready=$root/lock-ready
+lock_release=$root/lock-release
+flock "$root/lifecycle.lock" sh -c "printf ready > \"\$1\"; while [ -e \"\$1\" ] && [ ! -e \"\$2\" ]; do sleep 0.01; done" \
+    sh "$lock_ready" "$lock_release" &
 lock_holder=$!
-sleep 1
+while [ ! -e "$lock_ready" ]; do sleep 0.01; done
 assert_failed run_storage_action "$root" storage-start "$COMBINED_CONFIG"
 test ! -e "$root/storage.state"
-kill "$lock_holder" 2>/dev/null || true
-wait "$lock_holder" 2>/dev/null || true
+: > "$lock_release"
+wait "$lock_holder"
 
 root=$TEST_ROOT/host-role-cleanup
 prepare_storage_root "$root"

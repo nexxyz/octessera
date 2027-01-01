@@ -36,10 +36,13 @@ test "$(grep -Fc 'Is a directory' "$output")" -eq 1
 root=$TEST_ROOT/concurrency
 new_fake_configfs "$root"
 lock_ready="$root/lock-ready"
-flock "$root/lifecycle.lock" sh -c "printf ready > \"\$1\"; sleep 1" sh "$lock_ready" &
+lock_release="$root/lock-release"
+flock "$root/lifecycle.lock" sh -c "printf ready > \"\$1\"; while [ -e \"\$1\" ] && [ ! -e \"\$2\" ]; do sleep 0.01; done" \
+    sh "$lock_ready" "$lock_release" &
 holder=$!
 while [ ! -e "$lock_ready" ]; do sleep 0.01; done
 assert_failed run_setup "$root" combined
+: > "$lock_release"
 wait "$holder"
 run_setup "$root" combined >/dev/null
 gadget=$root/config/usb_gadget/octessera-orange-pi
