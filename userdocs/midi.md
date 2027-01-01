@@ -50,8 +50,8 @@ major: C plays C, and C# lands on C as well, so you can't hit a wrong note.
 Keys below the layer's lowest tile or above its highest stay quiet.
 
 Want a proper keyboard, black keys and all? Under `Link > Lx > Note Mapping`, set
-**Scale** to Chromatic, **X Steps** to 8 and **High Note** all the way up. The
-grid then holds 64 notes in a row, starting at **1st Note**.
+**Scale** to Chromatic, **X Steps** to 1, **Y Steps** to 8 and **High Note** all
+the way up. The grid then holds 64 notes in a row, starting at **1st Note**.
 
 The demo patch has one ready: Layer 7 is an electric piano with a tile for every
 key from C2 to D#7 (MIDI notes 36 to 99, middle C is C4). Set your keyboard to

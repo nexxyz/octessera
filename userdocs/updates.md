@@ -63,7 +63,31 @@ no place in that and start at their defaults:
   own](sound.md#vel-scale-and-vel-curve)
 - **Prob Note Off**
 
+Two more settings are gone in versions after 0.10.0:
+
+- **Live Inst**: tiles you press by hand now play the instrument set for Tile On
+- **Notes Thru**: outside gear now [plays through a
+  layer](midi.md#play-outside-gear-from-your-keyboard)
+
 Everything else comes along.
+
+### Presets from before 0.9.7
+
+Versions after 0.10.0 can't open a preset, a saved copy or settings that were
+last saved before 0.9.7. It's the save that counts, not the instrument: a board
+that runs 0.10.0 today can still hold a preset from back then. So do this
+**before you update**, while you're on 0.10.0:
+
+1. Switch `System > Saves > Auto Save` off for now. Otherwise every preset you
+   load replaces the patch you start with.
+2. Save the patch you start with, before you load anything else: `System > Saves
+   > Save Default`.
+3. Load each old preset you care about and choose `System > Presets > Save`.
+   That writes it in the new form.
+4. Save your settings: `System > Saves > Save System`.
+
+Already updated? Nothing is lost, the old files stay as they are. Use
+**Rollback** to get back to 0.10.0, save them there, and go forward again.
 
 ## When you need a fresh image instead
 

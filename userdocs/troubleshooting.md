@@ -465,12 +465,14 @@ because [the card is full](#the-card-is-full). If it says
 
 ### `CAN'T LOAD`
 
-A preset, your saved patch or the settings file is damaged, or the preset was
-saved by a newer version and you've rolled back since. What you're playing
-hasn't changed.
+A preset, your saved patch or the settings file is damaged, or the preset is too
+old, or a newer version saved it and you've rolled back since. What you're
+playing hasn't changed.
 
 - **After a rollback:** **Rollback** again takes you forward to the version that
   can open it.
+- **A preset last saved before 0.9.7:** it needs one more save on 0.10.0. [Here's
+  how](updates.md#presets-from-before-097).
 - **Damaged file:** [restore it from your
   backup](data-backup-restore.md#restore-onto-a-board). If other presets load,
   only this one is affected.
