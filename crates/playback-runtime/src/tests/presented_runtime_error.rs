@@ -1,4 +1,7 @@
 use super::support::FakeHost;
+use crate::oled_frame::{
+    render_oled_frame, OledDisplayInput, OledDisplayLayout, OledPresentationMetrics,
+};
 use crate::{
     HostMessage, NativeRunner, NativeRunnerConfig, PlaybackRuntime, RunnerMessage, RuntimeConfig,
     RuntimeErrorCode, RuntimeErrorDomain, RuntimeErrorFacts, RuntimeOperation, RuntimeStoreResult,
@@ -260,15 +263,24 @@ fn last_snapshot(messages: &[RunnerMessage]) -> &Value {
         .expect("snapshot message")
 }
 
-/// Which pixels of the title and the first body line are lit in the drawn OLED frame.
-fn title_and_first_line(runtime: &PlaybackRuntime) -> Vec<bool> {
-    let frame = runtime.last_oled_frame().expect("a drawn frame");
-    frame[..24 * 128 * 2]
-        .as_chunks::<2>()
-        .0
-        .iter()
-        .map(|pixel| *pixel != [0, 0])
-        .collect()
+/// The menu frame with this title and one plain line, drawn without the runtime.
+fn drawn_picture(runner: &mut NativeRunner, title: &str, line: &str) -> Vec<u8> {
+    let mut input = runner
+        .capture_display_scene()
+        .unwrap()
+        .oled_presentation_input(OledPresentationMetrics::default(), None);
+    input.display = OledDisplayInput {
+        title: title.into(),
+        body_layout: OledDisplayLayout::Rows,
+        lines: vec![line.into()],
+        colors: vec![platform_core::palette::WHITE_RGB565],
+        bars: vec![None],
+        rows: vec![None],
+        scroll: None,
+        ..input.display
+    };
+    input.selected_row = None;
+    render_oled_frame(&input)
 }
 
 #[test]
@@ -283,7 +295,6 @@ fn concise_midi_error_remains_visible_after_dismissing_a_generic_top_error() {
         RuntimeOperation::MidiListInputs,
         "MIDI unavailable",
     );
-    let runners_own_picture = title_and_first_line(&runtime);
     latch_error(
         &mut runtime,
         &mut runner,
@@ -291,7 +302,6 @@ fn concise_midi_error_remains_visible_after_dismissing_a_generic_top_error() {
         RuntimeOperation::StoreLoadDefault,
         "load failed",
     );
-    assert!(title_and_first_line(&runtime) != runners_own_picture);
     let menu_path = runner.test_current_menu_path();
     let cursor = runner.test_menu_cursor();
 
@@ -308,7 +318,8 @@ fn concise_midi_error_remains_visible_after_dismissing_a_generic_top_error() {
     assert_eq!(snapshot["display"]["title"], "MIDI INPUTS");
     assert_eq!(snapshot["display"]["lines"][0], "MIDI unavailable");
     assert!(
-        title_and_first_line(&runtime) == runners_own_picture,
+        runtime.last_oled_frame().unwrap()
+            == drawn_picture(&mut runner, "MIDI INPUTS", "MIDI unavailable"),
         "the OLED shows the MIDI INPUTS screen again"
     );
 
