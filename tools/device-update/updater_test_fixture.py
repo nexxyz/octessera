@@ -17,6 +17,7 @@ from package_device_bundle import EXECUTABLE_DIRS, IMAGE_TREES, RETIRED_LIST, ST
 REPOSITORY = HERE.parents[1]
 RASPBERRY = "raspberry-pi-zero-2w"
 ORANGE = "orange-pi-zero-2w"
+HANG_GUARD_SECONDS = "60"
 STAGED_SYSTEM_FILES = {
     relative: ("staged 1.1.0", 0o755 if relative.startswith(EXECUTABLE_DIRS) and not relative.endswith(".py") else 0o644)
     for relative in STAGED_FILES[RASPBERRY]
@@ -24,9 +25,8 @@ STAGED_SYSTEM_FILES = {
 FAKE_SYSTEMCTL = """#!/bin/sh
 echo "$*" >> "$FAKE_LOG"
 case "$1" in
-  stop) if grep -q stuck "$OCTESSERA_UPDATE_ROOT/current/octessera-pi"; then exec sleep 6; fi
-    sleep "${FAKE_STOP_SLEEP:-0}" ;;
-  restart) if grep -q hangs "$OCTESSERA_UPDATE_ROOT/current/octessera-pi"; then sleep 5; fi
+  stop) if grep -q stuck "$OCTESSERA_UPDATE_ROOT/current/octessera-pi"; then exec sleep 600; fi ;;
+  restart) if grep -q hangs "$OCTESSERA_UPDATE_ROOT/current/octessera-pi"; then exec sleep 600; fi
     if grep -q scribbles "$OCTESSERA_UPDATE_ROOT/current/octessera-pi"; then echo scribbled > "$FAKE_STORE/system.json"; fi
     if grep -q healthy "$OCTESSERA_UPDATE_ROOT/current/octessera-pi"; then echo ready > "$OCTESSERA_CANDIDATE_HEALTH_PATH"; fi ;;
   is-active) [ -f "$OCTESSERA_CANDIDATE_HEALTH_PATH" ] || exit 3 ;;
@@ -74,10 +74,10 @@ class UpdaterFixture(unittest.TestCase):
             "OCTESSERA_UPDATE_SYSTEM_ROOT": str(self.system),
             "OCTESSERA_UPDATE_DEV_DROP_IN": str(self.work / "90-octessera-dev.conf"),
             "OCTESSERA_CANDIDATE_HEALTH_PATH": str(self.work / "candidate-ready.json"),
-            "OCTESSERA_UPDATE_READY_SECONDS": "2",
+            "OCTESSERA_UPDATE_READY_SECONDS": HANG_GUARD_SECONDS,
             "OCTESSERA_UPDATE_SETTLE_SECONDS": "0.1",
-            "OCTESSERA_UPDATE_SYSTEMCTL_SECONDS": "2",
-            "OCTESSERA_UPDATE_STOP_SECONDS": "4",
+            "OCTESSERA_UPDATE_SYSTEMCTL_SECONDS": HANG_GUARD_SECONDS,
+            "OCTESSERA_UPDATE_STOP_SECONDS": HANG_GUARD_SECONDS,
             "FAKE_LOG": str(self.log),
             "FAKE_STORE": str(self.store),
         }
@@ -134,7 +134,10 @@ class UpdaterFixture(unittest.TestCase):
         return self.downloads / f"v{version}" / names[0], self.downloads / f"v{version}" / names[1]
 
     def invoke(self, *args, stdin=None, updater=UPDATER):
-        return subprocess.run([sys.executable, str(updater), *args], env=self.env, input=stdin, capture_output=True, timeout=60)
+        return subprocess.run([sys.executable, str(updater), *args], env=self.env, input=stdin, capture_output=True, timeout=2 * int(HANG_GUARD_SECONDS))
+
+    def expect_the_next_release_not_to_start(self):
+        self.env["OCTESSERA_UPDATE_READY_SECONDS"] = "1"
 
     def calls(self):
         return self.log.read_text(encoding="utf-8").splitlines() if self.log.exists() else []

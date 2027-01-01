@@ -44,6 +44,13 @@ class InterruptionTests(unittest.TestCase):
     def link(self, name):
         return Path(os.readlink(self.root / name)).name
 
+    def test_a_stop_gets_longer_than_other_systemctl_calls(self):
+        with mock.patch.object(self.updater.subprocess, "run") as run:
+            self.updater.systemctl("stop", self.updater.SERVICE)
+            self.updater.systemctl("restart", "--no-block", self.updater.SERVICE)
+        stop, restart = (call.kwargs["timeout"] for call in run.call_args_list)
+        self.assertGreater(stop, restart)
+
     def test_download_errors_become_plain_messages(self):
         for error in (http.client.IncompleteRead(b"part"), TimeoutError("timed out"), ConnectionResetError()):
             with self.subTest(error=type(error).__name__):

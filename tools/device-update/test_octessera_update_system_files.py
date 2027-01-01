@@ -26,6 +26,7 @@ class SystemFileTests(UpdaterFixture):
     def test_failed_update_puts_the_old_system_files_back(self):
         self.write_image_file(IMAGE_TREES[RASPBERRY], "usr/local/sbin/octessera-show-hold-apply", "script 1.1.0")
         self.publish("1.1.0", binary=b"broken 1.1.0")
+        self.expect_the_next_release_not_to_start()
         self.assertEqual(self.invoke("apply").returncode, 0)
         result = self.invoke("switch", "1.1.0")
         self.assertEqual(result.returncode, 1)
@@ -45,6 +46,7 @@ class SystemFileTests(UpdaterFixture):
     def test_unreadable_old_system_file_list_still_restores_the_old_links(self):
         self.write_image_file(IMAGE_TREES[RASPBERRY], "usr/local/sbin/octessera-show-hold-apply", "script 1.1.0")
         self.publish("1.1.0", binary=b"broken 1.1.0")
+        self.expect_the_next_release_not_to_start()
         self.assertEqual(self.invoke("apply").returncode, 0)
         (self.root / "releases/1.0.0/root-added").write_bytes(bytes([255, 254]))
         self.assertEqual(self.invoke("switch", "1.1.0").returncode, 1)
@@ -69,6 +71,7 @@ class SystemFileTests(UpdaterFixture):
         self.assertEqual(self.invoke("apply").returncode, 0)
         self.assertEqual(self.invoke("switch", "1.1.0").returncode, 0)
         (self.root / "releases/1.0.0/octessera-pi").write_bytes(b"broken 1.0.0")
+        self.expect_the_next_release_not_to_start()
         result = self.invoke("switch", "1.0.0")
         self.assertEqual(result.returncode, 1)
         self.assertEqual(self.system_files(), {**STAGED_SYSTEM_FILES, "etc/systemd/system/octessera.service": ("unit 1.1.0", 0o644)})
@@ -118,6 +121,7 @@ class SystemFileTests(UpdaterFixture):
     def test_failed_update_puts_the_retired_files_back(self):
         flashed = self.retire_suspend_files()
         self.publish("1.1.0", binary=b"broken 1.1.0")
+        self.expect_the_next_release_not_to_start()
         self.assertEqual(self.invoke("apply").returncode, 0)
         self.assertEqual(self.invoke("switch", "1.1.0").returncode, 1)
         self.assertEqual((self.system_files(), self.unit_links()), flashed)

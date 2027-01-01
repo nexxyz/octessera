@@ -88,6 +88,7 @@ class UpdaterTests(UpdaterFixture):
 
     def test_switch_goes_back_when_the_release_does_not_start(self):
         self.install_release("1.1.0", b"broken 1.1.0")
+        self.expect_the_next_release_not_to_start()
         result = self.invoke("switch", "1.1.0")
         self.assertEqual(result.returncode, 1)
         self.assertIn(b"did not start; went back to v1.0.0", result.stderr)
@@ -97,6 +98,7 @@ class UpdaterTests(UpdaterFixture):
 
     def test_switch_goes_back_when_the_restart_times_out(self):
         self.install_release("1.1.0", b"hangs 1.1.0")
+        self.env["OCTESSERA_UPDATE_SYSTEMCTL_SECONDS"] = "10"
         result = self.invoke("switch", "1.1.0")
         self.assertEqual(result.returncode, 1)
         self.assertIn(b"did not start; went back to v1.0.0", result.stderr)
@@ -162,6 +164,7 @@ class UpdaterTests(UpdaterFixture):
         self.assertEqual(self.invoke("switch", "1.1.0").returncode, 0)
         self.write_store("1.1.0 settings")
         (self.root / "releases/1.0.0/octessera-pi").write_bytes(b"broken 1.0.0")
+        self.expect_the_next_release_not_to_start()
         result = self.invoke("switch", "1.0.0")
         self.assertEqual(result.returncode, 1)
         self.assertIn(b"did not start; went back to v1.1.0", result.stderr)
@@ -190,15 +193,10 @@ class UpdaterTests(UpdaterFixture):
         stop = calls.index("stop octessera.service")
         self.assertLess(stop, calls.index("restart --no-block octessera.service"))
 
-    def test_a_slow_stop_gets_longer_than_other_systemctl_calls(self):
-        self.install_release("1.1.0", b"healthy 1.1.0")
-        self.env["FAKE_STOP_SLEEP"] = "3"
-        result = self.invoke("switch", "1.1.0")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.link("current"), "1.1.0")
-
     def test_failed_update_goes_back_even_when_the_new_version_will_not_stop(self):
         self.install_release("1.1.0", b"stuck 1.1.0")
+        self.env["OCTESSERA_UPDATE_STOP_SECONDS"] = "10"
+        self.expect_the_next_release_not_to_start()
         before = self.stored()
         result = self.invoke("switch", "1.1.0")
         self.assertEqual(result.returncode, 1)
@@ -210,6 +208,7 @@ class UpdaterTests(UpdaterFixture):
 
     def test_failed_update_undoes_what_the_new_version_wrote(self):
         self.install_release("1.1.0", b"scribbles 1.1.0")
+        self.expect_the_next_release_not_to_start()
         before = self.stored()
         result = self.invoke("switch", "1.1.0")
         self.assertEqual(result.returncode, 1)
