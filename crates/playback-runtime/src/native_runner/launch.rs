@@ -260,6 +260,10 @@ impl NativeRunner {
             } else {
                 &LayerClock::ALL
             };
+            let at_once = !takes_back && !self.presses_wait();
+            if at_once && to == PartAction::Restart && parts == LayerClock::ALL {
+                self.drain_layer_for_pause(layer);
+            }
             for clock in parts {
                 if takes_back {
                     self.take_press_back(layer, *clock, to);

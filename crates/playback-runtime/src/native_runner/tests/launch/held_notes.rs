@@ -389,3 +389,25 @@ fn restart_layer_while_stopped_ends_the_note_of_a_single_step() {
     runner.restart_layer(SCAN).unwrap();
     assert_eq!(held_on(&runner, SCAN), Vec::<u8>::new());
 }
+
+/// Restart Layer on the Launch page ends the layer's notes at once too, as where it lands later.
+#[test]
+fn a_launch_restart_at_once_ends_the_note_of_a_single_step() {
+    for stopped in [true, false] {
+        let mut runner = band();
+        if !stopped {
+            press_play(&mut runner);
+            run_to(&mut runner, 40);
+            play_key(&mut runner);
+        }
+        step_by_hand(&mut runner);
+        assert_eq!(held_on(&runner, SCAN).len(), 1, "stopped {stopped}");
+        tap(&mut runner, RestartLayer, SCAN);
+        assert_eq!(toast(&runner), "L1 restarted");
+        assert_eq!(
+            held_on(&runner, SCAN),
+            Vec::<u8>::new(),
+            "stopped {stopped}"
+        );
+    }
+}
