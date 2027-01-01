@@ -23,7 +23,6 @@ pub(crate) fn checked_in_default_restores_sequencer_grid_state() {
     assert!(runner
         .active_engine()
         .model()
-        .unwrap()
         .tiles
         .iter()
         .any(|tile| *tile));
@@ -79,7 +78,7 @@ pub(crate) fn sequencer_behavior_is_native_and_paintable() {
 
     let _ = device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
 
-    let model = runner.active_engine().model().unwrap();
+    let model = runner.active_engine().model();
     assert_eq!(runner.active_behavior().id(), "sequencer");
     assert!(model.tiles[platform_core::grid_index(2, 3)]);
 }
@@ -147,7 +146,7 @@ pub(crate) fn behavior_menu_actions_dispatch_selected_action_type() {
         json!({ "type": "encoder_press", "id": "main" }),
     );
 
-    let model = runner.active_engine().model().unwrap();
+    let model = runner.active_engine().model();
     assert_eq!(runner.active_behavior().id(), "ant");
     assert!(model.tiles.iter().any(|tile| *tile));
 }

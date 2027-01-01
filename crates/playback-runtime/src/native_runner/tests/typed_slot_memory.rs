@@ -342,8 +342,7 @@ fn a_behavior_defaults_row_resets_its_settings_and_keeps_the_world() {
     set_life_interval(&mut runner, 9);
     runner.layers[0]
         .engine
-        .on_input(DeviceInput::GridPress { x: 2, y: 3 })
-        .unwrap();
+        .on_input(DeviceInput::GridPress { x: 2, y: 3 });
     let cells = runner.active_engine().serialized_state().unwrap()["cells"].clone();
     runner.rebuild_menu();
 

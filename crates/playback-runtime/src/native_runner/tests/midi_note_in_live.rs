@@ -69,7 +69,7 @@ fn a_key_moves_a_listening_layers_column_to_its_tile() {
             };
             let column: Vec<_> = (bottom..=tile).step_by(GRID_WIDTH).collect();
             let lit = |runner: &NativeRunner| -> Vec<usize> {
-                let tiles = runner.layers[0].engine.model().unwrap().tiles;
+                let tiles = runner.layers[0].engine.model().tiles;
                 (0..tiles.len()).filter(|tile| tiles[*tile]).collect()
             };
             assert_eq!(lit(&runner), column, "{behavior}");

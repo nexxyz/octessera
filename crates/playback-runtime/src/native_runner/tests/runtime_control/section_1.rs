@@ -311,5 +311,5 @@ pub(crate) fn deferred_autosave_payload_restores_active_sequencer_grid_on_startu
         .unwrap();
 
     assert_eq!(restored.active_behavior().id(), "sequencer");
-    assert!(restored.active_engine().model().unwrap().tiles[platform_core::grid_index(2, 3)]);
+    assert!(restored.active_engine().model().tiles[platform_core::grid_index(2, 3)]);
 }

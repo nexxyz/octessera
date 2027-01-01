@@ -45,10 +45,7 @@ impl NativeRunner {
             if index == self.active_layer_index || layer.behavior_id == "none" {
                 continue;
             }
-            let Ok(model) = layer.engine.model() else {
-                continue;
-            };
-            for (ghost, alive) in ghosts.iter_mut().zip(&model.tiles) {
+            for (ghost, alive) in ghosts.iter_mut().zip(&layer.engine.model().tiles) {
                 *ghost |= *alive;
             }
         }

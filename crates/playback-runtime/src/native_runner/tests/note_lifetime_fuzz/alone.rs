@@ -134,7 +134,7 @@ impl Run {
         let ticks = self.runner.note_steps();
         for offset in 0..32 * STEP {
             if [1, 2].iter().all(|layer| {
-                let shown = self.runner.layers[*layer].engine.model().unwrap().tiles;
+                let shown = self.runner.layers[*layer].engine.model().tiles;
                 let stepped = self.runner.note_steps()[*layer]
                     .0
                     .saturating_sub(ticks[*layer].0);
@@ -149,7 +149,7 @@ impl Run {
         let mut wait = 0;
         // One row each, on tiles no Keys layer holds, as one finger holds a tile.
         let fresh = [1, 2].map(|layer| {
-            let shown = self.runner.layers[layer].engine.model().unwrap().tiles;
+            let shown = self.runner.layers[layer].engine.model().tiles;
             (GRID_WIDTH * (5 + layer)..GRID_WIDTH * (6 + layer))
                 .filter(|index| {
                     (0..KEYS_LAYERS).all(|keys| !self.lit[keys][*index]) && !shown[*index]

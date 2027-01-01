@@ -215,7 +215,7 @@ fn place(runner: &NativeRunner, layer: usize) -> (Vec<bool>, Vec<usize>, Option<
     let engine = &runner.layers[layer].engine;
     let next = runner.note_step_pulses(layer);
     (
-        engine.model().unwrap().tiles,
+        engine.model().tiles,
         engine.shown_scan_line().collect(),
         next.map(|(_, next)| next - runner.transport.swung_ppqn_pulse),
     )
@@ -228,7 +228,6 @@ fn key_beside_the_finger(runner: &NativeRunner, layer: usize) -> u8 {
     let finger = 5 * GRID_WIDTH + 6;
     let dark = engine
         .model()
-        .unwrap()
         .tiles
         .iter()
         .map(|lit| !lit)

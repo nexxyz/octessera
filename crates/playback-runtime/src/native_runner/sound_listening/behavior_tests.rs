@@ -48,7 +48,7 @@ fn listening(behavior: &str, tap: &'static SignalTap) -> NativeRunner {
 
 /// How many tiles each column has lit.
 fn heights(runner: &NativeRunner) -> [usize; GRID_WIDTH] {
-    let tiles = runner.layers[0].engine.model().unwrap().tiles;
+    let tiles = runner.layers[0].engine.model().tiles;
     std::array::from_fn(|x| {
         (0..GRID_HEIGHT)
             .filter(|y| tiles[grid_index(x, *y)])
@@ -472,7 +472,7 @@ fn a_step_by_hand_at_rest_shows_silence() {
         let mut runner = listening(behavior, tap);
         let silent = {
             let engine = &runner.layers[0].engine;
-            engine.model().unwrap().tiles
+            engine.model().tiles
         };
         press_play_key(&mut runner);
         for _ in 0..12 {
@@ -484,14 +484,14 @@ fn a_step_by_hand_at_rest_shows_silence() {
             );
             internal_pulses(&mut runner, 1);
         }
-        assert_ne!(runner.layers[0].engine.model().unwrap().tiles, silent);
+        assert_ne!(runner.layers[0].engine.model().tiles, silent);
         press_play_key(&mut runner);
         device_input(&mut runner, json!({ "type": "button_fn", "pressed": true }));
         device_input(
             &mut runner,
             json!({ "type": "encoder_turn", "id": "main", "delta": 1 }),
         );
-        let shown = runner.layers[0].engine.model().unwrap().tiles;
+        let shown = runner.layers[0].engine.model().tiles;
         assert_eq!(shown, silent, "{behavior}");
     }
 }

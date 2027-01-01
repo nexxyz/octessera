@@ -47,7 +47,7 @@ fn a_count_set_before_the_next_step_survives_a_save_and_reload() {
         runner
             .execute_menu_action(NativeMenuAction::RestartActiveLayer)
             .unwrap();
-        runner.layers[0].engine.tick().unwrap();
+        runner.layers[0].engine.tick();
         runner
             .apply_layer_behavior_config_deltas(0, &[(key.into(), json!(new))])
             .unwrap();
@@ -67,7 +67,7 @@ fn a_count_set_before_the_next_step_survives_a_save_and_reload() {
                 "{behavior} loads at the saved count"
             );
         }
-        runner.layers[0].engine.tick().unwrap();
+        runner.layers[0].engine.tick();
 
         let stepped = runner.serialized_state_for_layer(0).unwrap();
         assert_eq!(stepped[count_key], new, "{behavior} grows on its next step");

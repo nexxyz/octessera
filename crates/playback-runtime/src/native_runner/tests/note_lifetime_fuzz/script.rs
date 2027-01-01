@@ -322,7 +322,7 @@ fn finish(run: &mut Run) {
         action_type: "clearLoop".into(),
     };
     run.press("dark", LOOPER, DeviceInput::BehaviorAction(clear));
-    let cells = run.runner.layers[LIFE].engine.model().unwrap().tiles;
+    let cells = run.runner.layers[LIFE].engine.model().tiles;
     for index in (0..cells.len()).filter(|index| cells[*index]) {
         let (x, y) = (index % GRID_WIDTH, index / GRID_WIDTH);
         run.press("dark", LIFE, DeviceInput::GridPress { x, y });
@@ -333,7 +333,7 @@ fn finish(run: &mut Run) {
     // page turns every 8 of the layer's Build steps, which a scan's Scan Unit does not set.
     let mut dark_pulses = 0;
     for round in 0..80 {
-        let tiles = run.runner.layers[SEQUENCER].engine.model().unwrap().tiles;
+        let tiles = run.runner.layers[SEQUENCER].engine.model().tiles;
         if tiles.contains(&true) {
             dark_pulses = 0;
         }

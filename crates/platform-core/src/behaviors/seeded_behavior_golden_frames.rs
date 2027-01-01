@@ -229,7 +229,7 @@ fn engine_run(case: &Case) -> Run {
         bytes.clear();
         for (phase, input) in inputs_before(case, tick) {
             engine.set_step_phase(phase);
-            let result = engine.on_input_result(input, None).unwrap();
+            let result = engine.on_input_result(input, None);
             let (events, offs): (Vec<_>, Vec<_>) = result.waiting_offs.into_iter().unzip();
             let pressed: Vec<_> = result
                 .live_tiles
@@ -241,7 +241,7 @@ fn engine_run(case: &Case) -> Run {
             engine_bytes(&events, &offs, &[], &[], &mut bytes);
         }
         engine.set_heard(heard_at(tick));
-        let result = engine.tick().unwrap();
+        let result = engine.tick();
         engine_bytes(
             &result.events,
             &result.event_intents,

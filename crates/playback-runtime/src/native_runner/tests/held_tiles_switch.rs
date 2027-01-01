@@ -67,7 +67,7 @@ fn a_layer_switch_ends_a_held_keys_note_and_its_finger_up_ends_nothing() {
         "Fn layer select",
     );
     assert_eq!(runner.active_layer_index, 1);
-    assert!(!runner.layers[0].engine.model().unwrap().tiles[platform_core::grid_index(2, 3)]);
+    assert!(!runner.layers[0].engine.model().tiles[platform_core::grid_index(2, 3)]);
 }
 
 #[test]

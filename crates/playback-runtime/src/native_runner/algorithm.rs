@@ -37,7 +37,7 @@ impl NativeRunner {
             .get_mut(layer_index)
             .ok_or_else(|| format!("layer {} has no engine", layer_index + 1))?;
         layer.engine.set_step_phase(phase);
-        layer.engine.on_input_result(input, press_intensity)
+        Ok(layer.engine.on_input_result(input, press_intensity))
     }
 
     /// Plays the clock pulse just counted into `current_ppqn_pulse`.

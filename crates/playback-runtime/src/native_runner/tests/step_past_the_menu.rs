@@ -121,7 +121,7 @@ fn scan(runner: &mut NativeRunner, link: &NativeLinkLayer) {
     super::scan_events::scan_layer(runner, 0);
     for index in 0..GRID_WIDTH * GRID_HEIGHT {
         let (x, y) = (index % GRID_WIDTH, index / GRID_WIDTH);
-        if runner.layers[0].engine.model().unwrap().tiles[index] != BLOCKS.contains(&[x, y]) {
+        if runner.layers[0].engine.model().tiles[index] != BLOCKS.contains(&[x, y]) {
             grid_tap(runner, x, y);
         }
     }

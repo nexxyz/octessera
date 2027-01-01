@@ -55,26 +55,24 @@ fn mapped_mismatches(
         roll ^= roll << 17;
         if roll.is_multiple_of(3) {
             for input in input(&engine, roll) {
-                engine.on_input_result(input, None).unwrap();
+                engine.on_input_result(input, None);
             }
         }
         let mut passed = Vec::new();
-        let result = engine
-            .tick_filtered(|intent| {
-                if intent.kind == TileTriggerKind::Activate && drop_every > 0 {
-                    activates += 1;
-                    return activates % drop_every != 0;
+        let result = engine.tick_filtered(|intent| {
+            if intent.kind == TileTriggerKind::Activate && drop_every > 0 {
+                activates += 1;
+                return activates % drop_every != 0;
+            }
+            if intent.kind == TileTriggerKind::Deactivate {
+                deactivates += 1;
+                if drop_offs_every > 0 && deactivates % drop_offs_every == 0 {
+                    return false;
                 }
-                if intent.kind == TileTriggerKind::Deactivate {
-                    deactivates += 1;
-                    if drop_offs_every > 0 && deactivates % drop_offs_every == 0 {
-                        return false;
-                    }
-                    passed.push(intent.y * GRID_WIDTH + intent.x);
-                }
-                true
-            })
-            .unwrap();
+                passed.push(intent.y * GRID_WIDTH + intent.x);
+            }
+            true
+        });
         let intents: Vec<_> = result.event_intents.iter().flatten().cloned().collect();
         for tile in passed {
             let plays = match mapping.deactivate.action {

@@ -179,7 +179,7 @@ fn a_repeated_section_plays_every_tile_as_its_match_in_the_first_one() {
         let mut reference = runner(case, ScanMapping::Repeat, first);
         played(&mut reference, SECTION);
         assert_eq!(modulated(&repeated), modulated(&reference), "{case:?}");
-        let lit = repeated.active_engine().model().unwrap().tiles;
+        let lit = repeated.active_engine().model().tiles;
         assert!(lit[index(second)] && !lit[index(first)], "{case:?}");
     }
 }
@@ -280,7 +280,7 @@ fn a_note_ends_when_mapping_sections_or_axis_change_while_it_sounds() {
             );
             // A dark grid plays nothing new.
             for (x, y) in [second, (7, 7)] {
-                if runner.layers[0].engine.model().unwrap().tiles[index((x, y))] {
+                if runner.layers[0].engine.model().tiles[index((x, y))] {
                     runner.layers[0].link.note_preview = false;
                     runner.refresh_all_layer_links();
                     grid_tap(&mut runner, x, y);

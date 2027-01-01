@@ -80,7 +80,7 @@ fn stop_or_turn_scan(engine: &mut NativeLayerEngine, roll: u64) {
         repeat_mapping: false,
     };
     engine.set_interpretation_profile(scanning);
-    engine.play_step(None, |_| true).unwrap();
+    engine.play_step(None, |_| true);
     engine.forget_drained_notes();
     engine.set_interpretation_profile(direct);
 }
@@ -112,7 +112,7 @@ fn unpaired_activates(
         roll ^= roll << 17;
         if taps && roll.is_multiple_of(3) {
             for input in input(&engine, roll) {
-                for intent in engine.on_input_result(input, None).unwrap().live_tiles {
+                for intent in engine.on_input_result(input, None).live_tiles {
                     track(&mut dark_steps, intent.x, intent.y, intent.kind);
                 }
             }
@@ -123,13 +123,13 @@ fn unpaired_activates(
         }
         if taps && roll % 5 < 3 {
             // The layer's own step, over a world that stands still.
-            let result = engine.play_step(None, |_| true).unwrap();
+            let result = engine.play_step(None, |_| true);
             for intent in result.event_intents.iter().flatten() {
                 track(&mut dark_steps, intent.x, intent.y, intent.kind);
             }
         }
         engine.set_heard(roll.to_le_bytes().map(|value| value / 2));
-        let result = engine.tick().unwrap();
+        let result = engine.tick();
         for intent in result.event_intents.iter().flatten() {
             track(&mut dark_steps, intent.x, intent.y, intent.kind);
         }
@@ -212,7 +212,7 @@ fn unmatched_notes(behavior: NativeBehavior, seed: u64, holds: bool, still: bool
         roll ^= roll << 17;
         if roll.is_multiple_of(3) {
             for input in input(&engine, roll) {
-                for intent in engine.on_input_result(input, None).unwrap().live_tiles {
+                for intent in engine.on_input_result(input, None).live_tiles {
                     follow(
                         &mut sounding,
                         step,
@@ -227,8 +227,8 @@ fn unmatched_notes(behavior: NativeBehavior, seed: u64, holds: bool, still: bool
             stop_or_turn_scan(&mut engine, roll);
             sounding = [0; TILE_COUNT];
         }
-        let standing = (still && roll % 5 < 3).then(|| engine.play_step(None, |_| true).unwrap());
-        for result in standing.into_iter().chain([engine.tick().unwrap()]) {
+        let standing = (still && roll % 5 < 3).then(|| engine.play_step(None, |_| true));
+        for result in standing.into_iter().chain([engine.tick()]) {
             for intent in result.event_intents.iter().flatten() {
                 follow(
                     &mut sounding,
@@ -291,7 +291,7 @@ fn population_rows_change_the_running_world_with_paired_notes() {
     for (id, key, values, saved) in LIVE_COUNTS {
         let behavior = get_native_behavior(id).unwrap();
         let mut engine = engine(behavior, 1);
-        let mut lit = engine.model().unwrap().tiles;
+        let mut lit = engine.model().tiles;
         let mut sounding = lit
             .iter()
             .map(|lit| (!lit).then_some(false))
@@ -301,7 +301,7 @@ fn population_rows_change_the_running_world_with_paired_notes() {
                 let value = Value::from(values[step / 20 % values.len()]);
                 assert!(engine.set_behavior_setting(key, &value), "{id} {key}");
             }
-            let result = engine.tick().unwrap();
+            let result = engine.tick();
             for intent in result.event_intents.iter().flatten() {
                 let index = intent.y * GRID_WIDTH + intent.x;
                 match intent.kind {

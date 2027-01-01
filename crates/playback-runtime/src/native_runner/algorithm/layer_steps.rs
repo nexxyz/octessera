@@ -126,7 +126,7 @@ impl NativeRunner {
         ticks: &mut LayerTicks,
     ) -> Result<Option<Vec<TileTriggerIntent>>, String> {
         if !due.has(self.note_clock(index)) {
-            self.step_behavior(index)?;
+            self.step_behavior(index);
             return Ok(None);
         }
         let (events, intents) =
@@ -157,11 +157,11 @@ impl NativeRunner {
     ) -> Result<(RoutedMusicalEvents, Vec<TileTriggerIntent>), String> {
         let flushed = self.flush_link_events(index);
         let moved_from = match due.behavior {
-            true => Some(self.layers[index].engine.model()?),
+            true => Some(self.layers[index].engine.model()),
             false => None,
         };
         if due.behavior {
-            self.step_behavior(index)?;
+            self.step_behavior(index);
         }
         let mut rng = self.probability_rng(index);
         let layer = &mut self.layers[index];
@@ -170,7 +170,7 @@ impl NativeRunner {
         let plays = |intent: &TileTriggerIntent| {
             trigger_probability_allows(Some(link), Some(probability_map), &mut rng, intent)
         };
-        let tick = layer.engine.play_step(moved_from, plays)?;
+        let tick = layer.engine.play_step(moved_from, plays);
         crate::pulse_stage_profile::lap(PulseStage::Engine);
         self.store_probability_rng(index, rng);
         self.transport.layer_clocks[index].line.ticks += u64::from(due.line);
@@ -197,14 +197,13 @@ impl NativeRunner {
     }
 
     /// A step of layer `index`'s behavior, the same whether something plays at that moment or not.
-    fn step_behavior(&mut self, index: usize) -> Result<(), String> {
+    fn step_behavior(&mut self, index: usize) {
         crate::pulse_stage_profile::lap(PulseStage::Link);
         self.hand_over_what_is_heard(index);
-        self.layers[index].engine.move_world()?;
+        self.layers[index].engine.move_world();
         crate::pulse_stage_profile::lap(PulseStage::Engine);
         self.sync_page_rows(index);
         self.transport.layer_clocks[index].behavior.ticks += 1;
-        Ok(())
     }
 
     /// A `none` layer that does not scan renders an empty grid that never changes, so its ticks

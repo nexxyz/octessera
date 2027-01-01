@@ -17,7 +17,7 @@ pub(crate) fn combined_modifier_layer_toggle_preserves_sequencer_tiles() {
     runner.transport.transport = RuntimeTransportState::Playing;
 
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
-    assert!(runner.active_engine().model().unwrap().tiles[platform_core::grid_index(0, 0)]);
+    assert!(runner.active_engine().model().tiles[platform_core::grid_index(0, 0)]);
 
     runner.display.ui.combined_modifier_held = true;
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
@@ -25,14 +25,14 @@ pub(crate) fn combined_modifier_layer_toggle_preserves_sequencer_tiles() {
         runner.layers[0].link.trigger_probability_mode,
         TriggerProbabilityMode::Zero
     );
-    assert!(runner.active_engine().model().unwrap().tiles[platform_core::grid_index(0, 0)]);
+    assert!(runner.active_engine().model().tiles[platform_core::grid_index(0, 0)]);
 
     device_input(&mut runner, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     assert_eq!(
         runner.layers[0].link.trigger_probability_mode,
         TriggerProbabilityMode::Full
     );
-    assert!(runner.active_engine().model().unwrap().tiles[platform_core::grid_index(0, 0)]);
+    assert!(runner.active_engine().model().tiles[platform_core::grid_index(0, 0)]);
 }
 
 /// The gate closes on the layer's own events, never on a finger: a press still plays.
@@ -107,7 +107,7 @@ pub(crate) fn hardware_trigger_gate_toggle_preserves_active_layer_state_and_tran
     internal_pulses(&mut runner, 12);
 
     let before_state = runner.active_engine().serialized_state().unwrap();
-    let before_grid = runner.active_engine().model().unwrap().tiles;
+    let before_grid = runner.active_engine().model().tiles;
     let before_behavior = runner.active_behavior().id().to_string();
     let before_active_layer = runner.active_layer_index;
     let before_tick = runner.transport.layer_clocks[runner.active_layer_index]
@@ -134,7 +134,7 @@ pub(crate) fn hardware_trigger_gate_toggle_preserves_active_layer_state_and_tran
         runner.active_engine().serialized_state().unwrap(),
         before_state
     );
-    assert_eq!(runner.active_engine().model().unwrap().tiles, before_grid);
+    assert_eq!(runner.active_engine().model().tiles, before_grid);
     assert_eq!(runner.active_behavior().id(), before_behavior);
     assert_eq!(runner.active_layer_index, before_active_layer);
     assert_eq!(

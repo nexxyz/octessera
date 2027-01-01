@@ -31,7 +31,7 @@ fn tapped_runner(behavior: &str) -> NativeRunner {
 
 fn layer_view(runner: &NativeRunner) -> (BehaviorRenderModel, Value) {
     let engine = &runner.layers[0].engine;
-    (engine.model().unwrap(), engine.serialized_state().unwrap())
+    (engine.model(), engine.serialized_state().unwrap())
 }
 
 /// What layer 1 shows and saves right after `action_row` is pressed, or not, and at each step after.

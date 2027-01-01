@@ -23,7 +23,6 @@ fn l5_stars(runner: &NativeRunner) -> usize {
     runner.layers[L5]
         .engine
         .model()
-        .unwrap()
         .tiles
         .iter()
         .filter(|tile| **tile)
@@ -390,7 +389,7 @@ fn build_layer_groups_follow_a_fn_layer_switch_made_inside_build() {
     assert_eq!(runner.active_layer_index, L5);
 
     runner.menu.open_labels(&["Build", "L5: life"]);
-    let l5_tiles = |runner: &NativeRunner| runner.layers[L5].engine.model().unwrap().tiles.clone();
+    let l5_tiles = |runner: &NativeRunner| runner.layers[L5].engine.model().tiles.clone();
     let before = l5_tiles(&runner);
     runner.menu.select_label("Add Glider");
     press(&mut runner);

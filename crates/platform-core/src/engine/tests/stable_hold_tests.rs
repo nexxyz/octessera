@@ -43,7 +43,7 @@ fn stable_note_ons(tick: &NativeTickResult) -> usize {
 fn tiles_that_stay_lit_fire_hold_events_every_step() {
     let mut engine = block_engine(NativeBehavior::Life, TriggerAction::NoteOn);
     for _ in 0..3 {
-        let tick = engine.tick().unwrap();
+        let tick = engine.tick();
         assert_eq!(stable_note_ons(&tick), 4);
     }
 }
@@ -51,7 +51,7 @@ fn tiles_that_stay_lit_fire_hold_events_every_step() {
 #[test]
 fn hold_events_stay_off_without_a_hold_trigger() {
     let mut engine = block_engine(NativeBehavior::Life, TriggerAction::None);
-    let tick = engine.tick().unwrap();
+    let tick = engine.tick();
     assert!(tick
         .event_intents
         .iter()
@@ -84,13 +84,9 @@ fn step_quantized_keys_play_a_tap_on_a_still_sounding_tile_every_step() {
     .unwrap();
     engine.set_step_phase(crate::behavior::StepPhase::FirstHalf);
     for step in 0..4 {
-        engine
-            .on_input(DeviceInput::GridPress { x: 1, y: 1 })
-            .unwrap();
-        engine
-            .on_input(DeviceInput::GridRelease { x: 1, y: 1 })
-            .unwrap();
-        let tick = engine.tick().unwrap();
+        engine.on_input(DeviceInput::GridPress { x: 1, y: 1 });
+        engine.on_input(DeviceInput::GridRelease { x: 1, y: 1 });
+        let tick = engine.tick();
         let note_ons = tick
             .events
             .iter()

@@ -283,7 +283,7 @@ fn scene_keeps_display_priority_hdmi_modes_and_sleep_snapshot_shape() {
     let payload: Value = crate::pi_default_config();
     runner.apply_config_payload(payload).unwrap();
     runner.skip_startup_splash();
-    let model = runner.active_engine().model().unwrap();
+    let model = runner.active_engine().model();
     assert!(model.tiles.iter().any(|alive| *alive));
     assert!(model.tiles.iter().any(|alive| !*alive));
     assert!(model.tiles[GRID_WIDTH + 2]);

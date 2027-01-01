@@ -33,11 +33,11 @@ fn the_step_after_a_jump_plays_each_tiles_change_since_before_it() {
         for steps in 1..64 {
             let mut engine = direct_pattern(behavior);
             for _ in 0..steps {
-                engine.tick().unwrap();
+                engine.tick();
             }
-            let before = engine.model().unwrap().tiles;
+            let before = engine.model().tiles;
             engine.start_world_at(1);
-            let step = engine.tick().unwrap();
+            let step = engine.tick();
             let after = &step.model.tiles;
             let offs = played(&step, TileTriggerKind::Deactivate);
             let ons = played(&step, TileTriggerKind::Activate);
@@ -107,7 +107,7 @@ fn counting_layers() -> Vec<(String, NativeLayerEngine)> {
 fn next_steps(engine: &mut NativeLayerEngine) -> Vec<(Vec<bool>, Option<usize>)> {
     (0..40)
         .map(|_| {
-            let tiles = engine.tick().unwrap().model.tiles;
+            let tiles = engine.tick().model.tiles;
             (tiles, engine.shown_scan_line().next())
         })
         .collect()
@@ -121,10 +121,10 @@ fn a_layer_stood_at_a_step_goes_on_like_one_that_ran_there() {
             counting_layers().into_iter().zip(counting_layers())
         {
             for _ in 0..at {
-                twin.tick().unwrap();
+                twin.tick();
             }
             for _ in 0..6 {
-                engine.tick().unwrap();
+                engine.tick();
             }
             engine.start_world_at(at);
             engine.start_line_at(at);
@@ -170,17 +170,17 @@ fn every_world_with_an_interval_counts_its_steps() {
         };
         let mut engine = engine();
         for _ in 0..4 {
-            engine.tick().unwrap();
+            engine.tick();
         }
         assert_eq!(engine.state().step_in_cycle(), Some((4, cycle)), "{id}");
         assert!(
             engine.world_stands_at(4 + 2 * cycle) && !engine.world_stands_at(5),
             "{id}"
         );
-        let tiles = engine.model().unwrap().tiles;
+        let tiles = engine.model().tiles;
         engine.start_world_at(40);
         assert_eq!(engine.state().step_in_cycle(), Some((40, cycle)), "{id}");
-        assert_eq!(engine.model().unwrap().tiles, tiles, "{id}");
+        assert_eq!(engine.model().tiles, tiles, "{id}");
         counted.push(*id);
     }
     assert_eq!(counted.len(), 12, "{counted:?}");
@@ -190,10 +190,10 @@ fn every_world_with_an_interval_counts_its_steps() {
 #[test]
 fn a_frozen_world_keeps_its_tiles_while_the_line_plays_them() {
     for (case, mut engine) in counting_layers() {
-        engine.tick().unwrap();
-        let tiles = engine.model().unwrap().tiles;
+        engine.tick();
+        let tiles = engine.model().tiles;
         for step in 1..9 {
-            let played = engine.play_step(None, |_| true).unwrap();
+            let played = engine.play_step(None, |_| true);
             assert_eq!(played.model.tiles, tiles, "{case} at {step}");
             if case.ends_with("false") && step > 1 {
                 assert!(played.events.is_empty(), "{case}: nothing changes");
@@ -226,15 +226,15 @@ fn a_page_turned_between_steps_rings_a_run_on() {
             )
             .unwrap();
             for _ in 0..2 {
-                engine.tick().unwrap();
+                engine.tick();
             }
             for turn in &turns {
                 engine.turn_page((*turn, 1));
             }
             let step = if still {
-                engine.play_step(None, |_| true).unwrap()
+                engine.play_step(None, |_| true)
             } else {
-                engine.tick().unwrap()
+                engine.tick()
             };
             let case = format!("{turns:?}, still {still}");
             assert!(
@@ -309,12 +309,12 @@ fn a_scan_line_reads_on_over_a_page_turn() {
                 )
                 .unwrap();
                 for _ in 0..pass {
-                    engine.tick().unwrap();
+                    engine.tick();
                 }
                 if by_hand {
                     engine.turn_page((2, 1));
                 }
-                let step = engine.tick().unwrap();
+                let step = engine.tick();
                 let case = format!("columns {columns} {direction:?} by hand {by_hand}");
                 let run = if stays { vec![tile(0, first)] } else { vec![] };
                 assert_eq!(played(&step, TileTriggerKind::Stable), run, "{case}");

@@ -331,7 +331,7 @@ pub(crate) fn switching_active_layer_preserves_current_layer_engine_state() {
     runner.select_active_layer(1).unwrap();
     runner.select_active_layer(0).unwrap();
 
-    let model = runner.active_engine().model().unwrap();
+    let model = runner.active_engine().model();
     assert!(model.tiles[platform_core::grid_index(2, 3)]);
 }
 

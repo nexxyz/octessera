@@ -112,7 +112,7 @@ impl Run {
     pub(super) fn shown(&self, layer: usize) -> Shown {
         let engine = &self.runner.layers[layer].engine;
         let keys = engine.behavior() == NativeBehavior::Keys;
-        let mut tiles: [bool; TILES] = engine.model().unwrap().tiles.try_into().unwrap();
+        let mut tiles: [bool; TILES] = engine.model().tiles.try_into().unwrap();
         if keys && layer < KEYS_LAYERS {
             for (index, tile) in tiles.iter_mut().enumerate() {
                 *tile &= self.lit[layer][index]
@@ -272,7 +272,7 @@ impl Run {
         if !heard {
             mapping.intensity = platform_core::IntensityScale::default();
         }
-        let model = self.runner.layers[layer].engine.model().unwrap();
+        let model = self.runner.layers[layer].engine.model();
         let intents = (0..TILES)
             .map(|index| {
                 let (x, y) = (index % GRID_WIDTH, index / GRID_WIDTH);

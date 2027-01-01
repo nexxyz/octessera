@@ -59,10 +59,7 @@ fn a_switch_lets_a_held_looper_pad_up_at_once() {
             "play page {play_page}"
         );
         let engine = &runner.layers[0].engine;
-        assert!(
-            !engine.model().unwrap().tiles[tile],
-            "play page {play_page}"
-        );
+        assert!(!engine.model().tiles[tile], "play page {play_page}");
         let steps = recorded(&runner, 0);
         assert_eq!(
             steps[1],
@@ -105,7 +102,7 @@ fn a_finger_up_after_a_switch_to_a_looper_records_nothing() {
     let switch = fn_grid_tap(&mut runner, 0, display_layer_index_from_y(0));
     assert_eq!(runner.active_layer_index, 0);
     assert_eq!(words(&switch, false), [on[0].replace('+', "-")]);
-    assert!(!runner.layers[1].engine.model().unwrap().tiles[platform_core::grid_index(2, 3)]);
+    assert!(!runner.layers[1].engine.model().tiles[platform_core::grid_index(2, 3)]);
     pulse_step(&mut runner);
 
     let release = device_input(
@@ -146,7 +143,7 @@ fn a_switch_lets_the_looper_pad_up_without_a_live_key() {
         assert_eq!(runner.active_layer_index, 1);
 
         let engine = &runner.layers[0].engine;
-        assert!(!engine.model().unwrap().tiles[tile], "drained {drained}");
+        assert!(!engine.model().tiles[tile], "drained {drained}");
         assert_eq!(
             recorded(&runner, 0)[1],
             json!([{ "tile": tile, "kind": "release" }]),

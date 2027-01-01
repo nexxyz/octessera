@@ -12,7 +12,7 @@ fn toast(runner: &NativeRunner) -> String {
 }
 
 fn lit(runner: &NativeRunner, layer: usize) -> usize {
-    let model = runner.layers[layer].engine.model().unwrap();
+    let model = runner.layers[layer].engine.model();
     model.tiles.iter().filter(|tile| **tile).count()
 }
 

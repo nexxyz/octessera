@@ -32,7 +32,7 @@ fn life(cells: &[usize], scan_mode: ScanMode) -> NativeRunner {
 }
 
 fn cells(runner: &NativeRunner) -> Vec<usize> {
-    let tiles = runner.layers[0].engine.model().unwrap().tiles;
+    let tiles = runner.layers[0].engine.model().tiles;
     (0..tiles.len()).filter(|tile| tiles[*tile]).collect()
 }
 

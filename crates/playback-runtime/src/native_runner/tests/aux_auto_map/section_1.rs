@@ -240,7 +240,6 @@ pub(crate) fn auto_map_build_life_turn_and_press_follow_behavior_context() {
     let before = runner
         .active_engine()
         .model()
-        .unwrap()
         .tiles
         .iter()
         .filter(|tile| **tile)
@@ -286,7 +285,6 @@ pub(crate) fn auto_map_build_life_turn_and_press_follow_behavior_context() {
     let after = runner
         .active_engine()
         .model()
-        .unwrap()
         .tiles
         .iter()
         .filter(|tile| **tile)

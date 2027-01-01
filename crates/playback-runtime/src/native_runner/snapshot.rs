@@ -125,7 +125,7 @@ impl NativeRunner {
         if layer.behavior_id == "none" {
             return None;
         }
-        layer.engine.model().ok()
+        Some(layer.engine.model())
     }
 }
 

@@ -10,9 +10,7 @@ fn engine(behavior: NativeBehavior, random_seed: Option<u64>) -> NativeLayerEngi
 }
 
 fn run(engine: &mut NativeLayerEngine, ticks: usize) -> Vec<Vec<bool>> {
-    (0..ticks)
-        .map(|_| engine.tick().unwrap().model.tiles)
-        .collect()
+    (0..ticks).map(|_| engine.tick().model.tiles).collect()
 }
 
 #[test]
@@ -59,7 +57,7 @@ fn pattern_phase_reset_draws_from_the_seeded_stream() {
     let mut second = engine(NativeBehavior::Weave, Some(8));
     first.reset_transport_phase();
     second.reset_transport_phase();
-    assert_ne!(first.model().unwrap().tiles, second.model().unwrap().tiles);
+    assert_ne!(first.model().tiles, second.model().tiles);
 }
 
 #[test]

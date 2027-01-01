@@ -30,7 +30,7 @@ fn a_previewed_press_on_a_scan_ends_on_finger_up() {
             "playing {playing}"
         );
         assert_eq!(runner.held_keys.held_count(), 0, "playing {playing}");
-        assert!(runner.layers[0].engine.model().unwrap().tiles[2 * GRID_WIDTH + 3]);
+        assert!(runner.layers[0].engine.model().tiles[2 * GRID_WIDTH + 3]);
     }
 }
 

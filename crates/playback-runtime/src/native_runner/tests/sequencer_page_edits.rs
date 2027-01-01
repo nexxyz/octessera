@@ -107,8 +107,7 @@ fn a_sync_keeps_a_keys_tap_waiting_for_its_step() {
         .set_step_phase(platform_core::StepPhase::FirstHalf);
     runner.layers[0]
         .engine
-        .on_input(platform_core::DeviceInput::GridPress { x: 0, y: 0 })
-        .unwrap();
+        .on_input(platform_core::DeviceInput::GridPress { x: 0, y: 0 });
 
     let press = WaitingPress {
         action: PartAction::Sync,

@@ -80,7 +80,7 @@ impl Run {
                 continue;
             };
             // A quantized press or release still on its way may yet end a key the tiles share.
-            let shown = self.runner.layers[layer].engine.model().unwrap().tiles;
+            let shown = self.runner.layers[layer].engine.model().tiles;
             if std::mem::replace(&mut self.alone[layer], true)
                 || !playing
                 || self.transposed_otherwise(layer, slot)

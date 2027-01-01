@@ -169,7 +169,7 @@ fn a_live_press_at_intensity_0_ends_the_note_its_tile_holds() {
     let played = (0..step)
         .flat_map(|_| note_events(&internal_pulses(&mut runner, 1)))
         .collect::<Vec<_>>();
-    let lit = runner.layers[0].engine.model().unwrap().tiles;
+    let lit = runner.layers[0].engine.model().tiles;
     let index = lit.iter().position(|lit| *lit).expect("a lit tile");
     let tile = (index % GRID_WIDTH, index / GRID_WIDTH);
     let mapping = runner.mapping_config_for_layer(0);

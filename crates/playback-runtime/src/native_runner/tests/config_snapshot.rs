@@ -82,8 +82,7 @@ pub(crate) fn config_snapshot_capture_is_owned_and_matches_frozen_payload_fields
     );
     runner.layers[runner.active_layer_index]
         .engine
-        .on_input(DeviceInput::GridPress { x: 4, y: 3 })
-        .unwrap();
+        .on_input(DeviceInput::GridPress { x: 4, y: 3 });
     runner.transport.bpm = 177.0;
     Arc::make_mut(&mut runner.instruments[0].synth_config)["filter"]["cutoff"] = json!(99);
     let payload = snapshot.into_payload();
@@ -122,13 +121,11 @@ pub(crate) fn formatted_snapshot_saved_state_round_trips_after_capture() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.layers[runner.active_layer_index]
         .engine
-        .on_input(DeviceInput::GridPress { x: 2, y: 3 })
-        .unwrap();
+        .on_input(DeviceInput::GridPress { x: 2, y: 3 });
     let snapshot = runner.capture_config_snapshot();
     runner.layers[runner.active_layer_index]
         .engine
-        .on_input(DeviceInput::GridPress { x: 3, y: 3 })
-        .unwrap();
+        .on_input(DeviceInput::GridPress { x: 3, y: 3 });
 
     let payload = snapshot.into_payload();
     assert_eq!(
@@ -192,8 +189,7 @@ pub(crate) fn snapshot_owns_inactive_grid_layer_link_audio_and_sample_config() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.layers[runner.active_layer_index]
         .engine
-        .on_input(DeviceInput::GridPress { x: 2, y: 3 })
-        .unwrap();
+        .on_input(DeviceInput::GridPress { x: 2, y: 3 });
     runner.layers[1].behavior_id = "sequencer".into();
     runner.layers[1].link.lowest_note = 37;
     runner.layers[1].trigger_probability_map[0] = TileProbability::Low;

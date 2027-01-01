@@ -56,17 +56,11 @@ fn ticks_life_behavior_end_to_end() {
     })
     .unwrap();
 
-    engine
-        .on_input(DeviceInput::GridPress { x: 2, y: 3 })
-        .unwrap();
-    engine
-        .on_input(DeviceInput::GridPress { x: 3, y: 3 })
-        .unwrap();
-    engine
-        .on_input(DeviceInput::GridPress { x: 4, y: 3 })
-        .unwrap();
+    engine.on_input(DeviceInput::GridPress { x: 2, y: 3 });
+    engine.on_input(DeviceInput::GridPress { x: 3, y: 3 });
+    engine.on_input(DeviceInput::GridPress { x: 4, y: 3 });
 
-    let tick = engine.tick().unwrap();
+    let tick = engine.tick();
     assert!(tick.model.tiles[crate::grid_index(3, 2)]);
     assert!(!tick.events.is_empty());
 }
@@ -94,12 +88,8 @@ fn cyclic_consecutive_presses_keep_both_activation_intents() {
     })
     .unwrap();
 
-    let first = engine
-        .on_input_result(DeviceInput::GridPress { x: 2, y: 3 }, None)
-        .unwrap();
-    let second = engine
-        .on_input_result(DeviceInput::GridPress { x: 2, y: 3 }, None)
-        .unwrap();
+    let first = engine.on_input_result(DeviceInput::GridPress { x: 2, y: 3 }, None);
+    let second = engine.on_input_result(DeviceInput::GridPress { x: 2, y: 3 }, None);
 
     assert_eq!(first.live_tiles.len(), 1);
     assert_eq!(second.live_tiles.len(), 1);
@@ -129,9 +119,7 @@ fn scan_interpretation_advances_with_engine_ticks() {
         ..base_config()
     })
     .unwrap();
-    let pressed = engine
-        .on_input_result(DeviceInput::GridPress { x: 0, y: 1 }, None)
-        .unwrap();
+    let pressed = engine.on_input_result(DeviceInput::GridPress { x: 0, y: 1 }, None);
     assert_eq!(
         pressed.live_tiles.len(),
         1,
@@ -140,7 +128,6 @@ fn scan_interpretation_advances_with_engine_ticks() {
     let kinds = |engine: &mut NativeLayerEngine| {
         engine
             .tick()
-            .unwrap()
             .event_intents
             .into_iter()
             .flatten()
@@ -186,15 +173,13 @@ fn forest_fire_tree_to_burning_and_grid_press_emit_activate_intents() {
     })
     .unwrap();
 
-    let tick = engine.tick().unwrap();
+    let tick = engine.tick();
     assert!(tick.mapped_intents.iter().any(|intent| {
         intent.x == 2 && intent.y == 1 && intent.kind == TileTriggerKind::Activate
     }));
     assert!(!tick.events.is_empty());
 
-    let input = engine
-        .on_input_result(DeviceInput::GridPress { x: 5, y: 5 }, None)
-        .unwrap();
+    let input = engine.on_input_result(DeviceInput::GridPress { x: 5, y: 5 }, None);
     assert_eq!(
         input.live_tiles,
         vec![TileTriggerIntent {
@@ -225,9 +210,7 @@ fn life_grid_press_still_emits_input_transition_with_trigger_types() {
     })
     .unwrap();
 
-    let input = engine
-        .on_input_result(DeviceInput::GridPress { x: 2, y: 3 }, None)
-        .unwrap();
+    let input = engine.on_input_result(DeviceInput::GridPress { x: 2, y: 3 }, None);
 
     assert_eq!(
         input.live_tiles,
@@ -275,9 +258,7 @@ fn life_grid_press_with_legacy_stale_trigger_types_falls_back_to_boolean_transit
     )
     .unwrap();
 
-    let input = engine
-        .on_input_result(DeviceInput::GridPress { x: 2, y: 3 }, None)
-        .unwrap();
+    let input = engine.on_input_result(DeviceInput::GridPress { x: 2, y: 3 }, None);
 
     assert_eq!(
         input.live_tiles,
@@ -322,9 +303,7 @@ fn brain_grid_press_clears_stale_trigger_types_before_interpretation() {
     )
     .unwrap();
 
-    let input = engine
-        .on_input_result(DeviceInput::GridPress { x: 4, y: 4 }, None)
-        .unwrap();
+    let input = engine.on_input_result(DeviceInput::GridPress { x: 4, y: 4 }, None);
 
     assert_eq!(
         input.live_tiles,

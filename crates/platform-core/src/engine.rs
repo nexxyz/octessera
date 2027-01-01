@@ -74,23 +74,22 @@ impl NativeLayerEngine {
         self.world.serialized_state()
     }
 
-    pub fn tick(&mut self) -> Result<NativeTickResult, String> {
+    pub fn tick(&mut self) -> NativeTickResult {
         self.tick_filtered(|_| true)
     }
 
     pub fn tick_filtered(
         &mut self,
         filter_intent: impl FnMut(&TileTriggerIntent) -> bool,
-    ) -> Result<NativeTickResult, String> {
-        let before = self.model()?;
-        self.move_world()?;
+    ) -> NativeTickResult {
+        let before = self.model();
+        self.move_world();
         self.play_step(Some(before), filter_intent)
     }
 
     /// Steps the behavior, which plays nothing by itself.
-    pub fn move_world(&mut self) -> Result<(), String> {
+    pub fn move_world(&mut self) {
         self.world.step();
-        Ok(())
     }
 
     /// Plays the tiles as they are and moves nothing in the world: the scan line reads them, or
@@ -100,7 +99,7 @@ impl NativeLayerEngine {
         &mut self,
         moved_from: Option<BehaviorRenderModel>,
         filter_intent: impl FnMut(&TileTriggerIntent) -> bool,
-    ) -> Result<NativeTickResult, String> {
+    ) -> NativeTickResult {
         let now = self.world.standing_tiles(moved_from.is_some());
         let events = if self.link.scans() {
             Vec::new()
@@ -112,11 +111,11 @@ impl NativeLayerEngine {
             self.world
                 .step_events(moved_from.as_ref(), &now, heard.as_deref())
         };
-        Ok(self.link.play_step(now, events, filter_intent))
+        self.link.play_step(now, events, filter_intent)
     }
 
-    pub fn on_input(&mut self, input: DeviceInput) -> Result<BehaviorRenderModel, String> {
-        Ok(self.on_input_result(input, None)?.model)
+    pub fn on_input(&mut self, input: DeviceInput) -> BehaviorRenderModel {
+        self.on_input_result(input, None).model
     }
 
     /// Runs `input` on the behavior. A press or release it plays live comes back as a live tile;
@@ -128,9 +127,9 @@ impl NativeLayerEngine {
         &mut self,
         input: DeviceInput,
         press_intensity: Option<u8>,
-    ) -> Result<NativeInputResult, String> {
+    ) -> NativeInputResult {
         let input = self.world.input(input, press_intensity);
-        Ok(self.link.play_input(input))
+        self.link.play_input(input)
     }
 
     /// See `NativeBehaviorState::set_setting`.
@@ -167,8 +166,8 @@ impl NativeLayerEngine {
     }
 
     /// The tiles the layer plays.
-    pub fn model(&self) -> Result<BehaviorRenderModel, String> {
-        Ok(self.world.model())
+    pub fn model(&self) -> BehaviorRenderModel {
+        self.world.model()
     }
 
     /// What the grid shows: the page seen, where the behavior has pages.

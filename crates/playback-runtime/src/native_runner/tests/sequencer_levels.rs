@@ -51,7 +51,7 @@ fn played(messages: &[RunnerMessage]) -> Vec<u8> {
 }
 
 fn lit(runner: &NativeRunner, (x, y): (usize, usize)) -> bool {
-    runner.layers[0].engine.model().unwrap().tiles[y * GRID_WIDTH + x]
+    runner.layers[0].engine.model().tiles[y * GRID_WIDTH + x]
 }
 
 /// The tile's level on the grid: 0 off, 1 Low, 2 Med, 3 High.
@@ -123,7 +123,7 @@ fn moving_a_level_row_moves_what_its_tiles_play() {
         world["tiles"],
         "a bound row moves the level in place"
     );
-    let model = runner.layers[0].engine.model().unwrap();
+    let model = runner.layers[0].engine.model();
     assert_eq!(model.tile_intensity(0, 0), 50);
 }
 

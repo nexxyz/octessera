@@ -32,7 +32,7 @@ fn blinking(step_rate: &str, scan_unit: &str) -> NativeRunner {
 }
 
 fn tiles(runner: &NativeRunner) -> Vec<bool> {
-    runner.layers[0].engine.model().unwrap().tiles
+    runner.layers[0].engine.model().tiles
 }
 
 /// What L1 does over `bars` from Play: the pulses Life moves on, and each step of the line with its

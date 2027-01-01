@@ -41,10 +41,7 @@ fn next_boundary_notes(runner: &mut NativeRunner) -> Vec<(u8, u8)> {
 fn generic_scanning_replacement_restores_transport_cursor() {
     let behavior_id = "weave";
     let mut runner = scanning_runner(behavior_id);
-    runner.layers[runner.active_layer_index]
-        .engine
-        .tick()
-        .unwrap();
+    runner.layers[runner.active_layer_index].engine.tick();
     replace_with_current_behavior(&mut runner, None);
     let canonical_notes = next_boundary_notes(&mut runner);
 
@@ -75,7 +72,7 @@ fn behavior_owned_state_contracts_remain_separate_from_scan_cursor_replacement()
     .unwrap();
     device_input(&mut keys, json!({ "type": "grid_press", "x": 0, "y": 0 }));
     replace_with_current_behavior(&mut keys, None);
-    assert!(!keys.active_engine().model().unwrap().tiles[platform_core::grid_index(0, 0)]);
+    assert!(!keys.active_engine().model().tiles[platform_core::grid_index(0, 0)]);
 
     let mut looper = NativeRunner::new(NativeRunnerConfig {
         behavior_id: "looper".into(),
@@ -85,8 +82,7 @@ fn behavior_owned_state_contracts_remain_separate_from_scan_cursor_replacement()
     .unwrap();
     looper.layers[looper.active_layer_index]
         .engine
-        .on_input(DeviceInput::GridPress { x: 0, y: 0 })
-        .unwrap();
+        .on_input(DeviceInput::GridPress { x: 0, y: 0 });
     let recorded = looper.active_engine().serialized_state().unwrap()["steps"].clone();
     let saved_state = looper.active_engine().serialized_state().unwrap();
     looper.transport.layer_clocks[0].behavior.ticks = 3;

@@ -79,21 +79,16 @@ fn native_layer_engine_mutators_and_scan_modes_are_publicly_stable() {
         y_step: 2,
     });
 
-    let _ = engine
-        .on_input(DeviceInput::GridPress { x: 1, y: 1 })
-        .unwrap();
-    let first = engine.tick().unwrap();
+    let _ = engine.on_input(DeviceInput::GridPress { x: 1, y: 1 });
+    let first = engine.tick();
     assert!(!first.events.is_empty());
-    assert_eq!(
-        engine.model().unwrap().tiles.len(),
-        GRID_WIDTH * GRID_HEIGHT
-    );
+    assert_eq!(engine.model().tiles.len(), GRID_WIDTH * GRID_HEIGHT);
     assert!(matches!(
         engine.state(),
         platform_core::NativeBehaviorState::Life(_)
     ));
 
     engine.reset_transport_phase();
-    let second = engine.tick().unwrap();
+    let second = engine.tick();
     assert_eq!(second.model.tiles.len(), GRID_WIDTH * GRID_HEIGHT);
 }

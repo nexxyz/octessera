@@ -39,7 +39,7 @@ pub(crate) fn external_resync_splits_clock_batch_at_measure_boundary() {
     runner.transport.transport = RuntimeTransportState::Playing;
     runner.stand_on(95);
     runner.transport.pending_resync = true;
-    let grid_before = runner.active_engine().model().unwrap().tiles;
+    let grid_before = runner.active_engine().model().tiles;
 
     let messages = runner
         .send(HostMessage::MidiRealtimeClock {
@@ -58,7 +58,7 @@ pub(crate) fn external_resync_splits_clock_batch_at_measure_boundary() {
         1
     );
     assert_eq!(runner.since_step(0, LayerClock::Behavior), 1);
-    assert_ne!(runner.active_engine().model().unwrap().tiles, grid_before);
+    assert_ne!(runner.active_engine().model().tiles, grid_before);
     assert!(matches!(
         messages.last(),
         Some(RunnerMessage::RuntimeStatus { status })
@@ -76,12 +76,12 @@ pub(crate) fn shift_back_keeps_drawn_sequencer_steps() {
     })
     .unwrap();
     device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
-    assert!(runner.active_engine().model().unwrap().tiles[platform_core::grid_index(2, 3)]);
+    assert!(runner.active_engine().model().tiles[platform_core::grid_index(2, 3)]);
     runner.display.ui.shift_held = true;
 
     device_input(&mut runner, json!({ "type": "button_a", "pressed": true }));
 
-    assert!(runner.active_engine().model().unwrap().tiles[platform_core::grid_index(2, 3)]);
+    assert!(runner.active_engine().model().tiles[platform_core::grid_index(2, 3)]);
     let toast = runner.display.toast.as_ref().unwrap();
     assert_eq!(toast.message, "L1 restarted");
 }

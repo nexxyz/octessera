@@ -91,14 +91,11 @@ pub(crate) fn a_patch_without_saved_state_starts_fresh_and_explicit_saved_state_
         ..NativeRunnerConfig::default()
     })
     .unwrap();
-    runner.layers[runner.active_layer_index]
-        .engine
-        .on_input(platform_core::DeviceInput::BehaviorAction(
-            platform_core::BehaviorActionInput {
-                action_type: "spawnGlider".into(),
-            },
-        ))
-        .unwrap();
+    runner.layers[runner.active_layer_index].engine.on_input(
+        platform_core::DeviceInput::BehaviorAction(platform_core::BehaviorActionInput {
+            action_type: "spawnGlider".into(),
+        }),
+    );
     let saved_state = runner.active_engine().serialized_state().unwrap();
     assert!(saved_state["cells"]
         .as_array()
@@ -221,14 +218,11 @@ pub(crate) fn restarting_a_layer_reseeds_the_target_engine_and_marks_dirty() {
     })
     .unwrap();
     let expected_state = runner.active_engine().serialized_state().unwrap();
-    runner.layers[runner.active_layer_index]
-        .engine
-        .on_input(platform_core::DeviceInput::BehaviorAction(
-            platform_core::BehaviorActionInput {
-                action_type: "spawnGlider".into(),
-            },
-        ))
-        .unwrap();
+    runner.layers[runner.active_layer_index].engine.on_input(
+        platform_core::DeviceInput::BehaviorAction(platform_core::BehaviorActionInput {
+            action_type: "spawnGlider".into(),
+        }),
+    );
     assert!(runner.active_engine().serialized_state().unwrap()["cells"]
         .as_array()
         .unwrap()

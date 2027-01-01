@@ -271,7 +271,7 @@ fn a_restart_keeps_a_recording_and_a_drawing_without_saving_them() {
         select_behavior(&mut runner, behavior);
         for x in 0..GRID_WIDTH {
             grid_tap(&mut runner, x, 3);
-            runner.layers[0].engine.tick().unwrap();
+            runner.layers[0].engine.tick();
         }
         if behavior == "looper" {
             runner
@@ -316,12 +316,12 @@ fn a_restarted_sequencer_starts_from_its_first_page_with_every_page_kept() {
     assert_eq!(menu_number(&runner, 0, "pageX"), 1);
 
     for _ in 0..10 {
-        runner.layers[0].engine.tick().unwrap();
+        runner.layers[0].engine.tick();
     }
     runner.transport.layer_clocks[0].behavior.ticks = 10;
     shift_back(&mut runner);
     assert_eq!(runner.layers[0].engine.interpretation_tick(), 0);
-    runner.layers[0].engine.tick().unwrap();
+    runner.layers[0].engine.tick();
     let page = playing_page(&runner, 0);
     assert_eq!(page, (1, 1), "stopped, it starts over whole");
 }

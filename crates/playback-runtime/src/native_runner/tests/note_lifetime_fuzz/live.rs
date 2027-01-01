@@ -124,7 +124,7 @@ impl Run {
         self.hear(at, &messages);
         self.sinks.bends.assert_at_rest(at);
         for layer in 0..KEYS_LAYERS {
-            let tiles = self.runner.layers[layer].engine.model().unwrap().tiles;
+            let tiles = self.runner.layers[layer].engine.model().tiles;
             self.lit[layer].copy_from_slice(&tiles);
             for tile in (0..tiles.len()).filter(|tile| tiles[*tile]) {
                 self.runner.tile_holders.finger_down(layer, tile);

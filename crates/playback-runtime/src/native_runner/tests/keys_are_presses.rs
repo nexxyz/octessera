@@ -441,7 +441,7 @@ fn a_key_steps_a_sequencers_tile_through_its_levels() {
         let mut runner = keyboard_runner("sequencer");
         let engine = &mut runner.layers[0].engine;
         assert!(engine.set_behavior_setting("levelMode", &json!(levels)));
-        let lit = |runner: &NativeRunner| runner.layers[0].engine.model().unwrap().tiles[24];
+        let lit = |runner: &NativeRunner| runner.layers[0].engine.model().tiles[24];
         for step in 1..=steps {
             send_note(&mut runner, [0x90, 60, 90]);
             send_note(&mut runner, [0x80, 60, 0]);

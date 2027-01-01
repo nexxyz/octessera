@@ -34,10 +34,10 @@ fn interpretation_tick_setter_preserves_phase_until_transport_reset() {
     let mut engine = scanning_engine();
 
     engine.start_line_at(3);
-    let continued = engine.tick().unwrap();
+    let continued = engine.tick();
     assert!(continued.mapped_intents.iter().all(|intent| intent.y == 3));
 
     engine.reset_transport_phase();
-    let reset = engine.tick().unwrap();
+    let reset = engine.tick();
     assert!(reset.mapped_intents.iter().all(|intent| intent.y == 0));
 }

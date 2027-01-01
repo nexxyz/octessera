@@ -60,7 +60,7 @@ fn a_length_turn_keeps_the_sounding_loop_note() {
     assert_eq!(runner.active_layer().behavior_config["lengthSteps"], 5);
     assert_eq!(looper_mode_and_step(&runner).1, 1);
     let tile = platform_core::grid_index(2, 3);
-    assert!(runner.active_engine().model().unwrap().tiles[tile]);
+    assert!(runner.active_engine().model().tiles[tile]);
     let off = words(&internal_pulses(&mut runner, 24), false);
     assert_eq!(off.len(), 1, "the recorded release still ends it: {off:?}");
 }

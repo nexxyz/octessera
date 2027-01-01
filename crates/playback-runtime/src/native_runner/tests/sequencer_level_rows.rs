@@ -382,7 +382,7 @@ fn a_save_from_before_the_level_rows_shows_and_plays_their_defaults() {
         set_low_med_high(&mut loaded);
         let levels = ["levelLow", "levelMed", "levelHigh"].map(|field| row(&loaded, field));
         assert_eq!(levels, [Some(64), Some(96), Some(127)]);
-        let model = loaded.layers[0].engine.model().unwrap();
+        let model = loaded.layers[0].engine.model();
         assert_eq!(model.tile_intensity(1, 1), 96);
     }
 }

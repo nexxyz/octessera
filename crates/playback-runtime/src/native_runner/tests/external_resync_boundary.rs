@@ -321,9 +321,7 @@ fn every_layer_takes_its_first_step_at_the_boundary() {
         if behavior_id == "keys" {
             let engine = &mut runner.layers[runner.active_layer_index].engine;
             engine.set_step_phase(platform_core::StepPhase::FirstHalf);
-            engine
-                .on_input(DeviceInput::GridPress { x: 0, y: 0 })
-                .unwrap();
+            engine.on_input(DeviceInput::GridPress { x: 0, y: 0 });
         }
         arm_boundary(&mut runner, 95);
 

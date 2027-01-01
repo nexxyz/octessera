@@ -360,7 +360,7 @@ impl Run {
         self.set_tile(at, 0, index, true, step);
         self.set_tile(at, 0, index, false, step);
         for offset in 0..96 {
-            if self.runner.layers[0].engine.model().unwrap().tiles[index] {
+            if self.runner.layers[0].engine.model().tiles[index] {
                 break;
             }
             self.pulse(&format!("{at}{offset}"));

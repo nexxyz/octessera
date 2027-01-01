@@ -21,7 +21,7 @@ fn shrink_length(runner: &mut NativeRunner) -> Vec<RunnerMessage> {
 }
 
 fn tile_lit(runner: &NativeRunner) -> bool {
-    runner.active_engine().model().unwrap().tiles[0]
+    runner.active_engine().model().tiles[0]
 }
 
 /// Recorded at step 1 of 2, the key's tile lights at the next step without striking it again,

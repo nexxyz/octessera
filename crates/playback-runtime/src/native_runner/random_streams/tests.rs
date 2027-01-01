@@ -38,7 +38,7 @@ fn play_from_stop(runner: &mut NativeRunner, steps: usize) -> Vec<Vec<bool>> {
                     request_snapshot: None,
                 })
                 .unwrap();
-            runner.active_engine().model().unwrap().tiles
+            runner.active_engine().model().tiles
         })
         .collect()
 }
@@ -144,7 +144,7 @@ fn unseeded_layers_draw_the_same_whichever_layer_is_selected() {
             ]
         } }));
         play_from_stop(&mut runner, 16);
-        [0, 1].map(|layer| runner.layers[layer].engine.model().unwrap().tiles)
+        [0, 1].map(|layer| runner.layers[layer].engine.model().tiles)
     };
     let first_selected = worlds(0);
     assert_ne!(first_selected[0], first_selected[1]);
@@ -161,7 +161,7 @@ fn resetting_an_unseeded_layer_from_the_menu_grows_a_new_world_each_time() {
             &mut runner,
             json!({ "type": "encoder_press", "id": "main" }),
         );
-        worlds.push(runner.active_engine().model().unwrap().tiles);
+        worlds.push(runner.active_engine().model().tiles);
     }
     assert_ne!(worlds[0], worlds[1]);
     assert_ne!(worlds[1], worlds[2]);

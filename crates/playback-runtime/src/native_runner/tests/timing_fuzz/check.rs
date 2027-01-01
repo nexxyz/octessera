@@ -246,7 +246,7 @@ impl Rig {
                     .map_or(vec![false; 64], |page| page.tiles.clone())
             }
             _ if single && (layer.world, layer.changes) == (step.world, step.changes) => {
-                engine.model().unwrap().tiles
+                engine.model().tiles
             }
             _ => return None,
         };

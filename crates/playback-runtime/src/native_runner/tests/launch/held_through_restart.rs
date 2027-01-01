@@ -106,7 +106,7 @@ fn the_steps_own_notes_end_and_the_key_down_stays_lit() {
             finger(&mut runner, true);
             restart(&mut runner, how, WORLD);
             let lit = |runner: &NativeRunner| {
-                let tiles = runner.layers[WORLD].engine.model().unwrap().tiles;
+                let tiles = runner.layers[WORLD].engine.model().tiles;
                 tiles[5 * GRID_WIDTH + 6]
             };
             assert!(lit(&runner), "{how} {behavior}: dark");

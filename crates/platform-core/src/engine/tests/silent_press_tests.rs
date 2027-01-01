@@ -46,13 +46,13 @@ fn grid(engine: &mut NativeLayerEngine, down: bool) {
         true => DeviceInput::GridPress { x, y },
         false => DeviceInput::GridRelease { x, y },
     };
-    engine.on_input_result(input, None).unwrap();
+    engine.on_input_result(input, None);
 }
 
 /// What the next `steps` steps play: true for a note-on, false for a note-off.
 fn steps(engine: &mut NativeLayerEngine, steps: usize) -> Vec<Vec<bool>> {
     let step = |engine: &mut NativeLayerEngine| {
-        let played = engine.tick().unwrap().events.into_iter();
+        let played = engine.tick().events.into_iter();
         played
             .map(|event| matches!(event, MusicalEvent::NoteOn { .. }))
             .collect()
@@ -115,9 +115,7 @@ fn a_silent_press_of_a_playing_behavior_leaves_its_events_to_the_step() {
             );
         }
         grid(&mut engine, false);
-        let again = engine
-            .on_input_result(DeviceInput::GridPress { x: 3, y: 2 }, None)
-            .unwrap();
+        let again = engine.on_input_result(DeviceInput::GridPress { x: 3, y: 2 }, None);
         assert_eq!(
             again.waiting_offs.len(),
             ended,
@@ -150,15 +148,13 @@ fn a_silent_press_plays_the_off_still_waiting_on_its_tile() {
             let clear = crate::behavior::BehaviorActionInput {
                 action_type: "clearLoop".into(),
             };
-            engine
-                .on_input_result(DeviceInput::BehaviorAction(clear), None)
-                .unwrap();
+            engine.on_input_result(DeviceInput::BehaviorAction(clear), None);
         };
         grid(&mut engine, true);
         assert_eq!(steps(&mut engine, 1), silent);
         darken(&mut engine);
         let press = DeviceInput::GridPress { x: 3, y: 2 };
-        let pressed = engine.on_input_result(press, None).unwrap();
+        let pressed = engine.on_input_result(press, None);
         let offs = pressed.waiting_offs.iter();
         let offs: Vec<bool> = offs
             .map(|(event, _)| matches!(event, MusicalEvent::NoteOn { .. }))

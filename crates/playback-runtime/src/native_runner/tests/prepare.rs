@@ -459,7 +459,7 @@ fn a_page_picked_while_paused_plays_at_once() {
 fn a_restart_keeps_every_page_and_prepare() {
     for advance in [0, 4] {
         let mut runner = paged(advance);
-        runner.layers[0].engine.tick().unwrap();
+        runner.layers[0].engine.tick();
         set_prepare(&mut runner, true);
         look_at(&mut runner, 3);
         press(&mut runner, (2, ROWS[2]));

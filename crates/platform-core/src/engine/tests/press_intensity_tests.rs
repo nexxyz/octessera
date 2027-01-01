@@ -19,7 +19,7 @@ fn engine(behavior: NativeBehavior, behavior_config: Value) -> NativeLayerEngine
 
 /// The intensity the press plays its tile at live, None when it plays none.
 fn live(engine: &mut NativeLayerEngine, press: Option<u8>) -> Option<u8> {
-    let played = engine.on_input_result(PRESS, press).unwrap().live_tiles;
+    let played = engine.on_input_result(PRESS, press).live_tiles;
     assert!(played.len() < 2, "{played:?}");
     played.first().map(|tile| {
         assert_eq!(
@@ -32,7 +32,7 @@ fn live(engine: &mut NativeLayerEngine, press: Option<u8>) -> Option<u8> {
 
 /// The kind and intensity of the pressed tile's note-ons on the next step.
 fn step(engine: &mut NativeLayerEngine) -> Vec<(TileTriggerKind, u8)> {
-    let played = engine.tick().unwrap().mapped_intents.into_iter();
+    let played = engine.tick().mapped_intents.into_iter();
     played
         .filter(|tile| (tile.x, tile.y) == (3, 2))
         .map(|tile| (tile.kind, tile.intensity))
@@ -56,7 +56,7 @@ fn a_live_press_plays_at_its_intensity_and_a_fingers_at_the_tiles() {
         }
         let mut engine = engine(behavior, Value::Null);
         let played = live(&mut engine, None);
-        let tile = engine.model().unwrap().tile_intensity(3, 2);
+        let tile = engine.model().tile_intensity(3, 2);
         assert_eq!(played, Some(tile), "{behavior:?}");
     }
 }
@@ -72,7 +72,7 @@ fn a_quantized_press_plays_on_its_step_at_its_intensity() {
     for (press, played) in [(Some(40), 40), (None, 96), (Some(120), 120)] {
         assert_eq!(live(&mut quantized, press), None);
         assert_eq!(step(&mut quantized), [(TileTriggerKind::Activate, played)]);
-        quantized.on_input_result(RELEASE, None).unwrap();
+        quantized.on_input_result(RELEASE, None);
         assert!(step(&mut quantized).is_empty());
     }
 }
@@ -97,9 +97,7 @@ fn a_scan_plays_a_tile_held_on_keys_at_its_presss_intensity() {
         };
         engine.set_interpretation_profile(profile);
         if neighbor {
-            engine
-                .on_input_result(DeviceInput::GridPress { x: 2, y: 2 }, Some(100))
-                .unwrap();
+            engine.on_input_result(DeviceInput::GridPress { x: 2, y: 2 }, Some(100));
         }
         assert_eq!(live(&mut engine, Some(40)), Some(40));
         let lap = (0..GRID_WIDTH).flat_map(|_| step(&mut engine));
@@ -114,8 +112,8 @@ fn presses_waiting_for_one_step_play_at_the_loudest() {
         let config = serde_json::json!({ "quantize": "step" });
         let mut engine = engine(NativeBehavior::Keys, config);
         for press in [first, second] {
-            engine.on_input_result(PRESS, Some(press)).unwrap();
-            engine.on_input_result(RELEASE, None).unwrap();
+            engine.on_input_result(PRESS, Some(press));
+            engine.on_input_result(RELEASE, None);
         }
         assert_eq!(step(&mut engine), [(TileTriggerKind::Activate, 100)]);
     }
@@ -130,10 +128,10 @@ fn a_live_press_over_one_waiting_plays_at_its_own_intensity() {
         engine(NativeBehavior::Keys, config)
     });
     assert_eq!(live(&mut waiting, Some(120)), None);
-    waiting.on_input_result(RELEASE, None).unwrap();
+    waiting.on_input_result(RELEASE, None);
     engine.take_place(waiting);
     assert_eq!(live(&mut engine, Some(20)), Some(20));
-    engine.on_input_result(RELEASE, None).unwrap();
+    engine.on_input_result(RELEASE, None);
     assert_eq!(step(&mut engine), []);
 }
 
@@ -144,8 +142,8 @@ fn the_looper_replays_a_press_at_its_intensity() {
         let config = serde_json::json!({ "mode": "overdub", "lengthSteps": 2 });
         let mut engine = engine(NativeBehavior::Looper, config);
         engine.set_step_phase(StepPhase::Stopped);
-        engine.on_input_result(PRESS, press).unwrap();
-        engine.on_input_result(RELEASE, None).unwrap();
+        engine.on_input_result(PRESS, press);
+        engine.on_input_result(RELEASE, None);
         engine.reset_transport_phase();
         engine.forget_presses_ahead();
         assert_eq!(step(&mut engine), [(TileTriggerKind::Activate, replayed)]);
@@ -157,11 +155,10 @@ fn the_looper_replays_a_press_at_its_intensity() {
 fn a_world_plays_a_pressed_tile_at_its_own_intensity_after_the_preview() {
     let mut life = engine(NativeBehavior::Life, serde_json::json!({ "cells": [] }));
     for (x, y) in [(4, 2), (3, 3), (4, 3)] {
-        life.on_input_result(DeviceInput::GridPress { x, y }, None)
-            .unwrap();
+        life.on_input_result(DeviceInput::GridPress { x, y }, None);
     }
     assert_eq!(live(&mut life, Some(40)), Some(40));
-    life.on_input_result(RELEASE, None).unwrap();
+    life.on_input_result(RELEASE, None);
     for _ in 0..2 {
         assert_eq!(step(&mut life), [(TileTriggerKind::Stable, 96)]);
     }

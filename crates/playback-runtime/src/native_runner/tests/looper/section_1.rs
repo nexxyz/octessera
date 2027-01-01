@@ -38,22 +38,22 @@ pub(crate) fn looper_overdub_records_release_and_replays_each_loop() {
     runner.auto_save_default = true;
     let index = platform_core::grid_index(2, 3);
     device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 3 }));
-    assert!(runner.active_engine().model().unwrap().tiles[index]);
+    assert!(runner.active_engine().model().tiles[index]);
 
     pulse_step(&mut runner);
     device_input(
         &mut runner,
         json!({ "type": "grid_release", "x": 2, "y": 3 }),
     );
-    assert!(!runner.active_engine().model().unwrap().tiles[index]);
+    assert!(!runner.active_engine().model().tiles[index]);
 
     pulse_step(&mut runner);
     assert!(
-        runner.active_engine().model().unwrap().tiles[index],
+        runner.active_engine().model().tiles[index],
         "step 1 replays the press one loop later"
     );
     pulse_step(&mut runner);
-    assert!(!runner.active_engine().model().unwrap().tiles[index]);
+    assert!(!runner.active_engine().model().tiles[index]);
 }
 
 #[test]
@@ -68,7 +68,7 @@ pub(crate) fn looper_clear_loop_action_releases_playback_tiles_and_marks_dirty()
     );
     pulse_step(&mut runner);
     let index = platform_core::grid_index(2, 3);
-    assert!(runner.active_engine().model().unwrap().tiles[index]);
+    assert!(runner.active_engine().model().tiles[index]);
 
     runner.config_dirty = false;
     runner.menu.open_labels(&["Build", "L1: looper"]);
@@ -77,7 +77,7 @@ pub(crate) fn looper_clear_loop_action_releases_playback_tiles_and_marks_dirty()
         &mut runner,
         json!({ "type": "encoder_press", "id": "main" }),
     );
-    assert!(!runner.active_engine().model().unwrap().tiles[index]);
+    assert!(!runner.active_engine().model().tiles[index]);
     assert_eq!(snapshot_from(&messages)["display"]["toast"], "Loop cleared");
     assert!(runner.config_dirty);
     let pulses = runner.step_pulses_for_layer(0);
@@ -166,7 +166,7 @@ pub(crate) fn looper_punch_action_toggles_mode_and_preserves_live_state() {
     assert_deferred_autosave_payload(&runner.flush_deferred_menu_apply().unwrap());
     let state_after = runner.active_engine().serialized_state().unwrap();
     assert_eq!(state_after["steps"][0].as_array().unwrap().len(), 1);
-    assert!(runner.active_engine().model().unwrap().tiles[platform_core::grid_index(2, 3)]);
+    assert!(runner.active_engine().model().tiles[platform_core::grid_index(2, 3)]);
 
     let messages = device_input(
         &mut runner,

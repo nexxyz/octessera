@@ -105,7 +105,7 @@ impl DeviceDriver {
     }
 
     pub(super) fn active_grid_tile(&self, x: usize, y: usize) -> bool {
-        self.runner.active_engine().model().unwrap().tiles[platform_core::grid_index(x, y)]
+        self.runner.active_engine().model().tiles[platform_core::grid_index(x, y)]
     }
 
     /// Runs the work a press deferred, such as the Factory Patch build, as the next poll would.

@@ -32,7 +32,7 @@ fn twinkle_engine() -> NativeLayerEngine {
 #[test]
 fn auto_death_birth_then_cap_press_has_only_fresh_events() {
     let mut engine = twinkle_engine();
-    let tick = engine.tick().unwrap();
+    let tick = engine.tick();
     let tick_intents = tick
         .event_intents
         .iter()
@@ -47,7 +47,7 @@ fn auto_death_birth_then_cap_press_has_only_fresh_events() {
         "the saved star that never played ends without an Off"
     );
 
-    let model = engine.model().unwrap();
+    let model = engine.model();
     let replacement_target = model
         .tiles
         .iter()
@@ -60,15 +60,13 @@ fn auto_death_birth_then_cap_press_has_only_fresh_events() {
         .enumerate()
         .position(|(_, active)| *active)
         .unwrap();
-    let input = engine
-        .on_input_result(
-            DeviceInput::GridPress {
-                x: replacement_target % GRID_WIDTH,
-                y: replacement_target / GRID_WIDTH,
-            },
-            None,
-        )
-        .unwrap();
+    let input = engine.on_input_result(
+        DeviceInput::GridPress {
+            x: replacement_target % GRID_WIDTH,
+            y: replacement_target / GRID_WIDTH,
+        },
+        None,
+    );
     assert_eq!(
         input
             .live_tiles
@@ -84,7 +82,6 @@ fn auto_death_birth_then_cap_press_has_only_fresh_events() {
     );
     let step_intents = engine
         .tick()
-        .unwrap()
         .event_intents
         .into_iter()
         .flatten()
@@ -107,7 +104,7 @@ fn auto_death_birth_then_cap_press_has_only_fresh_events() {
 #[test]
 fn transport_reset_preserves_twinkle_rng_and_world_state() {
     let mut engine = twinkle_engine();
-    engine.tick().unwrap();
+    engine.tick();
     let before = engine.state().clone();
 
     engine.reset_transport_phase();

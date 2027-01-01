@@ -22,7 +22,6 @@ fn a_press_without_note_preview_plays_at_the_next_step() {
     let kinds = |engine: &mut NativeLayerEngine| {
         engine
             .tick()
-            .unwrap()
             .event_intents
             .into_iter()
             .flatten()
@@ -32,12 +31,10 @@ fn a_press_without_note_preview_plays_at_the_next_step() {
     let press = |engine: &mut NativeLayerEngine| {
         let mut live_tiles = engine
             .on_input_result(DeviceInput::GridPress { x: 2, y: 1 }, None)
-            .unwrap()
             .live_tiles;
         live_tiles.extend(
             engine
                 .on_input_result(DeviceInput::GridRelease { x: 2, y: 1 }, None)
-                .unwrap()
                 .live_tiles,
         );
         live_tiles
@@ -62,7 +59,7 @@ fn a_press_without_note_preview_plays_at_the_next_step() {
         ..direct.clone()
     });
     for _ in 0..20 {
-        engine.tick().unwrap();
+        engine.tick();
     }
     engine.set_interpretation_profile(direct);
     assert!(
@@ -105,7 +102,7 @@ fn keys_and_the_looper_play_their_presses_live_and_a_game_never() {
             DeviceInput::GridPress { x: 3, y: 2 },
             DeviceInput::GridRelease { x: 3, y: 2 },
         ] {
-            let result = engine.on_input_result(input, None).unwrap();
+            let result = engine.on_input_result(input, None);
             played.extend(
                 result
                     .live_tiles

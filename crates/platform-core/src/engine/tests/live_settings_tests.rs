@@ -21,8 +21,7 @@ fn a_life_interval_set_live_keeps_the_cells_and_spawns_at_the_new_interval() {
         NativeBehavior::Life,
         json!({ "cells": [], "randomCellsPerTick": 1, "randomTickInterval": 1 }),
     );
-    life.on_input(DeviceInput::GridPress { x: 6, y: 6 })
-        .unwrap();
+    life.on_input(DeviceInput::GridPress { x: 6, y: 6 });
     let cells = saved(&life, "cells");
 
     let interval = life
@@ -34,9 +33,9 @@ fn a_life_interval_set_live_keeps_the_cells_and_spawns_at_the_new_interval() {
     assert_eq!(saved(&life, "randomTickInterval"), 20);
     assert_eq!(saved(&life, "cells"), cells);
 
-    let spawned = life.tick().unwrap();
+    let spawned = life.tick();
     assert_eq!(spawned.model.tiles.iter().filter(|lit| **lit).count(), 1);
-    let quiet = life.tick().unwrap();
+    let quiet = life.tick();
     assert!(quiet.model.tiles.iter().all(|lit| !lit));
 }
 
@@ -61,11 +60,11 @@ fn a_lava_lamp_blob_count_set_live_adds_and_removes_blobs_on_the_next_step() {
 
     assert!(lamp.set_behavior_setting("blobCount", &json!(7)));
     assert_eq!(saved(&lamp, "activeCount"), 4);
-    lamp.tick().unwrap();
+    lamp.tick();
     assert_eq!(saved(&lamp, "activeCount"), 7);
 
     assert!(lamp.set_behavior_setting("blobCount", &json!(2)));
-    lamp.tick().unwrap();
+    lamp.tick();
     assert_eq!(saved(&lamp, "activeCount"), 2);
     assert_eq!(saved(&lamp, "blobCount"), 2);
 }
@@ -90,7 +89,7 @@ fn a_lava_lamp_restored_after_a_merge_keeps_its_blob_count() {
     )
     .unwrap();
 
-    restored.tick().unwrap();
+    restored.tick();
 
     assert_eq!(saved(&restored, "activeCount"), 3);
 }
@@ -99,7 +98,7 @@ fn a_lava_lamp_restored_after_a_merge_keeps_its_blob_count() {
 fn a_pattern_setting_set_live_keeps_its_place_in_the_cycle() {
     let mut groove = engine(NativeBehavior::Groove, Value::Null);
     for _ in 0..5 {
-        groove.tick().unwrap();
+        groove.tick();
     }
     let tiles = saved(&groove, "tiles");
     assert!(groove.set_behavior_setting("densityPct", &json!(80)));
@@ -128,7 +127,7 @@ fn setting_a_row_live_leaves_the_grid_to_the_next_step() {
     for behavior in NativeBehavior::ALL {
         let mut world = engine(behavior, Value::Null);
         for _ in 0..6 {
-            world.tick().unwrap();
+            world.tick();
         }
         let rows = world.state().config_menu();
         for row in rows {
@@ -147,9 +146,9 @@ fn setting_a_row_live_leaves_the_grid_to_the_next_step() {
                 }
             };
             for value in values {
-                let before = world.model().unwrap();
+                let before = world.model();
                 world.set_behavior_setting(&row.key, &value);
-                let after = world.model().unwrap();
+                let after = world.model();
                 assert_eq!(
                     (lit(&before), &before.trigger_types),
                     (lit(&after), &after.trigger_types),
@@ -157,7 +156,7 @@ fn setting_a_row_live_leaves_the_grid_to_the_next_step() {
                     behavior.id(),
                     row.key
                 );
-                world.tick().unwrap();
+                world.tick();
             }
         }
     }
@@ -175,7 +174,7 @@ fn tiles_a_live_setting_darkens_deactivate_on_the_next_step() {
         assert!(world.set_behavior_setting(key, &json!(from)));
         let mut played = [false; GRID_WIDTH * GRID_HEIGHT];
         for _ in 0..4 {
-            let triggers = world.tick().unwrap().model.trigger_types.unwrap();
+            let triggers = world.tick().model.trigger_types.unwrap();
             for (played, trigger) in played.iter_mut().zip(triggers) {
                 match trigger {
                     crate::TileTriggerType::Activate => *played = true,
@@ -184,9 +183,9 @@ fn tiles_a_live_setting_darkens_deactivate_on_the_next_step() {
                 }
             }
         }
-        let before = lit(&world.model().unwrap());
+        let before = lit(&world.model());
         assert!(world.set_behavior_setting(key, &json!(to)));
-        let step = world.tick().unwrap();
+        let step = world.tick();
         let darkened = (0..before.len())
             .filter(|tile| before[*tile] && !step.model.tiles[*tile] && played[*tile])
             .collect::<Vec<_>>();
@@ -220,11 +219,10 @@ fn a_page_put_in_view_plays_its_change_on_the_next_step() {
     let saved = json!({ "pagesX": 3, "pageX": 3, "tiles": [], "pages": pages });
     let mut sequencer = NativeLayerEngine::from_serialized_state(config, saved).unwrap();
     sequencer.turn_page((1, 1));
-    sequencer.tick().unwrap();
+    sequencer.tick();
     sequencer.turn_page((2, 1));
     let mut played = sequencer
         .tick()
-        .unwrap()
         .event_intents
         .iter()
         .flatten()

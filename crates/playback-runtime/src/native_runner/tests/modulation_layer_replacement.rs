@@ -268,11 +268,10 @@ pub(crate) fn a_held_blob_count_leaves_a_pressed_lava_blob_alone() {
     assert!(runner
         .apply_layer_behavior_config_deltas_from_modulation(1, &held)
         .unwrap());
-    runner.layers[1].engine.tick().unwrap();
+    runner.layers[1].engine.tick();
     runner.layers[1]
         .engine
-        .on_input(DeviceInput::GridPress { x: 3, y: 3 })
-        .unwrap();
+        .on_input(DeviceInput::GridPress { x: 3, y: 3 });
     let pressed = runner.layers[1].engine.serialized_state().unwrap();
 
     assert!(!runner
@@ -305,7 +304,7 @@ pub(crate) fn a_modulated_paddle_size_reaches_the_running_game() {
 
     assert_eq!(runner.layer_behavior_rebuilds, 0);
     assert_eq!(runner.layers[1].behavior_config["paddleSize"], 4);
-    runner.layers[1].engine.tick().unwrap();
+    runner.layers[1].engine.tick();
     assert_eq!(
         runner.layers[1].engine.serialized_state().unwrap()["paddleSize"],
         4

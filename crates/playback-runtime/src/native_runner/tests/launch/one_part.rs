@@ -232,7 +232,7 @@ fn no_behavior_notices_what_its_scan_line_does() {
                             let ticks = runner.transport.layer_clocks[WORLD]
                                 .count(LayerClock::Behavior)
                                 .ticks;
-                            seen.push((ticks, runner.layers[WORLD].engine.model().unwrap().tiles));
+                            seen.push((ticks, runner.layers[WORLD].engine.model().tiles));
                         }
                     }
                 }
@@ -269,14 +269,7 @@ fn a_held_key_stays_lit_for_the_scan_line() {
         set_launch_at(&mut runner, Beat);
         device_input(&mut runner, json!({ "type": "grid_press", "x": 2, "y": 2 }));
         run_to(&mut runner, 30);
-        let lit = |runner: &NativeRunner| {
-            runner.layers[WORLD]
-                .engine
-                .model()
-                .unwrap()
-                .tiles
-                .contains(&true)
-        };
+        let lit = |runner: &NativeRunner| runner.layers[WORLD].engine.model().tiles.contains(&true);
         assert!(lit(&runner));
         runner.press_launch(action, WORLD, false).unwrap();
         for _ in 0..200 {

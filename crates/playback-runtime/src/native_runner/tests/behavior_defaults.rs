@@ -372,7 +372,7 @@ fn defaults_puts_back_a_setting_an_action_turned() {
 /// The live paddle height of a Pong world: the fewer lit tiles of its two paddle columns, as the
 /// ball lights at most one of them.
 fn paddle_height(runner: &NativeRunner) -> Value {
-    let tiles = runner.layers[0].engine.model().unwrap().tiles;
+    let tiles = runner.layers[0].engine.model().tiles;
     let lit = |x| {
         (0..GRID_HEIGHT)
             .filter(|&y| tiles[platform_core::grid_index(x, y)])
@@ -410,7 +410,7 @@ fn defaults_puts_back_a_count_still_waiting_for_its_step() {
         press_key(&mut runner, "behavior.typeDefaults");
         runner.display.confirm_dialog = None;
         confirm_key(&mut runner, "behavior.typeDefaults");
-        runner.layers[0].engine.tick().unwrap();
+        runner.layers[0].engine.tick();
 
         assert_eq!(setting(&runner, field), default, "{behavior}");
         let live = match behavior {

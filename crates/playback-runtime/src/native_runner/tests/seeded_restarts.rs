@@ -79,7 +79,7 @@ fn a_seeded_world_repeats_at_each_restart() {
             (0..48)
                 .map(|_| {
                     internal_pulses(&mut runner, step);
-                    runner.layers[0].engine.model().unwrap().tiles
+                    runner.layers[0].engine.model().tiles
                 })
                 .collect::<Vec<_>>()
         };
