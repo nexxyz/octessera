@@ -188,8 +188,8 @@ impl NativeRunner {
 
     /// A layer that picks `behavior` takes the scan setup and Note Preview the behavior answers: one
     /// that scans from the start gets a line moving left to right, any other plays directly, and
-    /// Note Preview is on where the behavior lets it play presses; Scan Dir starts forward. All stay editable until the next behavior pick;
-    /// a patch load keeps the saved values.
+    /// Note Preview is on where the behavior lets it play presses; Scan Dir starts forward. All stay
+    /// editable until the next behavior pick; a patch load keeps the saved values.
     pub(super) fn apply_behavior_link_defaults(&mut self, index: usize, behavior: NativeBehavior) {
         let Some(layer) = self.layers.get_mut(index) else {
             return;

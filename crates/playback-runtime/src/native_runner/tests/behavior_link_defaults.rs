@@ -2,15 +2,28 @@
 //! both stay as edited until the next pick, and a patch load keeps what the patch saved.
 
 use super::*;
-use platform_core::{behavior_catalog, NativeBehavior};
+use platform_core::behavior_catalog;
 
-fn expected(behavior: NativeBehavior) -> (ScanMode, bool) {
-    let scan_mode = if behavior.scans_from_start() {
+/// The lists in docs/menu-tree/link.md.
+const SCANNING: [&str; 8] = [
+    "sequencer",
+    "euclid",
+    "polyrhythm",
+    "breaks",
+    "clave",
+    "groove",
+    "contour",
+    "cadence",
+];
+const WITHOUT_NOTE_PREVIEW: [&str; 5] = ["keys", "looper", "none", "pong", "blockout"];
+
+fn expected(behavior_id: &str) -> (ScanMode, bool) {
+    let scan_mode = if SCANNING.contains(&behavior_id) {
         ScanMode::Scanning
     } else {
         ScanMode::None
     };
-    (scan_mode, behavior.previews_presses())
+    (scan_mode, !WITHOUT_NOTE_PREVIEW.contains(&behavior_id))
 }
 
 fn link_of(runner: &NativeRunner, layer: usize) -> (ScanMode, bool) {
@@ -21,7 +34,6 @@ fn link_of(runner: &NativeRunner, layer: usize) -> (ScanMode, bool) {
 #[test]
 fn every_behavior_pick_sets_its_scan_mode_and_note_preview() {
     for entry in behavior_catalog() {
-        let behavior = platform_core::get_native_behavior(entry.id).unwrap();
         let start = if entry.id == "life" { "keys" } else { "life" };
         for layer in [0, 2] {
             let mut runner = NativeRunner::new(NativeRunnerConfig {
@@ -39,7 +51,7 @@ fn every_behavior_pick_sets_its_scan_mode_and_note_preview() {
             );
             assert_eq!(
                 link_of(&runner, layer),
-                expected(behavior),
+                expected(entry.id),
                 "{} on layer {layer}",
                 entry.id
             );

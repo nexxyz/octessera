@@ -199,7 +199,7 @@ impl LayerWorld {
 
     /// What inputs changed since the last step is nothing for the next one to say.
     /// A tile dark here that an input lights again before that step still counts as on for a behavior
-    /// that had struck it (`PlayedTiles`).
+    /// that had struck it (`PlayedTiles`), so its next strike is not said.
     pub(super) fn forget_inputs(&mut self) {
         self.before_inputs = None;
     }
