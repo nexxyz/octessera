@@ -126,7 +126,7 @@ fn damping_quiets_and_threshold_deactivates() {
         WaveState::init(serde_json::json!({ "dampingPct": 100, "tensionPct": 0 })).unwrap();
     state.displacement[0] = THRESHOLD;
     state.velocity[0] = 0;
-    state.played = crate::behaviors::native_impl::grid_transitions::PlayedTiles::all_sounding();
+    state.played = crate::behaviors::native_impl::grid_transitions::PlayedTiles::all_on();
     let ticked = WaveState::on_tick(state, &mut context);
     assert!(ticked.displacement[0].abs() < THRESHOLD);
     assert_eq!(ticked.trigger_types[0], TileTriggerType::Deactivate);
@@ -220,7 +220,7 @@ fn every_activate_lights_its_tile_and_every_sounding_tile_going_dark_plays_its_o
     for step in 0..200 {
         let before = WaveState::render_model(&state).tiles;
         let sounding = (0..TILE_COUNT)
-            .map(|index| state.played.sounds(index))
+            .map(|index| state.played.is_on(index))
             .collect::<Vec<_>>();
         state = if step % 7 == 3 {
             WaveState::on_input(

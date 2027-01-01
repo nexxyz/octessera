@@ -1,22 +1,22 @@
 //! What a layer's step plays: the scan line reads the tiles, or without one the behavior's own
 //! events play.
 
-use super::LayerLink;
+use super::{unplayed_presses, LayerLink};
 use crate::behavior::BehaviorRenderModel;
 use crate::grid::{GRID_HEIGHT, GRID_WIDTH};
 use crate::interpretation::{interpret_scan_step, TileTriggerIntent};
 use crate::interpretation_scan::compute_degree;
-use crate::layer_tiles::TileEvent;
+use crate::layer_tiles::{StepTiles, TileEvent};
 use crate::mapping::{map_intents_to_musical_events, TriggerAction};
 use crate::{NativeTickResult, TileTriggerKind};
 
 impl LayerLink {
-    /// Plays the tiles as they stand `now`, by the scan line or else by the behavior's `events`; see
-    /// `NativeLayerEngine::play_step`.
+    /// Plays the tiles as they stand `now`, by the scan line or else by what the behavior says of its
+    /// `step`; see `NativeLayerEngine::play_step`.
     pub(crate) fn play_step(
         &mut self,
         now: BehaviorRenderModel,
-        events: Vec<TileEvent>,
+        step: Option<StepTiles>,
         mut filter_intent: impl FnMut(&TileTriggerIntent) -> bool,
     ) -> NativeTickResult {
         let scanning = self.scans();
@@ -31,6 +31,10 @@ impl LayerLink {
                 stable,
             )
         } else {
+            let events = step.map_or_else(Vec::new, |step| {
+                let unplayed = self.unplayed_before.take();
+                unplayed_presses::with_unplayed(step, unplayed.as_deref(), &now.tiles)
+            });
             self.read_events(events, stable)
         };
         // From here on a tile plays as the one whose mapping it has, at its own intensity.

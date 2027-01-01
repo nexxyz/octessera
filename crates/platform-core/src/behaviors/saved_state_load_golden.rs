@@ -117,9 +117,12 @@ fn trace(behavior: NativeBehavior, data: Value, restore: bool, seed: u64) -> Str
             writeln!(text, "|{:?}", state.render_model()).unwrap();
             state = if step == 2 {
                 let input = DeviceInput::GridPress { x: 2, y: 5 };
+                context.before_inputs = Some(state.render_model().tiles);
                 state.on_input(input, &mut context)
             } else {
-                state.on_tick(&mut context)
+                state = state.on_tick(&mut context);
+                context.before_inputs = None;
+                state
             };
         }
         text

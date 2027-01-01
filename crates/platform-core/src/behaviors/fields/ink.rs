@@ -66,7 +66,6 @@ impl BehaviorWorld for InkState {
         input: DeviceInput,
         _context: &mut BehaviorContext,
     ) -> InkState {
-        let lit_before = lit(&state.ink);
         let previous = state.ink.clone();
         let forced = match input {
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
@@ -82,11 +81,10 @@ impl BehaviorWorld for InkState {
             _ => return state,
         };
         state.trigger_types = triggers(&previous, &state.ink, &forced);
-        state.played.note_input(&lit_before);
         state
     }
 
-    fn on_tick(mut state: InkState, _context: &mut BehaviorContext) -> InkState {
+    fn on_tick(mut state: InkState, context: &mut BehaviorContext) -> InkState {
         let lit_start = lit(&state.ink);
         let previous = state.ink.clone();
         let mut next = state.ink.clone();
@@ -114,14 +112,13 @@ impl BehaviorWorld for InkState {
         state.tick_counter = state.tick_counter.wrapping_add(1);
         state.trigger_types = triggers(&previous, &state.ink, &forced);
         let lit_next = lit(&state.ink);
+        state.played.pair(
+            &mut state.trigger_types,
+            context.before_inputs.as_deref(),
+            &lit_start,
+            &lit_next,
+        );
         state
-            .played
-            .pair(&mut state.trigger_types, &lit_start, &lit_next);
-        state
-    }
-
-    fn settle_inputs(state: &mut InkState, lit: &[bool], played: bool) {
-        state.played.settle_inputs(lit, played);
     }
 
     fn render_model(state: &InkState) -> BehaviorRenderModel {
@@ -165,11 +162,9 @@ impl BehaviorWorld for InkState {
     }
 
     fn clear_grid(state: &mut Self) {
-        let lit_before = lit(&state.ink);
         let previous = state.ink.clone();
         state.ink.fill(0);
         state.trigger_types = triggers(&previous, &state.ink, &[]);
-        state.played.note_input(&lit_before);
     }
 
     fn step_in_cycle(state: &Self) -> Option<(usize, usize)> {

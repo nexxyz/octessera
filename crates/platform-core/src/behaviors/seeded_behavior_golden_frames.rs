@@ -149,10 +149,12 @@ fn run(case: &Case) -> Run {
         };
         for tick in 1..=TICKS {
             bytes.clear();
+            let mut context = BehaviorContext::new();
             for (phase, input) in inputs_before(case, tick) {
+                let before = state.render_model().tiles;
+                context.before_inputs.get_or_insert(before);
                 state = apply_input(state, phase, input, &mut bytes);
             }
-            let mut context = BehaviorContext::new();
             context.heard = heard_at(tick);
             state = state.on_tick(&mut context);
             let model = state.render_model();

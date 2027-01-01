@@ -164,7 +164,7 @@ fn integer_tick_uses_start_snapshot_thresholds_and_edges() {
             json!({"b":b,"feedPct":0,"killPct":100,"diffusionPct":100,"reactionPct":0}),
         )
         .unwrap();
-        edge.played = crate::behaviors::native_impl::grid_transitions::PlayedTiles::all_sounding();
+        edge.played = crate::behaviors::native_impl::grid_transitions::PlayedTiles::all_on();
         let edge = ReactionDiffusionState::on_tick(edge, &mut ctx);
         assert!(edge.b[grid_index(0, 0)] < VISIBLE);
         assert_eq!(edge.b[grid_index(7, 7)], 0);

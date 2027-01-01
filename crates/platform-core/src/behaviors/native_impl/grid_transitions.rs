@@ -54,80 +54,61 @@ pub(crate) fn level_trigger_types(
     triggers
 }
 
-/// The tiles whose note is sounding, for a behavior that lights tiles without playing them: it
-/// sends an Off only for a tile that played and no second On while one still sounds. Not saved,
-/// so a loaded world starts with nothing sounding.
+/// The tiles a behavior said Tile On of and no Tile Off since, for one that also lights tiles
+/// without an On: it says Tile Off only of these and no second On of one. Not saved, so a loaded
+/// world has said nothing yet.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct PlayedTiles {
-    sounding: u64,
-    /// The lit tiles before the first input since the last step, whose changes the step plays.
-    lit_before_input: Option<u64>,
-}
+pub struct PlayedTiles(u64);
 
 impl PlayedTiles {
-    /// Every tile's note sounding, as if each had played.
+    /// Every tile on.
     #[cfg(test)]
-    pub(crate) fn all_sounding() -> Self {
-        Self {
-            sounding: u64::MAX,
-            lit_before_input: None,
-        }
+    pub(crate) fn all_on() -> Self {
+        Self(u64::MAX)
     }
 
     #[cfg(test)]
-    pub(crate) fn sounds(&self, index: usize) -> bool {
-        self.sounding & 1u64 << index != 0
+    pub(crate) fn is_on(&self, index: usize) -> bool {
+        self.0 & 1u64 << index != 0
     }
 
-    /// Remembers the lit tiles before an input, unless an earlier input since the step did.
-    pub(crate) fn note_input(&mut self, lit_before: &[bool]) {
-        self.lit_before_input.get_or_insert(lit_mask(lit_before));
-    }
-
-    /// The next step no longer plays what the inputs since the last one changed, up to the tiles
-    /// `lit` now: the layer `played` it, or dropped it.
-    pub(crate) fn settle_inputs(&mut self, lit: &[bool], played: bool) {
-        if let Some(before) = self.lit_before_input.take() {
-            let lit = lit_mask(lit);
-            self.sounding &= lit | !before;
-            if played {
-                self.sounding |= lit & !before;
-            }
-        }
-    }
-
-    /// Pairs a step's `triggers`, which led from the lit tiles `start` to `next`. A tile an input
-    /// changed since the step before plays its change from before that input, as the engine
-    /// plays it; on any other tile an Activate of a sounding tile turns Stable and a Deactivate
-    /// of a silent one turns None.
-    pub(crate) fn pair(&mut self, triggers: &mut [TileTriggerType], start: &[bool], next: &[bool]) {
-        let before_input = self.lit_before_input.take();
+    /// Pairs a step's `triggers`, which led from the lit tiles `start` to `next`. A tile inputs
+    /// changed since `before_inputs` keeps its trigger, as its change from there is what counts: one
+    /// lit throughout stays on or not. On any other tile an Activate of one that is on turns Stable
+    /// and a Deactivate of one that is not turns None.
+    pub(crate) fn pair(
+        &mut self,
+        triggers: &mut [TileTriggerType],
+        before_inputs: Option<&[bool]>,
+        start: &[bool],
+        next: &[bool],
+    ) {
+        let before = before_inputs.unwrap_or(start);
         for (index, trigger) in triggers.iter_mut().enumerate() {
             let bit = 1u64 << index;
-            let sounding = self.sounding & bit != 0;
-            match before_input.map(|lit| lit & bit != 0) {
-                Some(was) if was != start[index] => match (was, next[index]) {
-                    (false, true) => self.sounding |= bit,
-                    (true, false) => self.sounding &= !bit,
-                    _ => {}
-                },
-                _ => match *trigger {
-                    TileTriggerType::Activate if sounding => *trigger = TileTriggerType::Stable,
-                    TileTriggerType::Activate => self.sounding |= bit,
-                    TileTriggerType::Deactivate if !sounding => *trigger = TileTriggerType::None,
-                    TileTriggerType::Deactivate => self.sounding &= !bit,
-                    _ => {}
-                },
-            }
+            let was_on = before[index] && self.0 & bit != 0;
+            let on = if before[index] != start[index] {
+                next[index] && (was_on || !before[index])
+            } else {
+                match *trigger {
+                    TileTriggerType::Activate => {
+                        if was_on {
+                            *trigger = TileTriggerType::Stable;
+                        }
+                        true
+                    }
+                    TileTriggerType::Deactivate => {
+                        if !was_on {
+                            *trigger = TileTriggerType::None;
+                        }
+                        false
+                    }
+                    _ => was_on,
+                }
+            };
+            self.0 = if on { self.0 | bit } else { self.0 & !bit };
         }
     }
-}
-
-fn lit_mask(lit: &[bool]) -> u64 {
-    lit.iter()
-        .enumerate()
-        .filter(|(_, lit)| **lit)
-        .fold(0, |mask, (index, _)| mask | 1u64 << index)
 }
 
 /// Marks the tiles a behavior forced this step, such as a touched or spawned tile, as activating.

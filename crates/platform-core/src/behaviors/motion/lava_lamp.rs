@@ -101,11 +101,10 @@ impl BehaviorWorld for LavaLampState {
         }
         let next = field(&s);
         s.trigger_types = triggers(&prev, &next, &forced);
-        s.played.note_input(&lit(&prev));
         s
     }
 
-    fn on_tick(mut s: LavaLampState, _: &mut BehaviorContext) -> LavaLampState {
+    fn on_tick(mut s: LavaLampState, context: &mut BehaviorContext) -> LavaLampState {
         let prev = field(&s);
         if let Some(count) = s.blob_target.take() {
             set_blob_count(&mut s, count);
@@ -135,13 +134,13 @@ impl BehaviorWorld for LavaLampState {
         s.tick_counter = s.tick_counter.wrapping_add(1);
         let next = field(&s);
         s.trigger_types = triggers(&prev, &next, &forced);
-        s.played
-            .pair(&mut s.trigger_types, &lit(&prev), &lit(&next));
+        s.played.pair(
+            &mut s.trigger_types,
+            context.before_inputs.as_deref(),
+            &lit(&prev),
+            &lit(&next),
+        );
         s
-    }
-
-    fn settle_inputs(state: &mut LavaLampState, lit: &[bool], played: bool) {
-        state.played.settle_inputs(lit, played);
     }
 
     fn render_model(s: &LavaLampState) -> BehaviorRenderModel {

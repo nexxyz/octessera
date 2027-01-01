@@ -138,10 +138,6 @@ pub(crate) trait BehaviorWorld: Sized + Serialize {
     /// restart keeps them; only Stop forgets them.
     fn forget_presses_ahead(_state: &mut Self) {}
 
-    /// The next step no longer plays what inputs changed since the last one, up to the tiles `lit`
-    /// now: the layer `played` it in a step of its own while the world stood still, or dropped it.
-    fn settle_inputs(_state: &mut Self, _lit: &[bool], _played: bool) {}
-
     /// The behavior stands still from here, paused by itself or with the transport.
     fn pause(_state: &mut Self) {}
 

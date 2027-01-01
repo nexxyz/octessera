@@ -69,7 +69,6 @@ impl BehaviorWorld for ReactionDiffusionState {
         input: DeviceInput,
         _: &mut BehaviorContext,
     ) -> ReactionDiffusionState {
-        let lit_before = lit(&state.b);
         let prev = state.b.clone();
         let forced = match input {
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
@@ -83,13 +82,12 @@ impl BehaviorWorld for ReactionDiffusionState {
             _ => return state,
         };
         state.trigger_types = triggers(&prev, &state.b, &forced);
-        state.played.note_input(&lit_before);
         state
     }
 
     fn on_tick(
         mut state: ReactionDiffusionState,
-        _: &mut BehaviorContext,
+        context: &mut BehaviorContext,
     ) -> ReactionDiffusionState {
         let lit_start = lit(&state.b);
         let pa = state.a.clone();
@@ -128,14 +126,13 @@ impl BehaviorWorld for ReactionDiffusionState {
         state.tick_counter = state.tick_counter.wrapping_add(1);
         state.trigger_types = triggers(&pb, &state.b, &forced);
         let lit_next = lit(&state.b);
+        state.played.pair(
+            &mut state.trigger_types,
+            context.before_inputs.as_deref(),
+            &lit_start,
+            &lit_next,
+        );
         state
-            .played
-            .pair(&mut state.trigger_types, &lit_start, &lit_next);
-        state
-    }
-
-    fn settle_inputs(state: &mut ReactionDiffusionState, lit: &[bool], played: bool) {
-        state.played.settle_inputs(lit, played);
     }
 
     fn render_model(state: &ReactionDiffusionState) -> BehaviorRenderModel {
@@ -181,12 +178,10 @@ impl BehaviorWorld for ReactionDiffusionState {
     }
 
     fn clear_grid(state: &mut Self) {
-        let lit_before = lit(&state.b);
         let previous = state.b.clone();
         state.a.fill(255);
         state.b.fill(0);
         state.trigger_types = triggers(&previous, &state.b, &[]);
-        state.played.note_input(&lit_before);
     }
 
     fn step_in_cycle(state: &Self) -> Option<(usize, usize)> {

@@ -71,7 +71,6 @@ impl BehaviorWorld for WaveState {
         input: DeviceInput,
         _context: &mut BehaviorContext,
     ) -> WaveState {
-        let lit_before = lit(&state.displacement);
         let previous = state.displacement.clone();
         let forced = match input {
             DeviceInput::GridPress { x, y } if x < GRID_WIDTH && y < GRID_HEIGHT => {
@@ -89,11 +88,10 @@ impl BehaviorWorld for WaveState {
             _ => return state,
         };
         state.trigger_types = triggers(&previous, &state.displacement, &forced);
-        state.played.note_input(&lit_before);
         state
     }
 
-    fn on_tick(mut state: WaveState, _context: &mut BehaviorContext) -> WaveState {
+    fn on_tick(mut state: WaveState, context: &mut BehaviorContext) -> WaveState {
         let lit_start = lit(&state.displacement);
         let previous = state.displacement.clone();
         let mut next_displacement = state.displacement.clone();
@@ -127,14 +125,13 @@ impl BehaviorWorld for WaveState {
         state.tick_counter = state.tick_counter.wrapping_add(1);
         state.trigger_types = triggers(&previous, &state.displacement, &forced);
         let lit_next = lit(&state.displacement);
+        state.played.pair(
+            &mut state.trigger_types,
+            context.before_inputs.as_deref(),
+            &lit_start,
+            &lit_next,
+        );
         state
-            .played
-            .pair(&mut state.trigger_types, &lit_start, &lit_next);
-        state
-    }
-
-    fn settle_inputs(state: &mut WaveState, lit: &[bool], played: bool) {
-        state.played.settle_inputs(lit, played);
     }
 
     fn render_model(state: &WaveState) -> BehaviorRenderModel {
@@ -179,12 +176,10 @@ impl BehaviorWorld for WaveState {
     }
 
     fn clear_grid(state: &mut Self) {
-        let lit_before = lit(&state.displacement);
         let previous = state.displacement.clone();
         state.displacement.fill(0);
         state.velocity.fill(0);
         state.trigger_types = triggers(&previous, &state.displacement, &[]);
-        state.played.note_input(&lit_before);
     }
 
     fn step_in_cycle(state: &Self) -> Option<(usize, usize)> {

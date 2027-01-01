@@ -94,7 +94,7 @@ fn attractor_only_tiles_are_stable_and_every_sounding_tile_going_dark_plays_its_
     for step in 0..120 {
         let before = OrbitState::render_model(&s).tiles;
         let sounding = (0..TILE_COUNT)
-            .map(|index| s.played.sounds(index))
+            .map(|index| s.played.is_on(index))
             .collect::<Vec<_>>();
         s = if step % 9 == 4 {
             OrbitState::on_input(

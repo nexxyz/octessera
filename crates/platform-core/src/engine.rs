@@ -93,25 +93,18 @@ impl NativeLayerEngine {
     }
 
     /// Plays the tiles as they are and moves nothing in the world: the scan line reads them, or
-    /// without a line the changes since `moved_from` play, what the grid was before the behavior
-    /// stepped. With none the world stood still, and only presses since the last step changed any.
+    /// without a line what the behavior says of its step from `moved_from`, what the grid was before
+    /// it, plays. None is for a line over a world that stood still.
     pub fn play_step(
         &mut self,
         moved_from: Option<BehaviorRenderModel>,
         filter_intent: impl FnMut(&TileTriggerIntent) -> bool,
     ) -> NativeTickResult {
-        let now = self.world.standing_tiles(moved_from.is_some());
-        let events = if self.link.scans() {
-            Vec::new()
-        } else {
-            let heard = self.link.take_unplayed();
-            if moved_from.is_none() {
-                self.world.inputs_played(&now.tiles);
-            }
-            self.world
-                .step_events(moved_from.as_ref(), &now, heard.as_deref())
-        };
-        self.link.play_step(now, events, filter_intent)
+        let now = self.world.model();
+        let step = moved_from
+            .filter(|_| !self.link.scans())
+            .map(|before| self.world.step_tiles(before, &now));
+        self.link.play_step(now, step, filter_intent)
     }
 
     pub fn on_input(&mut self, input: DeviceInput) -> BehaviorRenderModel {
@@ -225,7 +218,6 @@ impl NativeLayerEngine {
     }
 
     pub fn reset_transport_phase(&mut self) {
-        self.world.inputs_dropped();
         self.link.start_over();
         self.world.start_over();
     }
@@ -242,7 +234,7 @@ impl NativeLayerEngine {
 
     pub fn set_interpretation_profile(&mut self, interpretation_profile: InterpretationProfile) {
         if self.link.scans() != interpretation_profile.scans() {
-            self.world.inputs_dropped();
+            self.world.forget_inputs();
         }
         self.link.set_interpretation_profile(interpretation_profile);
     }

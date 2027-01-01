@@ -275,13 +275,6 @@ macro_rules! native_behaviors {
                 }
             }
 
-            pub(crate) fn settle_inputs(&mut self, lit: &[bool], played: bool) {
-                match self {
-                    $(Self::$world(state) => <$state>::settle_inputs(state, lit, played),)*
-                    Self::Pattern(_) => {}
-                }
-            }
-
             pub(crate) fn pause(&mut self) {
                 match self {
                     $(Self::$world(state) => <$state>::pause(state),)*

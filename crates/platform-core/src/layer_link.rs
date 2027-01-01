@@ -48,11 +48,6 @@ impl LayerLink {
         self.interpretation_profile.scans()
     }
 
-    /// The tiles as Link last played them, where inputs changed some the step to come has to play.
-    pub(crate) fn take_unplayed(&mut self) -> Option<Vec<bool>> {
-        self.unplayed_before.take()
-    }
-
     pub(crate) fn interpretation_profile(&self) -> &InterpretationProfile {
         &self.interpretation_profile
     }

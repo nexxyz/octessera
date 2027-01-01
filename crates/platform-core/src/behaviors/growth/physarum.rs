@@ -108,11 +108,10 @@ impl BehaviorWorld for PhysarumState {
             _ => return state,
         };
         state.trigger_types = triggers(&pv, &pt, &render(&state), &state.trail, &forced);
-        state.played.note_input(&pv);
         state
     }
 
-    fn on_tick(mut state: PhysarumState, _: &mut BehaviorContext) -> PhysarumState {
+    fn on_tick(mut state: PhysarumState, context: &mut BehaviorContext) -> PhysarumState {
         let pv = render(&state);
         let pt = state.trail.clone();
         let previous_agents = agent_occupancy(&state);
@@ -167,12 +166,13 @@ impl BehaviorWorld for PhysarumState {
         let entered = agent_entries(&previous_agents, &agent_occupancy(&state));
         let nv = render(&state);
         state.trigger_types = triggers(&pv, &pt, &nv, &state.trail, &entered);
-        state.played.pair(&mut state.trigger_types, &pv, &nv);
+        state.played.pair(
+            &mut state.trigger_types,
+            context.before_inputs.as_deref(),
+            &pv,
+            &nv,
+        );
         state
-    }
-
-    fn settle_inputs(state: &mut PhysarumState, lit: &[bool], played: bool) {
-        state.played.settle_inputs(lit, played);
     }
 
     fn render_model(state: &PhysarumState) -> BehaviorRenderModel {

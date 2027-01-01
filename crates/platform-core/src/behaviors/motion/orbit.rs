@@ -74,7 +74,6 @@ impl BehaviorWorld for OrbitState {
     }
 
     fn on_input(mut state: OrbitState, input: DeviceInput, _: &mut BehaviorContext) -> OrbitState {
-        let lit_before = lit_tiles(&state);
         let prev = state.clone();
         let mut force = None;
         match input {
@@ -91,11 +90,10 @@ impl BehaviorWorld for OrbitState {
             _ => return state,
         }
         state.trigger_types = triggers(&prev, &state, force);
-        state.played.note_input(&lit_before);
         state
     }
 
-    fn on_tick(mut state: OrbitState, _: &mut BehaviorContext) -> OrbitState {
+    fn on_tick(mut state: OrbitState, context: &mut BehaviorContext) -> OrbitState {
         let lit_start = lit_tiles(&state);
         let prev = state.clone();
         if let Some(count) = state.count_target.take() {
@@ -129,14 +127,13 @@ impl BehaviorWorld for OrbitState {
         state.tick_counter = state.tick_counter.wrapping_add(1);
         state.trigger_types = triggers(&prev, &state, None);
         let lit_next = lit_tiles(&state);
+        state.played.pair(
+            &mut state.trigger_types,
+            context.before_inputs.as_deref(),
+            &lit_start,
+            &lit_next,
+        );
         state
-            .played
-            .pair(&mut state.trigger_types, &lit_start, &lit_next);
-        state
-    }
-
-    fn settle_inputs(state: &mut OrbitState, lit: &[bool], played: bool) {
-        state.played.settle_inputs(lit, played);
     }
 
     fn render_model(state: &OrbitState) -> BehaviorRenderModel {

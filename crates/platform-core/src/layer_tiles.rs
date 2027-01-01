@@ -2,10 +2,20 @@
 //! Link gets nothing else of the world but the tiles' colors, which it passes on unread.
 
 use crate::behavior::BehaviorRenderModel;
+use crate::behaviors::LitTile;
 use crate::TileTriggerKind;
 
 /// What the behavior says of a tile, by its index: Tile On, Stays On or Tile Off.
 pub(crate) type TileEvent = (usize, TileTriggerKind);
+
+/// What the behavior says of one of its steps.
+pub(crate) struct StepTiles {
+    /// The tiles the step started from, inputs included.
+    pub before: Vec<bool>,
+    pub events: Vec<TileEvent>,
+    /// What it says of a tile lit before and now; see `BehaviorWorld::lit_tile`.
+    pub lit_tile: LitTile,
+}
 
 /// The tiles before and after something other than a step changed them.
 pub(crate) struct TileChange {

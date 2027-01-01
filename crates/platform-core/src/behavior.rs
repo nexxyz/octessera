@@ -120,6 +120,8 @@ pub struct BehaviorContext {
     pub press_intensity: Option<u8>,
     /// At a step, what the layer hears in the form the behavior asked for; see `HeardForm`.
     pub heard: [u8; GRID_WIDTH],
+    /// At a step, the tiles before the first input since the last one; None when no input came.
+    pub before_inputs: Option<Vec<bool>>,
     /// The tiles the behavior plays live, as (x, y, down); see `play_tile`.
     pub live_tiles: Vec<(usize, usize, bool)>,
     /// The tiles whose note is over, as (x, y); see `end_tile`.

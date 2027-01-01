@@ -289,63 +289,63 @@ boids x wrong kind: 05fd6860
 boids y: 265dd1e4
 boids y wrong kind: e72d1391
 
-lava_lamp base: 785d27c7
-lava_lamp activeCount: d10046b0
-lava_lamp activeCount wrong kind: 546ba6b6
-lava_lamp blobCount: 1841a204
-lava_lamp blobCount wrong kind: 546ba6b6
-lava_lamp heatPct: 181371ee
-lava_lamp heatPct wrong kind: 546ba6b6
-lava_lamp mergePct: 2f1b5a9b
-lava_lamp mergePct wrong kind: 546ba6b6
-lava_lamp mode: 5a8ff089
-lava_lamp mode wrong kind: a9987534
-lava_lamp radius: dcd301a4
-lava_lamp radius wrong kind: ce8db1a2
-lava_lamp triggerTypes: 2d411681
-lava_lamp triggerTypes wrong kind: 73bac12d
-lava_lamp viscosityPct: ddf4cc7a
-lava_lamp viscosityPct wrong kind: 546ba6b6
-lava_lamp vx: c4ff18cd
-lava_lamp vx wrong kind: 7799e87e
-lava_lamp vy: 5a932dc6
-lava_lamp vy wrong kind: 547cd687
-lava_lamp x: 91e92173
-lava_lamp x wrong kind: dacf00c7
-lava_lamp y: 0ccfce57
-lava_lamp y wrong kind: 04da39a2
+lava_lamp base: 3ac58917
+lava_lamp activeCount: 31bad28e
+lava_lamp activeCount wrong kind: e74073ed
+lava_lamp blobCount: f4d45b2d
+lava_lamp blobCount wrong kind: e74073ed
+lava_lamp heatPct: e31f7977
+lava_lamp heatPct wrong kind: e74073ed
+lava_lamp mergePct: 93183684
+lava_lamp mergePct wrong kind: e74073ed
+lava_lamp mode: 9112422b
+lava_lamp mode wrong kind: 8d4339ea
+lava_lamp radius: 484b6d44
+lava_lamp radius wrong kind: c670fa07
+lava_lamp triggerTypes: ba2bb145
+lava_lamp triggerTypes wrong kind: 9a6d068c
+lava_lamp viscosityPct: c36a71c3
+lava_lamp viscosityPct wrong kind: e74073ed
+lava_lamp vx: 90324503
+lava_lamp vx wrong kind: 84cc1d33
+lava_lamp vy: 2eda2077
+lava_lamp vy wrong kind: 53cd7d93
+lava_lamp x: 74f67680
+lava_lamp x wrong kind: ebb18f43
+lava_lamp y: b9eef22c
+lava_lamp y wrong kind: 4e55cf54
 
-orbit base: a4682a36
-orbit activeCount: a3b50d85
-orbit activeCount wrong kind: af98095f
-orbit attractionPct: af2402a7
-orbit attractionPct wrong kind: af98095f
-orbit attractorVx: ff3f122e
-orbit attractorVx wrong kind: af98095f
-orbit attractorVy: c64a5fc5
-orbit attractorVy wrong kind: af98095f
-orbit attractorX: 016ebe8b
-orbit attractorX wrong kind: 3fef7dc8
-orbit attractorY: c5c95406
-orbit attractorY wrong kind: b148b606
-orbit mode: 38b0bad6
-orbit mode wrong kind: dd8b3c1c
-orbit orbitPct: d306d450
-orbit orbitPct wrong kind: af98095f
-orbit particleCount: 784e15d0
-orbit particleCount wrong kind: af98095f
-orbit repelMode: b37cb3e9
-orbit repelMode wrong kind: dd8b3c1c
-orbit triggerTypes: fb942c57
-orbit triggerTypes wrong kind: ba1e8a6b
-orbit vx: 6628290e
-orbit vx wrong kind: 2e3e272b
-orbit vy: 25a6188e
-orbit vy wrong kind: 4445a38e
-orbit x: ea2517c2
-orbit x wrong kind: 4c2f7fee
-orbit y: 03952146
-orbit y wrong kind: f1a52c36
+orbit base: 4a4a49e9
+orbit activeCount: d33d4876
+orbit activeCount wrong kind: ae50657b
+orbit attractionPct: 5d0cc52f
+orbit attractionPct wrong kind: ae50657b
+orbit attractorVx: b3078129
+orbit attractorVx wrong kind: ae50657b
+orbit attractorVy: 71da6a29
+orbit attractorVy wrong kind: ae50657b
+orbit attractorX: 05564d9d
+orbit attractorX wrong kind: 7e5cc46c
+orbit attractorY: 02e7228b
+orbit attractorY wrong kind: e1b9ef10
+orbit mode: 92c97f08
+orbit mode wrong kind: 0cb378c3
+orbit orbitPct: c310da7b
+orbit orbitPct wrong kind: ae50657b
+orbit particleCount: f89d2f45
+orbit particleCount wrong kind: ae50657b
+orbit repelMode: 41d02546
+orbit repelMode wrong kind: 0cb378c3
+orbit triggerTypes: 575c0e65
+orbit triggerTypes wrong kind: 82c752fb
+orbit vx: 7ea71d59
+orbit vx wrong kind: 069483eb
+orbit vy: a8d327e0
+orbit vy wrong kind: a0616711
+orbit x: 8aeaca86
+orbit x wrong kind: c56b8493
+orbit y: 5892e288
+orbit y wrong kind: 6c99ec83
 
 sand_ripples base: 1e5e997f
 sand_ripples crest: 90a0e5a9
@@ -443,23 +443,23 @@ shapes [].ox: e5b26474
 shapes [].oy: d196b0d5
 shapes [].radius: 3cd135a6
 
-ink base: 422946a4
-ink autoDropInterval: 9a9b1c9a
-ink autoDropInterval wrong kind: fa121b4a
-ink diffusionPct: 8ea29bd7
-ink diffusionPct wrong kind: fa121b4a
-ink dropStrength: 352b1fcd
-ink dropStrength wrong kind: fa121b4a
-ink fadePct: db705f7c
-ink fadePct wrong kind: fa121b4a
-ink ink: c40d9aa3
-ink ink wrong kind: 9c65fde8
-ink mode: d5833c2a
-ink mode wrong kind: b4df1b0b
-ink spawnStep: 401cfff4
-ink spawnStep wrong kind: fa121b4a
-ink triggerTypes: 6da12bbf
-ink triggerTypes wrong kind: cdd13171
+ink base: a75ac618
+ink autoDropInterval: d7453691
+ink autoDropInterval wrong kind: cc145bec
+ink diffusionPct: 3a4da0d5
+ink diffusionPct wrong kind: cc145bec
+ink dropStrength: 88bc60da
+ink dropStrength wrong kind: cc145bec
+ink fadePct: 51609899
+ink fadePct wrong kind: cc145bec
+ink ink: f74245a3
+ink ink wrong kind: cc5a2a31
+ink mode: c2b0a02d
+ink mode wrong kind: 49ba8f1b
+ink spawnStep: 176c769d
+ink spawnStep wrong kind: cc145bec
+ink triggerTypes: 1dfc59b3
+ink triggerTypes wrong kind: 2e01fb89
 
 ising base: b306f23f
 ising fieldSign: 7504749c
@@ -540,67 +540,67 @@ raindrops [].radius: 27b7b985
 raindrops [].x: 92fc2b8b
 raindrops [].y: 92fc2b8b
 
-reaction_diffusion base: 017f92c0
-reaction_diffusion a: 453a638d
-reaction_diffusion a wrong kind: 70d64798
-reaction_diffusion b: dc3b3da4
-reaction_diffusion b wrong kind: b2116b4b
-reaction_diffusion diffusionPct: d186a5b8
-reaction_diffusion diffusionPct wrong kind: 4bb05bc4
-reaction_diffusion feedPct: f024a9b9
-reaction_diffusion feedPct wrong kind: 4bb05bc4
-reaction_diffusion killPct: d4f5f395
-reaction_diffusion killPct wrong kind: 4bb05bc4
-reaction_diffusion mode: ad6f7655
-reaction_diffusion mode wrong kind: 5b0bf109
-reaction_diffusion reactionPct: fdfc7b2c
-reaction_diffusion reactionPct wrong kind: 4bb05bc4
-reaction_diffusion seedInterval: 0470550b
-reaction_diffusion seedInterval wrong kind: 4bb05bc4
-reaction_diffusion spawnStep: c7caf22e
-reaction_diffusion spawnStep wrong kind: 4bb05bc4
-reaction_diffusion triggerTypes: 4f79afde
-reaction_diffusion triggerTypes wrong kind: 8d8cb603
+reaction_diffusion base: 1cc40d8a
+reaction_diffusion a: 530ede52
+reaction_diffusion a wrong kind: 0884a93b
+reaction_diffusion b: cfa7bc3b
+reaction_diffusion b wrong kind: 09b353da
+reaction_diffusion diffusionPct: 291fddb2
+reaction_diffusion diffusionPct wrong kind: 08eb3b16
+reaction_diffusion feedPct: 45ef4671
+reaction_diffusion feedPct wrong kind: 08eb3b16
+reaction_diffusion killPct: 6d78c76c
+reaction_diffusion killPct wrong kind: 08eb3b16
+reaction_diffusion mode: bfa15cc9
+reaction_diffusion mode wrong kind: 7e92b2af
+reaction_diffusion reactionPct: af1ea152
+reaction_diffusion reactionPct wrong kind: 08eb3b16
+reaction_diffusion seedInterval: 6261fef8
+reaction_diffusion seedInterval wrong kind: 08eb3b16
+reaction_diffusion spawnStep: 75a45b35
+reaction_diffusion spawnStep wrong kind: 08eb3b16
+reaction_diffusion triggerTypes: d6902106
+reaction_diffusion triggerTypes wrong kind: 2c5ec460
 
-rivers base: 286aea95
-rivers erosionPct: f2733389
-rivers erosionPct wrong kind: 77095348
-rivers evaporationPct: 714a9742
-rivers evaporationPct wrong kind: 77095348
-rivers flowPct: 43fd6cdf
-rivers flowPct wrong kind: 77095348
-rivers height: 8687444d
-rivers height wrong kind: 5cb52e15
-rivers mode: 0e815b01
-rivers mode wrong kind: ff215376
-rivers rainPct: 0871eea5
-rivers rainPct wrong kind: 77095348
-rivers sediment: bf6b094e
-rivers sediment wrong kind: c288696d
-rivers triggerTypes: 1f201edd
-rivers triggerTypes wrong kind: b8ae6d20
-rivers water: 357ba045
-rivers water wrong kind: 3068b8c0
+rivers base: b4414629
+rivers erosionPct: 9b5b37ab
+rivers erosionPct wrong kind: 17251bb3
+rivers evaporationPct: 34016030
+rivers evaporationPct wrong kind: 17251bb3
+rivers flowPct: 077f0452
+rivers flowPct wrong kind: 17251bb3
+rivers height: f2583a58
+rivers height wrong kind: 1b60685b
+rivers mode: a3c55b23
+rivers mode wrong kind: a3b81e36
+rivers rainPct: 8dd7e856
+rivers rainPct wrong kind: 17251bb3
+rivers sediment: 226125ac
+rivers sediment wrong kind: f476908f
+rivers triggerTypes: dac39a21
+rivers triggerTypes wrong kind: 7b0a83d9
+rivers water: bc0aedfb
+rivers water wrong kind: c4a6ed10
 
-wave base: 81bec777
-wave autoImpulseInterval: 5e71be5d
-wave autoImpulseInterval wrong kind: 13d72096
-wave dampingPct: c0336b3a
-wave dampingPct wrong kind: 13d72096
-wave displacement: f269a66e
-wave displacement wrong kind: 93cbea61
-wave impulseStrength: 8f14f12d
-wave impulseStrength wrong kind: 13d72096
-wave mode: 60a64ce7
-wave mode wrong kind: 302d38c9
-wave spawnStep: a5df52bf
-wave spawnStep wrong kind: 13d72096
-wave tensionPct: fcfb9c6c
-wave tensionPct wrong kind: 13d72096
-wave triggerTypes: 02ee36e3
-wave triggerTypes wrong kind: 1ee2fabd
-wave velocity: 3eec6a6d
-wave velocity wrong kind: b2fe4b48
+wave base: 97d8b687
+wave autoImpulseInterval: 73e47583
+wave autoImpulseInterval wrong kind: b296152e
+wave dampingPct: a49fb0ce
+wave dampingPct wrong kind: b296152e
+wave displacement: a9edc001
+wave displacement wrong kind: b36f1c5d
+wave impulseStrength: 893d8f88
+wave impulseStrength wrong kind: b296152e
+wave mode: fa93ff23
+wave mode wrong kind: 32f45afc
+wave spawnStep: 8201b015
+wave spawnStep wrong kind: b296152e
+wave tensionPct: 2926a60b
+wave tensionPct wrong kind: b296152e
+wave triggerTypes: a6912628
+wave triggerTypes wrong kind: 31f94156
+wave velocity: 5f8ba3d9
+wave velocity wrong kind: 674752f4
 
 cracks base: 096f8e7a
 cracks branchPct: f9eaca03
@@ -674,35 +674,35 @@ dla spawnStep wrong kind: ef92e187
 dla triggerTypes: 07eeedf0
 dla triggerTypes wrong kind: ef8c2311
 
-physarum base: a18e774f
-physarum activeCount: 1bd6d7e5
-physarum activeCount wrong kind: 0cbd0f14
-physarum agentCount: e4de551f
-physarum agentCount wrong kind: 0cbd0f14
-physarum depositAmount: 7c74937e
-physarum depositAmount wrong kind: 0cbd0f14
-physarum evaporationPct: e272245e
-physarum evaporationPct wrong kind: 0cbd0f14
-physarum food: b27afd74
-physarum food wrong kind: a12e6836
-physarum foodPattern: 9ae693ba
-physarum foodPattern wrong kind: 0cbd0f14
-physarum heading: 6172f84c
-physarum heading wrong kind: d212ad20
-physarum mode: 380edad6
-physarum mode wrong kind: b10dc573
-physarum senseDistance: 9ad902a6
-physarum senseDistance wrong kind: 0cbd0f14
-physarum trail: 047b2fb2
-physarum trail wrong kind: e8dc961d
-physarum triggerTypes: 9d78b57f
-physarum triggerTypes wrong kind: ace27c37
-physarum turnBiasPct: 18dc5482
-physarum turnBiasPct wrong kind: 0cbd0f14
-physarum x: 8fa1e550
-physarum x wrong kind: 5a5da4f3
-physarum y: 56cc44e5
-physarum y wrong kind: 5419747c
+physarum base: 6bd504e9
+physarum activeCount: a590fa4f
+physarum activeCount wrong kind: 51c1378c
+physarum agentCount: 4a7e300b
+physarum agentCount wrong kind: 51c1378c
+physarum depositAmount: 6535a3c1
+physarum depositAmount wrong kind: 51c1378c
+physarum evaporationPct: 337a5f0d
+physarum evaporationPct wrong kind: 51c1378c
+physarum food: dfbdcff9
+physarum food wrong kind: 23a2aabf
+physarum foodPattern: a0e81c10
+physarum foodPattern wrong kind: 51c1378c
+physarum heading: cffe6248
+physarum heading wrong kind: 15ee65b5
+physarum mode: c21e4879
+physarum mode wrong kind: 3ffe2ccc
+physarum senseDistance: 4122c66b
+physarum senseDistance wrong kind: 51c1378c
+physarum trail: 3b77ce77
+physarum trail wrong kind: c2db0d29
+physarum triggerTypes: ce88ed29
+physarum triggerTypes wrong kind: 05be9c12
+physarum turnBiasPct: 96295c1c
+physarum turnBiasPct wrong kind: 51c1378c
+physarum x: e0a6c57b
+physarum x wrong kind: f3de4ec3
+physarum y: 9a5059a0
+physarum y wrong kind: 491dfdc2
 
 vines base: d1831703
 vines ages: 0acc827c

@@ -121,13 +121,6 @@ fn unpaired_activates(
             stop_or_turn_scan(&mut engine, roll);
             dark_steps = [None; TILE_COUNT];
         }
-        if taps && roll % 5 < 3 {
-            // The layer's own step, over a world that stands still.
-            let result = engine.play_step(None, |_| true);
-            for intent in result.event_intents.iter().flatten() {
-                track(&mut dark_steps, intent.x, intent.y, intent.kind);
-            }
-        }
         engine.set_heard(roll.to_le_bytes().map(|value| value / 2));
         let result = engine.tick();
         for intent in result.event_intents.iter().flatten() {
@@ -186,9 +179,9 @@ const HOLDING_PLAYERS: &[&str] = &[
 
 /// Steps of one run, with a random tap or action before some, whose Off came with no On of its
 /// tile left to end, live keys included, or, where `holds`, whose On came at a step while one
-/// sounded. A live key strikes its tile whether or not it sounds. With `still`, the layer plays a
-/// step of its own, over a world that stands still, between some inputs and the next step.
-fn unmatched_notes(behavior: NativeBehavior, seed: u64, holds: bool, still: bool) -> Vec<String> {
+/// sounded. A live key strikes its tile whether or not it sounds. With `stops`, the transport stops
+/// or Scan turns on and off again between some inputs and the next step.
+fn unmatched_notes(behavior: NativeBehavior, seed: u64, holds: bool, stops: bool) -> Vec<String> {
     let mut engine = engine(behavior, seed);
     let mut roll = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
     let mut sounding = [0; TILE_COUNT];
@@ -223,21 +216,18 @@ fn unmatched_notes(behavior: NativeBehavior, seed: u64, holds: bool, still: bool
                 }
             }
         }
-        if still && roll % 5 == 4 {
+        if stops && roll % 5 == 4 {
             stop_or_turn_scan(&mut engine, roll);
             sounding = [0; TILE_COUNT];
         }
-        let standing = (still && roll % 5 < 3).then(|| engine.play_step(None, |_| true));
-        for result in standing.into_iter().chain([engine.tick()]) {
-            for intent in result.event_intents.iter().flatten() {
-                follow(
-                    &mut sounding,
-                    step,
-                    intent.y * GRID_WIDTH + intent.x,
-                    intent.kind,
-                    false,
-                );
-            }
+        for intent in engine.tick().event_intents.iter().flatten() {
+            follow(
+                &mut sounding,
+                step,
+                intent.y * GRID_WIDTH + intent.x,
+                intent.kind,
+                false,
+            );
         }
     }
     unmatched
@@ -247,11 +237,11 @@ fn unmatched_notes(behavior: NativeBehavior, seed: u64, holds: bool, still: bool
 fn no_behavior_sends_an_off_without_its_on_and_holding_players_no_second_on() {
     for id in list_native_behavior_ids() {
         let behavior = get_native_behavior(id).unwrap();
-        for (seed, still) in (0..SEEDS).flat_map(|seed| [(seed, false), (seed, true)]) {
-            let unmatched = unmatched_notes(behavior, seed, HOLDING_PLAYERS.contains(id), still);
+        for (seed, stops) in (0..SEEDS).flat_map(|seed| [(seed, false), (seed, true)]) {
+            let unmatched = unmatched_notes(behavior, seed, HOLDING_PLAYERS.contains(id), stops);
             assert!(
                 unmatched.is_empty(),
-                "{id} seed {seed}, still {still}: {unmatched:?}"
+                "{id} seed {seed}, stops {stops}: {unmatched:?}"
             );
         }
     }

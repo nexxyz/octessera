@@ -59,7 +59,6 @@ impl BehaviorWorld for RiversState {
         input: DeviceInput,
         _: &mut BehaviorContext,
     ) -> RiversState {
-        let lit_before = lit(&state.water);
         let prev = state.water.clone();
         let mut forced = Vec::new();
         match input {
@@ -87,11 +86,10 @@ impl BehaviorWorld for RiversState {
             _ => return state,
         }
         state.trigger_types = triggers(&prev, &state.water, &forced);
-        state.played.note_input(&lit_before);
         state
     }
 
-    fn on_tick(mut state: RiversState, _: &mut BehaviorContext) -> RiversState {
+    fn on_tick(mut state: RiversState, context: &mut BehaviorContext) -> RiversState {
         let lit_start = lit(&state.water);
         let ph = state.height.clone();
         let pw = state.water.clone();
@@ -154,14 +152,13 @@ impl BehaviorWorld for RiversState {
         state.tick_counter = state.tick_counter.wrapping_add(1);
         state.trigger_types = triggers(&pw, &state.water, &forced);
         let lit_next = lit(&state.water);
+        state.played.pair(
+            &mut state.trigger_types,
+            context.before_inputs.as_deref(),
+            &lit_start,
+            &lit_next,
+        );
         state
-            .played
-            .pair(&mut state.trigger_types, &lit_start, &lit_next);
-        state
-    }
-
-    fn settle_inputs(state: &mut RiversState, lit: &[bool], played: bool) {
-        state.played.settle_inputs(lit, played);
     }
 
     fn render_model(s: &RiversState) -> BehaviorRenderModel {
@@ -203,12 +200,10 @@ impl BehaviorWorld for RiversState {
     }
 
     fn clear_grid(state: &mut Self) {
-        let lit_before = lit(&state.water);
         let previous = state.water.clone();
         state.water.fill(0);
         state.sediment.fill(0);
         state.trigger_types = triggers(&previous, &state.water, &[]);
-        state.played.note_input(&lit_before);
     }
 
     fn reset_transport_phase(state: &mut Self) {

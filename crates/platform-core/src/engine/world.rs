@@ -4,7 +4,7 @@
 use crate::behavior::{BehaviorContext, BehaviorRenderModel, DeviceInput, HeardForm, StepPhase};
 use crate::behavior_random::{LayerRandom, RandomSeed};
 use crate::behaviors::{step_events, NativeBehavior, NativeBehaviorState};
-use crate::layer_tiles::{InputTiles, TileChange, TileEvent};
+use crate::layer_tiles::{InputTiles, StepTiles, TileChange};
 use crate::step_cycle::same_step;
 use crate::GRID_WIDTH;
 use serde_json::Value;
@@ -15,6 +15,8 @@ pub(super) struct LayerWorld {
     random: LayerRandom,
     step_phase: StepPhase,
     heard: [u8; GRID_WIDTH],
+    /// See `BehaviorContext::before_inputs`.
+    before_inputs: Option<Vec<bool>>,
 }
 
 impl LayerWorld {
@@ -47,6 +49,7 @@ impl LayerWorld {
             random,
             step_phase: StepPhase::Stopped,
             heard: behavior.hears().map_or([0; GRID_WIDTH], HeardForm::silence),
+            before_inputs: None,
         })
     }
 
@@ -66,35 +69,18 @@ impl LayerWorld {
         self.state.render_model()
     }
 
-    /// The tiles as they are, which say nothing of their own when the world has not `moved`.
-    pub(super) fn standing_tiles(&self, moved: bool) -> BehaviorRenderModel {
-        let mut model = self.model();
-        if !moved {
-            model.trigger_types = None;
-        }
-        model
-    }
-
-    /// What the behavior says of the step that led to the tiles `now`; see `step_events`.
-    pub(super) fn step_events(
+    /// What the behavior says of the step that led from the tiles `before` to `now`.
+    pub(super) fn step_tiles(
         &self,
-        moved_from: Option<&BehaviorRenderModel>,
+        before: BehaviorRenderModel,
         now: &BehaviorRenderModel,
-        heard: Option<&[bool]>,
-    ) -> Vec<TileEvent> {
-        let before = moved_from.unwrap_or(now);
-        step_events(&before.tiles, now, heard, self.behavior.lit_tile())
-    }
-
-    /// The layer played what inputs changed up to the tiles `lit` now; see `BehaviorWorld`.
-    pub(super) fn inputs_played(&mut self, lit: &[bool]) {
-        self.state.settle_inputs(lit, true);
-    }
-
-    /// The layer dropped what inputs changed since the last step; see `BehaviorWorld`.
-    pub(super) fn inputs_dropped(&mut self) {
-        let now = self.state.render_model();
-        self.state.settle_inputs(&now.tiles, false);
+    ) -> StepTiles {
+        let lit_tile = self.behavior.lit_tile();
+        StepTiles {
+            events: step_events(&before.tiles, now, lit_tile),
+            before: before.tiles,
+            lit_tile,
+        }
     }
 
     /// Steps the behavior, which plays nothing by itself.
@@ -102,11 +88,14 @@ impl LayerWorld {
         let state = self.state.clone();
         let mut context = BehaviorContext::new();
         context.heard = self.heard;
+        context.before_inputs = self.before_inputs.take();
         self.state = self.random.scope(|| state.on_tick(&mut context));
     }
 
     pub(super) fn input(&mut self, input: DeviceInput, press_intensity: Option<u8>) -> InputTiles {
         let before = self.model();
+        self.before_inputs
+            .get_or_insert_with(|| before.tiles.clone());
         let grid_tile = match input {
             DeviceInput::GridPress { x, y } => Some((x, y, true)),
             DeviceInput::GridRelease { x, y } => Some((x, y, false)),
@@ -195,7 +184,13 @@ impl LayerWorld {
         self.state.end_recorded_presses(phase);
     }
 
+    /// What inputs changed since the last step is nothing for the next one to say.
+    pub(super) fn forget_inputs(&mut self) {
+        self.before_inputs = None;
+    }
+
     pub(super) fn start_over(&mut self) {
+        self.forget_inputs();
         let state = &mut self.state;
         self.random.scope(|| state.reset_transport_phase());
     }
