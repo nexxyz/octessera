@@ -313,7 +313,9 @@ Aux mappings modal:
   config or patch load and across a clock restart (the clock gone for a moment), where the first
   full beat after the restart is read like a bar: it sets the tempo when it is more than 1% off,
   and a nearer one waits for the next reading to agree, as below. Leaving external sync forgets it, so switching back
-  starts from the set BPM until the first beat is timed again. A bar's reading moves the measured
+  starts from the set BPM until the first beat is timed again. Leaving external sync also ends a
+  wait for the first clock, so the song starts on the next internal pulse, and drops an armed
+  resync. A bar's reading moves the measured
   tempo at once when it is more than 1% off it, a nearer one only once the reading before is off
   it by more than 0.25% to the same side, so clock jitter, one outlier bar, or one late clock that
   reads a bar slow and the next fast, leaves the tempo alone. Clocks that arrive together in one

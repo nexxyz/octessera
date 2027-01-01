@@ -288,3 +288,37 @@ fn a_step_by_hand_in_a_pause_leaves_the_next_step_its_time() {
     clocks(&mut runner, 1);
     assert_ne!(place(&runner, SCAN).1, by_hand);
 }
+
+/// Sync picked internal while Play waits for a first clock: the song runs on the internal clock, a
+/// press waits for its bar again, and nothing is left waiting for an external clock.
+#[test]
+fn sync_going_internal_ends_the_wait_for_the_first_clock() {
+    let mut runner = external();
+    press_play(&mut runner);
+    held(&mut runner, "button_shift", play_key);
+    assert!(runner.transport.awaiting_external_downbeat && runner.transport.pending_resync);
+    runner.catch_up_menu();
+    set_menu_enum(&mut runner, "midiSyncMode", "internal");
+    assert_eq!(runner.transport.sync_source, SyncSource::Internal);
+    let pulse = runner.launch_pulse(PATTERN, LayerClock::Behavior);
+    assert_eq!(pulse, 0, "the downbeat is still to come");
+
+    let mut played = playing();
+    for pulse in 1..=40 {
+        for runner in [&mut runner, &mut played] {
+            let step = HostMessage::TransportPulseStep {
+                pulses: 1,
+                source: SyncSource::Internal,
+                at_ppqn_pulse: None,
+                request_snapshot: Some(false),
+            };
+            runner.send(step).unwrap();
+        }
+        for layer in LAYERS {
+            assert_eq!(place(&runner, layer), place(&played, layer), "{pulse}");
+        }
+    }
+    tap(&mut runner, RestartLayer, PATTERN);
+    assert!(waits(&runner, PATTERN), "a press waits for the bar");
+    assert!(!runner.transport.pending_resync);
+}

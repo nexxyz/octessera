@@ -215,14 +215,15 @@ impl NativeRunner {
             && !self.transport.awaiting_external_downbeat
     }
 
-    /// The swung pulse a press of now on part `clock` of layer `index` lands on.
+    /// The swung pulse a press of now on part `clock` of layer `index` lands on: the downbeat, as long
+    /// as that is still to come.
     pub(super) fn launch_pulse(&self, index: usize, clock: LayerClock) -> u64 {
         let length = match self.launch_at {
             LaunchAt::Step => u64::from(self.step_pulses(index, clock)),
             LaunchAt::Beat => BEAT_PULSES,
             LaunchAt::Bar => BAR_PULSES,
         };
-        (self.transport.swung_ppqn_pulse / length + 1) * length
+        self.transport.unplayed_pulse.next_multiple_of(length)
     }
 
     /// A press of `action` on layer `index`, or with `all` on every layer it applies to, which the
