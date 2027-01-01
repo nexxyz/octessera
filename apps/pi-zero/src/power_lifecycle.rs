@@ -28,7 +28,6 @@ pub(crate) fn process_exit_code() -> std::process::ExitCode {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum PowerLifecyclePhase {
     RecoverySave,
-    Safety,
     PowerSubmit,
 }
 
@@ -41,7 +40,7 @@ pub(crate) struct PowerLifecycleFailure {
 
 impl PowerLifecycleFailure {
     /// Only a failed recovery save leaves everything running; past it the lifecycle has begun to
-    /// silence the instrument.
+    /// silence the instrument and always sends the power command.
     pub(crate) fn ends_run(&self) -> bool {
         self.phase != PowerLifecyclePhase::RecoverySave
     }
@@ -79,28 +78,18 @@ pub(crate) fn run_power_lifecycle(
     callbacks
         .save_recovery()
         .map_err(failed(PowerLifecyclePhase::RecoverySave))?;
-    let panic_error = callbacks.panic_external_midi().err();
-    let silence_error = callbacks.silence_internal_audio().err();
-    safety_error(panic_error, silence_error)
-        .map_or(Ok(()), Err)
-        .map_err(failed(PowerLifecyclePhase::Safety))?;
+    if let Err(error) = callbacks.panic_external_midi() {
+        eprintln!("pi {action:?} goes on without its MIDI panic: {error}");
+    }
+    if let Err(error) = callbacks.silence_internal_audio() {
+        eprintln!("pi {action:?} goes on without silencing the sound: {error}");
+    }
     if let Err(error) = callbacks.acknowledge_terminal(action) {
         eprintln!("pi {action:?} goes on without its last picture: {error}");
     }
     callbacks
         .submit_power(action)
         .map_err(failed(PowerLifecyclePhase::PowerSubmit))
-}
-
-fn safety_error(panic_error: Option<String>, silence_error: Option<String>) -> Option<String> {
-    match (panic_error, silence_error) {
-        (None, None) => None,
-        (Some(panic), None) => Some(format!("external MIDI panic failed: {panic}")),
-        (None, Some(silence)) => Some(format!("internal audio silence failed: {silence}")),
-        (Some(panic), Some(silence)) => Some(format!(
-            "external MIDI panic failed: {panic}; internal audio silence failed: {silence}"
-        )),
-    }
 }
 
 #[cfg(test)]
@@ -168,47 +157,39 @@ mod tests {
     }
 
     #[test]
-    fn a_failed_last_picture_still_sends_the_power_command_once() {
+    fn a_failed_panic_silence_or_last_picture_still_sends_the_power_command_once() {
         for action in [
             PowerAction::Reboot,
             PowerAction::Shutdown,
             PowerAction::RestartApp,
         ] {
             let mut callbacks = TraceCallbacks {
+                panic_error: Some("midi"),
+                silence_error: Some("silence"),
                 terminal_error: Some("terminal"),
                 ..TraceCallbacks::default()
             };
             assert_eq!(run_power_lifecycle(action, &mut callbacks), Ok(()));
-            assert_eq!(callbacks.events[3..], ["terminal-ack", "power-submit"]);
+            assert_eq!(
+                callbacks.events,
+                [
+                    "save",
+                    "midi-panic",
+                    "internal-silence",
+                    "terminal-ack",
+                    "power-submit"
+                ]
+            );
         }
     }
 
     #[test]
-    fn safety_attempts_both_operations_when_panic_fails() {
-        let mut callbacks = TraceCallbacks {
-            panic_error: Some("midi"),
-            ..TraceCallbacks::default()
-        };
-        let failure = run_power_lifecycle(PowerAction::Reboot, &mut callbacks).unwrap_err();
-        assert_eq!(failure.phase, PowerLifecyclePhase::Safety);
-        assert_eq!(callbacks.events, ["save", "midi-panic", "internal-silence"]);
-        assert!(failure.ends_run());
-    }
-
-    #[test]
-    fn every_failed_phase_prevents_later_phases() {
+    fn only_a_failed_recovery_save_prevents_the_power_command() {
         for (phase, callbacks) in [
             (
                 PowerLifecyclePhase::RecoverySave,
                 TraceCallbacks {
                     save_error: Some("save"),
-                    ..TraceCallbacks::default()
-                },
-            ),
-            (
-                PowerLifecyclePhase::Safety,
-                TraceCallbacks {
-                    silence_error: Some("silence"),
                     ..TraceCallbacks::default()
                 },
             ),
@@ -227,10 +208,6 @@ mod tests {
                 PowerLifecyclePhase::RecoverySave => {
                     assert_eq!(callbacks.events, ["save"]);
                     assert!(!failure.ends_run());
-                }
-                PowerLifecyclePhase::Safety => {
-                    assert_eq!(callbacks.events, ["save", "midi-panic", "internal-silence"]);
-                    assert!(failure.ends_run());
                 }
                 PowerLifecyclePhase::PowerSubmit => {
                     assert_eq!(

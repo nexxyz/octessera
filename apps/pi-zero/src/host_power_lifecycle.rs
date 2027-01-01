@@ -1,7 +1,7 @@
 //! The ordinary reboot/shutdown lifecycle on the shared host: save, silence,
-//! show the terminal frame, then hand the board its power command, which a late or
-//! failed frame does not stop. It writes the
-//! pending autosave first, as a termination signal does before the app exits.
+//! show the terminal frame, then hand the board its power command, which a failed
+//! silence and a late or failed frame do not stop. It writes the pending autosave
+//! first, as a termination signal does before the app exits.
 
 use crate::host_adapter::PiHostAdapter;
 use crate::power_lifecycle::{
@@ -186,12 +186,9 @@ mod tests {
         assert!(!power_lifecycle_ends_run(&failed(
             PowerLifecyclePhase::RecoverySave
         )));
-        for phase in [
-            PowerLifecyclePhase::Safety,
-            PowerLifecyclePhase::PowerSubmit,
-        ] {
-            assert!(power_lifecycle_ends_run(&failed(phase)));
-        }
+        assert!(power_lifecycle_ends_run(&failed(
+            PowerLifecyclePhase::PowerSubmit
+        )));
         assert!(power_lifecycle_ends_run(&Ok(())));
     }
 }
