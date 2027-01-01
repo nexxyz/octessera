@@ -3,7 +3,7 @@ use playback_runtime::{NativeRunnerConfig, RuntimeConfig, RuntimeTransportState}
 use serde_json::{json, Value};
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 fn fixture() -> (PlaybackRuntime, NativeRunner, PiHostAdapter, PathBuf) {
     let root = crate::test_temp_dir::unique_temp_path("octessera-pi-playing-legacy-autosave");
@@ -96,8 +96,11 @@ fn save_due_default(
     adapter: &mut PiHostAdapter,
     path: &std::path::Path,
     expected: &Value,
+    due_at: Instant,
 ) {
-    handle_deferred_host_work(playback, runner, adapter).unwrap();
+    assert!(adapter
+        .flush_native_persistence_at(playback, runner, due_at, false)
+        .is_empty());
     crate::pi_store_test_support::wait_for_store_worker(&adapter.core.platform_service);
     handle_deferred_host_work(playback, runner, adapter).unwrap();
     assert_eq!(read_default(path), Some(expected.clone()));
@@ -117,7 +120,9 @@ fn stopped_edit_survives_play_transition_and_native_save_completes() {
         json!({"type":"encoder_turn","id":"aux1","delta":-1}),
     );
     std::thread::sleep(Duration::from_millis(160));
+    let observed_from = Instant::now();
     handle_deferred_host_work(&mut playback, &mut runner, &mut adapter).unwrap();
+    let observed_by = Instant::now();
     let stopped_edit_payload = runner
         .capture_config_snapshot()
         .into_local_patch_payload()
@@ -144,11 +149,14 @@ fn stopped_edit_survives_play_transition_and_native_save_completes() {
         playback.last_status().unwrap().transport,
         RuntimeTransportState::Playing
     );
-    handle_deferred_host_work(&mut playback, &mut runner, &mut adapter).unwrap();
+    let too_early = observed_from + Duration::from_millis(1_999);
+    assert!(adapter
+        .flush_native_persistence_at(&mut playback, &mut runner, too_early, false)
+        .is_empty());
+    crate::pi_store_test_support::wait_for_store_worker(&adapter.core.platform_service);
     let default_path = root.join("store/default.patch.json");
     assert!(!default_path.exists());
 
-    std::thread::sleep(Duration::from_millis(2_100));
     let playing_payload = runner
         .capture_config_snapshot()
         .into_local_patch_payload()
@@ -159,6 +167,7 @@ fn stopped_edit_survives_play_transition_and_native_save_completes() {
         &mut adapter,
         &default_path,
         &playing_payload,
+        observed_by + Duration::from_secs(2),
     );
     assert_eq!(
         without_worlds(read_default(&default_path).unwrap()),

@@ -49,6 +49,7 @@ fn stopped_aux_edit_keeps_autosave_deadline_across_play_and_reloads() {
         &mut fixture.host,
     )
     .unwrap();
+    let observed_by = Instant::now();
     for pressed in [true, false] {
         crate::runtime_dispatch::dispatch(
             &mut fixture.playback,
@@ -58,34 +59,32 @@ fn stopped_aux_edit_keeps_autosave_deadline_across_play_and_reloads() {
         )
         .unwrap();
     }
-    std::thread::sleep(Duration::from_millis(1_800));
-    crate::runtime_dispatch::handle_deferred_host_work(
-        &mut fixture.playback,
-        &mut fixture.runner,
-        &mut fixture.host,
-    )
-    .unwrap();
+    assert!(fixture
+        .host
+        .flush_native_persistence_at(
+            &mut fixture.playback,
+            &mut fixture.runner,
+            eligible_at + Duration::from_millis(1_999),
+            false,
+        )
+        .is_empty());
+    crate::pi_store_test_support::wait_for_store_worker(&fixture.host.core.platform_service);
     assert_eq!(
         crate::platform_service::load_json(&patch_path)
             .unwrap()
             .as_ref(),
         Some(&original_patch)
     );
-    let deadline = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
-    while Instant::now() < deadline
-        && crate::platform_service::load_json(&patch_path)
-            .unwrap()
-            .as_ref()
-            == Some(&original_patch)
-    {
-        crate::runtime_dispatch::handle_deferred_host_work(
+    assert!(fixture
+        .host
+        .flush_native_persistence_at(
             &mut fixture.playback,
             &mut fixture.runner,
-            &mut fixture.host,
+            observed_by + Duration::from_secs(2),
+            false,
         )
-        .unwrap();
-        std::thread::sleep(Duration::from_millis(2));
-    }
+        .is_empty());
+    crate::pi_store_test_support::wait_for_store_worker(&fixture.host.core.platform_service);
     assert_ne!(
         crate::platform_service::load_json(&patch_path)
             .unwrap()
