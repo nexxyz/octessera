@@ -110,10 +110,10 @@ impl NativeRunner {
             }
             return self.messages_with_layer_input_result(layer_index, result);
         }
-        let toast_before = self.display.toast_expires_at;
+        let toast_before = self.toast_mark();
         let confirm_before = self.display.confirm_dialog.is_some();
         let effect = self.execute_menu_action(action)?;
-        let answered = self.display.toast_expires_at != toast_before
+        let answered = self.toast_mark() != toast_before
             || (!confirm_before && self.display.confirm_dialog.is_some());
         if !answered {
             self.show_toast(toast);

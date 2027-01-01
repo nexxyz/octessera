@@ -57,7 +57,6 @@ pub(crate) fn entering_group_does_not_apply_group_side_effects() {
 #[test]
 pub(crate) fn transport_pulse_snapshot_is_explicit() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.test_set_display_time(Instant::now());
     let _ = runner.messages_with_snapshot().unwrap();
 
     let without_snapshot = runner
@@ -91,7 +90,8 @@ pub(crate) fn transport_pulse_snapshot_clears_startup_splash_after_timeout() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.display.oled_mode = NativeOledMode::Splash;
     runner.display.oled_splash_text = super::OLED_STARTUP_SPLASH_KEY.into();
-    runner.display.oled_splash_until = Some(Instant::now() - Duration::from_millis(1));
+    runner.display.oled_splash_until =
+        Some(runner.display.transients.now() - Duration::from_millis(1));
 
     let messages = runner
         .send(HostMessage::TransportPulseStep {

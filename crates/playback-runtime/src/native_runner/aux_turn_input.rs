@@ -91,7 +91,7 @@ impl NativeRunner {
     }
 
     /// Which toast is up: every `show_toast` sets a fresh expiry.
-    fn toast_mark(&self) -> (Option<std::time::Instant>, Option<String>) {
+    pub(super) fn toast_mark(&self) -> (Option<std::time::Instant>, Option<String>) {
         let message = self
             .display
             .toast

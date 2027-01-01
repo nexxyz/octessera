@@ -88,7 +88,7 @@ impl DisplayTransients {
             snapshot_pending: false,
             generation: 0,
             #[cfg(any(test, feature = "test-support"))]
-            test_now: None,
+            test_now: cfg!(test).then_some(now),
         }
     }
 
@@ -277,11 +277,6 @@ impl DisplayTransients {
         self.snapshot_pending
     }
 
-    #[cfg(test)]
-    pub(super) fn has_test_now_override(&self) -> bool {
-        self.test_now.is_some()
-    }
-
     pub(super) fn presentation(&self, now: Instant) -> DisplayTransientPresentation {
         DisplayTransientPresentation {
             event_dot_level: self
@@ -444,13 +439,6 @@ mod tests {
             levels.push(transients.presentation(at).event_dot_level);
         }
         assert_eq!(levels, [3, 2, 1, 0]);
-    }
-
-    #[test]
-    fn fresh_display_transients_have_no_test_clock_override() {
-        let transients = DisplayTransients::new(Instant::now());
-
-        assert!(!transients.has_test_now_override());
     }
 
     #[test]

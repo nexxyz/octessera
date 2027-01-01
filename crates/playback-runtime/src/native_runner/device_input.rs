@@ -1,5 +1,4 @@
 use crate::protocol::{RunnerMessage, RuntimePlatformEffect};
-use std::time::Instant;
 
 use super::algorithm::DueSteps;
 use super::{DeviceInput, NativeRunner, RuntimeTransportState, SyncSource};
@@ -19,7 +18,7 @@ impl NativeRunner {
             || self.display.ui.shift_held
             || self.display.ui.combined_modifier_held;
         if modifier_held && !was_modifier_held {
-            self.display.modifier_hint_started_at = Some(Instant::now());
+            self.display.modifier_hint_started_at = Some(self.display.transients.now());
         } else if !modifier_held {
             self.display.modifier_hint_started_at = None;
         }

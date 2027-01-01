@@ -422,12 +422,14 @@ fn view_at_boot_ends_the_startup_splash_in_the_stopped_view() {
     booted.apply_config_payload(payload).unwrap();
     assert!(booted.display.ui.perf_view_at_boot);
     assert_eq!(booted.menu.value_for_key("perfViewAtBoot").unwrap(), "true");
-    booted.display.oled_splash_until = Some(Instant::now() + Duration::from_secs(1));
+    booted.display.oled_splash_until =
+        Some(booted.display.transients.now() + Duration::from_secs(1));
     let messages = booted.messages_with_snapshot().unwrap();
     assert_eq!(snapshot_from(&messages)["display"]["splash"], "startup");
     assert!(!booted.shows_performance_view());
 
-    booted.display.oled_splash_until = Some(Instant::now() - Duration::from_millis(1));
+    booted.display.oled_splash_until =
+        Some(booted.display.transients.now() - Duration::from_millis(1));
     let display = snapshot_from(&booted.messages_with_snapshot().unwrap())["display"].clone();
     assert_eq!(display["splash"], "");
     assert_eq!(display["toast"], "Help: Sh+Fn+Main");
@@ -440,7 +442,8 @@ fn view_at_boot_ends_the_startup_splash_in_the_stopped_view() {
     );
 
     let (mut plain, _) = view_runner();
-    plain.display.oled_splash_until = Some(Instant::now() - Duration::from_millis(1));
+    plain.display.oled_splash_until =
+        Some(plain.display.transients.now() - Duration::from_millis(1));
     plain.display.oled_mode = NativeOledMode::Splash;
     plain.display.oled_splash_text = OLED_STARTUP_SPLASH_KEY.into();
     let _ = plain.messages_with_snapshot().unwrap();

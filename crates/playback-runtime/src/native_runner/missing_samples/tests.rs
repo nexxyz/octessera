@@ -1,7 +1,7 @@
 use super::super::{InstrumentType, NativeRunnerConfig, NativeSampleAvailability};
 use super::*;
 use crate::{CoreRunner, HostMessage, RunnerMessage, RuntimeAudioCommand, RuntimeStoreResult};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 fn runner_with_two_samples() -> NativeRunner {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
@@ -221,12 +221,14 @@ fn shown(runner: &mut NativeRunner) -> serde_json::Value {
 #[test]
 fn a_repair_reported_at_boot_pops_up_after_the_splash_until_pressed_away() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.display.oled_splash_until = Some(Instant::now() + Duration::from_secs(5));
+    runner.display.oled_splash_until =
+        Some(runner.display.transients.now() + Duration::from_secs(5));
     assert_eq!(shown(&mut runner)["display"]["splash"], "startup");
     report_repaired(&mut runner);
     assert_eq!(press_main(&mut runner)["display"]["splash"], "startup");
 
-    runner.display.oled_splash_until = Some(Instant::now() - Duration::from_millis(1));
+    runner.display.oled_splash_until =
+        Some(runner.display.transients.now() - Duration::from_millis(1));
     let snapshot = shown(&mut runner);
     assert_eq!(snapshot["display"]["splash"], "");
     assert_eq!(snapshot["display"]["title"], "SD card repaired");

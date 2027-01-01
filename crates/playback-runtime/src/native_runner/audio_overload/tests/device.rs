@@ -23,7 +23,8 @@ pub(super) struct Device {
 impl Device {
     pub(super) fn new(config: NativeRunnerConfig) -> Self {
         let mut runner = NativeRunner::new(config).unwrap();
-        runner.display.oled_splash_until = Some(Instant::now() - Duration::from_millis(1));
+        runner.display.oled_splash_until =
+            Some(runner.display.transients.now() - Duration::from_millis(1));
         Self {
             runtime: PlaybackRuntime::new(RuntimeConfig::default()),
             runner,

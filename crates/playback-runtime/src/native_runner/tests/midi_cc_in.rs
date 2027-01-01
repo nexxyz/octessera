@@ -94,7 +94,7 @@ fn back_or_the_timeout_cancels_learn() {
         Some(expires_at),
         "the timeout wakes the display"
     );
-    runner.midi_cc_learn.as_mut().unwrap().expires_at = Instant::now();
+    runner.test_set_display_time(expires_at);
     runner.messages_with_snapshot().unwrap();
     assert_eq!(toast(&runner), "Learn canceled");
     assert!(runner.midi_cc_learn.is_none());

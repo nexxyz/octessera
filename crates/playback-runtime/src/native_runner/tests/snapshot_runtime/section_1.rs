@@ -241,7 +241,7 @@ pub(crate) fn toasts_expire_after_timeout() {
         "Temporary toast"
     );
 
-    runner.age_toast_state_for_test(2500);
+    runner.test_advance_display_time(Duration::from_millis(2500));
     let _ = runner.messages_with_snapshot().unwrap();
 
     assert_eq!(runner.snapshot().unwrap()["display"]["toast"], "");
@@ -295,7 +295,7 @@ pub(crate) fn repeated_aux_turns_keep_the_toast_at_its_end_and_update_the_value(
     assert_ne!(current_value(&runner), value, "{second} {third}");
     assert!(third.ends_with(&current_value(&runner)), "{third}");
 
-    runner.age_toast_state_for_test(2500);
+    runner.test_advance_display_time(Duration::from_millis(2500));
     let _ = runner.messages_with_snapshot().unwrap();
     assert_eq!(runner.snapshot().unwrap()["display"]["toast"], "");
     let fresh = turn(&mut runner);

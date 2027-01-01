@@ -15,7 +15,7 @@ impl NativeRunner {
     }
 
     pub(in crate::native_runner) fn advance_toast_state(&mut self) {
-        let now = std::time::Instant::now();
+        let now = self.display.transients.now();
         self.expire_midi_cc_learn(now);
         if self.display.toast.is_none()
             && self.display.help_popup.is_none()
@@ -107,8 +107,9 @@ impl NativeRunner {
 
     pub(in crate::native_runner) fn show_toast(&mut self, message: impl Into<String>) {
         let message = message.into();
-        self.display.toast_expires_at =
-            Some(Instant::now() + toast_lifetime(&message, Duration::from_millis(1800)));
+        self.display.toast_expires_at = Some(
+            self.display.transients.now() + toast_lifetime(&message, Duration::from_millis(1800)),
+        );
         self.display.toast = Some(NativeToast {
             message,
             shown_at: self.display.transients.now(),
@@ -118,19 +119,14 @@ impl NativeRunner {
     pub(in crate::native_runner) fn show_saved_patch_feedback(&mut self) {
         self.display.auto_save_flash_serial = self.display.auto_save_flash_serial.wrapping_add(1);
         self.display.auto_save_flash_until =
-            Some(Instant::now() + Duration::from_millis(AUTO_SAVE_FLASH_MS));
+            Some(self.display.transients.now() + Duration::from_millis(AUTO_SAVE_FLASH_MS));
         self.show_toast("Patch saved");
     }
 
     pub(in crate::native_runner) fn auto_save_flash_active(&self) -> bool {
         self.display
             .auto_save_flash_until
-            .is_some_and(|flash_until| Instant::now() < flash_until)
-    }
-
-    #[cfg(test)]
-    pub(in crate::native_runner) fn expire_auto_save_flash_for_test(&mut self) {
-        self.display.auto_save_flash_until = Some(Instant::now() - Duration::from_millis(1));
+            .is_some_and(|flash_until| self.display.transients.now() < flash_until)
     }
 
     /// Repeated turns of the same Aux target keep the visible toast and only
@@ -140,7 +136,7 @@ impl NativeRunner {
         head: String,
         value: String,
     ) {
-        let now = Instant::now();
+        let now = self.display.transients.now();
         if self
             .display
             .held_turn_toast

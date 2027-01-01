@@ -123,7 +123,7 @@ mod tests {
                 });
             },
             |runner| {
-                runner.display.oled_splash_until = Some(Instant::now());
+                runner.display.oled_splash_until = Some(runner.display.transients.now());
             },
             |runner| runner.open_hardware_test(),
             |runner| {

@@ -33,7 +33,7 @@ fn clear_toast(runner: &mut NativeRunner) {
 
 fn hold_shift_past_the_hint_delay(runner: &mut NativeRunner) -> Option<String> {
     device_input(runner, json!({ "type": "button_shift", "pressed": true }));
-    std::thread::sleep(Duration::from_millis(1100));
+    runner.test_advance_display_time(Duration::from_millis(1100));
     runner.capture_display_scene().unwrap();
     runner
         .display

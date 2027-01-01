@@ -11,7 +11,7 @@ impl NativeRunner {
     }
 
     pub(super) fn record_display_interaction(&mut self) -> bool {
-        let now = Instant::now();
+        let now = self.display.transients.now();
         self.display.last_interaction_at = now;
         if self.display.oled_splash_text == OLED_STARTUP_SPLASH_KEY {
             return false;

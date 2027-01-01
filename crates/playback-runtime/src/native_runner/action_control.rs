@@ -223,7 +223,7 @@ impl NativeRunner {
         self.display.oled_mode = super::NativeOledMode::Splash;
         self.display.oled_splash_text = super::OLED_SHUTDOWN_SPLASH_KEY.into();
         self.display.oled_splash_until = Some(
-            std::time::Instant::now()
+            self.display.transients.now()
                 + std::time::Duration::from_millis(super::OLED_SHUTDOWN_SPLASH_FAILSAFE_MS),
         );
         self.show_toast(toast);

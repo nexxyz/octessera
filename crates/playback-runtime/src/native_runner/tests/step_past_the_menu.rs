@@ -23,7 +23,7 @@ fn work(runner: &NativeRunner) -> (usize, usize) {
 
 /// Whether the wait for the next pulse, which the boards ask between steps, ends for a frame.
 fn next_frame_due(runner: &NativeRunner) -> bool {
-    let now = std::time::Instant::now();
+    let now = runner.display.transients.now();
     let tick = std::time::Duration::from_millis(33);
     runner.next_timed_display_snapshot_deadline_after(Some(now));
     runner

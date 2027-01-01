@@ -182,7 +182,7 @@ pub(crate) fn save_default_result_lights_auto_save_indicator_and_toast_scrolls()
         "This is a very long toaster message that must scroll across the reserved status row",
     );
     let first = runner.snapshot().unwrap()["display"]["toast"].clone();
-    runner.age_toast_state_for_test(1_000);
+    runner.test_advance_display_time(Duration::from_millis(1_000));
     let second = runner.snapshot().unwrap()["display"]["toast"].clone();
     assert_ne!(first, second);
 }
@@ -210,7 +210,7 @@ pub(crate) fn save_default_flash_expires_by_time_not_snapshot_count() {
         "flash"
     );
 
-    runner.expire_auto_save_flash_for_test();
+    runner.test_advance_display_time(Duration::from_millis(AUTO_SAVE_FLASH_MS));
     let _ = runner.messages_without_snapshot().unwrap();
 
     let snapshot = runner.snapshot().unwrap();

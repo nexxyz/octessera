@@ -1,12 +1,12 @@
 use super::*;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 #[test]
 pub(crate) fn settings_leds_dimmed_after_dim_timer() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.skip_startup_splash();
     runner.display.ui.dim_timer_seconds = 1;
-    runner.display.last_interaction_at = Instant::now() - Duration::from_secs(1);
+    runner.display.last_interaction_at = runner.display.transients.now() - Duration::from_secs(1);
 
     assert_eq!(runner.snapshot().unwrap()["settings"]["ledsDimmed"], true);
 }
@@ -17,20 +17,22 @@ pub(crate) fn one_second_dim_and_two_second_sleep_trigger_on_snapshots() {
     runner.skip_startup_splash();
     runner.display.ui.dim_timer_seconds = 1;
     runner.display.ui.screen_sleep_seconds = 2;
-    runner.display.last_interaction_at = Instant::now() - Duration::from_millis(1500);
+    runner.display.last_interaction_at =
+        runner.display.transients.now() - Duration::from_millis(1500);
 
     let snapshot = snapshot_from(&runner.messages_with_snapshot().unwrap());
     assert_eq!(snapshot["settings"]["ledsDimmed"], true);
     assert_eq!(snapshot["display"]["splash"], "");
     assert_eq!(snapshot["display"]["off"], false);
 
-    runner.display.last_interaction_at = Instant::now() - Duration::from_secs(2);
+    runner.display.last_interaction_at = runner.display.transients.now() - Duration::from_secs(2);
     let snapshot = snapshot_from(&runner.messages_with_snapshot().unwrap());
     assert_eq!(snapshot["settings"]["ledsDimmed"], true);
     assert_eq!(snapshot["display"]["splash"], "sleep");
     assert_eq!(snapshot["display"]["off"], false);
 
-    runner.display.oled_splash_until = Some(Instant::now() - Duration::from_millis(1));
+    runner.display.oled_splash_until =
+        Some(runner.display.transients.now() - Duration::from_millis(1));
     let snapshot = snapshot_from(&runner.messages_with_snapshot().unwrap());
     assert_eq!(snapshot["display"]["off"], true);
 }
@@ -41,8 +43,7 @@ pub(crate) fn timed_display_deadline_tracks_dim_sleep_and_splash() {
     runner.skip_startup_splash();
     runner.display.ui.dim_timer_seconds = 1;
     runner.display.ui.screen_sleep_seconds = 2;
-    let interaction = Instant::now();
-    runner.display.last_interaction_at = interaction;
+    let interaction = runner.display.last_interaction_at;
 
     assert_eq!(
         runner.next_timed_display_snapshot_deadline(),
@@ -61,7 +62,7 @@ pub(crate) fn timed_display_deadline_tracks_dim_sleep_and_splash() {
         Some(interaction + Duration::from_secs(2))
     );
 
-    let splash_until = Instant::now() + Duration::from_millis(25);
+    let splash_until = runner.display.transients.now() + Duration::from_millis(25);
     runner.display.oled_mode = NativeOledMode::Splash;
     runner.display.oled_splash_until = Some(splash_until);
     assert_eq!(
@@ -76,7 +77,7 @@ pub(crate) fn input_resets_dim_and_oled_off_state() {
     runner.skip_startup_splash();
     runner.display.ui.dim_timer_seconds = 1;
     runner.display.oled_mode = NativeOledMode::Off;
-    runner.display.last_interaction_at = Instant::now() - Duration::from_secs(2);
+    runner.display.last_interaction_at = runner.display.transients.now() - Duration::from_secs(2);
     assert_eq!(runner.snapshot().unwrap()["settings"]["ledsDimmed"], true);
 
     let messages = runner
@@ -97,7 +98,7 @@ pub(crate) fn overdue_normal_display_input_does_not_trigger_sleep_toast() {
     runner.skip_startup_splash();
     runner.display.ui.screen_sleep_seconds = 1;
     runner.display.oled_mode = NativeOledMode::Normal;
-    runner.display.last_interaction_at = Instant::now() - Duration::from_secs(2);
+    runner.display.last_interaction_at = runner.display.transients.now() - Duration::from_secs(2);
 
     let messages = runner
         .send(HostMessage::DeviceInput {
@@ -117,12 +118,14 @@ pub(crate) fn overdue_normal_display_input_does_not_trigger_sleep_toast() {
 pub(crate) fn fresh_startup_timed_snapshots_reach_sleep_without_input() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.display.ui.screen_sleep_seconds = 1;
-    runner.display.oled_splash_until = Some(Instant::now() + Duration::from_secs(1));
+    runner.display.oled_splash_until =
+        Some(runner.display.transients.now() + Duration::from_secs(1));
 
     let messages = runner.messages_with_snapshot().unwrap();
     assert_eq!(snapshot_from(&messages)["display"]["splash"], "startup");
 
-    runner.display.oled_splash_until = Some(Instant::now() - Duration::from_millis(1));
+    runner.display.oled_splash_until =
+        Some(runner.display.transients.now() - Duration::from_millis(1));
     let messages = runner.messages_with_snapshot().unwrap();
     assert_eq!(snapshot_from(&messages)["display"]["splash"], "");
     assert_eq!(
@@ -130,7 +133,7 @@ pub(crate) fn fresh_startup_timed_snapshots_reach_sleep_without_input() {
         "Help: Sh+Fn+Main"
     );
 
-    runner.display.last_interaction_at = Instant::now() - Duration::from_secs(2);
+    runner.display.last_interaction_at = runner.display.transients.now() - Duration::from_secs(2);
     let messages = runner.messages_with_snapshot().unwrap();
     assert_eq!(snapshot_from(&messages)["display"]["splash"], "sleep");
     assert_eq!(
@@ -144,7 +147,7 @@ fn the_sleep_toast_lasts_as_long_as_the_sleep_splash() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.skip_startup_splash();
     runner.display.ui.screen_sleep_seconds = 1;
-    runner.display.last_interaction_at = Instant::now() - Duration::from_secs(2);
+    runner.display.last_interaction_at = runner.display.transients.now() - Duration::from_secs(2);
     let _ = runner.messages_with_snapshot().unwrap();
 
     runner.age_toast_state_for_test(20_000);
@@ -153,7 +156,7 @@ fn the_sleep_toast_lasts_as_long_as_the_sleep_splash() {
     assert_eq!(display["splash"], "sleep");
     assert_eq!(display["toast"], "Going to sleep");
 
-    runner.display.oled_splash_until = Some(Instant::now());
+    runner.display.oled_splash_until = Some(runner.display.transients.now());
     let shown = runner.messages_with_snapshot().unwrap();
     assert_eq!(snapshot_from(&shown)["display"]["off"], true);
     assert!(runner.display.toast.is_none());
@@ -163,8 +166,9 @@ fn the_sleep_toast_lasts_as_long_as_the_sleep_splash() {
 pub(crate) fn startup_splash_completion_resets_sleep_deadline() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.display.ui.screen_sleep_seconds = 1;
-    runner.display.last_interaction_at = Instant::now() - Duration::from_secs(2);
-    runner.display.oled_splash_until = Some(Instant::now() - Duration::from_millis(1));
+    runner.display.last_interaction_at = runner.display.transients.now() - Duration::from_secs(2);
+    runner.display.oled_splash_until =
+        Some(runner.display.transients.now() - Duration::from_millis(1));
 
     let messages = runner.messages_with_snapshot().unwrap();
     let display = &snapshot_from(&messages)["display"];
@@ -176,7 +180,7 @@ pub(crate) fn startup_splash_completion_resets_sleep_deadline() {
     assert_eq!(display["splash"], "");
     assert_eq!(display["off"], false);
 
-    runner.display.last_interaction_at = Instant::now() - Duration::from_secs(2);
+    runner.display.last_interaction_at = runner.display.transients.now() - Duration::from_secs(2);
     let messages = runner.messages_with_snapshot().unwrap();
     let display = &snapshot_from(&messages)["display"];
     assert_eq!(display["splash"], "sleep");
@@ -188,7 +192,7 @@ pub(crate) fn suppressed_input_wake_still_emits_display_snapshot() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.skip_startup_splash();
     runner.display.oled_mode = NativeOledMode::Off;
-    runner.display.last_interaction_at = Instant::now() - Duration::from_secs(2);
+    runner.display.last_interaction_at = runner.display.transients.now() - Duration::from_secs(2);
 
     let messages = runner
         .send(HostMessage::DeviceInput {
@@ -239,9 +243,7 @@ pub(crate) fn screen_sleep_zero_prevents_off_and_sleep() {
     runner.skip_startup_splash();
     runner.display.ui.screen_sleep_seconds = 0;
     runner.display.oled_mode = NativeOledMode::Normal;
-    runner.display.last_interaction_at = Instant::now()
-        .checked_sub(Duration::from_secs(3600))
-        .unwrap_or_else(Instant::now);
+    runner.test_advance_display_time(Duration::from_secs(3600));
 
     let snapshot = runner.messages_with_snapshot().unwrap();
 
@@ -279,17 +281,17 @@ pub(crate) fn setup_portal_phase_change_wakes_oled_and_restarts_sleep() {
     let stale_interaction = runner.display.last_interaction_at - Duration::from_secs(120);
     runner.display.last_interaction_at = stale_interaction;
 
-    let before = Instant::now();
     let messages = runner
         .send(setup_portal_status(RuntimeSetupPortalPhase::Finalizing, 2))
         .unwrap();
-    let after = Instant::now();
 
     let snapshot = snapshot_from(&messages);
     assert_eq!(snapshot["display"]["off"], false);
     assert_eq!(snapshot["settings"]["ledsDimmed"], false);
-    let woke_at = runner.display.last_interaction_at;
-    assert!(before <= woke_at && woke_at <= after);
+    assert_eq!(
+        runner.display.last_interaction_at,
+        runner.display.transients.now()
+    );
 
     runner.display.oled_mode = NativeOledMode::Off;
     runner.display.last_interaction_at = stale_interaction;
@@ -317,12 +319,14 @@ pub(crate) fn setup_success_wakes_into_sys_info_popup_without_moving_the_menu() 
     runner.display.oled_mode = NativeOledMode::Off;
     let label_before = runner.test_current_menu_label();
 
-    let before = Instant::now();
+    runner.test_advance_display_time(Duration::from_secs(1));
     let messages = runner
         .send(setup_portal_status(RuntimeSetupPortalPhase::Succeeded, 2))
         .unwrap();
-    let woke_at = runner.display.last_interaction_at;
-    assert!(before <= woke_at && woke_at <= Instant::now());
+    assert_eq!(
+        runner.display.last_interaction_at,
+        runner.display.transients.now()
+    );
     let snapshot = snapshot_from(&messages);
     assert_eq!(snapshot["display"]["off"], false);
     assert_eq!(snapshot["display"]["title"], "Sys. Info");
@@ -385,7 +389,7 @@ pub(crate) fn a_held_tile_keeps_the_display_awake_and_its_release_restarts_the_t
     runner.send(grid("grid_press")).unwrap();
     runner.display.ui.dim_timer_seconds = 1;
     runner.display.ui.screen_sleep_seconds = 2;
-    runner.display.last_interaction_at = Instant::now() - Duration::from_secs(3);
+    runner.display.last_interaction_at = runner.display.transients.now() - Duration::from_secs(3);
 
     let held = snapshot_from(&runner.messages_with_snapshot().unwrap());
     assert_eq!(held["display"]["splash"], "");
@@ -393,11 +397,14 @@ pub(crate) fn a_held_tile_keeps_the_display_awake_and_its_release_restarts_the_t
 
     let release = runner.send(grid("grid_release")).unwrap();
     assert!(stops_the_held_fx(&release));
-    assert!(runner.display.last_interaction_at.elapsed() < Duration::from_secs(1));
+    assert_eq!(
+        runner.display.last_interaction_at,
+        runner.display.transients.now()
+    );
     let after = snapshot_from(&runner.messages_with_snapshot().unwrap());
     assert_eq!(after["display"]["splash"], "");
 
-    runner.display.last_interaction_at = Instant::now() - Duration::from_secs(3);
+    runner.display.last_interaction_at = runner.display.transients.now() - Duration::from_secs(3);
     let idle = snapshot_from(&runner.messages_with_snapshot().unwrap());
     assert_eq!(idle["display"]["splash"], "sleep");
 }
@@ -407,13 +414,8 @@ pub(crate) fn a_hold_untouched_for_ten_minutes_lets_the_display_sleep_and_its_re
 {
     let mut runner = held_fx_runner();
     runner.send(grid("grid_press")).unwrap();
-    let long_ago = Instant::now() - Duration::from_secs(11 * 60);
-    runner
-        .display
-        .held_inputs
-        .track(&DeviceInput::GridPress { x: 2, y: 3 }, long_ago);
     runner.display.ui.screen_sleep_seconds = 2;
-    runner.display.last_interaction_at = long_ago;
+    runner.test_advance_display_time(Duration::from_secs(11 * 60));
     let asleep = snapshot_from(&runner.messages_with_snapshot().unwrap());
     assert_eq!(asleep["display"]["splash"], "sleep");
 

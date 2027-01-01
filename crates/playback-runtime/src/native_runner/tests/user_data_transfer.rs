@@ -164,14 +164,15 @@ fn the_restore_question_outranks_an_open_confirmation_dialog_until_it_is_answere
 
 #[test]
 fn the_restore_question_wakes_the_screen_keeps_it_awake_and_sits_above_an_error() {
-    use std::time::{Duration, Instant};
+    use std::time::Duration;
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
     runner.skip_startup_splash();
     runner.apply_store_result(ready_result()).unwrap();
     runner.display.ui.screen_sleep_seconds = 2;
-    runner.display.last_interaction_at = Instant::now() - Duration::from_secs(3);
+    runner.display.last_interaction_at = runner.display.transients.now() - Duration::from_secs(3);
     runner.messages_with_snapshot().unwrap();
-    runner.display.oled_splash_until = Some(Instant::now() - Duration::from_millis(1));
+    runner.display.oled_splash_until =
+        Some(runner.display.transients.now() - Duration::from_millis(1));
     let asleep = snapshot_from(&runner.messages_with_snapshot().unwrap());
     assert_eq!(asleep["display"]["off"], true);
 
@@ -180,7 +181,7 @@ fn the_restore_question_wakes_the_screen_keeps_it_awake_and_sits_above_an_error(
             RuntimeUserDataTransferPhase::ConfirmRestore,
         ))
         .unwrap();
-    runner.display.last_interaction_at = Instant::now() - Duration::from_secs(3);
+    runner.display.last_interaction_at = runner.display.transients.now() - Duration::from_secs(3);
     let asking = snapshot_from(&runner.messages_with_snapshot().unwrap());
     assert_eq!(asking["display"]["off"], false);
     assert_eq!(asking["display"]["splash"], "");

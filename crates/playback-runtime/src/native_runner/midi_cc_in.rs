@@ -215,7 +215,7 @@ impl NativeRunner {
             self.show_toast("Learn: MIDI is off");
             return;
         }
-        let expires_at = Instant::now() + LEARN_TIMEOUT;
+        let expires_at = self.display.transients.now() + LEARN_TIMEOUT;
         self.midi_cc_learn = Some(MidiCcLearn { slot, expires_at });
         self.show_toast(format!("CC{}: send a CC", slot + 1));
         self.display.toast_expires_at = Some(expires_at);

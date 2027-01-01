@@ -331,7 +331,7 @@ fn the_power_toast_lasts_as_long_as_the_shutdown_splash() {
         let mut runner = start();
         let splash_until = runner.display.oled_splash_until;
         assert_eq!(runner.toast_shown_until(), splash_until);
-        runner.display.oled_splash_until = Some(Instant::now());
+        runner.display.oled_splash_until = Some(runner.display.transients.now());
         let shown = runner.messages_with_snapshot().unwrap();
         assert_ne!(snapshot_from(&shown)["display"]["splash"], "shutdown");
         assert!(runner.display.toast.is_none(), "{key}");
