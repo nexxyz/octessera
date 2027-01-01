@@ -243,3 +243,34 @@ fn a_swing_set_while_play_waits_for_the_first_clock_comes_with_it() {
         .unwrap();
     assert_eq!(runner.transport.applied_swing, runner.swing());
 }
+
+/// Under swing one clock can bring several pulses. A rate the last step among them shortens plays what
+/// that makes due by this clock now, not a clock later.
+#[test]
+fn a_step_made_due_by_a_steps_own_modulation_plays_on_its_clock() {
+    let mut runner = NativeRunner::new(NativeRunnerConfig {
+        behavior_id: "sequencer".into(),
+        ..NativeRunnerConfig::default()
+    })
+    .unwrap();
+    runner.select_layer_behavior(1, "life").unwrap();
+    let link = &mut runner.layers[0].link;
+    (link.scan_mode, link.scan_axis) = (ScanMode::Scanning, ScanAxis::Columns);
+    link.scan_unit = "1/16T".into();
+    runner.refresh_all_layer_links();
+    device_input(&mut runner, json!({ "type": "grid_press", "x": 1, "y": 0 }));
+    runner.set_layer_step_rate_pulses(1, 96);
+    let mut shorter = number_binding("layers.1.algorithmStep", "Step Rate", 0, 1, 1);
+    shorter.kind = "enum".into();
+    shorter.options = vec!["1/32".into()];
+    runner.layers[0].param_mods.slots_mut(ModulationAxis::X)[0] = Some(shorter);
+    // The first half of each beat takes three clocks, four pulses each.
+    (runner.transport.swing_a, runner.transport.swing_b) = (1, 7);
+    device_input(&mut runner, json!({ "type": "button_s", "pressed": true }));
+    assert_eq!(runner.transport.swung_ppqn_pulse, 3);
+    assert_eq!(runner.layer_step_rate_pulses(1), 96);
+    internal_pulses(&mut runner, 1);
+    assert_eq!(runner.transport.swung_ppqn_pulse, 7);
+    assert_eq!(runner.layer_step_rate_pulses(1), 3);
+    assert_eq!(runner.next_step_pulse(1, LayerClock::Behavior), 9);
+}

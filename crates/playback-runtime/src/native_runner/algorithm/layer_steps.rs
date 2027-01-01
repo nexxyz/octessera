@@ -18,8 +18,8 @@ impl NativeRunner {
     /// already, and what a step moved earlier leaves goes with its flush. Then the
     /// due layers land their waiting drains before any of them steps, so a drain reaching another
     /// layer's keys ends them before that layer strikes them again. Each step time's modulation,
-    /// every layer's in layer order, lands before the next step time, and the last one's after
-    /// what lands by the end of the pulse, so what it brings due, such as the turns of an Arp it
+    /// every layer's in layer order, lands before the next pulse a step can fall on, and that of a
+    /// step on the last one after what lands by the end of the pulse, so what it brings due, such as the turns of an Arp it
     /// turns off and on again with the drain that change leaves, lands at the next pulse's first
     /// landing.
     pub(super) fn advance_layers(&mut self, layer_ticks: &mut [LayerTicks]) -> Result<(), String> {
@@ -33,10 +33,11 @@ impl NativeRunner {
         let internal = self.transport.sync_source != SyncSource::External;
         let mut earlier = None;
         loop {
-            let next = self.rest_after_next_steps();
-            if next.is_some() && !modulation_updates.is_empty() {
+            let steps_left = self.transport.unplayed_pulse <= self.transport.swung_ppqn_pulse;
+            if steps_left && !modulation_updates.is_empty() {
                 self.apply_step_modulation(std::mem::take(&mut modulation_updates));
             }
+            let next = self.rest_after_next_steps();
             let before_next = |at: &u64| next.is_none_or(|rest| *at <= self.step_time(rest));
             if let Some(at) = self.waited_pulse_reached().filter(before_next) {
                 self.land_what_waits(at, earlier, layer_ticks)?;
