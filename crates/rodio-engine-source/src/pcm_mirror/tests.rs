@@ -311,8 +311,12 @@ fn generation_wrap_is_detected_by_equality() {
 
 #[test]
 fn concurrent_publication_never_exposes_a_mixed_stereo_frame() {
+    use crate::test_hang_guard::TEST_HANG_GUARD;
     use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
     use std::sync::{Arc, Barrier};
+    use std::time::Instant;
+    const MIN_BLOCKS: usize = 4_096;
+    const MIN_PAIRED_FRAMES: usize = 256;
 
     let PcmMirrorPair {
         producer,
@@ -332,14 +336,21 @@ fn concurrent_publication_never_exposes_a_mixed_stereo_frame() {
     let writer_started = producer_started.clone();
     let writer_consumer_started = consumer_started.clone();
     let writer_done = done.clone();
+    let writer_paired_frames = paired_frames.clone();
     let writer = std::thread::spawn(move || {
         writer_start.wait();
         writer_started.store(true, Ordering::Release);
         while !writer_consumer_started.load(Ordering::Acquire) {
             std::thread::yield_now();
         }
-        for block in 0..4_096 {
-            let first = block * 4 + 10_000;
+        let hung_at = Instant::now() + TEST_HANG_GUARD;
+        let mut block = 0;
+        while block < MIN_BLOCKS
+            || writer_paired_frames.load(Ordering::Relaxed) < MIN_PAIRED_FRAMES
+                && Instant::now() < hung_at
+        {
+            let first = (block % MIN_BLOCKS) * 4 + 10_000;
+            block += 1;
             let input = frames(first, 4);
             producer.publish(&input, 4);
             std::thread::yield_now();
@@ -364,7 +375,7 @@ fn concurrent_publication_never_exposes_a_mixed_stereo_frame() {
         std::thread::yield_now();
     }
     writer.join().unwrap();
-    assert!(paired_frames.load(Ordering::Relaxed) > 0);
+    assert!(paired_frames.load(Ordering::Relaxed) >= MIN_PAIRED_FRAMES);
 }
 
 #[test]

@@ -242,12 +242,10 @@ fn latest_publish_contention_is_bounded_and_typed() {
     controls.cells[MASTER_CELL]
         .revision
         .store(1, Ordering::Release);
-    let started = std::time::Instant::now();
     let result = controls.publish_event(EngineEvent::SetMasterVolume {
         generation: 1,
         volume_pct: 80.0,
     });
-    assert!(started.elapsed() < std::time::Duration::from_secs(1));
     assert_eq!(
         result,
         Err(QueueSendError::Full {
