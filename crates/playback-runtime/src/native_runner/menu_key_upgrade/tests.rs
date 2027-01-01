@@ -241,3 +241,32 @@ fn a_bound_reset_restarts_its_layer_and_a_bound_clear_action_clears_the_grid() {
     assert_eq!(tiles[0]["shiftAction"], restart(5));
     assert_eq!(tiles[1]["shiftAction"], click("clearGrid", 1));
 }
+
+/// 0.10.0 stepped a scanning layer's world at its Scan Unit, so that is the Step Rate it loads with;
+/// one that does not scan, and any layer saved since, keeps its own.
+#[test]
+fn a_scanning_layer_of_0_10_0_steps_at_its_scan_unit() {
+    let old = json!({ "xRestartEachSection": false, "yRestartEachSection": true });
+    for (scan_mode, pitch, step_rate) in [
+        ("scanning", old.clone(), "1/16"),
+        ("none", old, "1/1"),
+        ("scanning", json!({}), "1/1"),
+    ] {
+        let case = format!("{scan_mode} {pitch}");
+        let document = upgraded_once(
+            json!({ "runtimeConfig": { "layers": [{
+                "build": { "behaviorId": "sequencer", "stepRate": "1/1" },
+                "link": {
+                    "scanMode": scan_mode,
+                    "scanUnit": "1/16",
+                    "scanAxis": "columns",
+                    "pitch": pitch,
+                },
+            }] } }),
+            &case,
+        );
+        let layer = &document["runtimeConfig"]["layers"][0];
+        assert_eq!(layer["build"]["stepRate"], step_rate, "{case}");
+        assert_eq!(layer["link"]["scanUnit"], "1/16", "{case}");
+    }
+}

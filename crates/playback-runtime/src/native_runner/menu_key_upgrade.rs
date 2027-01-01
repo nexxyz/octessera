@@ -1,7 +1,8 @@
 //! After 0.10.0 the layer's Reset became Restart Layer, and every click bound to it follows; X and
 //! Y Restart became one Mapping in Scanning, at the value the saved Scan Axis used, and a target on
 //! the used one follows with its label. The Build actions that clear a behavior's grid became one
-//! Clear Grid.
+//! Clear Grid. 0.10.0 stepped a scanning layer's behavior at the Scan Unit, whatever its saved Step
+//! Rate, so that is the Step Rate it loads with.
 
 use super::json_path::{for_each_object, for_each_value};
 use super::ScanMapping;
@@ -57,6 +58,9 @@ pub(super) fn upgrade_menu_keys(document: &mut Value) {
         return;
     };
     let idle_restarts = idle_section_restarts(runtime);
+    for_each_object(runtime, &["layers", "*"], &mut |layer| {
+        step_scanning_world_at_its_scan_unit(layer);
+    });
     for_each_object(runtime, &["layers", "*", "link"], &mut |link| {
         join_section_restarts(link);
     });
@@ -118,6 +122,28 @@ fn idle_section_restarts(runtime: &Value) -> Vec<String> {
             ))
         })
         .collect()
+}
+
+/// A scanning layer that still holds its section restarts is one 0.10.0 or older saved.
+fn step_scanning_world_at_its_scan_unit(layer: &mut Map<String, Value>) {
+    let Some(link) = layer.get("link") else {
+        return;
+    };
+    let old = ["xRestartEachSection", "yRestartEachSection"]
+        .iter()
+        .any(|key| link["pitch"].get(key).is_some());
+    if !old || link["scanMode"] != "scanning" {
+        return;
+    }
+    let Some(scan_unit) = link.get("scanUnit").cloned() else {
+        return;
+    };
+    if let Some(step_rate) = layer
+        .get_mut("build")
+        .and_then(|build| build.get_mut("stepRate"))
+    {
+        *step_rate = scan_unit;
+    }
 }
 
 /// Joins an X and a Y section restart into the scan's Mapping: Repeat where the saved Scan Axis

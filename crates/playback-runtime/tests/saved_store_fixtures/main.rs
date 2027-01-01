@@ -198,7 +198,8 @@ fn every_released_default_patch_keeps_its_reseed_stars_clicks() {
 
 /// The patch of the previous release, 0.10.0, loads with every value it saved but the ones renamed
 /// since: a behavior's own clear click is Clear Grid, a layer's Reset click is Restart Layer, the
-/// section restarts are Mapping, and Live Inst went.
+/// section restarts are Mapping, a scanning layer's Step Rate is the Scan Unit it stepped at, and
+/// Live Inst went.
 #[test]
 fn the_previous_releases_patch_keeps_its_saved_values() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/saved_stores/v0.10.0");
@@ -231,6 +232,7 @@ fn the_previous_releases_patch_keeps_its_saved_values() {
         changed,
         [
             "/faders/tiles/*/shiftAction/actionType",
+            "/layers/*/build/stepRate",
             "/layers/*/link/liveInst gone",
             "/layers/*/link/pitch/xRestartEachSection gone",
             "/layers/*/link/pitch/yRestartEachSection gone",
