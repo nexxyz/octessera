@@ -94,14 +94,16 @@ make_fixture() {
         -e "s|sh -c 'sleep [0-9]*; |sh -c '$2; |" \
         "$script" > "$1"
 }
-fixture="$work/init-premount"
-make_fixture "$fixture" "while [ ! -s $pid_file ]; do sleep 0.05; done"
+shipped_wait_fixture="$work/init-premount"
+make_fixture "$shipped_wait_fixture" "sleep $watchdog_seconds"
+event_watchdog_fixture="$work/init-premount-event-watchdog"
+make_fixture "$event_watchdog_fixture" "while [ ! -s $pid_file ]; do sleep 0.05; done"
 idle_watchdog_fixture="$work/init-premount-idle-watchdog"
 watchdog_started="$work/watchdog.started"
 make_fixture "$idle_watchdog_fixture" ": > $watchdog_started; sleep 600"
 
 run_case() {
-    mode="$1"
+    local mode="$1" fixture="$2"
     rm -f "$child_file" "$pid_file"
     FAKE_MODE="$mode" FAKE_CHILD_FILE="$child_file" FAKE_PID_FILE="$pid_file" \
         timeout --kill-after=2 "$hang_guard_seconds" sh "$fixture"
@@ -136,14 +138,14 @@ assert_process_absent() {
     return 1
 }
 
-run_case success
+run_case success "$shipped_wait_fixture"
 [[ ! -e "$run/octessera-initramfs-splash.ready" ]]
 
-run_case timeout
+run_case timeout "$event_watchdog_fixture"
 assert_process_absent "$(cat "$child_file")"
 assert_process_absent "$(cat "$pid_file")"
 
-run_case failure
+run_case failure "$shipped_wait_fixture"
 
 rm -f "$child_file" "$pid_file"
 FAKE_MODE=timeout FAKE_CHILD_FILE="$child_file" FAKE_PID_FILE="$pid_file" setsid sh "$idle_watchdog_fixture" &

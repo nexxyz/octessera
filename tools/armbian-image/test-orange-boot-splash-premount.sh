@@ -21,6 +21,8 @@ import time
 
 with open(os.environ["OCTESSERA_TEST_HELPER_PID"], "w") as handle:
     handle.write(str(os.getpid()))
+while not os.path.exists(os.environ["OCTESSERA_TEST_WATCHDOG_STARTED"]):
+    time.sleep(0.01)
 time.sleep(float(os.environ["OCTESSERA_TEST_HELPER_SECONDS"]))
 open(os.environ["OCTESSERA_TEST_HELPER_FINISHED"], "w").close()
 sys.exit(0)
@@ -47,11 +49,12 @@ run_premount() {
     local status
     local helper_pid
 
-    rm -f "$work/helper.pid" "$work/helper.finished"
-    sed "s| -c \"sleep [0-9]*; | -c \"$watchdog_wait; |" "$script" > "$work/premount-case"
+    rm -f "$work/helper.pid" "$work/helper.finished" "$work/watchdog.started"
+    sed "s| -c \"sleep [0-9]*; | -c \": > $work/watchdog.started; $watchdog_wait; |" "$script" > "$work/premount-case"
     set +e
     OCTESSERA_TEST_HELPER_PID="$work/helper.pid" OCTESSERA_TEST_HELPER_SECONDS="$helper_seconds" \
         OCTESSERA_TEST_HELPER_FINISHED="$work/helper.finished" \
+        OCTESSERA_TEST_WATCHDOG_STARTED="$work/watchdog.started" \
         timeout --kill-after=2 60 setsid "$initramfs_shell" "$work/premount-case" > "$work/premount.out" 2>&1
     status=$?
     set -e
@@ -78,7 +81,7 @@ run_premount() {
     printf 'Orange init-premount splash %s passed\n' "$description"
 }
 
-run_premount 0.2 'sleep 600' finished 'with a helper faster than the watchdog'
+run_premount 0 'sleep 600' finished 'with a helper faster than the watchdog'
 run_premount 600 "while [ ! -s $work/helper.pid ]; do sleep 0.05; done" stopped 'with a helper the watchdog must stop'
 
 printf 'Orange init-premount splash tests passed\n'
