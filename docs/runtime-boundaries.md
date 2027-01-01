@@ -26,7 +26,7 @@ a doc breaks one of them, that is a bug.
 7. **Scan Unit alone moves the scan line.** Behavior and scan line never move each other. If both move at the same moment, the behavior goes first.
 8. **Link decides how a layer is heard.** The event chooses the action and the instrument, the tile chooses the note and the pad, and X, Y, intensity and the wheels of the layer's MIDI keyboard can each move parameters; by default, intensity sets the velocity. Link also decides if, when and how often it plays. How it sounds is not its business.
 9. **Shape turns notes and pads into sound:** instruments, effects, mix and routing. Synth, FM and Pluck play the note. Sampler and Drum play the pad, with the sample or drum sound Shape put on it. The pads are an 8x8 of their own, not the tiles. No behaviors, no layers.
-10. **Play is the remote control.** It changes the settings of the others just as their menus do, and adds only what exists live.
+10. **Play is the remote control.** It changes the settings of the others just as their menus do, and adds only what exists live. Its Scan Dir is such a live action: it turns the scan line around where it stands, while the menu row puts the line where it would be had it always run that way.
 
 *Example: Life steps once a bar, and the scan line reads one grid column every 1/8. The line reads the whole grid in one bar, then Life takes its step. You hear each generation for exactly one bar.*
 
