@@ -80,21 +80,39 @@ fi
 exit 0
 EOF
 chmod 0755 "$fake"
+pid_file="$work/fake.pid"
+hang_guard_seconds=60
+grep -qF "'sleep 3; kill" "$script"
+make_fixture() {
+    sed \
+        -e "s|/usr/local/bin/octessera-pi|$fake|g" \
+        -e "s|/dev/kmsg|$work/kmsg|g" \
+        -e "s|sleep 3; |$2; |" \
+        "$script" > "$1"
+}
 fixture="$work/init-premount"
-sed \
-    -e "s|/usr/local/bin/octessera-pi|$fake|g" \
-    -e "s|/dev/kmsg|$work/kmsg|g" \
-    "$script" > "$fixture"
-chmod 0755 "$fixture"
+make_fixture "$fixture" "while [ ! -s $pid_file ]; do sleep 0.05; done"
+idle_watchdog_fixture="$work/init-premount-idle-watchdog"
+watchdog_started="$work/watchdog.started"
+make_fixture "$idle_watchdog_fixture" ": > $watchdog_started; sleep 600"
 
 run_case() {
     mode="$1"
-    FAKE_MODE="$mode" FAKE_CHILD_FILE="$child_file" FAKE_PID_FILE="$work/fake.pid" sh "$fixture"
+    rm -f "$child_file" "$pid_file"
+    FAKE_MODE="$mode" FAKE_CHILD_FILE="$child_file" FAKE_PID_FILE="$pid_file" sh "$fixture"
+}
+
+wait_for_fixture() {
+    local deadline=$((SECONDS + hang_guard_seconds))
+    while [[ ! -s "$pid_file" || ! -e "$watchdog_started" ]]; do
+        ((SECONDS < deadline)) || { echo 'The splash and its watchdog never started.' >&2; return 1; }
+        sleep 0.05
+    done
 }
 
 assert_process_absent() {
-    local pid="$1" status state
-    for _ in 1 2 3 4 5 6 7 8 9 10; do
+    local pid="$1" status state deadline=$((SECONDS + hang_guard_seconds))
+    while ((SECONDS < deadline)); do
         if kill -0 "$pid" >/dev/null 2>&1; then
             state="$(ps -o stat= -p "$pid" 2>/dev/null)" || {
                 echo "Unable to inspect process state: $pid." >&2
@@ -117,21 +135,18 @@ run_case success
 [[ ! -e "$run/octessera-initramfs-splash.ready" ]]
 
 run_case timeout
-child_pid="$(cat "$child_file")"
-sleep 0.1
-assert_process_absent "$child_pid"
-animator_pid="$(cat "$work/fake.pid")"
-assert_process_absent "$animator_pid"
+assert_process_absent "$(cat "$child_file")"
+assert_process_absent "$(cat "$pid_file")"
 
 run_case failure
 
-FAKE_MODE=timeout FAKE_CHILD_FILE="$child_file" FAKE_PID_FILE="$work/fake.pid" setsid sh "$fixture" &
+rm -f "$child_file" "$pid_file"
+FAKE_MODE=timeout FAKE_CHILD_FILE="$child_file" FAKE_PID_FILE="$pid_file" setsid sh "$idle_watchdog_fixture" &
 parent_pid="$!"
-sleep 0.2
+wait_for_fixture
 kill -TERM "$parent_pid" >/dev/null 2>&1 || true
 wait "$parent_pid" || true
-child_pid="$(cat "$child_file")"
-sleep 0.1
-assert_process_absent "$child_pid"
+assert_process_absent "$(cat "$child_file")"
+assert_process_absent "$(cat "$pid_file")"
 
 printf '%s\n' 'Raspberry static initramfs splash watchdog and closure tests passed'

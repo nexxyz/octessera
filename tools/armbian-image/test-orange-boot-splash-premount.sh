@@ -22,6 +22,7 @@ import time
 with open(os.environ["OCTESSERA_TEST_HELPER_PID"], "w") as handle:
     handle.write(str(os.getpid()))
 time.sleep(float(os.environ["OCTESSERA_TEST_HELPER_SECONDS"]))
+open(os.environ["OCTESSERA_TEST_HELPER_FINISHED"], "w").close()
 sys.exit(0)
 EOF
 chmod 0755 "$helper"
@@ -35,32 +36,35 @@ sed \
     -e "s|/dev/kmsg|$work/kmsg|" \
     "$premount_script" > "$script"
 grep -qF "$helper boot-static" "$script" || { echo "The init-premount helper invocation changed; update this test." >&2; exit 1; }
-grep -qF "$initramfs_shell -c" "$script" || { echo "The init-premount watchdog invocation changed; update this test." >&2; exit 1; }
+grep -qF "$initramfs_shell -c \"sleep 5; " "$script" || { echo "The init-premount watchdog invocation changed; update this test." >&2; exit 1; }
 
 run_premount() {
     local helper_seconds="$1"
-    local limit_seconds="$2"
-    local description="$3"
-    local started
-    local elapsed
+    local watchdog_wait="$2"
+    local outcome="$3"
+    local description="$4"
     local status
     local helper_pid
 
-    rm -f "$work/helper.pid"
-    started="$(date +%s%N)"
+    rm -f "$work/helper.pid" "$work/helper.finished"
+    sed "s|sleep 5; |$watchdog_wait; |" "$script" > "$work/premount-case"
     set +e
     OCTESSERA_TEST_HELPER_PID="$work/helper.pid" OCTESSERA_TEST_HELPER_SECONDS="$helper_seconds" \
-        timeout --kill-after=2 15 setsid "$initramfs_shell" "$script" > "$work/premount.out" 2>&1
+        OCTESSERA_TEST_HELPER_FINISHED="$work/helper.finished" \
+        timeout --kill-after=2 60 setsid "$initramfs_shell" "$work/premount-case" > "$work/premount.out" 2>&1
     status=$?
     set -e
-    elapsed=$(( ($(date +%s%N) - started) / 1000000 ))
     if [[ "$status" != 0 ]]; then
-        echo "Orange init-premount splash $description exited with status $status after ${elapsed} ms." >&2
+        echo "Orange init-premount splash $description exited with status $status." >&2
         cat "$work/premount.out" >&2
         exit 1
     fi
-    if (( elapsed > limit_seconds * 1000 )); then
-        echo "Orange init-premount splash $description took ${elapsed} ms (limit ${limit_seconds} s)." >&2
+    if [[ "$outcome" == finished && ! -e "$work/helper.finished" ]]; then
+        echo "Orange init-premount splash $description was stopped before it finished." >&2
+        exit 1
+    fi
+    if [[ "$outcome" == stopped && -e "$work/helper.finished" ]]; then
+        echo "Orange init-premount splash $description ran to its end." >&2
         exit 1
     fi
     [[ -s "$work/helper.pid" ]] || { echo "Orange init-premount splash $description never started the helper." >&2; exit 1; }
@@ -70,10 +74,10 @@ run_premount() {
         kill -KILL "$helper_pid" 2>/dev/null || true
         exit 1
     fi
-    printf 'Orange init-premount splash %s finished in %s ms\n' "$description" "$elapsed"
+    printf 'Orange init-premount splash %s passed\n' "$description"
 }
 
-run_premount 0.2 2 'with a helper faster than the watchdog'
-run_premount 30 7 'with a helper the watchdog must stop'
+run_premount 0.2 'sleep 600' finished 'with a helper faster than the watchdog'
+run_premount 600 "while [ ! -s $work/helper.pid ]; do sleep 0.05; done" stopped 'with a helper the watchdog must stop'
 
 printf 'Orange init-premount splash tests passed\n'
