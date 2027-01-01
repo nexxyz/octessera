@@ -698,7 +698,7 @@ The flat `Scale` IDs used for binding and modulation are, in order: `chromatic`,
   Instrument takes that instrument's keys out of every pool; Clone Instrument leaves them alone.
   Stop empties them too; Pause, Play from Stopped, Pause Layer and Restart Layer keep only
   the live keys' places in them, but Build's `Restart Layer` on a scanning layer keeps every key, as the
-  scan line plays on. Assigning a pad another sample or sound leaves its keys down: the
+  scan line plays on, unless the transport is stopped. Assigning a pad another sample or sound leaves its keys down: the
   sample ringing on it ends at once, and its next turn plays the new one.
 - Clamps: `speed`, `timing`, `degrees` and `direction` one of their values, `gatePct` 1..100,
   `octaveSpread` 0..3, `length` 1..8, a step's `degree` 1..8. `degrees`, `direction` and `length` are

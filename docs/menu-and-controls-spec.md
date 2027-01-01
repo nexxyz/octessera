@@ -285,7 +285,9 @@ Aux mappings modal:
   paused on Play's Launch page takes none. A
   spawn with `Step` 0 lands there.
 - The downbeat is PPQN 0. Play from stop (button, or an accepted MIDI Start/Continue-from-stop) on
-  the internal clock plays that first step of every layer at once. Pause and Resume add no step. With external sync, the first
+  the internal clock plays that first step of every layer at once. Where Sync goes back to internal while Play still waits for
+  its first external clock, the first step comes with the next internal pulse instead, and the later ones
+  stay in time. Pause and Resume add no step. With external sync, the first
   MIDI Clock after the start is the downbeat: it plays the first step without advancing, and the
   next clock reports PPQN 1. MIDI Clock Out is a continuous 24 PPQN clock on the internal clock while MIDI is on, also stopped or paused, at the current tempo (none with Clock Out or MIDI off); it sends one Clock together with Start so receivers start
   on the same downbeat; Continue from Pause sends no extra Clock. A resting Clock Out carries on in time from the last playing clock, with each clock stamped at its own time; a stall under 1 s may catch up as a burst, like the playing path, and a longer one starts the clocks afresh. Start and Continue happen at their normal time, never held for the next clock. An accepted MIDI Start while
@@ -2374,8 +2376,8 @@ Keys (instruments in either Note Mode):
   live key, so a finger still down ends nothing when it lets go; Pause, Play from Stopped, an
   external Start and a resync do the same but keep the live keys still down. Pausing the part that plays the layer's notes (the scan line while it scans, otherwise the behavior), Pause Layer,
   Restart Layer, Restart Behavior and a setting that restarts the world end only the notes their own layer played, and keep
-  live keys too, but on a layer that scans, a world that starts over ends none, as the scan line plays on over it (Launch's Restart Layer
-  starts the line over too and does end them); a pitch two layers share on one instrument is the last one's to strike it, on one step the loudest one's. A note-off still
+  live keys too, but on a layer that scans, a world that starts over ends none, as the scan line plays on over it (Launch's Restart Layer, and Build's while stopped,
+  start the line over too and do end them); a pitch two layers share on one instrument is the last one's to strike it, on one step the loudest one's. A note-off still
   waiting for its tile's Delay Stamp lands with the drain, and a drain ends every sound, whatever the
   instrument's Note Off says, except that one keeping the live keys sends plain note-offs, so a
   One-Shot whose Note Off is `ignore` plays out. Changing an instrument's type, resetting it or changing its MIDI
@@ -2523,7 +2525,7 @@ Keys (instruments in either Note Mode):
   pool held through Pause plays its next turn when it was due rather than at once, and after
   Resume a Speed after its last paused turn, Synced at its next turn counted from Play at or after that. Keys joining or leaving keep the pattern's place, a joining key playing in the current pass when its place is still ahead, else in the next pass (on Up, Down, Bounce and Octave Spread ahead of the note played last in the pattern's direction, even when that note's key has left since, that note pressed again not being ahead of itself, and on Bounce once it played its top only on the way down; after a Mode or Octaves change, until the next turn, and on Outside In, Rotating and Random when its place in the new pattern comes after the note due next or right before it with only other new keys between; on Strum, which plays keys in the order they went down, always; a pass that just played its last note takes a joining key the same way, so a key that sorts past the note played follows it at once and one behind it waits for the next pass, which starts from the beginning); an empty
   pool starts it again. A key that no Off reaches stays in the pool until Stop, a drain, a patch load, Restart
-  Layer of its layer (while it scans only the one on the Launch page) or a Reset of its instrument, as a held note that no Off reaches sounds
+  Layer of its layer (while it scans only the one on the Launch page, or Build's while stopped) or a Reset of its instrument, as a held note that no Off reaches sounds
   on. Every tile down, or on a scan every lane, is a turn of its own, by note and then by what holds
   it, whatever its pad has on it. An edit
   that does not drain the layer plays from the next turn: see
