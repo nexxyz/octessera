@@ -19,6 +19,8 @@ pub(super) struct Step {
     pub(super) scan: Scan,
     /// The step of the line that reads the tiles, or none for the behavior's own step.
     pub(super) line: Option<u64>,
+    /// The line compares them with dark tiles, not with those it read one step before.
+    pub(super) fresh: bool,
     /// The world after it.
     pub(super) world: World,
     pub(super) changes: u64,
@@ -62,7 +64,7 @@ impl Model {
             Act::PlayKey => match self.song.state {
                 State::Stopped => self.play_from_the_start(),
                 State::Paused => self.song.state = State::Playing,
-                State::Playing => self.song.state = State::Paused,
+                State::Playing => self.pause(),
             },
             Act::MidiContinue => match self.song.state {
                 State::Stopped => self.play_from_the_start(),
@@ -71,13 +73,44 @@ impl Model {
             Act::MidiStart => self.play_from_the_start(),
             Act::Stop | Act::MidiStop => self.stop(),
             Act::LoadPatch => self.load_the_patch(),
-            Act::SingleStep => {
-                if self.song.state != State::Playing {
-                    self.layers[self.selected].step_by_hand();
-                }
-            }
+            Act::SingleStep => self.step_by_hand(),
             Act::Resync => self.song.resync = true,
+            Act::Sync(external) => self.song.follow(external),
         }
+    }
+
+    /// Ends every layer's notes.
+    fn pause(&mut self) {
+        self.song.state = State::Paused;
+        for layer in &mut self.layers {
+            layer.fresh = true;
+        }
+    }
+
+    /// Fn + Main turned right: the selected layer plays one step at once.
+    fn step_by_hand(&mut self) {
+        let layer = &mut self.layers[self.selected];
+        if self.song.state == State::Playing || layer.parts[layer.plays()].is_paused() {
+            return;
+        }
+        let line = layer.scan.on.then_some(layer.parts[LINE].number);
+        layer.step_by_hand();
+        self.played(self.selected, 0, 0.0, line);
+    }
+
+    /// Layer `index` took a step in which it can sound.
+    fn played(&mut self, index: usize, call_pulse: u32, nanos: f64, line: Option<u64>) {
+        let layer = &mut self.layers[index];
+        self.steps.push(Step {
+            layer: index,
+            call_pulse,
+            nanos,
+            scan: layer.scan,
+            line,
+            fresh: std::mem::take(&mut layer.fresh),
+            world: layer.world,
+            changes: layer.changes,
+        });
     }
 
     fn set(&mut self, index: usize, key: &str, value: usize) {
@@ -218,15 +251,7 @@ impl Model {
                     continue;
                 }
                 let line = reads.then(|| layer.read());
-                self.steps.push(Step {
-                    layer: index,
-                    call_pulse,
-                    nanos,
-                    scan: layer.scan,
-                    line,
-                    world: layer.world,
-                    changes: layer.changes,
-                });
+                self.played(index, call_pulse, nanos, line);
             }
             self.song.next_place += 1;
         }

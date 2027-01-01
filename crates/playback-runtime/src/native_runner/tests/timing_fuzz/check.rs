@@ -1,13 +1,11 @@
 //! Compares the runner with the model after every call: the settings and what waits, each part's next
-//! step, the line and the count, every tile of the Launch page, and what sounded, each note at its own
-//! time.
+//! step, the line and the count, every tile of the Launch page, and what sounded (see `sound`).
 
 use super::act::Scan;
 use super::layer::{Does, Layer, BEHAVIOR, LINE};
-use super::line::{note, pass_len, tiles};
-use super::model::Step;
+use super::line::pass_len;
 use super::rig::Rig;
-use super::song::{State, BEAT};
+use super::song::State;
 use super::world::World;
 use super::*;
 use crate::native_runner::launch::PartAction;
@@ -27,6 +25,7 @@ macro_rules! same {
         }
     };
 }
+pub(super) use same;
 
 fn scan_of(link: &NativeLinkLayer) -> Scan {
     Scan {
@@ -62,8 +61,12 @@ impl Rig {
         same!(0, "song state", state, song.state);
         same!(0, "song pulse", transport.current_ppqn_pulse, song.pulse);
         if song.runs() {
-            let next = transport.swung_ppqn_pulse + 1;
-            same!(0, "next warped pulse", next, song.next_place);
+            same!(
+                0,
+                "next warped pulse",
+                transport.unplayed_pulse,
+                song.next_place
+            );
         }
         for index in 0..self.model.layers.len() {
             self.check_settings(index)?;
@@ -153,115 +156,6 @@ impl Rig {
         }
         Ok(())
     }
-
-    fn check_sound(&self) -> Result<(), String> {
-        let mut heard = self.strikes();
-        let mut steps = self.model.steps.clone();
-        while let Some(step) = steps.first().copied() {
-            let slot = step.layer as u8;
-            // On an external clock several steps of a layer can fall on one pulse.
-            let together = |one: &Step| one.layer == step.layer && near_to(one, step.nanos);
-            let (at_once, left) = steps.into_iter().partition::<Vec<_>, _>(together);
-            steps = left;
-            let (now, later) = heard
-                .into_iter()
-                .partition::<Vec<_>, _>(|one| one.0 == slot && (one.1 - step.nanos).abs() < 3.0);
-            heard = later;
-            let mut notes = now.iter().map(|one| one.2).collect::<Vec<_>>();
-            notes.sort_unstable();
-            let expected = at_once.iter().map(|step| self.expected_notes(step));
-            let Some(expected) = expected.collect::<Option<Vec<_>>>() else {
-                let twice = at_once.len() == 1 && notes.windows(2).any(|two| two[0] == two[1]);
-                same!(step.layer, "a note struck twice at once", twice, false);
-                continue;
-            };
-            let mut expected = expected.concat();
-            expected.sort_unstable();
-            same!(
-                step.layer,
-                format!("notes at {:.0} ns", step.nanos),
-                notes,
-                expected
-            );
-        }
-        match heard.first() {
-            None => Ok(()),
-            Some((slot, nanos, note)) => Err(format!(
-                "L{} sounds note {note} at {nanos} ns, where it has no step; its steps: {:?}",
-                slot + 1,
-                self.model
-                    .steps
-                    .iter()
-                    .filter(|step| step.layer == usize::from(*slot))
-                    .map(|step| step.nanos)
-                    .collect::<Vec<_>>()
-            )),
-        }
-    }
-
-    /// The note-ons of the last call, as (slot, nanoseconds after its first pulse, note).
-    fn strikes(&self) -> Vec<(u8, f64, u8)> {
-        let mut offset = 0.0;
-        let mut struck = Vec::new();
-        for message in &self.heard {
-            match message {
-                RunnerMessage::SequencedOffset { nanos } => offset = *nanos as f64,
-                RunnerMessage::MusicalEvents { events } => {
-                    struck.extend(events.iter().filter_map(|event| match *event {
-                        MusicalEvent::NoteOn { channel, note, .. } => Some((channel, offset, note)),
-                        _ => None,
-                    }));
-                }
-                _ => {}
-            }
-        }
-        struck
-    }
-
-    /// What `step` strikes, unless only a look at the world after it would tell and another step or
-    /// a restart came since.
-    fn expected_notes(&self, step: &Step) -> Option<Vec<u8>> {
-        let steps = &self.model.steps;
-        let last = self.model.call_pulses.saturating_sub(1);
-        // A read of more than a beat is a stall, which strikes nothing before its last pulse. How
-        // far an external clock is behind hangs on the tempo the runner measures: beyond a beat at
-        // 240 BPM its notes are not checked here.
-        if self.model.song.external {
-            let beat = 60e9 / 240.0;
-            if f64::from(self.model.call_pulses) * self.model.song.pulse_nanos() > beat {
-                return None;
-            }
-        } else if u64::from(last) > BEAT && step.call_pulse < last {
-            return Some(Vec::new());
-        }
-        let line = step.line?;
-        let engine = &self.runner.layers[step.layer].engine;
-        let single = steps.iter().filter(|one| one.layer == step.layer).count() == 1;
-        let layer = &self.model.layers[step.layer];
-        let lit = match (step.world, engine.state()) {
-            (World::Pages(pages), Played::Sequencer(state)) => {
-                let page = state.pages.iter().flatten();
-                let mut page = page.filter(|page| (page.x, page.y) == pages.shown());
-                page.next()
-                    .map_or(vec![false; 64], |page| page.tiles.clone())
-            }
-            _ if single && (layer.world, layer.changes) == (step.world, step.changes) => {
-                engine.model().tiles
-            }
-            _ => return None,
-        };
-        let line = tiles(&step.scan, line).into_iter();
-        let mut notes = line
-            .filter(|tile| lit[*tile])
-            .map(|tile| note(&step.scan, tile))
-            .collect::<Vec<_>>();
-        notes.sort_unstable();
-        Some(notes)
-    }
-}
-
-fn near_to(step: &Step, nanos: f64) -> bool {
-    (step.nanos - nanos).abs() < 3.0
 }
 
 /// What the runner's world counts, against the model's.

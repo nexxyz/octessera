@@ -73,7 +73,7 @@ fn batched(script: &[Act], mut batch: impl FnMut(u32) -> u32) -> Vec<Act> {
 fn single_pulses_and_batches_end_in_the_same_places() {
     for seed in 5000..5012 {
         let external = seed % 2 == 0;
-        let script = random_script(seed, external);
+        let script = random_script(seed);
         let mut rng = Rng::new(seed);
         let single = batched(&script, |_| 1);
         let batches = batched(&script, |_| 1 + rng.below(24) as u32);
@@ -89,7 +89,7 @@ fn single_pulses_and_batches_end_in_the_same_places() {
 #[test]
 fn an_internal_and_an_external_clock_end_in_the_same_places() {
     for seed in 6000..6012 {
-        let script = random_script(seed, false).into_iter().filter(|act| {
+        let script = random_script(seed).into_iter().filter(|act| {
             !matches!(
                 act,
                 Act::Swing(..)
@@ -101,6 +101,7 @@ fn an_internal_and_an_external_clock_end_in_the_same_places() {
                     | Act::MidiContinue
                     | Act::MidiStop
                     | Act::Resync
+                    | Act::Sync(_)
             )
         });
         let mut internal = vec![Act::PlayKey];
@@ -292,8 +293,8 @@ fn a_scan_dir_turned_on_every_bar_plays_as_ping_pong_and_stays_in_time() {
             rig.act(Act::PlayKey, &watchdog).unwrap();
         }
         let struck = |rig: &Rig| {
-            let notes = musical_note_ons(&rig.heard).into_iter();
-            notes.filter(|(slot, _)| *slot == 0).collect::<Vec<_>>()
+            let strikes = rig.strikes().into_iter();
+            strikes.filter(|strike| strike.0 == 0).collect::<Vec<_>>()
         };
         for pulse in 1..8 * 96 {
             // Just ahead of the bar every Launch At is on it. Next goes from forward to reverse,

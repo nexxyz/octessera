@@ -2,6 +2,7 @@
 
 mod accuracy;
 mod act;
+mod band;
 mod check;
 mod layer;
 mod line;
@@ -12,6 +13,7 @@ mod press;
 mod rig;
 mod script;
 mod song;
+mod sound;
 mod twins;
 mod watchdog;
 mod world;
@@ -19,7 +21,8 @@ mod world;
 use super::*;
 use crate::native_runner::launch::LaunchAction;
 use act::Act;
-use rig::{band, Band, Rig, Route};
+use band::{band, Band};
+use rig::{Rig, Route};
 use script::random_script;
 use watchdog::Watchdog;
 
@@ -138,7 +141,7 @@ fn random_scripts_step_every_layer_where_the_docs_say() {
         } else {
             Route::Menu
         };
-        let script = random_script(seed, external);
+        let script = random_script(seed);
         let case = format!("seed {seed}");
         let song = Told {
             external,

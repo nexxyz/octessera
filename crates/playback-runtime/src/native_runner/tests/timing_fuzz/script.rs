@@ -31,7 +31,7 @@ impl Rng {
 /// The layer no script touches by itself.
 pub(super) const UNTOUCHED: usize = LAYER_COUNT - 1;
 
-pub(super) fn random_script(seed: u64, external: bool) -> Vec<Act> {
+pub(super) fn random_script(seed: u64) -> Vec<Act> {
     let mut rng = Rng::new(seed);
     let mut script = vec![Act::PlayKey];
     if rng.chance(40) {
@@ -49,7 +49,7 @@ pub(super) fn random_script(seed: u64, external: bool) -> Vec<Act> {
         // Most bursts meet on one or two layers.
         let layers = [rng.below(UNTOUCHED), rng.below(UNTOUCHED)];
         for _ in 0..1 + rng.below(5) {
-            let act = random_act(&mut rng, layers, external);
+            let act = random_act(&mut rng, layers);
             script.push(act);
             // Round to the Scan Dir that plays, which takes the press back.
             if matches!(act, Act::DirTile(..)) && rng.chance(40) {
@@ -63,9 +63,18 @@ pub(super) fn random_script(seed: u64, external: bool) -> Vec<Act> {
         let many = 1 + rng.below(110);
         pulses(&mut rng, &mut script, many);
         if rng.chance(8) {
-            script.push(transport_act(&mut rng, external));
-            script.push(random_act(&mut rng, layers, external));
+            script.push(transport_act(&mut rng));
+            script.push(random_act(&mut rng, layers));
             script.push(Act::PlayKey);
+        }
+        if rng.chance(5) {
+            // Sync goes back to internal while Play waits for a clock.
+            script.extend([Act::Stop, Act::Sync(true), Act::PlayKey]);
+            script.push(random_act(&mut rng, layers));
+            script.push(Act::Sync(false));
+            script.push(random_act(&mut rng, layers));
+            pulses(&mut rng, &mut script, 30);
+            script.push(Act::Sync(rng.chance(50)));
         }
     }
     script
@@ -88,7 +97,7 @@ fn swing(rng: &mut Rng) -> Act {
     Act::Swing(1 + rng.below(7) as u8, 1 + rng.below(7) as u8)
 }
 
-fn transport_act(rng: &mut Rng, external: bool) -> Act {
+fn transport_act(rng: &mut Rng) -> Act {
     let acts = [
         Act::PlayKey,
         Act::PlayKey,
@@ -99,8 +108,10 @@ fn transport_act(rng: &mut Rng, external: bool) -> Act {
         Act::MidiStop,
         Act::SingleStep,
         Act::Resync,
+        Act::Sync(false),
+        Act::Sync(true),
     ];
-    acts[rng.below(acts.len() - usize::from(!external))]
+    rng.pick(&acts)
 }
 
 pub(super) fn random_edit(rng: &mut Rng) -> Edit {
@@ -114,7 +125,7 @@ pub(super) fn random_edit(rng: &mut Rng) -> Edit {
     }
 }
 
-fn random_act(rng: &mut Rng, layers: [usize; 2], external: bool) -> Act {
+fn random_act(rng: &mut Rng, layers: [usize; 2]) -> Act {
     let layer = rng.pick(&layers);
     let all = rng.chance(10);
     let by = match all {
@@ -136,7 +147,7 @@ fn random_act(rng: &mut Rng, layers: [usize; 2], external: bool) -> Act {
         36 => swing(rng),
         37 => Act::Bpm(40 + rng.below(201) as i32),
         38 => Act::Select(layer),
-        _ => transport_act(rng, external),
+        _ => transport_act(rng),
     }
 }
 

@@ -67,15 +67,18 @@ pub(super) fn turned(scan: &Scan, next: u64, came: Option<Place>, to: ScanDirect
     next + (at as u64 + len - next % len) % len
 }
 
-/// The note tile `tile` plays: 36 for the first one and one more for each next, a later section
-/// with the first one's places while the mapping repeats.
-pub(super) fn note(scan: &Scan, tile: usize) -> u8 {
-    let (mut x, mut y) = (tile % GRID_WIDTH, tile / GRID_WIDTH);
-    if scan.on && scan.repeat {
-        match scan.columns {
-            true => y %= GRID_HEIGHT / scan.sections,
-            false => x %= GRID_WIDTH / scan.sections,
+/// The note each of `tiles` plays, as steps from the layer's first one: one more a column and three more
+/// a grid row, a later section with the first one's places while the mapping repeats.
+pub(super) fn lane_notes(scan: &Scan, tiles: &[usize]) -> Vec<u8> {
+    let note = |tile: &usize| {
+        let (mut x, mut y) = (tile % GRID_WIDTH, tile / GRID_WIDTH);
+        if scan.on && scan.repeat {
+            match scan.columns {
+                true => y %= GRID_HEIGHT / scan.sections,
+                false => x %= GRID_WIDTH / scan.sections,
+            }
         }
-    }
-    36 + (y * GRID_WIDTH + x) as u8
+        (x + 3 * y) as u8
+    };
+    tiles.iter().map(note).collect()
 }

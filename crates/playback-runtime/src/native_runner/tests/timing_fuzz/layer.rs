@@ -22,8 +22,7 @@ pub(super) enum Does {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Press {
     pub(super) does: Does,
-    /// The Launch At it was made with, and the warped pulse that makes.
-    pub(super) at: LaunchAt,
+    /// The warped pulse the Launch At it was made with makes.
     pub(super) place: u64,
 }
 
@@ -41,6 +40,8 @@ pub(super) struct Layer {
     pub(super) parts: [Part; 2],
     /// The line was turned round since its last step, so its next one reads the same tiles again.
     turned: bool,
+    /// The layer's notes ended since the line read last, so its next step compares with dark tiles.
+    pub(super) fresh: bool,
     pub(super) waits: [Option<Press>; 2],
     /// A page picked by hand and when it comes.
     pub(super) page: Option<(Page, u64)>,
@@ -56,6 +57,7 @@ impl Layer {
             rate,
             parts: [Part::default(); 2],
             turned: false,
+            fresh: true,
             waits: [None; 2],
             page: None,
         }
@@ -125,6 +127,9 @@ impl Layer {
     pub(super) fn edit_scan(&mut self, edit: Edit, place: u64) {
         let before = self.scan;
         edit.put_in(&mut self.scan);
+        // Another Scan Unit or Scan Dir moves only the line; any other edit ends the layer's notes.
+        let same = |one: Scan| (one.on, one.columns, one.sections, one.repeat);
+        self.fresh |= same(self.scan) != same(before);
         if self.scan != before {
             self.go_in_time(LINE, place);
             self.drop_presses_on_nothing(place);
@@ -148,14 +153,14 @@ impl Layer {
         self.scan.on = ["sequencer", "euclid"].contains(&behavior);
         self.scan.columns |= self.scan.on;
         self.scan.dir = ScanDirection::Forward;
-        self.turned = false;
+        (self.turned, self.fresh) = (false, true);
         self.go_in_time(BEHAVIOR, place);
         self.go_in_time(LINE, place);
         self.drop_presses_on_nothing(place);
     }
 
     /// The part whose steps play the layer's notes.
-    fn plays(&self) -> usize {
+    pub(super) fn plays(&self) -> usize {
         if self.scan.on {
             LINE
         } else {
@@ -197,9 +202,13 @@ impl Layer {
             return;
         }
         let len = self.len(part);
+        let plays = part == self.plays();
         let own = &mut self.parts[part];
         match does {
-            Does::Pause => own.pause(place),
+            Does::Pause => {
+                self.fresh |= plays && !own.is_paused();
+                own.pause(place);
+            }
             Does::GoOn => self.go_on(part, place),
             Does::Restart => {
                 own.start_over(place);
@@ -253,8 +262,17 @@ impl Layer {
         self.page = stays.then_some((fitted, at));
     }
 
+    /// Whether both parts start over with the presses that land, which ends the layer's notes.
+    fn starts_over(&self, lands: impl Fn(&Press) -> bool) -> bool {
+        let restarts = |press: &Press| press.does == Does::Restart && lands(press);
+        self.waits
+            .iter()
+            .all(|press| press.as_ref().is_some_and(restarts))
+    }
+
     /// Lands what waits for `place`: the behavior's press, the line's, then a picked page.
     pub(super) fn land(&mut self, place: u64) {
+        self.fresh |= self.starts_over(|press| press.place == place);
         for part in [BEHAVIOR, LINE] {
             if let Some(press) = self.waits[part].take_if(|press| press.place == place) {
                 self.does(part, press.does, place);
@@ -268,6 +286,7 @@ impl Layer {
 
     /// A new start of the song is a bar: all that waits lands.
     pub(super) fn land_all(&mut self, place: u64) {
+        self.fresh |= self.starts_over(|_| true);
         for part in [BEHAVIOR, LINE] {
             if let Some(press) = self.waits[part].take() {
                 self.does(part, press.does, place);
@@ -289,7 +308,7 @@ impl Layer {
 
     pub(super) fn rewind(&mut self) {
         self.parts.iter_mut().for_each(Part::rewind);
-        self.turned = false;
+        (self.turned, self.fresh) = (false, true);
         self.world.start();
     }
 

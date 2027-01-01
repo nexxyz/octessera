@@ -88,6 +88,8 @@ pub(super) enum Act {
     MidiContinue,
     MidiStop,
     Resync,
+    /// System's Sync: on for an external clock.
+    Sync(bool),
 }
 
 impl Act {

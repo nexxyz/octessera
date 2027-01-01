@@ -96,12 +96,7 @@ impl Model {
     /// The press does `does` to one part at Launch At, or at once while nothing waits. A pause or going
     /// on that the part has already only drops what would undo it.
     fn press(&mut self, index: usize, part: usize, does: Does) {
-        let (waits, place, at) = (
-            self.song.presses_wait(),
-            self.song.next_place,
-            self.launch_at,
-        );
-        let now = place;
+        let (waits, place) = (self.song.presses_wait(), self.song.next_place);
         let layer = &mut self.layers[index];
         let paused = layer.parts[part].is_paused();
         let waiting = &mut layer.waits[part];
@@ -110,8 +105,8 @@ impl Model {
         } else if does == Does::GoOn && !paused {
             waiting.take_if(|press| press.does == Does::Pause);
         } else if waits {
-            let place = layer.moment(part, at, place);
-            layer.waits[part] = Some(Press { does, at, place });
+            let place = layer.moment(part, self.launch_at, place);
+            layer.waits[part] = Some(Press { does, place });
         } else {
             *waiting = None;
             // Once Play goes on, what starts over does so on its next step in the song.
@@ -119,7 +114,7 @@ impl Model {
             let len = if on_the_beat { layer.len(part) } else { 1 };
             layer.does(part, does, place.next_multiple_of(len));
         }
-        layer.keep_the_missing_line_along(now);
+        layer.keep_the_missing_line_along(place);
     }
 
     fn take_back(&mut self, index: usize, part: usize, does: Does) {
@@ -142,6 +137,9 @@ impl Model {
             if !self.layers[index].takes(action) {
                 continue;
             }
+            // Both parts starting over at one moment end the layer's notes.
+            self.layers[index].fresh |=
+                action == RestartLayer && !takes_back && !self.song.presses_wait();
             for part in self.layers[index].parts(action) {
                 match takes_back {
                     true => self.take_back(index, *part, to),

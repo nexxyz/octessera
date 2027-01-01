@@ -67,6 +67,16 @@ impl Song {
         self.take_swing();
     }
 
+    /// Sync picks the clock. Leaving the external one ends what waits for it: the song starts with the
+    /// next pulse, and no resync comes.
+    pub(super) fn follow(&mut self, external: bool) {
+        if !external {
+            self.waits_for_clock = false;
+            self.resync = false;
+        }
+        self.external = external;
+    }
+
     /// An external clock's first pulse is the downbeat.
     pub(super) fn take_the_first_clock(&mut self) {
         self.rewind();
