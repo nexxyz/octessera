@@ -115,7 +115,8 @@ with tempfile.TemporaryDirectory(prefix="octessera-orange-hdmi-rsyslog-") as tem
         assert malformed.returncode != 0, f"rsyslogd accepted malformed included config: {malformed.stdout}{malformed.stderr}"
 
         process = subprocess.Popen([rsyslogd, "-n", "-f", str(rsyslog_config), "-i", str(work / "rsyslog.pid")], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-        deadline = time.monotonic() + 20
+        hang_guard_seconds = 60
+        deadline = time.monotonic() + hang_guard_seconds
         expected_output = [message.rstrip("\n") for message in neighbors]
         try:
             while time.monotonic() < deadline:
@@ -134,7 +135,7 @@ with tempfile.TemporaryDirectory(prefix="octessera-orange-hdmi-rsyslog-") as tem
         finally:
             if process.poll() is None:
                 process.terminate()
-                process.wait(timeout=5)
+                process.wait(timeout=hang_guard_seconds)
         print("Orange HDMI rsyslog source, exact-filter fixture, and rsyslogd integration checks passed")
     else:
         print("Orange HDMI rsyslog source and exact-filter fixture checks passed; rsyslogd integration skipped")

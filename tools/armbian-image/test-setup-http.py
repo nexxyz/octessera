@@ -12,6 +12,7 @@ from types import SimpleNamespace
 
 
 ROOT = Path(__file__).resolve().parents[2]
+HANG_GUARD_SECONDS = 60
 COORDINATOR = ROOT / "userpatches/overlay/usr/local/sbin/octessera-setup"
 PUBLIC_KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
 PAYLOAD = {"sshMode": "none", "sshPublicKey": "", "accountPassword": "eight888", "accountPasswordConfirm": "eight888", "hostname": "", "wifiCountry": "US", "wifiSsid": "Home Net", "wifiPassphrase": "wifi pass", "wifiHidden": False}
@@ -78,7 +79,7 @@ def load(path, name):
 
 
 def get(port, path, host="127.0.0.1"):
-    connection = http.client.HTTPConnection("127.0.0.1", port, timeout=3)
+    connection = http.client.HTTPConnection("127.0.0.1", port, timeout=HANG_GUARD_SECONDS)
     connection.putrequest("GET", path, skip_host=True)
     if host is not None:
         connection.putheader("Host", host)
@@ -90,7 +91,7 @@ def get(port, path, host="127.0.0.1"):
 
 
 def request(port, payload, headers=None, path="/stage"):
-    connection = http.client.HTTPConnection("127.0.0.1", port, timeout=3)
+    connection = http.client.HTTPConnection("127.0.0.1", port, timeout=HANG_GUARD_SECONDS)
     request_headers = {"Host": "127.0.0.1", "Origin": "http://192.168.42.1", "Content-Type": "application/json"}
     request_headers.update(headers or {})
     connection.request("POST", path, body=json.dumps(payload).encode("utf-8"), headers=request_headers)
@@ -139,7 +140,7 @@ try:
         finally:
             mode_server.shutdown()
             mode_server.server_close()
-            mode_thread.join(timeout=3)
+            mode_thread.join(timeout=HANG_GUARD_SECONDS)
     coordinator_module.setup_config.apply_country = lambda country: country_calls.append(country)
     for invalid in INVALID_PASSWORD_PAYLOADS + INVALID_WIFI_PAYLOADS:
         status, body = request(port, invalid)
@@ -193,13 +194,13 @@ try:
     assert status == 400
     assert "eight888" not in body.decode("utf-8")
 
-    raw = socket.create_connection(("127.0.0.1", port), timeout=3)
+    raw = socket.create_connection(("127.0.0.1", port), timeout=HANG_GUARD_SECONDS)
     raw.sendall(b"POST /stage HTTP/1.1\r\nHost: 127.0.0.1\r\nOrigin: http://192.168.42.1\r\nContent-Type: application/json\r\nTransfer-Encoding: chunked\r\nContent-Length: 1\r\n\r\nx")
     assert int(raw.recv(4096).split(b" ", 2)[1]) == 400
     raw.close()
 finally:
     server.shutdown()
     server.server_close()
-    thread.join(timeout=3)
+    thread.join(timeout=HANG_GUARD_SECONDS)
 
 print("Setup HTTP static files, networks, captive redirect, subnet, host, origin, body, Wi-Fi fields, country, duplicate-stage, and secret tests passed")

@@ -200,6 +200,7 @@ for checker in fsck.vfat fsck.exfat; do
 printf '%s %s\n' "$checker" "\$*" >> "$work/fsck.log"
 [ "\${FAKE_FSCK_IGNORE_TERM:-0}" = 1 ] && trap '' TERM
 sleep "\${FAKE_FSCK_SLEEP:-0}"
+: > "$work/fsck.finished"
 echo "Automatically removing dirty bit."
 [ "\${FAKE_FSCK_KEEP_DIRTY:-0}" = 1 ] || printf '0\n' > "$work/sector"
 [ "\${FAKE_FSCK_UNREADABLE:-0}" = 0 ] || : > "$work/sector"
@@ -230,7 +231,7 @@ mount() {
   [ "${FAKE_MOUNT_FAIL:-0}" = 0 ] || { rm -f "$mount_marker"; return 32; }
 }
 fresh_mount() {
-  rm -rf "$mount_marker" "$work/fsck.log" "$work/mount.log" "$OCTESSERA_SD_MOUNT/octessera"
+  rm -rf "$mount_marker" "$work/fsck.log" "$work/fsck.finished" "$work/mount.log" "$OCTESSERA_SD_MOUNT/octessera"
   card_type="$1"
   printf '%s\n' "$2" > "$work/sector"
 }
@@ -315,23 +316,23 @@ test -e "$SD_REPAIR_STATE"
 unset FAKE_FSCK_UNREADABLE
 
 fresh_mount exfat 2
-export FAKE_FSCK_SLEEP=5
+export FAKE_FSCK_SLEEP=60
 SD_FSCK_TIMEOUT=1
 if remount_card /dev/sdb1; then
   echo 'SD helper mounted a card whose check timed out.' >&2
   exit 1
 fi
+test ! -e "$work/fsck.finished"
 test ! -e "$mount_marker"
 
 fresh_mount exfat 2
-export FAKE_FSCK_IGNORE_TERM=1 FAKE_FSCK_SLEEP=30
+export FAKE_FSCK_IGNORE_TERM=1 FAKE_FSCK_SLEEP=60
 SD_FSCK_KILL_AFTER=1
-started="$(date +%s)"
 if remount_card /dev/sdb1; then
   echo 'SD helper mounted a card whose check ignored its timeout.' >&2
   exit 1
 fi
-test $(( $(date +%s) - started )) -lt 10
+test ! -e "$work/fsck.finished"
 test ! -e "$mount_marker"
 unset FAKE_FSCK_IGNORE_TERM FAKE_FSCK_SLEEP
 SD_FSCK_TIMEOUT=60

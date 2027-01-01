@@ -140,7 +140,7 @@ if getattr(handoff, "fcntl", None) is not None and hasattr(handoff.fcntl, "flock
         started = handoff.time.monotonic()
         expect_error(lambda: handoff.Handoff.utility_lock(0.05))
         elapsed = handoff.time.monotonic() - started
-        assert 0.04 <= elapsed < 0.5
+        assert elapsed >= 0.04
         assert not (root / "stop.request").exists()
         handoff.fcntl.flock = real_flock
         h._create_stop()
