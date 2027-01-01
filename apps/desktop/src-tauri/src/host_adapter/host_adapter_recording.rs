@@ -1,8 +1,9 @@
 use crate::recording::DesktopRecording;
 use media_recording::{RecordingOutcome, RecordingStartError, RecordingStatus};
 use playback_runtime::{
-    finished_recording_status, recording_failure, recording_start_status, PlaybackRuntime,
-    RuntimeAdapterError, RuntimePlatformEffect, RuntimePlatformRequest, RuntimeStoreResult,
+    finished_recording_status, recording_failure, recording_start_status,
+    recording_still_saving_status, PlaybackRuntime, RuntimeAdapterError, RuntimePlatformEffect,
+    RuntimePlatformRequest, RuntimeStoreResult,
 };
 
 pub(crate) fn handle_effect(
@@ -42,6 +43,7 @@ fn start_result(
     match result {
         Ok(()) => Ok(Some(recording_start_status(false))),
         Err(RecordingStartError::AlreadyActive) => Ok(Some(recording_start_status(true))),
+        Err(RecordingStartError::StillSaving) => Ok(Some(recording_still_saving_status())),
         Err(RecordingStartError::Io(error)) => Err(RuntimeAdapterError::from_facts(
             request.failure_facts(error),
         )),

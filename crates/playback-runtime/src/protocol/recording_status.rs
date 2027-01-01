@@ -16,6 +16,15 @@ pub fn recording_start_status(already_running: bool) -> RuntimeStoreResult {
     }
 }
 
+/// What a start request answers while the last take is still being saved, whose own status follows.
+pub fn recording_still_saving_status() -> RuntimeStoreResult {
+    RuntimeStoreResult::RecordingStatus {
+        ok: false,
+        message: "Last take is saving".into(),
+        active: true,
+    }
+}
+
 /// The finished take's status; `stopped` when Stop or shutdown ended it rather than Max Time.
 pub fn finished_recording_status(
     complete: bool,
@@ -83,6 +92,10 @@ mod tests {
         assert_eq!(
             text(recording_start_status(true)),
             (true, "Recording is already running".into(), true)
+        );
+        assert_eq!(
+            text(recording_still_saving_status()),
+            (false, "Last take is saving".into(), true)
         );
 
         let finished = |complete, size_limited, stopped| {

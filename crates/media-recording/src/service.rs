@@ -113,6 +113,13 @@ impl RecorderService {
             .is_some_and(|active| active.tap.is_active())
     }
 
+    /// Whether the last take ended but its writer is not done with the file.
+    pub(super) fn is_saving(&self) -> bool {
+        self.active
+            .as_ref()
+            .is_some_and(|active| !active.tap.is_active() && !active.join.is_finished())
+    }
+
     pub fn poll_completed(&mut self) -> Result<Option<RecordingOutcome>, RecordingError> {
         let Some(active) = self.active.as_ref() else {
             return Ok(None);
@@ -152,6 +159,9 @@ impl RecorderService {
     ) -> Result<(RecordingTap, Option<OledIngress>), RecordingStartError> {
         if self.is_recording() {
             return Err(RecordingStartError::AlreadyActive);
+        }
+        if self.is_saving() {
+            return Err(RecordingStartError::StillSaving);
         }
         self.finish_completed()
             .map_err(|error| RecordingStartError::Io(error.to_string()))?;

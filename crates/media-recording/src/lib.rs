@@ -280,6 +280,8 @@ pub struct RecordingOutcome {
 #[derive(Debug, Eq, PartialEq)]
 pub enum RecordingStartError {
     AlreadyActive,
+    /// The last take ended, but its file is still being written.
+    StillSaving,
     Io(String),
 }
 
@@ -287,6 +289,7 @@ impl std::fmt::Display for RecordingStartError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::AlreadyActive => formatter.write_str("audio recording is already active"),
+            Self::StillSaving => formatter.write_str("the last recording is still being saved"),
             Self::Io(error) => formatter.write_str(error),
         }
     }

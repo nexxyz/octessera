@@ -1,8 +1,8 @@
 use super::PiHostAdapter;
 use media_recording::RecordingStartError;
 use playback_runtime::{
-    recording_failure, recording_start_status, HostMessage, RuntimeAdapterError,
-    RuntimePlatformEffect, RuntimePlatformRequest,
+    recording_failure, recording_start_status, recording_still_saving_status, HostMessage,
+    RuntimeAdapterError, RuntimePlatformEffect, RuntimePlatformRequest,
 };
 
 impl PiHostAdapter {
@@ -44,18 +44,17 @@ fn start_reply(
     result: Result<(), RecordingStartError>,
     request: &RuntimePlatformRequest,
 ) -> Result<Vec<HostMessage>, RuntimeAdapterError> {
-    let already_running = match result {
-        Ok(()) => false,
-        Err(RecordingStartError::AlreadyActive) => true,
+    let result = match result {
+        Ok(()) => recording_start_status(false),
+        Err(RecordingStartError::AlreadyActive) => recording_start_status(true),
+        Err(RecordingStartError::StillSaving) => recording_still_saving_status(),
         Err(RecordingStartError::Io(error)) => {
             return Err(RuntimeAdapterError::from_facts(
                 request.failure_facts(error),
             ));
         }
     };
-    Ok(vec![HostMessage::RuntimeResult {
-        result: recording_start_status(already_running),
-    }])
+    Ok(vec![HostMessage::RuntimeResult { result }])
 }
 
 fn recording_unavailable() -> RecordingStartError {

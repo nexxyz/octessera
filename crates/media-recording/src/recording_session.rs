@@ -107,9 +107,12 @@ impl RecordingSession {
     }
 
     fn prepare_start(&mut self) -> Result<(), RecordingStartError> {
-        if self.active.is_some() {
+        if let Some(mode) = self.active {
             if self.is_recording() {
                 return Err(RecordingStartError::AlreadyActive);
+            }
+            if self.recorder(mode).is_saving() {
+                return Err(RecordingStartError::StillSaving);
             }
             self.stop_audio()
                 .map_err(|error| RecordingStartError::Io(error.to_string()))?;

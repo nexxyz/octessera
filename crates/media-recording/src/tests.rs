@@ -157,6 +157,43 @@ fn request_stop_returns_before_the_writer_finalizes() {
     remove_temp_dir(dir);
 }
 
+static SAVING_WRITER: AtomicBool = AtomicBool::new(true);
+
+fn save_slowly() {
+    while SAVING_WRITER.load(Ordering::Acquire) {
+        std::thread::sleep(Duration::from_millis(1));
+    }
+}
+
+/// A start while the last take is still written is refused, in either format, and leaves that take
+/// alone; once it is saved a new one starts.
+#[test]
+fn a_start_while_the_last_take_is_saved_is_refused_at_once() {
+    let dir = temp_dir("still-saving");
+    let mut session = crate::RecordingSession::new(dir.join("audio"), dir.join("video"))
+        .with_worker_start(save_slowly);
+    session.start_audio(1).unwrap();
+    session.request_stop();
+    for _ in 0..2 {
+        let refused = session.start_audio(1).err();
+        assert_eq!(refused, Some(RecordingStartError::StillSaving));
+        let refused = session.start_audio_oled(1).err();
+        assert_eq!(refused, Some(RecordingStartError::StillSaving));
+    }
+    assert!(session.stop_requested());
+    assert!(session.poll_completed().unwrap().is_none());
+
+    SAVING_WRITER.store(false, Ordering::Release);
+    let deadline = Instant::now() + TEST_HANG_GUARD;
+    while session.poll_completed().unwrap().is_none() {
+        assert!(Instant::now() < deadline, "writer did not finish");
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    session.start_audio(1).unwrap();
+    session.stop_audio().unwrap();
+    remove_temp_dir(dir);
+}
+
 static STUCK_WRITER: AtomicBool = AtomicBool::new(true);
 
 fn stick_writer() {

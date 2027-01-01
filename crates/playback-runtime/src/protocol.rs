@@ -46,7 +46,7 @@ pub use platform::{
 pub(crate) use recording_status::RECORDING_LEFT_UNFINISHED;
 pub use recording_status::{
     finished_recording_status, recording_failure, recording_left_unfinished,
-    recording_start_status, RECORDING_LEFT_POPUP,
+    recording_start_status, recording_still_saving_status, RECORDING_LEFT_POPUP,
 };
 pub use results::{MidiPort, MidiPortDirection, RuntimeStoreResult, SampleEntry};
 pub(crate) use runtime_error::{
