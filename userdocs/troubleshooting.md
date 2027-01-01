@@ -419,7 +419,8 @@ a break. The Orange Pi doesn't do that one.
 The instrument can't read one of its saved files. Right after an update, your
 patch or settings may just be too old (last saved before 0.9.7): don't press
 anything, and after a minute or two the board goes back to the old version by
-itself. Otherwise:
+itself. There, [save both again](updates.md#presets-from-before-097) before you
+update. Otherwise:
 
 1. The screen picks a choice for you: **Last backup** if a recent backup of your
    patch still loads, otherwise **Restore factory**. Turn a knob to change it.

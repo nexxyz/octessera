@@ -87,7 +87,9 @@ update**:
 If your startup patch or settings are that old, the board shows
 [`CAN'T START`](troubleshooting.md#cant-start-my-saved-settings-wont-load) after the
 update. Don't press anything: after a minute or two it goes back to the old version by
-itself.
+itself. There, before you change anything, choose `System > Saves > Save Default`
+and `Save System`, then update again. (Save Default keeps whatever is playing, so
+it would save your latest experiments too.)
 
 ## When you need a fresh image instead
 
