@@ -1,7 +1,7 @@
 use super::super::super::{NativeConfirmDialog, NativeHelpPopup, NativeRuntimeErrorPresentation};
 use super::*;
 use crate::native_menu::NativeMenuAction;
-use serde_json::Value;
+use serde_json::{json, Value};
 
 fn shipped_runner() -> NativeRunner {
     let payload: Value = crate::pi_default_config();
@@ -46,12 +46,15 @@ fn verify_hardware(
     .join()
     .unwrap();
     let snapshot = runner.snapshot().unwrap();
-    let expected = runner
-        .capture_presentation_scene(false)
-        .unwrap()
-        .oled_presentation_input(metrics, error);
     assert_eq!(hardware.generation, generation);
-    assert_eq!(hardware.oled, expected);
+    let display = &hardware.oled.display;
+    assert_eq!(snapshot["display"]["title"], display.title);
+    assert_eq!(snapshot["display"]["lines"], json!(display.lines));
+    assert_eq!(snapshot["display"]["rows"], json!(display.rows));
+    assert_eq!(snapshot["display"]["off"], display.off);
+    assert_eq!(snapshot["selectedRow"], json!(hardware.oled.selected_row));
+    assert_eq!(hardware.oled.metrics, metrics);
+    assert_eq!(hardware.oled.runtime_error, error);
     assert_eq!(hardware.leds.grid.rgb, bytes(&snapshot["leds"]["rgb"]));
     assert_eq!(
         hardware.leds.grid.active,

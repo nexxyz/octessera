@@ -260,6 +260,17 @@ fn last_snapshot(messages: &[RunnerMessage]) -> &Value {
         .expect("snapshot message")
 }
 
+/// Which pixels of the title and the first body line are lit in the drawn OLED frame.
+fn title_and_first_line(runtime: &PlaybackRuntime) -> Vec<bool> {
+    let frame = runtime.last_oled_frame().expect("a drawn frame");
+    frame[..24 * 128 * 2]
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|pixel| *pixel != [0, 0])
+        .collect()
+}
+
 #[test]
 fn concise_midi_error_remains_visible_after_dismissing_a_generic_top_error() {
     let (mut runtime, mut runner, mut host) = initialized_runtime();
@@ -272,6 +283,7 @@ fn concise_midi_error_remains_visible_after_dismissing_a_generic_top_error() {
         RuntimeOperation::MidiListInputs,
         "MIDI unavailable",
     );
+    let runners_own_picture = title_and_first_line(&runtime);
     latch_error(
         &mut runtime,
         &mut runner,
@@ -279,6 +291,7 @@ fn concise_midi_error_remains_visible_after_dismissing_a_generic_top_error() {
         RuntimeOperation::StoreLoadDefault,
         "load failed",
     );
+    assert!(title_and_first_line(&runtime) != runners_own_picture);
     let menu_path = runner.test_current_menu_path();
     let cursor = runner.test_menu_cursor();
 
@@ -294,6 +307,10 @@ fn concise_midi_error_remains_visible_after_dismissing_a_generic_top_error() {
     assert_eq!(snapshot["runtimeError"]["operation"], "midi_list_inputs");
     assert_eq!(snapshot["display"]["title"], "MIDI INPUTS");
     assert_eq!(snapshot["display"]["lines"][0], "MIDI unavailable");
+    assert!(
+        title_and_first_line(&runtime) == runners_own_picture,
+        "the OLED shows the MIDI INPUTS screen again"
+    );
 
     let gated = dispatch_input(
         &mut runtime,
