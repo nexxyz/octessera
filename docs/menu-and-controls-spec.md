@@ -236,8 +236,8 @@ Aux mappings modal:
   host's last status for the picked port says it is not connected, or `No clock: MIDI In failed` if that
   status is a connect error (a listed port the host could not open, such as a Windows port another
   app holds). Before the host's first status for the MIDI In it toasts nothing.
-- Stop, accepted MIDI Start, and resync reset the transport origin, the generic scan cursor, the
-  autonomous Build cadence, Pattern phase, and the Looper playback position. Evolved worlds,
+- Stop, accepted MIDI Start, and resync put the song and both parts of every layer, its behavior and its
+  scan line, on their first step, Pattern phase and the Looper playback position included. Evolved worlds,
   configuration, and recorded loops are kept; other behavior-owned state follows each behavior's
   reset contract.
 - Stop (Shift+Space, Fn+Space, host Stop, accepted MIDI Stop) cuts. It silences the internal audio
@@ -267,12 +267,13 @@ Aux mappings modal:
   Pause and Stop send MIDI Stop after the Clocks of every pulse already played, so a follower
   has counted them all when it stops.
 - While transport runs, clearing or replacing a behavior reinitializes or restores its own state but
-  keeps the transport-owned interpretation cursor, fractional accumulator, and page/section phase.
+  keeps where the layer's two clocks count from, so the new behavior and its scan line join in time (see
+  [link.md](menu-tree/link.md#events-and-scanning)).
 - With `Prepare` on, the Sequencer's grid shows another page than the one that plays, silent and without
   the scan line (see [the Sequencer](menu-tree/build.md)).
-- A Sequencer page picked while the transport is stopped or paused, or handed over by `Prepare` going off,
-  turns at once whatever `Launch At` says, and the next step plays it (see
-  [Launch](menu-tree/play.md#launch)).
+- While the transport plays, a picked Sequencer page waits for `Launch At`, and so does the page handed
+  over by `Prepare` going off with `Advance` `Off`. Stopped or paused, either turns at once whatever
+  `Launch At` says, and the next step plays it (see [Launch](menu-tree/play.md#launch)).
 - The Sequencer's grid stands still between edits and page turns: page 1 step 1 plays on the
   downbeat, empty leading tiles are timed rests, and later pages continue without restarting.
 - A layer has two clocks: Build Step Rate moves its world, and while it scans Link Scan Unit moves its
@@ -2100,8 +2101,8 @@ Save/Load, Panic, reboot, recording, and setup are actions, not saved fields.
   compatibility data, then applies only native-owned runtime/core fields.
 - Behavior state is restored when saved and compatible; a behavior change initializes the new
   behavior's state through the native behavior engine.
-- Transport timing accumulators reset on restore so a loaded config starts from a deterministic
-  position.
+- A restore puts every layer's behavior and scan line on their first step, so a loaded config starts from a
+  deterministic position.
 
 ## Brightness
 
@@ -2522,7 +2523,7 @@ Keys (instruments in either Note Mode):
   pool held through Pause plays its next turn when it was due rather than at once, and after
   Resume a Speed after its last paused turn, Synced at its next turn counted from Play at or after that. Keys joining or leaving keep the pattern's place, a joining key playing in the current pass when its place is still ahead, else in the next pass (on Up, Down, Bounce and Octave Spread ahead of the note played last in the pattern's direction, even when that note's key has left since, that note pressed again not being ahead of itself, and on Bounce once it played its top only on the way down; after a Mode or Octaves change, until the next turn, and on Outside In, Rotating and Random when its place in the new pattern comes after the note due next or right before it with only other new keys between; on Strum, which plays keys in the order they went down, always; a pass that just played its last note takes a joining key the same way, so a key that sorts past the note played follows it at once and one behind it waits for the next pass, which starts from the beginning); an empty
   pool starts it again. A key that no Off reaches stays in the pool until Stop, a drain, a patch load, Restart
-  Layer of its layer or a Reset of its instrument, as a held note that no Off reaches sounds
+  Layer of its layer (while it scans only the one on the Launch page) or a Reset of its instrument, as a held note that no Off reaches sounds
   on. Every tile down, or on a scan every lane, is a turn of its own, by note and then by what holds
   it, whatever its pad has on it. An edit
   that does not drain the layer plays from the next turn: see

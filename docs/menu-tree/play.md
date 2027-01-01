@@ -469,7 +469,8 @@ which [Step Rate](link.md#events-and-scanning) moves, and while the layer scans 
   then a picked page, which so plays also with `Advance` on.
 - While All is held, a press acts on every layer it applies to (`All wait for bar`, then `4 layers paused`).
   The pressed tile decides: with Pause every layer goes to the state the pressed one goes to, and with Scan Dir to
-  its direction. Leaving the page lets go of All.
+  its direction. Pressed again, it takes that action back on every layer, but what it had replaced there, such
+  as a waiting `Restart`, does not come back. Leaving the page lets go of All.
 - Pausing the part that plays the layer's notes, restarting both parts at one moment, and restarting the behavior of a
   layer that does not scan end the layer's own notes. Tiles and Notes In keys that are down,
   and the Arp on them, play on. A key held on Keys at Quantize `step` sounds again from the next step.
