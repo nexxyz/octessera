@@ -134,7 +134,7 @@ impl<T> Sender<T> {
         Ok(())
     }
 
-    #[cfg(all(test, board_not_orange))]
+    #[cfg(test)]
     pub(crate) fn queued(&self) -> usize {
         self.shared.lock().items.len()
     }

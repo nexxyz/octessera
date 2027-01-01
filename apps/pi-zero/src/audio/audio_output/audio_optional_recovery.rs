@@ -53,6 +53,7 @@ pub(super) fn spawn(
         mirror_producer,
         selected,
         Box::new(move |consumer| open(profile, sink, consumer)),
+        RECOVERY_INTERVAL,
     )
 }
 
@@ -61,6 +62,7 @@ fn spawn_with_opener(
     mirror_producer: PcmMirrorProducer,
     selected: Arc<SelectedOutputs>,
     open: SideOutputOpener,
+    recovery_interval: Duration,
 ) -> OptionalRecoveryWorker {
     let stop = Arc::new(AtomicBool::new(false));
     let worker_stop = stop.clone();
@@ -72,6 +74,7 @@ fn spawn_with_opener(
             &mirror_producer,
             &worker_selected,
             &worker_stop,
+            recovery_interval,
         )
     });
     OptionalRecoveryWorker {
@@ -87,6 +90,7 @@ fn run(
     mirror_producer: &PcmMirrorProducer,
     selected: &SelectedOutputs,
     stop: &AtomicBool,
+    recovery_interval: Duration,
 ) {
     let mut managed: Option<ManagedStream> = None;
     let (mut outputs, mut generation) = selected.get();
@@ -109,7 +113,7 @@ fn run(
                 &mut reported_error,
             );
         }
-        let timeout = (enabled && !parked).then_some(RECOVERY_INTERVAL);
+        let timeout = (enabled && !parked).then_some(recovery_interval);
         let (next_outputs, next_generation) = selected.wait_for_change(generation, timeout, stop);
         if next_generation != generation {
             parked = false;

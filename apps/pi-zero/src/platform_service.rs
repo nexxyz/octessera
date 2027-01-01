@@ -263,7 +263,7 @@ impl PiPlatformService {
         })
     }
 
-    #[cfg(all(test, board_not_orange))]
+    #[cfg(test)]
     pub(crate) fn queued_jobs_probe(&self) -> impl Fn() -> usize + Send + 'static {
         let jobs = self.jobs.clone();
         move || jobs.queued()

@@ -41,6 +41,7 @@ fn usb_worker(
                 health: AudioStreamHealth::optional("USB".into()),
             })
         }),
+        Duration::from_millis(1),
     );
     (worker, selected, opened, dropped)
 }

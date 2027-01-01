@@ -389,7 +389,7 @@ fn with_auto_save_off_a_loaded_preset_writes_no_default_patch() {
     save_as_mine(&mut rig);
 
     load_mine_and_flush(&mut rig);
-    std::thread::sleep(Duration::from_millis(100));
+    crate::pi_store_test_support::wait_for_store_worker(&rig.adapter.core.platform_service);
 
     assert!(rig
         .adapter

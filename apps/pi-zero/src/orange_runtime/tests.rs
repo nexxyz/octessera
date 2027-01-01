@@ -146,7 +146,7 @@ fn orange_startup_audio_is_not_starved_by_a_platform_backlog() {
             .unwrap()
             .is_empty());
     }
-    std::thread::sleep(std::time::Duration::from_millis(50));
+    crate::pi_store_test_support::wait_for_store_worker(&host.core.platform_service);
     result_tx
         .send(HostMessage::RuntimeResult {
             result: RuntimeStoreResult::OperationSucceeded {

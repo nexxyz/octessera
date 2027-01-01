@@ -337,7 +337,6 @@ fn worker_aux_click_repeat_and_disable_do_not_emit_another_click() {
         worker.recv_input(),
         serde_json::json!({ "type": "encoder_release", "id": "aux1" })
     );
-    thread::sleep(Duration::from_millis(10));
     worker.disable();
     wait_until(|| worker.dropped() == vec![8]);
     assert!(worker.input_rx.as_ref().unwrap().try_recv().is_err());
@@ -379,7 +378,6 @@ fn worker_exits_when_receiver_drops() {
         .lock()
         .unwrap()
         .push_back(Ok(vec![(KeyboardKey::Backspace, 1)]));
-    thread::sleep(Duration::from_millis(10));
     wait_until(|| worker.finished.load(Ordering::SeqCst));
     assert_eq!(worker.dropped(), vec![4]);
     worker.stop();
@@ -412,9 +410,14 @@ fn failed_first_grab_retries_without_selecting_a_second_device() {
 #[test]
 fn selected_device_stays_owned_until_disconnect() {
     let drops = Arc::new(Mutex::new(Vec::new()));
+    let (device, events) = FakeDevice::with_event_queue(6, drops.clone());
+    events
+        .lock()
+        .unwrap()
+        .push_back(Ok(vec![(KeyboardKey::Backspace, 1)]));
     let mut worker = harness(
         [
-            ready_device(6, [Ok(vec![(KeyboardKey::Backspace, 1)])], &drops),
+            worker::Acquisition::Ready(device),
             ready_device(7, [Ok(vec![(KeyboardKey::Space, 1)])], &drops),
         ],
         drops.clone(),
@@ -424,7 +427,10 @@ fn selected_device_stays_owned_until_disconnect() {
         worker.recv_input(),
         json_input(KeyboardInput::ButtonA(true))
     );
-    thread::sleep(Duration::from_millis(25));
+    for _ in 0..2 {
+        events.lock().unwrap().push_back(Ok(Vec::new()));
+        wait_until(|| events.lock().unwrap().is_empty());
+    }
     assert_eq!(worker.attempts.load(Ordering::SeqCst), 1);
     assert!(worker.input_rx.as_ref().unwrap().try_recv().is_err());
     worker.disable();
@@ -461,7 +467,7 @@ fn non_linux_enabled_worker_shutdown_is_bounded() {
     let started = Instant::now();
     drop(input_rx);
     assert!(capture.shutdown().is_ok());
-    assert!(started.elapsed() < Duration::from_secs(5));
+    assert!(started.elapsed() < crate::test_hang_guard::TEST_HANG_GUARD);
 }
 
 fn json_input(input: KeyboardInput) -> Value {

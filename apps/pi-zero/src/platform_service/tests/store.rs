@@ -113,6 +113,15 @@ fn store_job_waits_for_store_lock() {
             PlatformJobKind::ListPresets,
         ))
         .unwrap();
+    let taken = service.queued_jobs_probe();
+    let hung_at = std::time::Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
+    while taken() > 0 {
+        assert!(
+            std::time::Instant::now() < hung_at,
+            "the worker never took the job"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
     std::thread::sleep(std::time::Duration::from_millis(20));
     assert!(service.drain_results(4).is_empty());
     drop(store_guard);
