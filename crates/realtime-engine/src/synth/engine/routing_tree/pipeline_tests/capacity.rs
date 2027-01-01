@@ -42,7 +42,7 @@ fn routing_tree_synth_note_admission_reaches_global_capacity_without_routing_rej
     let (lifecycle, mut runtime) =
         SourceWorkerLifecycle::start_routing_tree_prewarmed(&mut engine, 128)
             .expect("routing-tree runtime");
-    runtime.set_deadline_for_test(Duration::from_secs(1));
+    runtime.set_deadline_for_test(crate::test_hang_guard::TEST_HANG_GUARD);
     assert_eq!(
         engine
             .routing_tree_assignment
@@ -104,7 +104,7 @@ fn routing_tree_sample_note_admission_reaches_global_capacity_without_routing_re
     let (lifecycle, mut runtime) =
         SourceWorkerLifecycle::start_routing_tree_prewarmed(&mut engine, 128)
             .expect("routing-tree runtime");
-    runtime.set_deadline_for_test(Duration::from_secs(1));
+    runtime.set_deadline_for_test(crate::test_hang_guard::TEST_HANG_GUARD);
     assert_eq!(
         engine
             .routing_tree_assignment
@@ -158,7 +158,7 @@ fn routing_tree_hot_swap_retires_synth_and_renders_full_sample_capacity() {
     let (lifecycle, mut runtime) =
         SourceWorkerLifecycle::start_routing_tree_prewarmed(&mut engine, 128)
             .expect("routing-tree runtime");
-    runtime.set_deadline_for_test(Duration::from_secs(1));
+    runtime.set_deadline_for_test(crate::test_hang_guard::TEST_HANG_GUARD);
     assert!(runtime
         .with_controls_ready(&mut engine, |engine| {
             let per_slot = PER_SLOT;

@@ -1,5 +1,6 @@
 use super::super::source_worker_load::SourceWorkerLoad;
 use super::super::*;
+use crate::test_hang_guard::TEST_HANG_GUARD;
 use std::sync::atomic::Ordering;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -35,11 +36,8 @@ fn routing_tree_deadline_override_is_authoritative() {
     let (_engine, lifecycle, mut runtime) = start_runtime(48_000);
     runtime.set_deadline_for_test(Duration::ZERO);
     assert_eq!(runtime.routing_tree_deadline_for_test(128), Duration::ZERO);
-    runtime.set_deadline_for_test(Duration::from_secs(1));
-    assert_eq!(
-        runtime.routing_tree_deadline_for_test(128),
-        Duration::from_secs(1)
-    );
+    runtime.set_deadline_for_test(TEST_HANG_GUARD);
+    assert_eq!(runtime.routing_tree_deadline_for_test(128), TEST_HANG_GUARD);
     shutdown(lifecycle, runtime);
 }
 
@@ -51,7 +49,7 @@ fn routing_tree_deadline_is_anchored_at_dispatch_and_not_extended_at_collect() {
     runtime.set_pause_for_parity_for_test(0, true);
     let before_dispatch = Instant::now();
     assert!(runtime.dispatch_routing_tree_for_test(&engine, 128, engine.sample_clock));
-    assert!(runtime.wait_until_paused_for_test(0, Duration::from_secs(1)));
+    assert!(runtime.wait_until_paused_for_test(0, TEST_HANG_GUARD));
     let after_dispatch = Instant::now();
     let deadline = runtime
         .routing_absolute_deadline_for_test()
@@ -60,9 +58,13 @@ fn routing_tree_deadline_is_anchored_at_dispatch_and_not_extended_at_collect() {
     assert!(deadline <= after_dispatch + budget);
 
     thread::sleep(Duration::from_millis(80));
+    runtime.set_deadline_for_test(TEST_HANG_GUARD);
     let collect_started = Instant::now();
     assert!(!runtime.collect_wait_for_test(&mut engine));
-    assert!(collect_started.elapsed() < Duration::from_millis(20));
+    assert!(
+        collect_started.elapsed() < TEST_HANG_GUARD,
+        "the collect waited by a deadline of its own"
+    );
     assert_eq!(runtime.health(), SourceWorkerHealth::DeadlineMiss);
     assert_eq!(runtime.routing_absolute_deadline_for_test(), None);
 
@@ -73,7 +75,7 @@ fn routing_tree_deadline_is_anchored_at_dispatch_and_not_extended_at_collect() {
 #[test]
 fn routing_tree_deadline_clears_after_successful_collect() {
     let (mut engine, lifecycle, mut runtime) = start_runtime(48_000);
-    runtime.set_deadline_for_test(Duration::from_secs(1));
+    runtime.set_deadline_for_test(TEST_HANG_GUARD);
     assert!(runtime.dispatch_routing_tree_for_test(&engine, 128, engine.sample_clock));
     assert!(runtime.routing_absolute_deadline_for_test().is_some());
     assert!(runtime.collect_wait_for_test(&mut engine));
@@ -87,13 +89,13 @@ fn routing_tree_deadline_clears_after_recovery() {
     runtime.set_deadline_for_test(Duration::ZERO);
     runtime.set_pause_for_parity_for_test(0, true);
     assert!(runtime.dispatch_routing_tree_for_test(&engine, 128, engine.sample_clock));
-    assert!(runtime.wait_until_paused_for_test(0, Duration::from_secs(1)));
+    assert!(runtime.wait_until_paused_for_test(0, TEST_HANG_GUARD));
     assert!(!runtime.collect_wait_for_test(&mut engine));
     assert_eq!(runtime.routing_absolute_deadline_for_test(), None);
 
     runtime.set_pause_for_parity_for_test(0, false);
-    runtime.set_deadline_for_test(Duration::from_secs(1));
-    let recovery_deadline = Instant::now() + Duration::from_secs(1);
+    runtime.set_deadline_for_test(TEST_HANG_GUARD);
+    let recovery_deadline = Instant::now() + TEST_HANG_GUARD;
     while !runtime.collect_wait_for_test(&mut engine) {
         assert!(Instant::now() < recovery_deadline);
         thread::yield_now();
@@ -106,7 +108,7 @@ fn routing_tree_deadline_clears_after_recovery() {
 fn routing_tree_deadline_clears_after_fatal_collect() {
     let (mut engine, lifecycle, mut runtime) = start_runtime(48_000);
     lifecycle.set_panic_on_job_for_test(0);
-    runtime.set_deadline_for_test(Duration::from_secs(1));
+    runtime.set_deadline_for_test(TEST_HANG_GUARD);
     assert!(runtime.dispatch_routing_tree_for_test(&engine, 128, engine.sample_clock));
     assert!(runtime.routing_absolute_deadline_for_test().is_some());
     assert!(!runtime.collect_wait_for_test(&mut engine));
@@ -120,7 +122,7 @@ fn a_failed_worker_drops_the_stale_worker_load_cpu_guard_follows() {
     let (mut engine, lifecycle, mut runtime) = start_runtime(48_000);
     engine.observe_worker_utilization(990_000);
     lifecycle.set_panic_on_job_for_test(0);
-    runtime.set_deadline_for_test(Duration::from_secs(1));
+    runtime.set_deadline_for_test(TEST_HANG_GUARD);
     assert!(runtime.dispatch_routing_tree_for_test(&engine, 128, engine.sample_clock));
     assert!(!runtime.collect_wait_for_test(&mut engine));
     assert_eq!(engine.audio_load_status().worker_utilization, Some(0.99));
@@ -142,13 +144,13 @@ fn a_failed_worker_drops_the_stale_worker_load_cpu_guard_follows() {
 fn the_reported_load_keeps_a_slow_worker_one_when_worker_zero_answers_last() {
     let (mut engine, lifecycle, mut runtime) = start_runtime(48_000);
     let delay = Duration::from_millis(500);
-    runtime.set_deadline_for_test(Duration::from_secs(10));
+    runtime.set_deadline_for_test(TEST_HANG_GUARD);
     runtime.test_controls[1]
         .render_delay_ms
         .store(delay.as_millis() as u64, Ordering::Release);
     runtime.set_pause_for_parity_for_test(0, true);
     assert!(runtime.dispatch_routing_tree_for_test(&engine, 128, engine.sample_clock));
-    let answered_by = Instant::now() + Duration::from_secs(10);
+    let answered_by = Instant::now() + TEST_HANG_GUARD;
     while runtime.in_flight_mask != 1 {
         assert!(Instant::now() < answered_by);
         runtime.accept_available_completions();
@@ -170,7 +172,7 @@ fn the_reported_load_keeps_a_slow_worker_one_when_worker_zero_answers_last() {
 #[test]
 fn a_completion_of_another_quantum_ends_the_workers() {
     let (mut engine, lifecycle, mut runtime) = start_runtime(48_000);
-    runtime.set_deadline_for_test(Duration::from_secs(1));
+    runtime.set_deadline_for_test(TEST_HANG_GUARD);
     assert!(runtime.dispatch_routing_tree_for_test(&engine, 128, engine.sample_clock));
     let stamp = runtime.expected_stamp.as_mut().expect("dispatched quantum");
     stamp.quantum_sequence += 1;

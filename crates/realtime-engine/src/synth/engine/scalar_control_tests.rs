@@ -180,14 +180,13 @@ fn master_and_mixer_scalar_updates_handle_invalid_partial_fields() {
 #[cfg(feature = "routing-tree-executor")]
 #[test]
 fn routing_tree_typed_synth_scalar_control_preserves_owner_pair() {
-    use std::time::Duration;
-
+    
     let mut engine = SynthEngine::new(44_100);
     engine.set_instruments(scalar_config());
     let (lifecycle, mut runtime) =
         SourceWorkerLifecycle::start_routing_tree_prewarmed(&mut engine, 128)
             .expect("routing-tree runtime");
-    runtime.set_deadline_for_test(Duration::from_secs(1));
+    runtime.set_deadline_for_test(crate::test_hang_guard::TEST_HANG_GUARD);
     let initial = runtime.home_owner_identities_for_test();
     let mut left = vec![0.0; 128];
     let mut right = vec![0.0; 128];

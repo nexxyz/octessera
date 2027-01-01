@@ -46,8 +46,8 @@ fn routing_tree_reverse_completion_preserves_four_bus_output_parity() {
         SourceWorkerLifecycle::start_routing_tree_prewarmed(&mut forced_reverse, 128)
             .expect("routing-tree runtime");
     reverse_lifecycle.set_reverse_completion_for_test(true);
-    normal_runtime.set_deadline_for_test(std::time::Duration::from_secs(1));
-    reverse_runtime.set_deadline_for_test(std::time::Duration::from_secs(1));
+    normal_runtime.set_deadline_for_test(crate::test_hang_guard::TEST_HANG_GUARD);
+    reverse_runtime.set_deadline_for_test(crate::test_hang_guard::TEST_HANG_GUARD);
     for block in 0..4 {
         let pending_source_state = if block > 0 {
             assert!(normal_runtime.collect_wait_for_test(&mut normal));
@@ -210,7 +210,7 @@ fn routing_tree_inline_parity_tracks_bus_hold_expiry_inside_quantum() {
     let (lifecycle, mut runtime) =
         SourceWorkerLifecycle::start_routing_tree_prewarmed(&mut routed, 128)
             .expect("routing-tree runtime");
-    runtime.set_deadline_for_test(std::time::Duration::from_secs(1));
+    runtime.set_deadline_for_test(crate::test_hang_guard::TEST_HANG_GUARD);
     let mut inline_left = vec![0.0; 128];
     let mut inline_right = vec![0.0; 128];
     let mut inline_out = vec![0.0; 256];
@@ -283,7 +283,7 @@ fn routing_tree_inline_parity_tracks_local_momentary_expiry_frame() {
     let (lifecycle, mut runtime) =
         SourceWorkerLifecycle::start_routing_tree_prewarmed(&mut routed, 128)
             .expect("routing-tree runtime");
-    runtime.set_deadline_for_test(std::time::Duration::from_secs(1));
+    runtime.set_deadline_for_test(crate::test_hang_guard::TEST_HANG_GUARD);
     assert!(runtime
         .with_controls_ready(&mut routed, |engine| {
             engine.momentary_fx_stop("expiry");

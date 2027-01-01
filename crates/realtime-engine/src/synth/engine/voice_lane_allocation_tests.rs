@@ -141,7 +141,7 @@ fn routing_tree_allocation_digest(mode: VoiceStealingMode) -> u64 {
     let (lifecycle, mut runtime) =
         SourceWorkerLifecycle::start_routing_tree_prewarmed(&mut engine, BLOCK)
             .expect("routing-tree runtime");
-    runtime.set_deadline_for_test(std::time::Duration::from_secs(1));
+    runtime.set_deadline_for_test(crate::test_hang_guard::TEST_HANG_GUARD);
     let (mut left, mut right, mut out) = (Vec::new(), Vec::new(), Vec::new());
     let mut seed = 0x5eed;
     let mut digest = 0xcbf2_9ce4_8422_2325;

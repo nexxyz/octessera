@@ -33,7 +33,7 @@ fn routing_tree_pitch_release_matches_inline_through_retirement() {
     let (lifecycle, mut runtime) =
         SourceWorkerLifecycle::start_routing_tree_prewarmed(&mut routed, 128)
             .expect("routing-tree runtime");
-    runtime.set_deadline_for_test(std::time::Duration::from_secs(1));
+    runtime.set_deadline_for_test(crate::test_hang_guard::TEST_HANG_GUARD);
 
     for block in 0..14 {
         let routed_out = if block == 0 {

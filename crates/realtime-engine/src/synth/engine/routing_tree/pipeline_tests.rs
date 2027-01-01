@@ -12,7 +12,6 @@ use crate::synth::{
 };
 use std::sync::Arc;
 use std::thread;
-use std::time::Duration;
 
 fn start_runtime() -> (SynthEngine, SourceWorkerLifecycle, SourceWorkerRuntime) {
     let mut engine = SynthEngine::new(44_100);
@@ -20,7 +19,7 @@ fn start_runtime() -> (SynthEngine, SourceWorkerLifecycle, SourceWorkerRuntime) 
         SourceWorkerLifecycle::start_routing_tree_prewarmed(&mut engine, 128)
             .expect("routing-tree runtime");
     let mut runtime = runtime;
-    runtime.set_deadline_for_test(Duration::from_secs(1));
+    runtime.set_deadline_for_test(crate::test_hang_guard::TEST_HANG_GUARD);
     (engine, lifecycle, runtime)
 }
 
@@ -174,7 +173,7 @@ fn routing_tree_pipeline_has_no_callback_allocations_after_prewarm() {
 fn routing_tree_worker_exit_latches_terminal_health() {
     let (mut engine, lifecycle, mut runtime) = start_runtime();
     lifecycle.set_panic_on_job_for_test(0);
-    runtime.set_deadline_for_test(Duration::from_secs(1));
+    runtime.set_deadline_for_test(crate::test_hang_guard::TEST_HANG_GUARD);
 
     assert_eq!(
         render_block(&mut engine, &mut runtime),
@@ -214,7 +213,7 @@ fn routing_tree_reasserts_bus_assignment_before_dispatch() {
     let (lifecycle, mut runtime) =
         SourceWorkerLifecycle::start_routing_tree_prewarmed(&mut engine, 128)
             .expect("routing-tree runtime");
-    runtime.set_deadline_for_test(Duration::from_secs(1));
+    runtime.set_deadline_for_test(crate::test_hang_guard::TEST_HANG_GUARD);
     let expected_worker = engine
         .routing_tree_assignment
         .as_ref()

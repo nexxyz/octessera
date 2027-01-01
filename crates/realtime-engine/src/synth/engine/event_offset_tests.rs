@@ -231,7 +231,7 @@ fn render_routing_tree_note(mut engine: SynthEngine, note: u8, offset: u32) -> V
     let (lifecycle, mut runtime) =
         SourceWorkerLifecycle::start_routing_tree_prewarmed(&mut engine, BLOCK)
             .expect("routing-tree runtime");
-    runtime.set_deadline_for_test(std::time::Duration::from_secs(1));
+    runtime.set_deadline_for_test(crate::test_hang_guard::TEST_HANG_GUARD);
     let (mut left, mut right, mut out) = (vec![0.0; BLOCK], vec![0.0; BLOCK], vec![0.0; BLOCK * 2]);
     let mut rendered = Vec::new();
     for block in 0..8 {

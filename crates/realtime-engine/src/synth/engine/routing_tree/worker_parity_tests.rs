@@ -83,7 +83,7 @@ fn assert_worker_render_within(
     let (lifecycle, mut runtime) =
         SourceWorkerLifecycle::start_routing_tree_prewarmed(routed, BLOCK)
             .expect("routing-tree runtime");
-    runtime.set_deadline_for_test(std::time::Duration::from_secs(1));
+    runtime.set_deadline_for_test(crate::test_hang_guard::TEST_HANG_GUARD);
     let mut left = vec![0.0; BLOCK];
     let mut right = vec![0.0; BLOCK];
     let mut routed_out = vec![0.0; BLOCK * 2];

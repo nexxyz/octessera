@@ -209,7 +209,7 @@ fn routing_tree_blocks_carry_the_glide_to_the_workers_block_by_block() {
     let (lifecycle, mut runtime) =
         SourceWorkerLifecycle::start_routing_tree_prewarmed(&mut engine, 128)
             .expect("routing-tree runtime");
-    runtime.set_deadline_for_test(std::time::Duration::from_secs(1));
+    runtime.set_deadline_for_test(crate::test_hang_guard::TEST_HANG_GUARD);
     let (mut left, mut right, mut out) = (vec![0.0; 128], vec![0.0; 128], vec![0.0; 256]);
     let mut cutoffs = Vec::new();
     for block in 0..5 {
@@ -257,7 +257,7 @@ fn routing_tree_blocks_carry_a_sample_filter_glide_to_the_sounding_voice() {
     let (lifecycle, mut runtime) =
         SourceWorkerLifecycle::start_routing_tree_prewarmed(&mut engine, 128)
             .expect("routing-tree runtime");
-    runtime.set_deadline_for_test(std::time::Duration::from_secs(1));
+    runtime.set_deadline_for_test(crate::test_hang_guard::TEST_HANG_GUARD);
     let (mut left, mut right, mut out) = (vec![0.0; 128], vec![0.0; 128], vec![0.0; 256]);
     for block in 0..6 {
         let disposition = engine.render_interleaved_block_with_source_runtime_ready_with_controls(

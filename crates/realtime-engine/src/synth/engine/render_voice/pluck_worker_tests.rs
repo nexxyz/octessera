@@ -14,7 +14,7 @@ fn pluck_routing_tree_worker_preserves_ring_and_matches_inline() {
     }
     let (lifecycle, mut runtime) =
         SourceWorkerLifecycle::start_routing_tree_prewarmed(&mut worker, 128).unwrap();
-    runtime.set_deadline_for_test(std::time::Duration::from_secs(1));
+    runtime.set_deadline_for_test(crate::test_hang_guard::TEST_HANG_GUARD);
     let mut left = Vec::with_capacity(256);
     let mut right = Vec::with_capacity(256);
     let mut output = Vec::with_capacity(512);

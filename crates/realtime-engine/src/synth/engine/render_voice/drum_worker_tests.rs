@@ -16,7 +16,7 @@ fn assert_cut_renders_match(
 ) {
     let (lifecycle, mut runtime) =
         SourceWorkerLifecycle::start_routing_tree_prewarmed(&mut worker, 128).unwrap();
-    runtime.set_deadline_for_test(std::time::Duration::from_secs(1));
+    runtime.set_deadline_for_test(crate::test_hang_guard::TEST_HANG_GUARD);
     let (mut left, mut right, mut out) = (Vec::new(), Vec::new(), Vec::new());
     for block in 0..100 {
         if block == cut {

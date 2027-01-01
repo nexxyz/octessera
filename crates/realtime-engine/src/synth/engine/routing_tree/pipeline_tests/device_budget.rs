@@ -16,7 +16,7 @@ fn a_load_rise_over_held_notes_fades_the_excess_in_the_next_controls_window() {
     let (lifecycle, mut runtime) =
         SourceWorkerLifecycle::start_routing_tree_prewarmed(&mut engine, 128)
             .expect("routing-tree runtime");
-    runtime.set_deadline_for_test(Duration::from_secs(1));
+    runtime.set_deadline_for_test(crate::test_hang_guard::TEST_HANG_GUARD);
     for _ in 0..2 {
         assert_eq!(
             render_block(&mut engine, &mut runtime),
@@ -56,7 +56,7 @@ fn held_24_on_workers(
     }
     let (lifecycle, mut runtime) = SourceWorkerLifecycle::start_routing_tree_prewarmed(engine, 128)
         .expect("routing-tree runtime");
-    runtime.set_deadline_for_test(Duration::from_secs(1));
+    runtime.set_deadline_for_test(crate::test_hang_guard::TEST_HANG_GUARD);
     for _ in 0..2 {
         assert_eq!(
             render_block(engine, &mut runtime),

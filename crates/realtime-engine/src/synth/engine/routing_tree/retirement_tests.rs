@@ -4,7 +4,6 @@ use crate::synth::types::{default_synth_config, DEFAULT_PAN_POSITIONS};
 use crate::synth::{MomentaryFxTarget, SampleBuffer};
 use std::collections::BTreeMap;
 use std::sync::Arc;
-use std::time::Duration;
 
 #[test]
 fn routing_tree_completed_preview_and_momentary_payloads_retire_with_fifo_owners() {
@@ -60,7 +59,7 @@ fn routing_tree_no_control_preserves_nonempty_sample_preview_refs_and_owners() {
     let (lifecycle, mut runtime) =
         SourceWorkerLifecycle::start_routing_tree_prewarmed(&mut engine, 128)
             .expect("routing-tree runtime");
-    runtime.set_deadline_for_test(Duration::from_secs(1));
+    runtime.set_deadline_for_test(crate::test_hang_guard::TEST_HANG_GUARD);
     let initial_owners = runtime.home_owner_identities_for_test();
     let initial_refs = Arc::strong_count(&samples);
     let mut left = Vec::new();
@@ -154,7 +153,7 @@ fn finished_second_worker_sample(
     let (lifecycle, mut runtime) =
         SourceWorkerLifecycle::start_routing_tree_prewarmed(&mut engine, 128)
             .expect("routing-tree runtime");
-    runtime.set_deadline_for_test(Duration::from_secs(1));
+    runtime.set_deadline_for_test(crate::test_hang_guard::TEST_HANG_GUARD);
     let slot = (0..INSTRUMENT_SLOT_COUNT)
         .find(|slot| {
             engine

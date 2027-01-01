@@ -286,7 +286,7 @@ fn assert_routing_tree_cut_matches_inline(note_with_cut: bool) {
     let mut inline = tails_engine();
     let (lifecycle, mut runtime) =
         SourceWorkerLifecycle::start_routing_tree_prewarmed(&mut worker, BLOCK).unwrap();
-    runtime.set_deadline_for_test(std::time::Duration::from_secs(1));
+    runtime.set_deadline_for_test(crate::test_hang_guard::TEST_HANG_GUARD);
     let (mut left, mut right, mut out) = (Vec::new(), Vec::new(), Vec::new());
     let cut = 100;
     let stop = |engine: &mut SynthEngine| {

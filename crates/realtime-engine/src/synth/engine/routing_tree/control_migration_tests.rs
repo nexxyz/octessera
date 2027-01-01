@@ -7,7 +7,6 @@ use crate::synth::types::{default_synth_config, MixerRoute, DEFAULT_PAN_POSITION
 use crate::synth::{MomentaryFxTarget, SampleBankConfig, SampleBuffer};
 use serde_json::json;
 use std::collections::BTreeMap;
-use std::time::Duration;
 
 const MIGRATION_SOURCE_SLOT: usize = 1;
 
@@ -25,7 +24,7 @@ fn routing_tree_supports_topology_mutation_after_notes_start() {
     let (lifecycle, mut runtime) =
         SourceWorkerLifecycle::start_routing_tree_prewarmed(&mut engine, 128)
             .expect("routing-tree runtime");
-    runtime.set_deadline_for_test(Duration::from_secs(1));
+    runtime.set_deadline_for_test(crate::test_hang_guard::TEST_HANG_GUARD);
     let config = InstrumentsConfig {
         instruments: vec![InstrumentSlotConfig {
             fm: None,
@@ -78,7 +77,7 @@ fn routing_tree_supports_preview_and_local_momentary_at_control_gate() {
     let (lifecycle, mut runtime) =
         SourceWorkerLifecycle::start_routing_tree_prewarmed(&mut engine, 128)
             .expect("routing-tree runtime");
-    runtime.set_deadline_for_test(Duration::from_secs(1));
+    runtime.set_deadline_for_test(crate::test_hang_guard::TEST_HANG_GUARD);
     let mut left = vec![0.0; 128];
     let mut right = vec![0.0; 128];
     let mut out = vec![0.0; 256];
@@ -134,7 +133,7 @@ fn routing_tree_parameter_refresh_preserves_component_workers_after_counts_chang
     let (lifecycle, mut runtime) =
         SourceWorkerLifecycle::start_routing_tree_prewarmed(&mut engine, 128)
             .expect("routing-tree runtime");
-    runtime.set_deadline_for_test(Duration::from_secs(1));
+    runtime.set_deadline_for_test(crate::test_hang_guard::TEST_HANG_GUARD);
     let initial_mapping = [0, 1, 2].map(|slot| {
         engine
             .routing_tree_assignment
@@ -240,7 +239,7 @@ fn assert_source_migration_parity(
     let (lifecycle, mut runtime) =
         SourceWorkerLifecycle::start_routing_tree_prewarmed(&mut routed, 128)
             .expect("routing-tree runtime");
-    runtime.set_deadline_for_test(Duration::from_secs(1));
+    runtime.set_deadline_for_test(crate::test_hang_guard::TEST_HANG_GUARD);
     let old_worker = routed
         .routing_tree_assignment
         .as_ref()
