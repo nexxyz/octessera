@@ -23,6 +23,7 @@ impl NativeRunner {
         for layer in &mut self.layers {
             layer.engine.forget_presses_ahead();
         }
+        self.sound_listening.rest();
         self.rewind_transport();
     }
 
@@ -39,7 +40,6 @@ impl NativeRunner {
     }
 
     fn rewind_transport(&mut self) {
-        self.sound_listening.rest();
         self.clear_lfo_audio();
         self.transport.pending_resync = false;
         self.transport.awaiting_external_downbeat = false;

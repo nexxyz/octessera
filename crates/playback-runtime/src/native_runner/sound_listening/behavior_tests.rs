@@ -12,6 +12,8 @@ use realtime_engine::synth::{
     DEFAULT_AUDIO_SAMPLE_RATE,
 };
 
+mod restart;
+
 const LISTENERS: [&str; 3] = ["spectrum", "volumes", "waveform"];
 const LISTEN_TO: &str = "layers.0.build.listenTo";
 /// The clock pulses of a step of layer 1, 1/16.
