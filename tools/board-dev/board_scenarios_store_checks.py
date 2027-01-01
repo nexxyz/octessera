@@ -2,6 +2,7 @@
 each reads the key=value lines in stores.log."""
 import importlib.util
 import json
+import re
 from pathlib import Path
 
 from board_scenarios_evidence import fields, journal, marks, window_errors
@@ -33,18 +34,27 @@ PATCH_KEYS = ("activeBehavior", "activeLayerIndex", "auxBindings", "faders", "in
 MISSING = object()
 
 
-def set_values_differ(factory, saved, path=""):
+# The settings block of each instrument type, as INSTRUMENT_TYPE_BLOCKS in playback-runtime.
+TYPE_BLOCKS = {"synth": "synth", "fm": "fm", "pluck": "pluck", "drum": "drum", "sampler": "sample",
+               "midi": "midi", "midi_drum": "midiDrum"}
+
+
+def set_values_differ(factory, saved, path="", unused_block=False):
     """Where the saved patch disagrees with the factory config. A factory null is skipped: the
     runtime fills the settings of instrument types a slot does not use. A null or missing saved
-    value where the factory has one is a difference, except in an instrument: a save leaves out the
-    settings of the types its slot does not use."""
-    if factory is None or (saved is MISSING and path.startswith(".instruments[")):
+    value where the factory has one is a difference, except in the block of a type the slot does
+    not play: a save leaves out what such a block has at its default, which
+    only the runtime knows, so a setting lost from there goes unnoticed here."""
+    if factory is None or (saved is MISSING and unused_block):
         return []
     if isinstance(factory, dict) and isinstance(saved, dict):
+        unused = set(TYPE_BLOCKS.values()) - {TYPE_BLOCKS.get(factory.get("type"))} \
+            if re.fullmatch(r"\.instruments\[\d+\]", path) else ()
         return [d for k in sorted(set(factory) | set(saved))
-                for d in set_values_differ(factory.get(k), saved.get(k, MISSING), f"{path}.{k}")]
+                for d in set_values_differ(factory.get(k), saved.get(k, MISSING), f"{path}.{k}", unused_block or k in unused)]
     if isinstance(factory, list) and isinstance(saved, list) and len(factory) == len(saved):
-        return [d for i, (f, s) in enumerate(zip(factory, saved)) for d in set_values_differ(f, s, f"{path}[{i}]")]
+        return [d for i, (f, s) in enumerate(zip(factory, saved))
+                for d in set_values_differ(f, s, f"{path}[{i}]", unused_block)]
     shown = "missing" if saved is MISSING else json.dumps(saved)
     return [] if factory == saved else [f"{path}={json.dumps(factory)[:60]}->{shown[:60]}"]
 
