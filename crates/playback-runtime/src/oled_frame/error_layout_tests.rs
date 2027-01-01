@@ -281,6 +281,16 @@ fn each_family_has_its_title_and_an_accurate_line() {
             "Recording failed. Is the SD card full?",
         ),
         (
+            runtime_metadata(
+                Recording,
+                OperationFailed,
+                RuntimeOperation::Recording,
+                crate::recording_left_unfinished("x").message.as_deref(),
+            ),
+            "RECORDING",
+            "Couldn't finish the recording. Going ahead anyway.",
+        ),
+        (
             failure(Runtime, Unavailable, SetupPortal),
             "SETUP PORTAL",
             "The setup portal hit a problem. Try again.",

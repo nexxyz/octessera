@@ -249,7 +249,7 @@ fn raspberry_power_request_requires_recovery_save_before_acceptance() {
         assert!(adapter.handle_platform_effect(&power).unwrap().is_empty());
         assert!(!adapter.handle_platform_effect(&power).unwrap().is_empty());
         assert_eq!(adapter.take_power_request(), Some(power_request));
-        assert_eq!(adapter.save_recovery_for_power(), Ok(()));
+        assert_eq!(adapter.core.take_recovery_save_status(), Ok(()));
     }
     let _ = std::fs::remove_dir_all(root);
 }

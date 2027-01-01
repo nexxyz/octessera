@@ -237,3 +237,134 @@ fn a_failed_last_picture_does_not_stop_reboot_or_shutdown() {
         assert!(worker.is_terminated());
     }
 }
+
+/// Runs menu row `key` with a take running, whose file cannot get its name when `blocked`, and returns
+/// every OLED frame shown, the popup's frame drawn without the lifecycle, and the names left in
+/// the recordings directory.
+fn power_with_a_take(
+    key: &str,
+    action: PowerAction,
+    blocked: bool,
+) -> (Vec<Arc<[u8]>>, Vec<u8>, Vec<String>) {
+    let mut store = edited_store("octessera-exit-save-recording");
+    let recordings = store.root.join("recordings");
+    let (audio, _, _, _) = crate::audio::test_service_with_recording_dir(recordings.clone());
+    audio.start_recording(1).unwrap();
+    let names = || -> Vec<String> {
+        std::fs::read_dir(&recordings)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+            .collect()
+    };
+    if blocked {
+        let taken = names()[0].replace(".partial", "");
+        std::fs::create_dir(recordings.join(taken)).unwrap();
+    }
+    store.adapter.test_set_audio(audio.clone());
+    press_turn_press(&mut store, key, 1);
+    assert_eq!(store.adapter.take_power_request(), Some(action));
+    assert_eq!(audio.is_recording(), Ok(true));
+    let (seesaw_tx, _seesaw_rx) = mpsc::channel();
+    let worker = RenderWorker::spawn_for_test(HardwareRenderTargets {
+        oled: crate::render::test_oled_output::fake_oled_output(),
+        seesaw_tx,
+        oled_handoff: None,
+        hdmi: crate::render::hdmi::HdmiFramebuffer::new(),
+    });
+    let popup = {
+        let error = playback_runtime::oled_frame::OledRuntimeErrorMetadata {
+            domain: Some(playback_runtime::RuntimeErrorDomain::Recording),
+            code: Some(playback_runtime::RuntimeErrorCode::OperationFailed),
+            operation: Some(playback_runtime::RuntimeOperation::Recording),
+            message: Some("recording left unfinished: any reason".into()),
+            preset_name: None,
+        };
+        let scene = store.runner.capture_display_scene().unwrap();
+        playback_runtime::oled_frame::render_oled_frame(
+            &scene.oled_presentation_input(Default::default(), Some(error)),
+        )
+    };
+    worker.set_recording_audio(audio.clone());
+    worker.allow_native_scenes_for_test();
+    let done = std::sync::atomic::AtomicBool::new(false);
+    let frames = std::thread::scope(|scope| {
+        let watcher = scope.spawn(|| {
+            let mut frames: Vec<Arc<[u8]>> = Vec::new();
+            loop {
+                let last_look = done.load(std::sync::atomic::Ordering::Acquire);
+                if let Some((_, frame)) = audio.latest_physical_oled_frame() {
+                    if frames.last() != Some(&frame) {
+                        frames.push(frame);
+                    }
+                }
+                if last_look {
+                    return frames;
+                }
+                std::thread::sleep(Duration::from_millis(1));
+            }
+        });
+        let mut submitted = Vec::new();
+        let result = run_ordinary_power_lifecycle(
+            &mut store.playback,
+            &mut store.runner,
+            &mut store.adapter,
+            &worker,
+            action,
+            |action| {
+                submitted.push((action, audio.is_recording()));
+                Ok(())
+            },
+        );
+        done.store(true, std::sync::atomic::Ordering::Release);
+        assert_eq!(result, Ok(()));
+        assert_eq!(submitted, [(action, Ok(false))]);
+        watcher.join().unwrap()
+    });
+    assert!(store.default_path.exists());
+    assert!(!store.playback.shows_full_screen_error());
+    let left = names();
+    let _ = std::fs::remove_dir_all(store.root);
+    (frames, popup, left)
+}
+
+#[test]
+fn a_take_that_cannot_finish_is_shown_and_the_power_command_goes_out() {
+    for (key, action) in REBOOT_AND_SHUTDOWN {
+        let (finished, popup, left) = power_with_a_take(key, action, false);
+        assert!(!left[0].contains(".partial"), "{left:?}");
+        assert!(!finished.iter().any(|frame| **frame == *popup), "{key}");
+
+        let (unfinished, popup, left) = power_with_a_take(key, action, true);
+        assert!(left.iter().any(|name| name.contains(".partial")));
+        assert!(unfinished.last() == finished.last(), "{key}: last picture");
+        assert!(
+            unfinished.iter().any(|frame| **frame == *popup),
+            "{key}: the popup was not shown"
+        );
+    }
+}
+
+#[test]
+fn a_failed_recovery_save_keeps_the_take_running() {
+    let mut store = edited_store("octessera-exit-save-recovery-failed");
+    let (audio, _, _, _) =
+        crate::audio::test_service_with_recording_dir(store.root.join("recordings"));
+    audio.start_recording(1).unwrap();
+    store.adapter.test_set_audio(audio.clone());
+    store.adapter.core.recovery_save_status = Some(Err("recovery failed".into()));
+    let (worker, _stalled) = RenderWorker::answering_last_picture_for_test(None);
+
+    let result = run_ordinary_power_lifecycle(
+        &mut store.playback,
+        &mut store.runner,
+        &mut store.adapter,
+        &worker,
+        PowerAction::Shutdown,
+        |_| panic!("no power command"),
+    );
+
+    assert!(!power_lifecycle_ends_run(&result));
+    assert_eq!(audio.is_recording(), Ok(true));
+    let _ = audio.stop_recording();
+    let _ = std::fs::remove_dir_all(store.root);
+}

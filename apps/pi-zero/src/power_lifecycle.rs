@@ -39,8 +39,8 @@ pub(crate) struct PowerLifecycleFailure {
 }
 
 impl PowerLifecycleFailure {
-    /// Only a failed recovery save, or a recording that fails to end, leaves everything running;
-    /// past it the lifecycle has begun to silence the instrument and always sends the power command.
+    /// Only a failed recovery save leaves everything running; past it the lifecycle has begun to
+    /// silence the instrument and always sends the power command.
     pub(crate) fn ends_run(&self) -> bool {
         self.phase != PowerLifecyclePhase::RecoverySave
     }
@@ -57,7 +57,7 @@ impl std::fmt::Display for PowerLifecycleFailure {
 }
 
 pub(crate) trait PowerLifecycleCallbacks {
-    /// Also ends a running recording, and waits until its file is finished.
+    /// Also ends a running recording. One that does not finish is shown and left behind.
     fn save_recovery(&mut self) -> Result<(), String>;
     fn panic_external_midi(&mut self) -> Result<(), String>;
     fn silence_internal_audio(&mut self) -> Result<(), String>;

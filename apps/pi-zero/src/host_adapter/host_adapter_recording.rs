@@ -1,25 +1,11 @@
 use super::PiHostAdapter;
-use crate::audio_recording::finished_status;
 use media_recording::RecordingStartError;
 use playback_runtime::{
     recording_failure, recording_start_status, HostMessage, RuntimeAdapterError,
-    RuntimePlatformEffect, RuntimePlatformRequest, RuntimeStoreResult,
+    RuntimePlatformEffect, RuntimePlatformRequest,
 };
 
 impl PiHostAdapter {
-    pub(super) fn stop_recording_for_transition(
-        &self,
-        _request: &RuntimePlatformRequest,
-    ) -> Result<Option<RuntimeStoreResult>, RuntimeAdapterError> {
-        let Some(audio) = &self.audio else {
-            return Ok(None);
-        };
-        audio
-            .stop_recording_with_outcome()
-            .map(|outcome| outcome.map(|outcome| finished_status(&outcome, true)))
-            .map_err(recording_finalization_error)
-    }
-
     pub(super) fn handle_recording_effect(
         &self,
         request: &RuntimePlatformRequest,

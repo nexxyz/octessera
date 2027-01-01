@@ -9,7 +9,9 @@ use crate::power_lifecycle::{
 };
 use crate::render_loop::RenderWorker;
 use crate::runtime_dispatch::{dispatch_runtime_message, process_runtime_output};
-use playback_runtime::{HostAdapter, NativeRunner, PlaybackRuntime};
+use playback_runtime::{
+    recording_left_unfinished, HostAdapter, NativeRunner, PlaybackRuntime, RuntimeOperation,
+};
 use std::time::{Duration, Instant};
 
 pub(crate) fn run_ordinary_power_lifecycle(
@@ -30,8 +32,7 @@ pub(crate) fn run_ordinary_power_lifecycle(
     run_power_lifecycle(action, &mut callbacks)
 }
 
-/// `false` keeps the runtime running: the recovery save failed or a recording failed to end, before
-/// anything was silenced.
+/// `false` keeps the runtime running: the recovery save failed, before anything was silenced.
 pub(crate) fn power_lifecycle_ends_run(result: &Result<(), PowerLifecycleFailure>) -> bool {
     let Err(failure) = result else {
         return true;
@@ -42,10 +43,13 @@ pub(crate) fn power_lifecycle_ends_run(result: &Result<(), PowerLifecycleFailure
 
 pub(crate) const EXIT_SAVE_BARRIER_TIMEOUT: Duration = Duration::from_secs(5);
 
+#[cfg(not(test))]
+const UNFINISHED_RECORDING_POPUP: Duration = playback_runtime::RECORDING_LEFT_POPUP;
+#[cfg(test)]
+const UNFINISHED_RECORDING_POPUP: Duration = Duration::from_millis(500);
+
 /// Writes now what the coalesced autosave would have written later. Notes stop and a running
-/// recording ends first, so nothing hangs while the store catches up. Queued jobs finish first,
-/// so a default write already in flight frees its slot; a store worker that does not catch up in
-/// time still gets the save queued behind it.
+/// recording ends first, so nothing hangs while the store catches up.
 pub(crate) fn save_pending_persistence_for_exit(
     playback: &mut PlaybackRuntime,
     runner: &mut NativeRunner,
@@ -60,15 +64,31 @@ pub(crate) fn save_pending_persistence_for_exit_within(
     adapter: &mut PiHostAdapter,
     barrier_timeout: Duration,
 ) {
+    if let Err(error) = stop_notes_and_recording(adapter) {
+        eprintln!("pi exit recording stop failed: {error}");
+    }
+    write_pending_saves(playback, runner, adapter, barrier_timeout);
+}
+
+/// An `Err` is a recording that did not finish its file; its partial file is kept.
+fn stop_notes_and_recording(adapter: &mut PiHostAdapter) -> Result<(), String> {
     if let Err(error) = HostAdapter::silence_internal_audio(adapter) {
         eprintln!("pi exit silence failed: {error}");
     }
     if let Err(error) = HostAdapter::panic_external_midi(adapter) {
         eprintln!("pi exit MIDI panic failed: {error}");
     }
-    if let Err(error) = adapter.stop_recording() {
-        eprintln!("pi exit recording stop failed: {error}");
-    }
+    adapter.stop_recording()
+}
+
+/// Queued jobs finish first, so a default write already in flight frees its slot; a store worker
+/// that does not catch up in time still gets the save queued behind it.
+fn write_pending_saves(
+    playback: &mut PlaybackRuntime,
+    runner: &mut NativeRunner,
+    adapter: &mut PiHostAdapter,
+    barrier_timeout: Duration,
+) {
     runner.abandon_restart_edit_for_exit();
     runner.make_deferred_work_due_now();
     if let Err(error) = adapter.wait_for_queued_store_jobs(barrier_timeout) {
@@ -135,6 +155,22 @@ pub(crate) fn publish_terminal_frame(
     render_worker.publish_terminal_preserving(scene, metrics, error)
 }
 
+/// Shows the current scene while the lifecycle still has work to do; a picture that cannot be
+/// shown holds nothing up.
+fn publish_passing_frame(
+    playback: &PlaybackRuntime,
+    runner: &mut NativeRunner,
+    render_worker: &RenderWorker,
+) {
+    let (metrics, error) = playback.native_presentation_state();
+    let shown = runner
+        .capture_display_scene()
+        .and_then(|scene| render_worker.publish_native_scene(scene, metrics, error));
+    if let Err(error) = shown {
+        eprintln!("pi power picture was not shown: {error}");
+    }
+}
+
 struct HostPowerCallbacks<'a, F> {
     playback: &'a mut PlaybackRuntime,
     runner: &'a mut NativeRunner,
@@ -147,8 +183,21 @@ impl<F: FnMut(PowerAction) -> Result<(), String>> PowerLifecycleCallbacks
     for HostPowerCallbacks<'_, F>
 {
     fn save_recovery(&mut self) -> Result<(), String> {
-        self.adapter.save_recovery_for_power()?;
-        save_pending_persistence_for_exit(self.playback, self.runner, self.adapter);
+        self.adapter.core.take_recovery_save_status()?;
+        publish_passing_frame(self.playback, self.runner, self.render_worker);
+        let recording = stop_notes_and_recording(self.adapter);
+        write_pending_saves(
+            self.playback,
+            self.runner,
+            self.adapter,
+            EXIT_SAVE_BARRIER_TIMEOUT,
+        );
+        if let Err(error) = recording {
+            self.playback.latch_facts(recording_left_unfinished(&error));
+            publish_passing_frame(self.playback, self.runner, self.render_worker);
+            std::thread::sleep(UNFINISHED_RECORDING_POPUP);
+            self.playback.clear_error(RuntimeOperation::Recording);
+        }
         Ok(())
     }
 

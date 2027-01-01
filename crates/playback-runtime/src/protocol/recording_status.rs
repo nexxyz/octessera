@@ -38,6 +38,17 @@ pub fn finished_recording_status(
     }
 }
 
+/// Starts the message of a take that did not finish before power-off or an app restart.
+pub(crate) const RECORDING_LEFT_UNFINISHED: &str = "recording left unfinished: ";
+
+/// How long that popup stays before the power-off or restart goes on.
+pub const RECORDING_LEFT_POPUP: std::time::Duration = std::time::Duration::from_secs(3);
+
+/// A take that did not finish before power-off or an app restart, which goes on without it.
+pub fn recording_left_unfinished(message: &str) -> RuntimeErrorFacts {
+    recording_failure(format!("{RECORDING_LEFT_UNFINISHED}{message}"))
+}
+
 /// A recorder failure outside a start request.
 pub fn recording_failure(message: String) -> RuntimeErrorFacts {
     RuntimeErrorFacts::new(

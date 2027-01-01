@@ -255,26 +255,3 @@ fn orange_recording_stop_failure_preserves_error_detail() {
     let _ = std::fs::remove_dir_all(store.parent().unwrap());
     let _ = std::fs::remove_dir_all(samples);
 }
-
-#[test]
-fn orange_power_save_stops_recording_before_power_submission() {
-    let (store, samples) = directories();
-    let recordings = store.parent().unwrap().join("recordings");
-    let (audio, _, _, _) = test_service_with_recording_dir(recordings);
-    let mut adapter = PiHostAdapter::with_directories(
-        audio.clone(),
-        store.clone(),
-        samples.clone(),
-        Arc::new(|_| {}),
-        false,
-    )
-    .unwrap();
-    audio.start_recording(1).unwrap();
-    adapter.core.recovery_save_status = Some(Ok(()));
-
-    assert_eq!(adapter.save_recovery_for_power(), Ok(()));
-    assert!(!audio.is_recording().unwrap());
-
-    let _ = std::fs::remove_dir_all(store.parent().unwrap());
-    let _ = std::fs::remove_dir_all(samples);
-}

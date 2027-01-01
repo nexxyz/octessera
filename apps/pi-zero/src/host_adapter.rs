@@ -9,8 +9,8 @@ use crate::audio::AudioService;
 use crate::host_audio_command::send_audio_command;
 use crate::midi_host::RuntimeOutputSink;
 use crate::pi_host_core::{
-    failure_message, power_save_result, shutdown_pending_messages, unsupported_messages,
-    usb_sd_transfer_refused, PiHostCore,
+    failure_message, shutdown_pending_messages, unsupported_messages, usb_sd_transfer_refused,
+    PiHostCore,
 };
 use crate::platform_service::{
     dispatch_midi_effect_messages, dispatch_shared_effect, enqueue_job,
@@ -121,13 +121,13 @@ impl PiHostAdapter {
         self.power_request = Some(request);
     }
 
-    pub(crate) fn shutdown_pending(&self) -> bool {
-        self.power_request.is_some()
+    #[cfg(all(test, board_not_orange))]
+    pub(crate) fn test_set_audio(&mut self, audio: AudioService) {
+        self.audio = Some(audio);
     }
 
-    pub(crate) fn save_recovery_for_power(&mut self) -> Result<(), String> {
-        let recovery = self.core.take_recovery_save_status();
-        power_save_result(recovery, self.stop_recording())
+    pub(crate) fn shutdown_pending(&self) -> bool {
+        self.power_request.is_some()
     }
 
     pub(crate) fn stop_recording(&self) -> Result<(), String> {
@@ -198,12 +198,8 @@ impl PiHostAdapter {
         if let Err(error) = self.core.recovery_save_ready() {
             return Ok(vec![failure_message(request, error)]);
         }
-        let recording_result = self.stop_recording_for_transition(request)?;
         self.power_request = Some(power_request);
-        Ok(recording_result
-            .into_iter()
-            .map(|result| HostMessage::RuntimeResult { result })
-            .collect())
+        Ok(Vec::new())
     }
 
     fn start_usb_sd_transfer(
@@ -444,8 +440,6 @@ mod device_config_tests;
 mod orange_tests;
 #[cfg(all(test, board_orange))]
 mod orange_update_tests;
-#[cfg(all(test, board_not_orange))]
-mod power_tests;
 #[cfg(all(test, board_not_orange))]
 mod sd2_transfer_tests;
 #[cfg(all(test, board_not_orange))]

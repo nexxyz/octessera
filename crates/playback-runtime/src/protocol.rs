@@ -43,7 +43,11 @@ pub(crate) use musical_event_range::MIN_NOTE_DURATION_MS;
 pub use platform::{
     DefaultSaveMode, PresetSaveMode, RuntimePlatformEffect, RuntimePlatformRequest,
 };
-pub use recording_status::{finished_recording_status, recording_failure, recording_start_status};
+pub(crate) use recording_status::RECORDING_LEFT_UNFINISHED;
+pub use recording_status::{
+    finished_recording_status, recording_failure, recording_left_unfinished,
+    recording_start_status, RECORDING_LEFT_POPUP,
+};
 pub use results::{MidiPort, MidiPortDirection, RuntimeStoreResult, SampleEntry};
 pub(crate) use runtime_error::{
     enum_text, is_midi_input_list_failure, MIDI_INPUTS_ERROR_LINE, MIDI_INPUTS_ERROR_TITLE,

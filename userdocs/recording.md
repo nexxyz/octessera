@@ -71,4 +71,5 @@ When a take ends by itself or something goes wrong, you still get a file:
 | `Max time: saved` | The take reached Max Time. It's complete. |
 | `Max size: cut short` | A video reached the 3.5 GB limit. Everything up to then is saved. |
 | `Recording incomplete`, and a file ending in `.incomplete.wav` or `.incomplete.avi` | Some sound was dropped along the way. The rest is there. |
+| `Couldn't finish the recording. Going ahead anyway.` during a Shutdown, Reboot or restart | The SD card took too long or is full. What was written so far stays on the card as a `.partial` file, see below. |
 | A file with `.partial` in its name | The power went, or the take couldn't be finished. The next start rescues it as an `.incomplete` file, which can take a minute for a long one. |

@@ -617,7 +617,8 @@ which [Step Rate](link.md#events-and-scanning) moves, and while the layer scans 
   `/var/lib/octessera/recordings` and `/var/lib/octessera/screen-recordings`.
 - A reserved `.partial.*` file becomes `.wav`/`.avi` after successful finalization, or
   `.incomplete.wav`/`.incomplete.avi` after audio gaps or audio ingress overflow. A dropped screen
-  frame only holds the previous picture and is logged. Failed workers keep the partial file, and
+  frame only holds the previous picture and is logged. Failed workers, and a take not finished within
+  ten seconds of Reboot, Shutdown or an app restart, keep the partial file, and
   existing takes are never replaced.
 - At startup each board and the desktop list the `.partial.wav` takes in the Audio folder and the
   `.partial.avi` takes in the Audio+Video folder, then a background thread saves them as

@@ -60,7 +60,7 @@ impl RenderWorker {
         (entered_rx, release_tx)
     }
 
-    #[cfg(all(test, board_orange))]
+    #[cfg(test)]
     pub(crate) fn allow_native_scenes_for_test(&self) {
         self.state
             .0

@@ -8,6 +8,17 @@ use playback_runtime::{
 use std::fs;
 use std::time::{Duration, Instant};
 
+/// Takes the running take's final name, so its file cannot finish.
+pub(super) fn block_final_recording_name(directory: &std::path::Path) {
+    let partial = fs::read_dir(directory)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .find(|path| path.to_string_lossy().ends_with(".partial.wav"))
+        .expect("partial WAV");
+    let name = partial.file_name().unwrap().to_string_lossy();
+    fs::create_dir(directory.join(name.replace(".partial", ""))).unwrap();
+}
+
 fn await_recording_status(adapter: &DesktopPlaybackHostAdapter) -> RuntimeStoreResult {
     let deadline = Instant::now() + Duration::from_secs(5);
     loop {
@@ -174,18 +185,7 @@ fn desktop_recording_reports_already_active_and_filesystem_errors() {
             RuntimePlatformEffect::RecordingStartAudio { max_minutes: 1 },
         ))
         .unwrap();
-    let partial = fs::read_dir(&directory)
-        .unwrap()
-        .map(|entry| entry.unwrap().path())
-        .find(|path| path.to_string_lossy().ends_with(".partial.wav"))
-        .expect("partial WAV");
-    let stem = partial
-        .file_name()
-        .unwrap()
-        .to_string_lossy()
-        .trim_end_matches(".partial.wav")
-        .to_string();
-    fs::create_dir(directory.join(format!("{stem}.wav"))).unwrap();
+    block_final_recording_name(&directory);
     assert!(adapter
         .handle_platform_effect(&platform_request(RuntimePlatformEffect::RecordingStop))
         .unwrap()

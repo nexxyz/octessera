@@ -772,11 +772,13 @@ desktop UI only renders the resulting snapshot.
   Shutdown: the recovery copy keeps it, and with Auto Save on it is written to the default patch as well;
   with it off, the confirmation says where it is kept. The app restart, whose dialog does not
   mention the patch, refuses with `Save the patch first`, or `Still saving your patch...` with Auto Save on.
-- On the desktop simulator, Reboot and the app restart relaunch the simulator; Shutdown quits it.
+- On the desktop simulator, Reboot and the app restart relaunch the simulator; Shutdown quits it. It
+  gives up on a recording that doesn't finish, and shows the popup, as the boards do below.
 - One board-neutral terminal lifecycle follows. It stops non-terminal follow-ups and new input
-  atomically. The recovery save must have succeeded, and a running recording is ended and must finish
-  its file, which the lifecycle waits for without a time limit; if either fails, no power request is
-  sent and the app keeps running. Then it independently attempts external MIDI panic and internal
+  atomically. The recovery save must have succeeded; if it failed, no power request is sent and the
+  app keeps running. A running recording is ended and gets up to ten seconds to finish its file. If it
+  doesn't, a popup says `Couldn't finish the recording. Going ahead anyway.` for three seconds, and the
+  lifecycle goes on. Then it independently attempts external MIDI panic and internal
   audio silence, publishes the final shutdown/reboot snapshot and LED/OLED state, waits up to 750 ms
   for them to be physically shown, and submits the board's fixed power request. A MIDI panic or
   silence that fails, and a last picture that is late or fails, are logged and do not hold the power

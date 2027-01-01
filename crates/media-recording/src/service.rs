@@ -8,8 +8,14 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::sync::Arc;
 use std::thread::{self, JoinHandle};
+use std::time::{Duration, Instant};
 
 const MAX_MINUTES: u16 = 120;
+
+/// How long an ending take may take to finish its file: a healthy card needs well under this, and
+/// a stuck one never answers.
+const FINISH_TIMEOUT: Duration = Duration::from_secs(10);
+const FINISH_POLL: Duration = Duration::from_millis(2);
 
 struct ActiveRecording {
     tap: RecordingTap,
@@ -63,11 +69,34 @@ impl RecorderService {
         })
     }
 
+    /// Ends the take and waits for its file, but not forever: a writer that does not finish in
+    /// time is left to itself, and its partial file is kept.
     pub fn stop_audio(&mut self) -> Result<Option<RecordingOutcome>, RecordingError> {
+        self.stop_audio_within(FINISH_TIMEOUT)
+    }
+
+    pub(super) fn stop_audio_within(
+        &mut self,
+        timeout: Duration,
+    ) -> Result<Option<RecordingOutcome>, RecordingError> {
         let Some(active) = self.active.take() else {
             return Ok(None);
         };
-        stop_active_recording(active)
+        signal_stop(&active);
+        drop(active.tap);
+        let deadline = Instant::now() + timeout;
+        while !active.join.is_finished() {
+            if Instant::now() >= deadline {
+                return Err(RecordingError {
+                    message: format!(
+                        "recording did not finish within {timeout:?}; partial recording was retained"
+                    ),
+                    partial_path: active.partial_path,
+                });
+            }
+            thread::sleep(FINISH_POLL);
+        }
+        join_recording(active.join, active.partial_path)
     }
 
     /// Ends the take without waiting for the writer to finalize the file;
@@ -197,10 +226,7 @@ impl RecorderService {
     }
 
     fn finish_completed(&mut self) -> Result<(), RecordingError> {
-        let Some(active) = self.active.take() else {
-            return Ok(());
-        };
-        stop_active_recording(active).map(|_| ())
+        self.stop_audio().map(|_| ())
     }
 }
 
@@ -210,14 +236,6 @@ impl Drop for RecorderService {
             eprintln!("audio recording stopped with an error: {error}");
         }
     }
-}
-
-fn stop_active_recording(
-    active: ActiveRecording,
-) -> Result<Option<RecordingOutcome>, RecordingError> {
-    signal_stop(&active);
-    drop(active.tap);
-    join_recording(active.join, active.partial_path)
 }
 
 fn signal_stop(active: &ActiveRecording) {

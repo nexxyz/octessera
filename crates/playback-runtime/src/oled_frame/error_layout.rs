@@ -2,7 +2,9 @@ use super::model::OledRuntimeErrorMetadata;
 use super::text_layout::{
     fit_line_ellipsis, force_line_ellipsis, wrap_text, RUNTIME_ERROR_BODY_RECT,
 };
-use crate::protocol::{RuntimeErrorCode, RuntimeErrorDomain, RuntimeOperation};
+use crate::protocol::{
+    RuntimeErrorCode, RuntimeErrorDomain, RuntimeOperation, RECORDING_LEFT_UNFINISHED,
+};
 
 pub const ERROR_ROW_COUNT: usize = RUNTIME_ERROR_BODY_RECT.rows();
 pub const ERROR_ROW_WIDTH: usize = RUNTIME_ERROR_BODY_RECT.columns();
@@ -92,6 +94,10 @@ pub fn runtime_error_screen(error: &OledRuntimeErrorMetadata) -> ErrorScreen {
                 "An audio command failed. Check the audio output.".into(),
             )
         }
+        Some(RuntimeOperation::Recording) if message.starts_with(RECORDING_LEFT_UNFINISHED) => (
+            "RECORDING",
+            "Couldn't finish the recording. Going ahead anyway.".into(),
+        ),
         Some(RuntimeOperation::Recording) => (
             "CAN'T RECORD",
             "Recording failed. Is the SD card full?".into(),

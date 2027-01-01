@@ -43,7 +43,8 @@ pub(crate) struct DesktopPlaybackHostAdapter {
     selected_midi_input_id: Option<String>,
     midi_output_missing: bool,
     midi_input_missing: bool,
-    app_exit: Option<AppExit>,
+    /// The requested exit and how long the last picture stays first.
+    app_exit: Option<(AppExit, Duration)>,
     momentary_fx_types: MomentaryFxTypes,
 }
 
@@ -117,7 +118,7 @@ impl DesktopPlaybackHostAdapter {
         Ok(outputs)
     }
 
-    pub(crate) fn take_app_exit(&mut self) -> Option<AppExit> {
+    pub(crate) fn take_app_exit(&mut self) -> Option<(AppExit, Duration)> {
         self.app_exit.take()
     }
 

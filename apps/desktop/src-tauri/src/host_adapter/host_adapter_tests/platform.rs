@@ -1,4 +1,7 @@
-use super::{next_event, platform_request, test_adapter};
+use super::recording::block_final_recording_name;
+use super::{
+    next_event, platform_request, temp_store_dir, test_adapter, test_adapter_with_recording_dir,
+};
 use crate::host_adapter::AppExit;
 use playback_runtime::{
     HostAdapter, HostMessage, RuntimeErrorCode, RuntimeErrorDomain, RuntimeOperation,
@@ -276,10 +279,37 @@ fn power_effects_request_quit_or_relaunch() {
     ] {
         let (mut adapter, _) = test_adapter();
         let follow_ups = adapter
-            .handle_platform_effect(&platform_request(effect))
+            .handle_platform_effect(&platform_request(effect.clone()))
             .unwrap();
         assert!(follow_ups.is_empty());
-        assert_eq!(adapter.take_app_exit(), Some(expected));
+        assert_eq!(
+            adapter.take_app_exit(),
+            Some((expected, std::time::Duration::from_millis(150)))
+        );
         assert_eq!(adapter.take_app_exit(), None);
+
+        let directory = temp_store_dir("power-unfinished-take");
+        let (mut adapter, _) = test_adapter_with_recording_dir(directory.clone());
+        adapter
+            .handle_platform_effect(&platform_request(
+                RuntimePlatformEffect::RecordingStartAudio { max_minutes: 1 },
+            ))
+            .unwrap();
+        block_final_recording_name(&directory);
+        let shown = adapter
+            .handle_platform_effect(&platform_request(effect))
+            .unwrap();
+        assert!(
+            matches!(&shown[..], [HostMessage::RuntimeResult {
+                result: RuntimeStoreResult::RuntimeFailure { error }
+            }] if error.operation == RuntimeOperation::Recording
+                && error.message.as_deref().unwrap().starts_with("recording left unfinished: ")),
+            "{shown:?}"
+        );
+        assert_eq!(
+            adapter.take_app_exit(),
+            Some((expected, playback_runtime::RECORDING_LEFT_POPUP))
+        );
+        let _ = std::fs::remove_dir_all(directory);
     }
 }

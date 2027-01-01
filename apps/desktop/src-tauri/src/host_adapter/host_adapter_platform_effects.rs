@@ -3,14 +3,19 @@ use crate::audio_thread::OutputRequest;
 use crate::desktop_platform_service::DesktopPlatformServiceKind;
 use crate::midi;
 use playback_runtime::{
-    midi_panic_status, midi_port_status, HostAdapter, HostMessage, MidiPortDirection,
-    RuntimeAdapterError, RuntimeOperation, RuntimePlatformEffect, RuntimePlatformRequest,
-    RuntimeSetupPortalErrorCode, RuntimeSetupPortalPhase, RuntimeSetupPortalStatus,
-    RuntimeStoreResult, RuntimeUserDataTransferPhase, RuntimeUserDataTransferStatus,
+    midi_panic_status, midi_port_status, recording_left_unfinished, HostAdapter, HostMessage,
+    MidiPortDirection, RuntimeAdapterError, RuntimeOperation, RuntimePlatformEffect,
+    RuntimePlatformRequest, RuntimeSetupPortalErrorCode, RuntimeSetupPortalPhase,
+    RuntimeSetupPortalStatus, RuntimeStoreResult, RuntimeUserDataTransferPhase,
+    RuntimeUserDataTransferStatus, RECORDING_LEFT_POPUP,
 };
 use std::process::Command;
+use std::time::Duration;
 
 const RELEASES_URL: &str = "https://github.com/nexxyz/octessera/releases";
+
+/// Lets the UI draw the last picture before the app closes.
+pub(super) const LAST_PICTURE: Duration = Duration::from_millis(150);
 
 impl DesktopPlaybackHostAdapter {
     pub(super) fn handle_runtime_platform_effect(
@@ -255,14 +260,29 @@ impl DesktopPlaybackHostAdapter {
             RuntimePlatformEffect::Reboot
             | RuntimePlatformEffect::RestartApp
             | RuntimePlatformEffect::Shutdown => {
-                let recording_result =
-                    host_adapter_recording::finalize_for_shutdown(&self.audio.recording, request)?;
-                self.app_exit = Some(if effect == &RuntimePlatformEffect::Shutdown {
+                if let Err(error) = self.silence_internal_audio() {
+                    eprintln!("exit silence failed: {error}");
+                }
+                if let Err(error) = self.panic_external_midi() {
+                    eprintln!("exit MIDI panic failed: {error}");
+                }
+                let (result, shown_for) =
+                    match host_adapter_recording::finalize_for_shutdown(&self.audio.recording) {
+                        Ok(result) => (result, LAST_PICTURE),
+                        Err(error) => (
+                            Some(RuntimeStoreResult::RuntimeFailure {
+                                error: recording_left_unfinished(&error),
+                            }),
+                            RECORDING_LEFT_POPUP,
+                        ),
+                    };
+                let exit = if effect == &RuntimePlatformEffect::Shutdown {
                     AppExit::Quit
                 } else {
                     AppExit::Relaunch
-                });
-                Ok(recording_result
+                };
+                self.app_exit = Some((exit, shown_for));
+                Ok(result
                     .into_iter()
                     .map(|result| HostMessage::RuntimeResult { result })
                     .collect())

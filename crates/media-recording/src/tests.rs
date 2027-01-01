@@ -157,6 +157,38 @@ fn request_stop_returns_before_the_writer_finalizes() {
     remove_temp_dir(dir);
 }
 
+static STUCK_WRITER: AtomicBool = AtomicBool::new(true);
+
+fn stick_writer() {
+    while STUCK_WRITER.load(Ordering::Acquire) {
+        std::thread::sleep(Duration::from_millis(1));
+    }
+}
+
+#[test]
+fn a_stuck_writer_is_left_behind_with_its_partial_file() {
+    let dir = temp_dir("stuck-writer");
+    let mut service = RecorderService::new(dir.clone()).with_worker_start(stick_writer);
+    let _tap = service.start_with_max_frames(4).unwrap();
+
+    let error = service
+        .stop_audio_within(Duration::from_millis(20))
+        .unwrap_err();
+    assert!(error.to_string().contains("did not finish"), "{error}");
+    assert!(error.partial_path.exists());
+    assert!(!service.is_recording());
+    assert!(service.stop_audio().unwrap().is_none());
+    drop(service);
+
+    STUCK_WRITER.store(false, Ordering::Release);
+    let deadline = Instant::now() + TEST_HANG_GUARD;
+    while file_count_with_suffix(&dir, ".partial.wav") != 0 {
+        assert!(Instant::now() < deadline, "the writer never went on");
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    remove_temp_dir(dir);
+}
+
 #[test]
 fn gaps_insert_silence_and_finalize_as_incomplete() {
     let dir = temp_dir("gap");

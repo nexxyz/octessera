@@ -63,6 +63,9 @@ pub(crate) struct RuntimeWorker {
     runner: NativeRunner,
     adapter: DesktopPlaybackHostAdapter,
     platform_service_result_rx: Receiver<Vec<HostMessage>>,
+    /// The app is about to close: the worker only waits for the exit, so nothing plays on under
+    /// the last picture.
+    closing: bool,
     last_advance_at: Instant,
     last_xy_glide_tick_at: Instant,
     last_ui_refresh_at: Instant,
@@ -92,6 +95,7 @@ impl RuntimeWorker {
                 .expect("native runner should initialize"),
             adapter,
             platform_service_result_rx,
+            closing: false,
             last_advance_at: Instant::now(),
             last_xy_glide_tick_at: Instant::now(),
             last_ui_refresh_at: Instant::now(),
@@ -130,11 +134,14 @@ impl RuntimeWorker {
         if let Err(err) = self.initialize_host_state() {
             self.handle_error(err);
         }
-        loop {
+        while !self.closing {
             if let Err(err) = self.maybe_advance() {
                 self.handle_error(err);
             }
             self.handle_ready_commands(&rx);
+            if self.closing {
+                break;
+            }
             if let Err(err) = self.flush_deferred_host_work() {
                 self.handle_error(err);
             }
@@ -166,13 +173,16 @@ impl RuntimeWorker {
             match rx.recv_timeout(wait) {
                 Ok(command) => self.handle_command_batch(command, &rx),
                 Err(mpsc::RecvTimeoutError::Timeout) => continue,
-                Err(mpsc::RecvTimeoutError::Disconnected) => {
-                    if let Err(err) = self.prepare_for_exit() {
-                        self.handle_error(err);
-                    }
-                    break;
-                }
+                Err(mpsc::RecvTimeoutError::Disconnected) => break,
             }
+        }
+        while let Ok(command) = rx.recv() {
+            if let Err(err) = self.handle_command(command) {
+                self.handle_error(err);
+            }
+        }
+        if let Err(err) = self.prepare_for_exit() {
+            self.handle_error(err);
         }
     }
 

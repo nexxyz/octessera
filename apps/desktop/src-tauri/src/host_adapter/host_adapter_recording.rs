@@ -26,14 +26,13 @@ pub(crate) fn handle_effect(
     }
 }
 
+/// The finished take's status; an `Err` is one that did not finish.
 pub(crate) fn finalize_for_shutdown(
     recording: &DesktopRecording,
-    _request: &RuntimePlatformRequest,
-) -> Result<Option<RuntimeStoreResult>, RuntimeAdapterError> {
+) -> Result<Option<RuntimeStoreResult>, String> {
     recording
         .stop_audio()
         .map(|outcome| outcome.map(|outcome| finished_status(&outcome, true)))
-        .map_err(|error| RuntimeAdapterError::from_facts(recording_failure(error)))
 }
 
 fn start_result(

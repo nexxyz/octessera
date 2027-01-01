@@ -6,7 +6,6 @@ use playback_runtime::{
     RuntimeIngest, RuntimeOperation,
 };
 use serde_json::Value;
-use std::time::Duration;
 #[cfg(debug_assertions)]
 use std::time::Instant;
 use tauri::Emitter;
@@ -145,12 +144,13 @@ impl RuntimeWorker {
     }
 
     fn maybe_exit_after_shutdown_request(&mut self) {
-        let Some(exit) = self.adapter.take_app_exit() else {
+        let Some((exit, shown_for)) = self.adapter.take_app_exit() else {
             return;
         };
+        self.closing = true;
         let emitter = self.emitter.clone();
         std::thread::spawn(move || {
-            std::thread::sleep(Duration::from_millis(150));
+            std::thread::sleep(shown_for);
             emitter.exit_app(exit);
         });
     }

@@ -23,7 +23,9 @@ impl RuntimeWorker {
     ) {
         let errors = run_command_batch(first, rx, |step| match step {
             BatchStep::Command(command) => self.handle_command(command),
-            BatchStep::Advance if self.is_internal_playing() => self.maybe_advance(),
+            BatchStep::Advance if self.is_internal_playing() && !self.closing => {
+                self.maybe_advance()
+            }
             BatchStep::Advance => Ok(()),
         });
         for error in errors {
@@ -52,7 +54,25 @@ impl RuntimeWorker {
         Ok(())
     }
 
-    fn handle_command(&mut self, command: WorkerCommand) -> Result<(), String> {
+    fn handle_command_while_closing(&mut self, command: WorkerCommand) -> Result<(), String> {
+        match command {
+            WorkerCommand::Dispatch(_, reply) => {
+                let _ = reply.send(Ok(()));
+                Ok(())
+            }
+            WorkerCommand::PrepareExit(done) => {
+                let result = self.prepare_for_exit();
+                let _ = done.send(());
+                result
+            }
+            _ => Ok(()),
+        }
+    }
+
+    pub(super) fn handle_command(&mut self, command: WorkerCommand) -> Result<(), String> {
+        if self.closing {
+            return self.handle_command_while_closing(command);
+        }
         #[cfg(debug_assertions)]
         let started_at = Instant::now();
         let was_internal_playing = self.is_internal_playing();

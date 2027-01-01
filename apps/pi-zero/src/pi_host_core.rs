@@ -368,20 +368,6 @@ pub(crate) fn shutdown_pending_messages(request: &RuntimePlatformRequest) -> Vec
     }
 }
 
-pub(crate) fn power_save_result(
-    recovery: Result<(), String>,
-    recording: Result<(), String>,
-) -> Result<(), String> {
-    match (recovery, recording) {
-        (Ok(()), Ok(())) => Ok(()),
-        (Err(recovery), Ok(())) => Err(recovery),
-        (Ok(()), Err(recording)) => Err(format!("recording stop failed: {recording}")),
-        (Err(recovery), Err(recording)) => {
-            Err(format!("{recovery}; recording stop failed: {recording}"))
-        }
-    }
-}
-
 /// A USB SD2 transfer start refused before the silence: unavailable, so the runner keeps a
 /// sample preview's mark, where a failure after the silence ends it.
 pub(crate) fn usb_sd_transfer_refused(
