@@ -438,8 +438,10 @@ fn retry_deadline_remains_the_existing_150ms_after_native_failure() {
     runner.mark_config_dirty();
     let revision = runner.config_revision;
     assert!(runner.register_native_default_write("native-retry", revision, true));
+    let before = Instant::now();
     send_save_result(&mut runner, "native-retry", revision, false);
+    let after = Instant::now();
     let due = runner.pending.pending_autosave_payload_due_at.unwrap();
-    assert!(due > Instant::now());
-    assert!(due.duration_since(Instant::now()) <= Duration::from_millis(150));
+    let retry = Duration::from_millis(150);
+    assert!(before + retry <= due && due <= after + retry);
 }

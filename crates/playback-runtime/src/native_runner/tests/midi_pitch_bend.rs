@@ -154,7 +154,7 @@ fn a_midi_slots_bend_row_ramps_as_pitch_bend_over_the_slot_glide_one_value_per_t
     runner.layers[2].link.activate.slot = MIDI_SLOT;
     let start = std::time::Instant::now();
     runner.instruments[MIDI_SLOT].bend_pct = 100;
-    runner.queue_slot_bends();
+    runner.queue_slot_bends_at(start);
     let first = midi_cc(&runner.messages_without_snapshot().unwrap());
     assert!(first.is_empty(), "nothing has moved yet: {first:?}");
     assert!(

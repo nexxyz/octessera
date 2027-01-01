@@ -163,7 +163,7 @@ pub(crate) fn xy_smoothing_duration_change_advances_old_glide_before_retargeting
 #[test]
 pub(crate) fn xy_smoothing_physical_menu_change_rebases_old_glide() {
     let mut runner = NativeRunner::new(NativeRunnerConfig::default()).unwrap();
-    runner.xy.smoothing_ms = crate::native_menu::XY_GLIDE_MAX_MS.unsigned_abs() as u16;
+    runner.xy.smoothing_ms = u16::MAX;
     runner.handle_play_xy_press_at(7, 7, Instant::now());
     let old_glide = runner.xy.x_glide.clone().unwrap();
 
@@ -173,10 +173,6 @@ pub(crate) fn xy_smoothing_physical_menu_change_rebases_old_glide() {
     device_input(
         &mut runner,
         json!({ "type": "encoder_turn", "delta": 12, "id": "main" }),
-    );
-    device_input(
-        &mut runner,
-        json!({ "type": "button_fn", "pressed": false }),
     );
 
     assert_eq!(runner.xy.smoothing_ms, 92);
