@@ -15,7 +15,19 @@ pub(crate) fn fake_oled_output_failing_writes(count: usize) -> TestOledOutput {
     TestOledOutput::Fake(FakeOledOutput {
         failed_writes: count,
         master_contrast_writes: Arc::default(),
+        frames: Arc::default(),
     })
+}
+
+/// An output that keeps every frame written to it.
+pub(crate) fn fake_oled_output_recording_frames() -> (TestOledOutput, Arc<Mutex<Vec<Vec<u8>>>>) {
+    let frames = Arc::<Mutex<Vec<Vec<u8>>>>::default();
+    let output = TestOledOutput::Fake(FakeOledOutput {
+        failed_writes: 0,
+        master_contrast_writes: Arc::default(),
+        frames: Arc::clone(&frames),
+    });
+    (output, frames)
 }
 
 pub(crate) fn fake_oled_output_recording_contrast() -> (TestOledOutput, Arc<Mutex<Vec<u8>>>) {
@@ -23,6 +35,7 @@ pub(crate) fn fake_oled_output_recording_contrast() -> (TestOledOutput, Arc<Mute
     let output = TestOledOutput::Fake(FakeOledOutput {
         failed_writes: 0,
         master_contrast_writes: Arc::clone(&writes),
+        frames: Arc::default(),
     });
     (output, writes)
 }
@@ -65,6 +78,10 @@ impl OledRenderDevice for TestOledOutput {
                     fake.failed_writes -= 1;
                     return Err("test OLED write rejected".into());
                 }
+                fake.frames
+                    .lock()
+                    .map_err(|_| "test OLED frame log poisoned".to_string())?
+                    .push(frame.to_vec());
                 Ok(())
             }
             Self::Real(oled) => oled.write_frame(frame),
@@ -95,4 +112,5 @@ impl OledRenderDevice for TestOledOutput {
 pub(crate) struct FakeOledOutput {
     failed_writes: usize,
     master_contrast_writes: Arc<Mutex<Vec<u8>>>,
+    frames: Arc<Mutex<Vec<Vec<u8>>>>,
 }

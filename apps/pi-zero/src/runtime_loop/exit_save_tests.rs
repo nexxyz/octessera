@@ -288,7 +288,7 @@ fn save_for_exit_releasing_after(
     let barrier_timeout = Duration::from_secs(1);
     let queued_jobs = adapter.core.platform_service.queued_jobs_probe();
     let releaser = std::thread::spawn(move || {
-        let give_up = Instant::now() + 10 * barrier_timeout;
+        let give_up = Instant::now() + crate::test_hang_guard::TEST_HANG_GUARD;
         while queued_jobs() < queued && Instant::now() < give_up {
             std::thread::sleep(Duration::from_millis(5));
         }

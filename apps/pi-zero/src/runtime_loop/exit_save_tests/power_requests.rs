@@ -245,8 +245,9 @@ fn power_with_a_take(
     key: &str,
     action: PowerAction,
     blocked: bool,
-) -> (Vec<Arc<[u8]>>, Vec<u8>, Vec<String>) {
+) -> (Vec<Vec<u8>>, Vec<u8>, Vec<String>) {
     let mut store = edited_store("octessera-exit-save-recording");
+    store.runner.test_set_display_time(Instant::now());
     let recordings = store.root.join("recordings");
     let (audio, _, _, _) = crate::audio::test_service_with_recording_dir(recordings.clone());
     audio.start_recording(1).unwrap();
@@ -265,8 +266,9 @@ fn power_with_a_take(
     assert_eq!(store.adapter.take_power_request(), Some(action));
     assert_eq!(audio.is_recording(), Ok(true));
     let (seesaw_tx, _seesaw_rx) = mpsc::channel();
+    let (oled, frames) = crate::render::test_oled_output::fake_oled_output_recording_frames();
     let worker = RenderWorker::spawn_for_test(HardwareRenderTargets {
-        oled: crate::render::test_oled_output::fake_oled_output(),
+        oled,
         seesaw_tx,
         oled_handoff: None,
         hdmi: crate::render::hdmi::HdmiFramebuffer::new(),
@@ -284,42 +286,22 @@ fn power_with_a_take(
             &scene.oled_presentation_input(Default::default(), Some(error)),
         )
     };
-    worker.set_recording_audio(audio.clone());
     worker.allow_native_scenes_for_test();
-    let done = std::sync::atomic::AtomicBool::new(false);
-    let frames = std::thread::scope(|scope| {
-        let watcher = scope.spawn(|| {
-            let mut frames: Vec<Arc<[u8]>> = Vec::new();
-            loop {
-                let last_look = done.load(std::sync::atomic::Ordering::Acquire);
-                if let Some((_, frame)) = audio.latest_physical_oled_frame() {
-                    if frames.last() != Some(&frame) {
-                        frames.push(frame);
-                    }
-                }
-                if last_look {
-                    return frames;
-                }
-                std::thread::sleep(Duration::from_millis(1));
-            }
-        });
-        let mut submitted = Vec::new();
-        let result = run_ordinary_power_lifecycle(
-            &mut store.playback,
-            &mut store.runner,
-            &mut store.adapter,
-            &worker,
-            action,
-            |action| {
-                submitted.push((action, audio.is_recording()));
-                Ok(())
-            },
-        );
-        done.store(true, std::sync::atomic::Ordering::Release);
-        assert_eq!(result, Ok(()));
-        assert_eq!(submitted, [(action, Ok(false))]);
-        watcher.join().unwrap()
-    });
+    let mut submitted = Vec::new();
+    let result = run_ordinary_power_lifecycle(
+        &mut store.playback,
+        &mut store.runner,
+        &mut store.adapter,
+        &worker,
+        action,
+        |action| {
+            submitted.push((action, audio.is_recording()));
+            Ok(())
+        },
+    );
+    assert_eq!(result, Ok(()));
+    assert_eq!(submitted, [(action, Ok(false))]);
+    let frames = std::mem::take(&mut *frames.lock().unwrap());
     assert!(store.default_path.exists());
     assert!(!store.playback.shows_full_screen_error());
     let left = names();
@@ -332,13 +314,13 @@ fn a_take_that_cannot_finish_is_shown_and_the_power_command_goes_out() {
     for (key, action) in REBOOT_AND_SHUTDOWN {
         let (finished, popup, left) = power_with_a_take(key, action, false);
         assert!(!left[0].contains(".partial"), "{left:?}");
-        assert!(!finished.iter().any(|frame| **frame == *popup), "{key}");
+        assert!(!finished.contains(&popup), "{key}");
 
         let (unfinished, popup, left) = power_with_a_take(key, action, true);
         assert!(left.iter().any(|name| name.contains(".partial")));
         assert!(unfinished.last() == finished.last(), "{key}: last picture");
         assert!(
-            unfinished.iter().any(|frame| **frame == *popup),
+            unfinished.contains(&popup),
             "{key}: the popup was not shown"
         );
     }

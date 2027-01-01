@@ -8,7 +8,9 @@ use crate::power_lifecycle::{
     run_power_lifecycle, PowerAction, PowerLifecycleCallbacks, PowerLifecycleFailure,
 };
 use crate::render_loop::RenderWorker;
+use crate::render_loop_queue::NativeSceneCompletion;
 use crate::runtime_dispatch::{dispatch_runtime_message, process_runtime_output};
+use crate::runtime_handoff::Receiver;
 use playback_runtime::{
     recording_left_unfinished, HostAdapter, NativeRunner, PlaybackRuntime, RuntimeOperation,
 };
@@ -41,12 +43,10 @@ pub(crate) fn power_lifecycle_ends_run(result: &Result<(), PowerLifecycleFailure
     failure.ends_run()
 }
 
-pub(crate) const EXIT_SAVE_BARRIER_TIMEOUT: Duration = Duration::from_secs(5);
-
 #[cfg(not(test))]
-const UNFINISHED_RECORDING_POPUP: Duration = playback_runtime::RECORDING_LEFT_POPUP;
+pub(crate) const EXIT_SAVE_BARRIER_TIMEOUT: Duration = Duration::from_secs(5);
 #[cfg(test)]
-const UNFINISHED_RECORDING_POPUP: Duration = Duration::from_millis(500);
+pub(crate) const EXIT_SAVE_BARRIER_TIMEOUT: Duration = crate::test_hang_guard::TEST_HANG_GUARD;
 
 /// Writes now what the coalesced autosave would have written later. Notes stop and a running
 /// recording ends first, so nothing hangs while the store catches up.
@@ -161,13 +161,25 @@ fn publish_passing_frame(
     playback: &PlaybackRuntime,
     runner: &mut NativeRunner,
     render_worker: &RenderWorker,
-) {
+) -> Option<Receiver<NativeSceneCompletion>> {
     let (metrics, error) = playback.native_presentation_state();
-    let shown = runner
+    runner
         .capture_display_scene()
-        .and_then(|scene| render_worker.publish_native_scene(scene, metrics, error));
-    if let Err(error) = shown {
-        eprintln!("pi power picture was not shown: {error}");
+        .and_then(|scene| render_worker.publish_native_scene(scene, metrics, error))
+        .inspect_err(|error| eprintln!("pi power picture was not shown: {error}"))
+        .ok()
+}
+
+#[cfg(not(test))]
+fn hold_unfinished_recording_popup(_popup: Option<Receiver<NativeSceneCompletion>>) {
+    std::thread::sleep(playback_runtime::RECORDING_LEFT_POPUP);
+}
+
+/// Waits for the popup's picture instead of its time on screen.
+#[cfg(test)]
+fn hold_unfinished_recording_popup(popup: Option<Receiver<NativeSceneCompletion>>) {
+    if let Some(popup) = popup {
+        let _ = popup.recv_timeout(crate::test_hang_guard::TEST_HANG_GUARD);
     }
 }
 
@@ -194,8 +206,8 @@ impl<F: FnMut(PowerAction) -> Result<(), String>> PowerLifecycleCallbacks
         );
         if let Err(error) = recording {
             self.playback.latch_facts(recording_left_unfinished(&error));
-            publish_passing_frame(self.playback, self.runner, self.render_worker);
-            std::thread::sleep(UNFINISHED_RECORDING_POPUP);
+            let popup = publish_passing_frame(self.playback, self.runner, self.render_worker);
+            hold_unfinished_recording_popup(popup);
             self.playback.clear_error(RuntimeOperation::Recording);
         }
         Ok(())
