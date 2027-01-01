@@ -30,7 +30,8 @@ pub(crate) fn run_ordinary_power_lifecycle(
     run_power_lifecycle(action, &mut callbacks)
 }
 
-/// `false` keeps the runtime running: the recovery save failed, before anything was silenced.
+/// `false` keeps the runtime running: the recovery save failed or a recording failed to end, before
+/// anything was silenced.
 pub(crate) fn power_lifecycle_ends_run(result: &Result<(), PowerLifecycleFailure>) -> bool {
     let Err(failure) = result else {
         return true;

@@ -773,12 +773,14 @@ desktop UI only renders the resulting snapshot.
   with it off, the confirmation says where it is kept. The app restart, whose dialog does not
   mention the patch, refuses with `Save the patch first`, or `Still saving your patch...` with Auto Save on.
 - On the desktop simulator, Reboot and the app restart relaunch the simulator; Shutdown quits it.
-- One board-neutral terminal lifecycle follows. It needs the save to succeed, stops non-terminal
-  follow-ups and new input atomically, and independently attempts external MIDI panic and internal
-  audio silence. It then publishes the final shutdown/reboot snapshot and LED/OLED state, waits up
-  to 750 ms for them to be physically shown, and submits the board's fixed power request. A MIDI
-  panic or silence that fails, and a last picture that is late or fails, are logged and do not hold
-  the power request back. Save and power-submission failures are typed and logged and never resume
+- One board-neutral terminal lifecycle follows. It stops non-terminal follow-ups and new input
+  atomically. The recovery save must have succeeded, and a running recording is ended and must finish
+  its file, which the lifecycle waits for without a time limit; if either fails, no power request is
+  sent and the app keeps running. Then it independently attempts external MIDI panic and internal
+  audio silence, publishes the final shutdown/reboot snapshot and LED/OLED state, waits up to 750 ms
+  for them to be physically shown, and submits the board's fixed power request. A MIDI panic or
+  silence that fails, and a last picture that is late or fails, are logged and do not hold the power
+  request back. Save, recording, and power-submission failures are typed and logged and never resume
   normal follow-ups incorrectly.
 - Toasts stay exactly `Rebooting`, `Restarting` (Perf. Mode app restart), and `Shutting down`; the
   toast stays as long as the shutdown splash does, and the OLED frame is kept while native hardware
